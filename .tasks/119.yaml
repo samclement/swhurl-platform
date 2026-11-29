@@ -1,0 +1,28 @@
+id: 119
+title: T2 record final independent approval and delivery
+state: done
+scope:
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - git diff --check
+after:
+  - 118
+reason: null
+notes:
+  - at: 2026-11-29T23:43:38.993Z
+    commit: e1b40ee4cd85
+    text: "Reviewer01M8MTC8ARZVMZA83XXM1KSGAQ/tasks:0 g2 APPROVES T2 completion at e1b40ee4, no issues. Minimal DOCS finalization only approved: docs/api-surface-review.md status/T2 row, v2-status and workstreams replace final review pending with T2 delivered; final review approved at e1b40ee4; next T3 NOT STARTED. Update EXISTING dated task118 entry in docs/current-state.md with reviewer approval and recorded gate evidence, retain offline-only and partial-refusal-automated-test limits. No new T3 work/code/scope. Prior gates fullGo/check-v2/parity/allocation/memory-only real form regression/API JSON byte-identical1e40270d/snapshotmakecheck passed by task118; reviewer did not rerun tests/live but diff--check ran. This task makecheck/checkv2 fresh on docs-finalization branch, record outcomes. No worker commits/push/live effects. Operator asks completeT2 and delegates approvals; approval recorded here. Base maine1b40ee4."
+  - at: 2026-11-29T23:48:50.162Z
+    commit: e1b40ee4cd85
+    text: "done: Docs only: api-surface-review status and T2 row, v2-status and workstreams now say T2 delivered, final independent review approved at e1b40ee4, T3 not started; task 118's current-state entry records the approval and gate evidence, keeping the offline-only and partial-refusal limits. make check, make check-v2, git diff --check passed. Nothing live, no commit."
+  - at: 2026-11-29T23:48:50.162Z
+    commit: e1b40ee4cd85
+    text: "followup: report: the reviewer reran only git diff --check; this task reran make check and make check-v2 (both exit 0) on the docs change. No code changed, nothing deleted, no push or live action."
+  - at: 2026-11-29T23:50:34.846Z
+    commit: e1b40ee4cd85
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MV2WGQ3QGGTB9P3SP1ZB5P/task-119","branch":"dsa/01M8MV2WGQ3QGGTB9P3SP1ZB5P/task-119","base":"main","onto":"e1b40ee4cd85e3382c1682b0ba62529e52e8e812","start":"e1b40ee4cd85e3382c1682b0ba62529e52e8e812","tree":"7c90e65d10315eb845c4f462eeee6163aef8e447"}'

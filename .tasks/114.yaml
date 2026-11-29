@@ -1,0 +1,50 @@
+id: 114
+title: "T2 connectivity: own transitional v2-connect request grammar"
+state: done
+scope:
+  - v2/connectivity/rules/operations.go
+  - v2/connectivity/rules/operations_test.go
+  - v2/console/change.go
+  - v2/console/change_test.go
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/archtest/api.txt
+checks:
+  - cd v2 && go test ./connectivity/rules/ ./console/ -count=1
+  - cd v2 && go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel' -count=1
+  - make check-v2
+  - git diff --check
+  - "bash -c 'set -euo pipefail; s=(v2/connectivity/rules/operations.go v2/connectivity/rules/operations_test.go v2/console/change.go v2/console/change_test.go docs/api-surface-review.md docs/workstreams.md docs/current-state.md v2/archtest/api.txt); stray=$(git status --porcelain --untracked-files=all | cut -c4- | grep -vxF -f <(printf \"%s\\n\" \"${s[@]}\") || true); test -z \"$stray\" || { echo \"snapshot refused: outside scope: $stray\"; exit 1; }; d=$(mktemp -d); trap \"rm -rf $d\" EXIT; git clone -q . \"$d/r\"; for f in \"${s[@]}\"; do cp \"$f\" \"$d/r/$f\"; done; git -C \"$d/r\" add -A; git -C \"$d/r\" -c user.name=snapshot -c user.email=snapshot@invalid commit -qm \"T2 connectivity exact deliverable snapshot\"; make -C \"$d/r\" check'"
+  - bash -c 'set -euo pipefail; d=$(mktemp -d); trap "rm -rf $d" EXIT; git clone -q . "$d/base"; git -C "$d/base" checkout -q a2b7e1ffe3c269dbf3753ffcfbc7d85736490285; (cd "$d/base/v2" && go run ./cmd/swhurl-v2 api --json) > "$d/before.json"; (cd v2 && go run ./cmd/swhurl-v2 api --json) > "$d/after.json"; cmp "$d/before.json" "$d/after.json"'
+after:
+  - 113
+reason: null
+notes:
+  - at: 2026-11-29T21:49:15.987Z
+    commit: a2b7e1ffe3c2
+    text: Reviewer 01M8MMCG63N2KEHHJ47E901E93 APPROVED bounded revision under operator delegated approvals. Follow reviewer not prior scout verbatim. Connectivity owns ONE concrete partial transitional composite v2-connect (calls AND subscriptions); NOT complete future app connect, no newly available record-mode API. No generic registry/framework/shared type/kernel/new dep/guardrail change or universal Change field typed connectivity declaration. In console change.go migrate only v2-connect Takes/Needs/Any into declaration-owned grammar via minimum projection/accessor. Unmigrated kinds retain explicit current path (iterative migration, not lookup failure fallback). Preserve ordering/refusal precedence and sentence ownership in current producers; do not duplicate templates or invent refusal codes to fill metadata. State scope/preconditions/results/effects/surfaces honestly, nonempty relevant refusal metadata. Extend tests for derivation, mixed/absent/false flags, deterministic first refusal, unchanged other kinds and scope agreement. Existing parity cases and all goldens unchanged. API JSON byte-identical vs base a2b7e1ff (recorded check); confirm24 routes, no steps/templates/command production changes. No production behavior/output/flag/APIversion/route/render changes or unrelated113 bug fixes. Docs T2 INCOMPLETE, keep workstream approved, dated OFFLINE evidence. Task114 is actual tracker allocation; T3(task114) in plan is a historical planned label, NOT this tracker task. Clarify bookkeeping without canonical plan renumbering. Review says cross-capability design must be resolved before second capability migration, not by shared framework now. No worker commit/push/live. Base maina2b7e1ff. Record evidence and exact judgments through tk notes.
+  - at: 2026-11-29T21:53:49.582Z
+    commit: a2b7e1ffe3c2
+    text: 'scope: added ["v2/archtest/api.txt"]; reason: Operator delegated approvals to reviewer. Independent reviewer generation2 approves justified connectivity public API inventory only: fresh-value ConnectDeclaration() and connectivity-specific return types; no other baseline/rule/budget changes. Also amend existing snapshot check allowlist/copy list to include this path; rerun all task checks.'
+  - at: 2026-11-29T21:53:49.777Z
+    commit: a2b7e1ffe3c2
+    text: Worker asks api.txt scope -> reviewer approved option1 (01M8MMCG63N2KEHHJ47E901E93/tasks:0 g2). Use fresh-value ConnectDeclaration() instead mutable exported Connect; independent returned slices tested. api.txt only justified function/return type signatures, no other baseline/rule/budget changes. Worker authorized mechanical edit ONLY adding v2/archtest/api.txt to task114 existing snapshot checks allowlist/copy list in main task metadata; preserve all other fields/notes, tk validate. Can run cd v2 && go test ./archtest -run TestPublicAPI -update, inspect exact diff, rerun ALL task checks. No duplicated refusal wording approved; reviewer warns operations.go40-42 current implementation may duplicate, fix within approved scope. This approval not full implementation review.
+  - at: 2026-11-29T21:58:17.050Z
+    commit: a2b7e1ffe3c2
+    text: "Judgments: type named OperationDeclaration (rules.Operation is already the OpenAPI route type in offers.go). Exposed as fresh-value ConnectDeclaration() per reviewer so api.txt records only the signature. Console projects Name/Takes/Needs/Any via connectivityChange(declared, review Change); Envs stays in the console row and a test checks it agrees with declared Envs. Refusals name condition + producer (console flag check, ConnectionSettings nothing_changed), no sentences; test ties the code to ConnectionSettings' real refusal. Scope grew by v2/archtest/api.txt (+2 lines, reviewer-approved; snapshot check list edited in .tasks/114.yaml, tk validate ok). docs/v2-status.md not touched (out of scope): make check-docs in the working tree reports its two uncommitted-only rules (Uncommitted none; v2 files changed without v2-status.md), which clear once committed; whoever lands this should decide whether the Go replacement row/page needs a line."
+  - at: 2026-11-29T21:58:24.981Z
+    commit: a2b7e1ffe3c2
+    text: "done: connectivity/rules/operations.go: ConnectDeclaration() declares transitional v2-connect (grammar, envs, preconditions, producer-named refusals, result, review effect, cli/console surfaces); console v2-connect row projects Name/Takes/Needs/Any from it, other 13 kinds unchanged. Tests added; goldens, api --json, routes unchanged; api.txt +2 lines. Offline only; v2-status.md untouched."
+  - at: 2026-11-29T21:58:24.981Z
+    commit: a2b7e1ffe3c2
+    text: "followup: report: checks run by tk done: connectivity/console tests, Parity|TeamsWithAChannel, make check-v2, git diff --check, snapshot make check, api --json cmp vs a2b7e1ff. Mutation checks: narrowing declared Any fails TestCheckFlags; changing v2-disconnect Takes fails TestChangeGrammar. Nothing deleted; no production behaviour change; nothing live."
+  - at: 2026-11-29T21:58:24.981Z
+    commit: a2b7e1ffe3c2
+    text: "followup: report: make check-docs in the uncommitted worktree reports 2 errors from its uncommitted-only rules (v2-status.md Uncommitted: none; v2/ files changed without docs/v2-status.md); they clear on commit (snapshot make check passes). docs/v2-status.md was outside scope and not edited."
+  - at: 2026-11-29T21:58:24.981Z
+    commit: a2b7e1ffe3c2
+    text: "followup: Before a second capability declares an operation, settle whether OperationDeclaration's shape is shared or per-capability (reviewer: decide then, no shared framework now)."
+  - at: 2026-11-29T22:01:06.379Z
+    commit: a2b7e1ffe3c2
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MMHDGFHH3QDMQB2B0KPN8V/task-114","branch":"dsa/01M8MMHDGFHH3QDMQB2B0KPN8V/task-114","base":"main","onto":"a2b7e1ffe3c269dbf3753ffcfbc7d85736490285","start":"a2b7e1ffe3c269dbf3753ffcfbc7d85736490285","tree":"e789517a93612eb2beef54a2cf1569387a6c020c"}'

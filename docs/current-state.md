@@ -2,6 +2,24 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## The console's 14 kinds of change are pinned, offline (29 November 2026)
+
+- **Capability: console** (Top-level API T2, task 113, at `2c9ad5a7071c`). Before the kinds' meaning moves into
+  the owning capabilities' declarations ([plan](api-surface-review.md#8-plan)),
+  `v2/cmd/swhurl-v2/change_parity_test.go` pins what each kind does today, generated from unchanged production
+  and reviewed by hand. `TestChangeKindsParity` runs every kind through `change` against one rendered fixture
+  tree and compares a golden per kind (`testdata/change-parity/<kind>.txt`: job lines, pull request title, head,
+  base and body, branch, commit, and the carried tree with each file's sha256); a second run must match, and no
+  channel address or token reaches the transcript. `TestChangeKindsRefusalParity` pins 26 exact refusals (exit 2,
+  no GitHub reads); `TestChangeKindFormsParity` pins the form action each kind starts from;
+  `TestTeamsWithAChannelIsPinned` pins the team page's channel-removal form (`testdata/teams-channel.html`).
+- **Verification performed:** `cd v2 && go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel'`, `make check-v2`,
+  and `make check` on a clean snapshot of exactly this change.
+- **Not exercised:** offline only; no production, API or refusal change, nothing deployed or reconciled. The
+  declarations themselves and the 24 routes' allocation remain for T2. Two defects found and left as follow-ups:
+  `/teams` fails to render when an app names an unregistered team (`teams.html` reads `$.Apps`, which its data
+  lacks), and a team step's `--description` is not shell-quoted in the generated command line.
+
 ## Activity keeps merged targets and outcomes in job records, offline (28 November 2026)
 
 - **Capability: console.** Tasks 106 (`654377c511a7`) and 107 (`9cca4c1d`) put merged instance changes' targets

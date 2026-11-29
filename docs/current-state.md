@@ -2,6 +2,22 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Every verb and route is allocated, offline (29 November 2026)
+
+- **Capabilities: the command and the console** (Top-level API T2, task 117, at `650c5d0782f3`).
+  `v2/cmd/swhurl-v2/allocation.go` allocates the 41 dispatched verbs (`api` apart) and the console's 26 route
+  registrations (24 routes, `/healthz` and `/static/`): each with the step it is bound to, the noun-first spelling
+  that replaces it or the group that is not the API, the command a route runs where the classification puts it on
+  the console, and the kinds or actions `change`, `unit`, `team` and the selector routes dispatch on; each of the 14
+  kinds names its owning capability and operation. Data only: nothing reads it at run time. T2 is delivered.
+- **Verification performed:** the gates `tk done 117` runs (`go test ./...`, `make check-v2`, the parity and
+  team-channel goldens and `api.go` unchanged, `api --json` byte-identical to `1e40270d`'s, `make check` on a clean
+  snapshot). `allocation_test.go` parses `commands()` and `routes()` with `go/parser`; a table test proves the check
+  reports a missing, stale, misbound and doubly allocated entry, and a hand mutation (`POST /teams/{action}` bound to
+  `s.changeChannel`, `add` to `team-edit`) failed both checks before it was undone.
+- **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed. The noun-first
+  spellings are the plan's, not yet commands (T3 onward).
+
 ## All 14 console kinds are declared by their owners, offline (29 November 2026)
 
 - **Capabilities: connectivity, delivery and orchestration's team registry** (Top-level API T2, task 116, at
@@ -17,8 +33,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   `kernel.ChangeTeams` (`team_exists`, `no_team`, `team_in_use`, `channel_taken`), `SelectPromotion` and
   `SelectRelease` (`wrong_release`, `stale_instance`), `ConnectionSettings`/`AllowSettings` (`nothing_changed`) and
   the console's `stale_review`; the console's 14 rows match 14 unique declarations.
-- **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed. T2 stays
-  incomplete until the routes' allocation (task 117).
+- **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed. The routes'
+  allocation followed (task 117).
 
 ## Apps and connectivity declare six kinds in one shape, offline (29 November 2026)
 

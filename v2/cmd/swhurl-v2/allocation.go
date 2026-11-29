@@ -1,0 +1,169 @@
+package main
+
+// The allocation is where every command the dispatcher runs, api apart, and every address the console answers goes
+// in the top-level API (docs/api-surface-review.md#6-the-proposed-api): the step it is bound to today, the noun-first
+// spelling that replaces it, or why it is not the API. Nothing reads it at run time; allocation_test.go proves it
+// against the registrations themselves, so a new, removed or rebound command or route fails there.
+
+// allocated is one registration: a command, or a route as its pattern.
+type allocated struct {
+	// binding is the command's name or the route's pattern; step is what the registration binds it to, as written,
+	// or the call a function literal returns.
+	binding, step string
+	// spelling is the noun-first operation that replaces it; excluded is the group of what is not the API, which may
+	// still have a spelling.
+	spelling, excluded string
+	// command is, for a route, the command that runs the same thing.
+	command string
+	// selectors are the values the step dispatches on, in place of one spelling.
+	selectors []dispatched
+}
+
+// dispatched is one value a step dispatches on: a console kind, whose operation kindOperations names, an operation, or
+// why the step refuses the value.
+type dispatched struct {
+	value, kind, spelling, refused string
+}
+
+// The groups of what is not the API: the four of docs/api-surface-review.md#deliberately-not-the-api, and the
+// console's own pages, job bookkeeping, moved addresses and serving.
+const (
+	excludedCheck      = "check"
+	excludedTestDriver = "test driver"
+	excludedServer     = "server"
+	excludedBuildTime  = "build-time"
+	excludedPage       = "page"
+	excludedJobs       = "job bookkeeping"
+	excludedMoved      = "moved address"
+	excludedServing    = "serving"
+)
+
+// kindOperation is the capability that declares one console kind, and the operation the kind becomes.
+type kindOperation struct {
+	owner, spelling string
+}
+
+// kindOperations are the console's 14 kinds. v2-connect, v2-disconnect and v2-allow each state two of T4's
+// operations in one request.
+var kindOperations = map[string]kindOperation{
+	"new":                 {"apps", "app create"},
+	"team-add":            {"orchestration", "team add"},
+	"team-edit":           {"orchestration", "team edit"},
+	"team-remove":         {"orchestration", "team remove"},
+	"team-channel-set":    {"orchestration", "team channel set"},
+	"team-channel-remove": {"orchestration", "team channel remove"},
+	"v2-scale":            {"apps", "app scale"},
+	"v2-expose":           {"apps", "app expose"},
+	"v2-connect":          {"connectivity", "app connect, app subscribe"},
+	"v2-disconnect":       {"connectivity", "app disconnect, app unsubscribe"},
+	"v2-allow":            {"connectivity", "app allow, app disallow"},
+	"v2-team":             {"apps", "app move"},
+	"v2-remove":           {"apps", "app remove"},
+	"v2-promote":          {"delivery", "app promote"},
+}
+
+// byKind selects every console kind by its own name, as change --kind does.
+func byKind(names ...string) []dispatched {
+	found := make([]dispatched, 0, len(names))
+	for _, name := range names {
+		found = append(found, dispatched{value: name, kind: name})
+	}
+	return found
+}
+
+// commandAllocation is every command the dispatcher runs except api, which only describes them.
+var commandAllocation = []allocated{
+	{binding: "release-id", step: "c.releaseID", spelling: "release id"},
+	{binding: "instance-revision", step: "c.instanceRevision", spelling: "instance id"},
+	{binding: "select-release", step: "cli.selectRelease", spelling: "app deploy --release"},
+	{binding: "deploy", step: "cli.deploy", spelling: "app deploy"},
+	{binding: "promote", step: "cli.promote", spelling: "app promote"},
+	{binding: "compile", step: "cli.compile", spelling: "records compile"},
+	{binding: "status", step: "cli.status", spelling: "app status"},
+	{binding: "render", step: "cli.render", spelling: "records render"},
+	{binding: "policy", step: "cli.policy", spelling: "records policy"},
+	{binding: "chart", step: "cli.acquireChart", spelling: "records chart"},
+	{binding: "proxy", step: "cli.proxy", spelling: "records proxy"},
+	{binding: "mint", step: "cli.mint", spelling: "instance mint"},
+	{binding: "create", step: "cli.create", spelling: "app create"},
+	{binding: "declaration", step: "cli.declaration", spelling: "build declaration", excluded: excludedBuildTime},
+	{binding: "names", step: "cli.names", spelling: "build names", excluded: excludedBuildTime},
+	{binding: "image-declaration", step: "cli.imageDeclaration", spelling: "build image", excluded: excludedBuildTime},
+	{binding: "edit", step: "cli.edit", spelling: "app scale|memory|expose|connect|disconnect|allow|disallow|" +
+		"subscribe|unsubscribe|egress|move"},
+	{binding: "remove", step: "cli.remove", spelling: "app remove"},
+	{binding: "restore", step: "cli.restore", spelling: "app restore"},
+	{binding: "team", step: "cli.team", selectors: []dispatched{{value: "add", spelling: "team add"},
+		{value: "describe", spelling: "team edit"}, {value: "rename", spelling: "team edit"},
+		{value: "remove", spelling: "team remove"}, {value: "channel", spelling: "team channel set"},
+		{value: "drop-channel", spelling: "team channel remove"}}},
+	{binding: "workstreams", step: "cli.workstreams", spelling: "check docs", excluded: excludedCheck},
+	{binding: "check-repo", step: "cli.checkRepo", spelling: "check repo", excluded: excludedCheck},
+	{binding: "check-secrets", step: "cli.checkSecrets", spelling: "check secrets", excluded: excludedCheck},
+	{binding: "platform-certs", step: "cli.platformCerts", spelling: "platform certs"},
+	{binding: "destroy-data", step: "cli.destroyData", spelling: "data destroy"},
+	{binding: "team-scenario", step: "cli.teamScenario", spelling: "test scenario", excluded: excludedTestDriver},
+	{binding: "lifecycle-test", step: "cli.lifecycleTest", spelling: "test lifecycle", excluded: excludedTestDriver},
+	{binding: "app-template-test", step: "cli.appTemplateTest", spelling: "test template", excluded: excludedTestDriver},
+	{binding: "verify", step: "cli.verify", spelling: "platform verify"},
+	{binding: "notify-serve", step: "cli.notifyServe", spelling: "serve notify", excluded: excludedServer},
+	{binding: "notifications-check", step: "cli.notificationsCheck", spelling: "platform notifications check"},
+	{binding: "notifications-heartbeat", step: "cli.notificationsHeartbeat",
+		spelling: "platform notifications heartbeat"},
+	{binding: "clickstack-dashboards", step: "cli.clickstackDashboards", spelling: "platform dashboards"},
+	{binding: "clickstack-bootstrap", step: "cli.clickstackBootstrap", spelling: "platform bootstrap"},
+	{binding: "flags", step: "cli.flags", spelling: "app flag set|clear"},
+	{binding: "console", step: "cli.console", spelling: "serve console", excluded: excludedServer},
+	// change becomes --open-pr on its kind's operation.
+	{binding: "change", step: "cli.change", selectors: byKind("new", "team-add", "team-edit", "team-remove",
+		"team-channel-set", "team-channel-remove", "v2-scale", "v2-expose", "v2-connect", "v2-disconnect", "v2-allow",
+		"v2-team", "v2-remove", "v2-promote")},
+	{binding: "app-repo", step: "cli.appRepo", spelling: "repo create"},
+	{binding: "app-hooks", step: "cli.appHooks", spelling: "repo hooks"},
+	{binding: "unit", step: "cli.unit", selectors: unitSelectors},
+	{binding: "flux-wait", step: "cli.fluxWait", spelling: "unit wait"},
+}
+
+// unitSelectors are the unit actions, one name on the command line and in the console's paths.
+var unitSelectors = []dispatched{{value: "reconcile", spelling: "unit reconcile"},
+	{value: "suspend", spelling: "unit suspend"}, {value: "resume", spelling: "unit resume"}}
+
+// routeAllocation is every address the console answers: 24 routes, and the two that serve the console itself.
+var routeAllocation = []allocated{
+	{binding: "GET /healthz", step: "func literal", excluded: excludedServing},
+	{binding: "GET /static/", step: `http.StripPrefix("/static/", staticHandler(s.static))`, excluded: excludedServing},
+	{binding: "GET /platform", step: "s.platform", spelling: "platform verify", command: "verify"},
+	{binding: "GET /apps", step: "s.apps", spelling: "app status --all", command: "status"},
+	{binding: "GET /catalogue", step: "s.catalogue", excluded: excludedPage},
+	{binding: "GET /egress", step: "s.egress", excluded: excludedPage},
+	{binding: "GET /units/{unit}", step: "s.unit", excluded: excludedPage},
+	{binding: "POST /units/{unit}/{action}", step: "s.startUnit", command: "unit", selectors: unitSelectors},
+	{binding: "GET /teams", step: "s.teams", excluded: excludedPage},
+	{binding: "POST /teams/{action}", step: "s.changeTeam", command: "change", selectors: []dispatched{
+		{value: "add", kind: "team-add"}, {value: "edit", kind: "team-edit"}, {value: "remove", kind: "team-remove"}}},
+	{binding: "POST /team-channel/{action}", step: "s.changeChannel", command: "change", selectors: []dispatched{
+		{value: "set", kind: "team-channel-set"}, {value: "remove", kind: "team-channel-remove"}}},
+	{binding: "GET /activity", step: "s.activity", excluded: excludedJobs},
+	{binding: "GET /new", step: "s.newApp", excluded: excludedPage},
+	{binding: "GET /apps/{app}/{env}", step: "s.app", spelling: "app status", command: "status"},
+	{binding: "POST /apps/{app}/{env}/{change}", step: "s.changeApp", command: "change", selectors: []dispatched{
+		{value: "scale", kind: "v2-scale"}, {value: "expose", kind: "v2-expose"},
+		{value: "connect", kind: "v2-connect"}, {value: "disconnect", kind: "v2-disconnect"},
+		{value: "allow", kind: "v2-allow"}, {value: "team", kind: "v2-team"}, {value: "promote", kind: "v2-promote"},
+		{value: "remove", kind: "v2-remove"},
+		{value: "egress", refused: "the console offers no egress form"},
+		{value: "schedule", refused: "v2 does not model a schedule"}}},
+	{binding: "POST /apps/{app}/{env}/flags/{flag}", step: "s.changeFlag", spelling: "app flag set|clear",
+		command: "flags"},
+	{binding: "POST /catalogue/{env}/use", step: "s.useOffer", command: "change",
+		selectors: []dispatched{{value: "connect", kind: "v2-connect"}}},
+	{binding: "POST /new/repo", step: "s.newRepo", spelling: "repo create", command: "app-repo"},
+	{binding: "POST /jobs/{id}/resume", step: "s.resumeJob", excluded: excludedJobs},
+	{binding: "GET /apps/{app}/staging/promotion", step: "s.promotion", excluded: excludedPage},
+	{binding: "GET /jobs/{id}", step: "s.job", excluded: excludedJobs},
+	{binding: "GET /jobs/{id}/events", step: "s.jobEvents", excluded: excludedJobs},
+	{binding: "GET /services", step: `redirect("/apps?view=map")`, excluded: excludedMoved},
+	{binding: "GET /units", step: `redirect("/platform#units")`, excluded: excludedMoved},
+	{binding: "GET /jobs", step: `redirect("/activity")`, excluded: excludedMoved},
+	{binding: "GET /", step: "s.overview", excluded: excludedPage},
+}

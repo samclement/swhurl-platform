@@ -1,0 +1,68 @@
+id: 112
+title: "Top-level API: classify 41 operations and expose api [--json]"
+state: done
+scope:
+  - v2/cmd/swhurl-v2/api.go
+  - v2/cmd/swhurl-v2/api_test.go
+  - v2/cmd/swhurl-v2/main.go
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+checks:
+  - make check-v2
+  - bash -c 'set -euo pipefail; s=(v2/cmd/swhurl-v2/api.go v2/cmd/swhurl-v2/api_test.go v2/cmd/swhurl-v2/main.go docs/api-surface-review.md docs/workstreams.md); stray=$(git status --porcelain --untracked-files=all | cut -c4- | grep -vxF -f <(printf "%s\n" "${s[@]}") || true); test -z "$stray" || { echo "snapshot refused, changes outside the scope - $stray"; exit 1; }; d=$(mktemp -d); trap "rm -rf $d" EXIT; git clone -q . "$d/r"; for f in "${s[@]}"; do cp "$f" "$d/r/$f"; done; git -C "$d/r" add -A; git -C "$d/r" -c user.name=snapshot -c user.email=snapshot@invalid commit -qm "task 112 snapshot"; git -C "$d/r" diff --stat HEAD~1; make -C "$d/r" check-docs'
+  - (cd v2 && go build -o /tmp/swhurl-v2-api ./cmd/swhurl-v2) && /tmp/swhurl-v2-api api --json | jq -e '.kind == "v2-api" and .version == 1' && /tmp/swhurl-v2-api api --json | jq '.operations|length' && test "$(/tmp/swhurl-v2-api api --json | jq '.operations|length')" = 41
+  - /tmp/swhurl-v2-api api >/dev/null && status=0; /tmp/swhurl-v2-api api --jso >/dev/null 2>&1 || status=$?; test "$status" = 2
+after: []
+reason: null
+notes:
+  - at: 2026-11-29T16:13:37.451Z
+    commit: 0e0aa4ee889f
+    text: "Operator approved task 112 only. Base main; prerequisite docs committed as 0e0aa4ee. Implement T1 using docs/api-surface-review.md sections 5,6,8 and AGENTS.md. api document kind v2-api version 1; operations contain id (current spelling), effect (review|record|runtime|cluster|derivation|read), surfaces. Existing 41 operations classified; api itself excluded as introspection. Test dispatch/classification equality both directions, and real CLI JSON. main.go changes only api registration, JSON flag and usage. No other verb/flag/output changes; no console/rendering changes. Docs exception approved: only T1 delivery/status/count and Top-level API workstreams row; leave row approved, advance current slice/next gate, no other doc edits. Record command evidence and followup report notes in task. Operator owns unrelated pending changes in main; do not touch them. No push or live actions."
+  - at: 2026-11-29T16:15:45.675Z
+    commit: 0e0aa4ee889f
+    text: "Worker asks effect string vs effects list -> Use option 2: one effect string per operation, exactly as operator deliverable (one classification, effect class) and approved task note. Do not add effects list or expand T1 for T2. Classify multi-effect verbs by their current least-reviewed class as worker proposes; record any judgement calls in evidence notes."
+  - at: 2026-11-29T19:03:01.102Z
+    commit: 0e0aa4ee889f
+    text: "Independent reviewer rejects proposed docs/v2-status.md dirty-file update: check-docs requires naming dirty Go files, but tk land commits snapshot unchanged with no reset hook, landing stale metadata. Reviewer recommends explicit operator approval to run check-docs against a clean temporary snapshot of exact deliverable, keeping Uncommitted: none and scope unchanged. Review was read-only; snapshot procedure not run. Awaiting operator decision."
+  - at: 2026-11-29T21:04:45.892Z
+    commit: 0e0aa4ee889f
+    text: "Operator approved independent reviewer alternative: amend validation to run the docs check against a clean temporary snapshot of the exact deliverable, keeping Uncommitted: none and file scope unchanged. No docs/v2-status.md scope expansion; no reset-on-commit choreography. Worker must record exact snapshot procedure and evidence, ensure tk done checks that procedure rather than silently waiving failing check, and preserve mandatory validation. If tk metadata/commands cannot express approved validation safely, ask before proceeding."
+  - at: 2026-11-29T21:06:39.045Z
+    commit: 0e0aa4ee889f
+    text: "Snapshot check-docs procedure (operator-approved alternative), script at /tmp/task112-snapshot-check-docs.sh (not durable): refuse if git status shows any path outside the 5 scoped files; git clone the worktree into mktemp dir; copy exactly the 5 scoped files over; commit there (user snapshot@invalid); make -C clone check-docs; remove the temp dir. Run at worktree HEAD 0e0aa4ee: 5 files, +189/-5; check-docs 0 errors 0 warnings (uncommitted matches status pages, no workstream code changed without its page), exit 0. Guard verified: stray untracked file -> exit 1. In worktree: make check-v2 exit 0; built-binary json check exit 0 (kind v2-api, version 1, 41 operations); api --jso exit 2. Blocker: tk has no command to amend a task's checks, so tk done would still run plain make check-docs (fails: v2-status Uncommitted none vs dirty v2 files)."
+  - at: 2026-11-29T21:06:58.570Z
+    commit: 0e0aa4ee889f
+    text: "Worker asks how to encode approved snapshot check because tk has no check-edit command -> Option 2 authorized as mechanical execution of operator-approved validation amendment: worker may replace ONLY the make check-docs checks entry in main .tasks/112.yaml with the exact inline clean-snapshot check command. Preserve every other field and all concurrent notes; run tk validate and tk done. No conductor implementation, no scope expansion, no worker commits. Record command/evidence in task notes."
+  - at: 2026-11-29T21:07:30.136Z
+    commit: 0e0aa4ee889f
+    text: "released: First worker run ended: workflow budget reached. Relaunch once in existing task worktree; preserve approved validation amendment and resume from task notes."
+  - at: 2026-11-29T21:08:08.388Z
+    commit: 0e0aa4ee889f
+    text: "Validation amendment executed (operator option 2): in main .tasks/112.yaml replaced only the checks entry 'make check-docs' with an inline bash -c clean-snapshot check: refuse (exit 1) if git status names any path outside the 5 scoped files; git clone the worktree into a mktemp dir (removed on exit); copy the 5 scoped files over; commit there as snapshot@invalid; make -C clone check-docs. Other fields and notes unchanged; tk validate exit 0. Pre-run under sh -c: pass (0 errors, 0 warnings); stray-file run exit 1."
+  - at: 2026-11-29T21:08:19.982Z
+    commit: 0e0aa4ee889f
+    text: "done: Added swhurl-v2 api [--json] (v2/cmd/swhurl-v2/api.go): the 41 dispatched verbs as operations with id, one effect and surfaces; kind v2-api, version 1; api itself excluded. Tests check classification = dispatch both ways and the real CLI. main.go: api registration, --json, usage only. Docs: T1 delivered rows. Not verified live; nothing pushed."
+  - at: 2026-11-29T21:08:19.982Z
+    commit: 0e0aa4ee889f
+    text: "followup: report: checks run: make check-v2 exit 0; go test ./cmd/swhurl-v2 ok; built-binary JSON check (kind v2-api, version 1, 41 ops) exit 0; api --jso exit 2; api extra / --json twice exit 2 (TestAPIMisuse). Mutation check: deleting the flux-wait classification fails TestAPIClassifiesEveryCommand with 'flux-wait is dispatched but not classified'."
+  - at: 2026-11-29T21:08:19.982Z
+    commit: 0e0aa4ee889f
+    text: "followup: report: check-docs ran on a clean temporary snapshot (operator-approved amendment, recorded in notes). Plain make check-docs on the dirty worktree fails 2 rules (v2-status Uncommitted none; v2 changed without v2-status.md), as expected until the commit lands. docs/v2-status.md not touched."
+  - at: 2026-11-29T21:08:19.982Z
+    commit: 0e0aa4ee889f
+    text: "followup: report: judgement calls. One effect per verb, multi-effect verbs take their least-reviewed class: app-repo cluster (repo before PR), console cluster. select-release/compile/render/policy/chart/proxy derivation; deploy/promote/create/edit/remove/team/mint/platform-certs record; change review; flags runtime; restore/destroy-data/unit/app-hooks/clickstack-*/lifecycle-test/app-template-test cluster; the rest read (notify-serve included)."
+  - at: 2026-11-29T21:08:19.982Z
+    commit: 0e0aa4ee889f
+    text: "followup: report: surfaces: cli for all 41; console also for change, flags, unit, app-repo (POST /new/repo), status and verify (console app and platform pages read them). edit/create/remove/promote/team reach the console only through change kinds, so they stay cli-only. The 24 routes are not classified yet (left to T2)."
+  - at: 2026-11-29T21:08:19.982Z
+    commit: 0e0aa4ee889f
+    text: "followup: report: deletions none. Doc edits: api-surface-review.md status line, surface table row, T1 Done-when cell, re-derive command (now api --json); workstreams.md Top-level API row (state approved, current slice T1 delivered, next gate T2/task 113 awaiting operator approval). Deliberately no current-state.md entry (outside approved doc scope)."
+  - at: 2026-11-29T21:09:27.575Z
+    commit: 0e0aa4ee889f
+    text: "Retry worker: found the first worker still running; it had already made the authorized checks amendment (only the make check-docs entry replaced by the inline bash -c clean-snapshot check) and ran tk done itself, which passed all 4 checks (logs 112-1..4: check-v2 no differences; snapshot check-docs 0 errors 0 warnings in a mktemp clone; api --json true/41; api --jso exit 2) and set state done. This retry claimed 112 (ready->active) before seeing that, made no edits or duplicate tk done, and ran tk validate: exit 0. Worktree still holds only the 5 scoped files, uncommitted."
+  - at: 2026-11-29T21:14:31.298Z
+    commit: 8af49171e7ab
+    text: "Prerequisite commit 8af49171 (not pushed): docs/console.md, docs/contributing.md, .pi/skills/verify-swhurl-platform/ (SKILL.md + 6 features/*.md); nothing else staged. Checks: make check exit 0 (33 render entrypoints, 1812 doc links resolve). Skill offline recipe (Launch+Doctor+instance-configuration+Cleanup, extracted verbatim from the skill's bash blocks, records from HEAD 0e0aa4ee) exit 0, result=passed, evidence .pi/tmp/verification/run.jOWMOn (gitignored); doctor check true; demo-orders replicas=2 refused (exit 2, one-writer), demo-notifier scaled to 2 in scratch, repeat refused already_set, final render --check clean; source status/diff/refs unchanged. Not verified: live console journey, cluster, Flux, browser, other feature recipes (connections, promotion). .tasks/112.yaml left untracked/untouched by the commit."
+  - at: 2026-11-29T21:15:18.140Z
+    commit: 8af49171e7ab
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8M1AW9XHR5X8RPQ11XTQ5D7/task-112","branch":"dsa/01M8M1AW9XHR5X8RPQ11XTQ5D7/task-112","base":"main","onto":"8af49171e7ab2ce5b306e5793cd08c27a0a116e4","start":"0e0aa4ee889f03d64eecd67b321e6a50f5eb07fb","tree":"83f043fdd27f8c70e11ee84ed67a4ac467fbf5c6"}'

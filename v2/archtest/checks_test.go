@@ -279,6 +279,8 @@ func f(count int) int {
 		"secretcheck/a.go":                     "package secretcheck\n",
 		"telemetry/a.go":                       "package telemetry\n",
 		"workstreams/a.go":                     "package workstreams\n",
+		"operations/a.go":                      "package operations\n",
+		"apps/rules/a.go":                      "package rules\n",
 		// A capability's rules are held to the same rule: the clock is an argument there too.
 		"health/rules/a.go":                  "package rules\n\nimport \"time\"\n\nfunc f() time.Time { return time.Now() }\n",
 		"recovery/rules/a.go":                "package rules\n\nimport \"time\"\n\nfunc f() time.Time { return time.Now() }\n",

@@ -82,6 +82,7 @@ var Layers = map[string]int{
 	"policy":                             0,
 	"producer":                           0,
 	"workstreams":                        0,
+	"operations":                         0,
 	"adapters/appsource":                 1,
 	"adapters/appsource/appsourcetest":   1,
 	"adapters/copier":                    1,
@@ -138,8 +139,8 @@ var Layers = map[string]int{
 
 	// The apps capability: its status use cases, comparing the cluster with an instance's records, and creation
 	// and editing, which write an app's records through provisioning, and removal, which deletes the instance's
-	// files after updating its registrations.
-	"apps": 2,
+	// files after updating its registrations; its pure rules declare the console kinds apps owns.
+	"apps": 2, "apps/rules": 0,
 
 	// The connectivity capability, pure throughout: the settings a connect, disconnect or allow writes, its resolvers
 	// of which calls and event subscriptions connect, its reading of the resolution and allocation documents, and
@@ -160,13 +161,15 @@ var Layers = map[string]int{
 // kernel's release selection; incident raises faults from delivery's deployment health verdict; provisioning
 // assembles an instance's records and connectivity's reading of its documents into kernel's compiler and
 // declaration; connectivity reads its documents into kernel's model types and writes the resolution its own call and
-// event resolvers decide; pages words connectivity's offered documents (docs/iteration-2-plan.md#capability-map).
+// event resolvers decide; pages words connectivity's offered documents; apps and connectivity state their declared
+// requests in operations' one declaration shape (docs/iteration-2-plan.md#capability-map).
 var PureDependencies = map[string][]string{
 	"observe":            {"recovery/rules", "delivery/rules"},
 	"health/rules":       {"observe", "recovery/rules", "kernel"},
 	"delivery/rules":     {"kernel"},
 	"provisioning/rules": {"kernel", "connectivity/rules"},
-	"connectivity/rules": {"kernel", "connectivity/rules/calls", "connectivity/rules/events"},
+	"connectivity/rules": {"kernel", "connectivity/rules/calls", "connectivity/rules/events", "operations"},
+	"apps/rules":         {"operations"},
 	"pages":              {"kernel", "connectivity/rules"},
 
 	"notifications/rules/incident": {"delivery/rules"},
@@ -207,7 +210,7 @@ var OrchestrationImports = []string{"flag", "os", "log", "testing"}
 var OrchestrationCalls = []string{"fmt.Print", "fmt.Printf", "fmt.Println", "fmt.Fprint", "fmt.Fprintf", "fmt.Fprintln", "panic"}
 
 // Pure packages: decisions only. Their inputs are arguments; they have no effects.
-var Pure = []string{"health/rules", "notifications/rules/incident", "notifications/rules/heartbeat", "notifications/rules/notify", "apptemplatetest", "certissuer", "checkrepo", "dashboards", "datadestroy", "kernel", "lifecycletest", "observe", "pages", "policy", "producer", "recovery/rules", "secretcheck", "teamscenario", "telemetry", "workstreams", "delivery/rules", "provisioning/rules", "connectivity/rules", "connectivity/rules/calls", "connectivity/rules/events"}
+var Pure = []string{"health/rules", "notifications/rules/incident", "notifications/rules/heartbeat", "notifications/rules/notify", "apptemplatetest", "certissuer", "checkrepo", "dashboards", "datadestroy", "kernel", "lifecycletest", "observe", "pages", "policy", "producer", "recovery/rules", "secretcheck", "teamscenario", "telemetry", "workstreams", "delivery/rules", "provisioning/rules", "connectivity/rules", "connectivity/rules/calls", "connectivity/rules/events", "operations", "apps/rules"}
 
 // encoding/base64 carries offered bytes; math/big compares source flag integers without rounding.
 // PureImports are the standard packages a pure package may use: none reads the clock, randomness,

@@ -8,8 +8,10 @@ import (
 	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 	connectivityrules "github.com/samclement/swhurl-platform/v2/connectivity/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
+	"github.com/samclement/swhurl-platform/v2/operations"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
@@ -59,8 +61,8 @@ type Change struct {
 
 // changes are every kind the console opens.
 var changes = []Change{
-	{Name: "new", Title: "v2-records: add {name}/staging", Envs: []string{"staging"}, Takes: []string{"set", "image", "preface"}, Needs: []string{"set", "image"},
-		Operations: []Operation{Create, Edit, Render}, steps: newSteps},
+	declaredChange(appsrules.NewDeclaration(), Change{Title: "v2-records: add {name}/staging",
+		Operations: []Operation{Create, Edit, Render}, steps: newSteps}),
 	{Name: "team-add", Title: "teams: add {name}", Takes: []string{"description"}, Operations: []Operation{Team},
 		steps: teamSteps(kernel.AddTeam)},
 	{Name: "team-edit", Title: "teams: change {name}", Takes: []string{"description", "rename"}, Operations: []Operation{Team},
@@ -70,27 +72,29 @@ var changes = []Change{
 		steps: teamSteps(kernel.GiveChannel)},
 	{Name: "team-channel-remove", Title: "teams: remove the notification channel of {name}", Operations: []Operation{Team},
 		steps: teamSteps(kernel.DropChannel)},
-	{Name: "v2-scale", Title: "apps: scale {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"set"}, Needs: []string{"set"},
-		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps},
-	{Name: "v2-expose", Title: "apps: change access to {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"set"}, Needs: []string{"set"},
-		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps},
-	connectivityChange(connectivityrules.ConnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
-		Envs: []string{"staging", "prod"}, Operations: []Operation{Edit, Render}, steps: connectionSteps}),
+	declaredChange(appsrules.ScaleDeclaration(), Change{Title: "apps: scale {name}/{env}",
+		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps}),
+	declaredChange(appsrules.ExposeDeclaration(), Change{Title: "apps: change access to {name}/{env}",
+		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps}),
+	declaredChange(connectivityrules.ConnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
+		Operations: []Operation{Edit, Render}, steps: connectionSteps}),
 	{Name: "v2-disconnect", Title: "apps: change the connections of {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"drop-call", "drop-subscription"},
 		Any: []string{"drop-call", "drop-subscription"}, Operations: []Operation{Edit, Render}, steps: connectionSteps},
 	{Name: "v2-allow", Title: "apps: change who may call {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"allow", "disallow"}, Any: []string{"allow", "disallow"},
 		Operations: []Operation{Edit, Render}, steps: allowSteps},
-	{Name: "v2-team", Title: "apps: change the team of {name}", Envs: []string{"staging", "prod"}, BothEnvs: true, Takes: []string{"set"}, Needs: []string{"set"},
-		Operations: []Operation{Edit, Render}, steps: appSettingSteps},
-	{Name: "v2-remove", Title: "apps: remove {name}/{env}", Envs: []string{"staging", "prod"}, Operations: []Operation{Remove, Render}, steps: removeSteps},
+	declaredChange(appsrules.TeamDeclaration(), Change{Title: "apps: change the team of {name}",
+		Operations: []Operation{Edit, Render}, steps: appSettingSteps}),
+	declaredChange(appsrules.RemoveDeclaration(), Change{Title: "apps: remove {name}/{env}",
+		Operations: []Operation{Remove, Render}, steps: removeSteps}),
 	{Name: "v2-promote", Title: "apps: promote {name}/staging to {name}/prod", Envs: []string{"staging"}, TargetEnv: "prod", BothEnvs: true, Takes: []string{"image"},
 		Operations: []Operation{Promote, Render}, steps: promoteSteps},
 }
 
-// connectivityChange is a kind whose name and flag grammar connectivity declares; review carries the rest. The kinds
-// connectivity has not declared yet still state their grammar in the table.
-func connectivityChange(declared connectivityrules.OperationDeclaration, review Change) Change {
+// declaredChange is a kind whose name, flag grammar and scope its owning capability declares; review carries the
+// rest. The kinds no capability declares yet still state their grammar and scope in the table.
+func declaredChange(declared operations.Declaration, review Change) Change {
 	review.Name, review.Takes, review.Needs, review.Any = declared.ID, declared.Takes, declared.Needs, declared.Any
+	review.Envs, review.TargetEnv, review.BothEnvs = declared.Envs, declared.TargetEnv, declared.BothEnvs
 	return review
 }
 

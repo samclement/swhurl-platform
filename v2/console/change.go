@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	connectivityrules "github.com/samclement/swhurl-platform/v2/connectivity/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
@@ -73,8 +74,8 @@ var changes = []Change{
 		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps},
 	{Name: "v2-expose", Title: "apps: change access to {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"set"}, Needs: []string{"set"},
 		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps},
-	{Name: "v2-connect", Title: "apps: change the connections of {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"call", "subscribe"}, Any: []string{"call", "subscribe"},
-		Operations: []Operation{Edit, Render}, steps: connectionSteps},
+	connectivityChange(connectivityrules.ConnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
+		Envs: []string{"staging", "prod"}, Operations: []Operation{Edit, Render}, steps: connectionSteps}),
 	{Name: "v2-disconnect", Title: "apps: change the connections of {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"drop-call", "drop-subscription"},
 		Any: []string{"drop-call", "drop-subscription"}, Operations: []Operation{Edit, Render}, steps: connectionSteps},
 	{Name: "v2-allow", Title: "apps: change who may call {name}/{env}", Envs: []string{"staging", "prod"}, Takes: []string{"allow", "disallow"}, Any: []string{"allow", "disallow"},
@@ -84,6 +85,13 @@ var changes = []Change{
 	{Name: "v2-remove", Title: "apps: remove {name}/{env}", Envs: []string{"staging", "prod"}, Operations: []Operation{Remove, Render}, steps: removeSteps},
 	{Name: "v2-promote", Title: "apps: promote {name}/staging to {name}/prod", Envs: []string{"staging"}, TargetEnv: "prod", BothEnvs: true, Takes: []string{"image"},
 		Operations: []Operation{Promote, Render}, steps: promoteSteps},
+}
+
+// connectivityChange is a kind whose name and flag grammar connectivity declares; review carries the rest. The kinds
+// connectivity has not declared yet still state their grammar in the table.
+func connectivityChange(declared connectivityrules.OperationDeclaration, review Change) Change {
+	review.Name, review.Takes, review.Needs, review.Any = declared.ID, declared.Takes, declared.Needs, declared.Any
+	return review
 }
 
 // Changes is every kind of console change.

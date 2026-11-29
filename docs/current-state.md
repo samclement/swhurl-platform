@@ -2,6 +2,24 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Connectivity declares the transitional v2-connect, offline (29 November 2026)
+
+- **Capability: connectivity** (Top-level API T2, task 114, at `a2b7e1ffe3c2`). `ConnectDeclaration`
+  (`v2/connectivity/rules/operations.go`) is the first operation declared in its owning capability
+  ([plan](api-surface-review.md#8-plan)): the console's composite `v2-connect` (calls and subscriptions in one
+  request, not T4's `app connect`), with its flag grammar, environments, preconditions, refusals named by their
+  producers, result, `review` effect and `cli`/`console` surfaces. The console's `v2-connect` row reads its name
+  and `Takes`/`Needs`/`Any` from it; the other 13 kinds keep their grammar in the table, and `CheckFlags` and
+  `ConnectionSettings` still word every refusal.
+- **Verification performed:** `cd v2 && go test ./connectivity/rules/ ./console/ -count=1` (new tests: the
+  declaration is whole and fresh, its refusal code is the one `ConnectionSettings` refuses with, the console row
+  derives from it and agrees on environments, mixed, absent and false flags, the first refusal is deterministic,
+  the other 13 kinds' grammar is pinned); `go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel'` with every
+  golden unchanged; `make check-v2`; `make check` on a clean snapshot of exactly this change; and
+  `swhurl-v2 api --json` byte-identical to `a2b7e1ff`'s. `v2/archtest/api.txt` gains the two new exports.
+- **Not exercised:** offline only; no production behaviour, output, flag, route or render change, nothing deployed
+  or reconciled.
+
 ## The console's 14 kinds of change are pinned, offline (29 November 2026)
 
 - **Capability: console** (Top-level API T2, task 113, at `2c9ad5a7071c`). Before the kinds' meaning moves into

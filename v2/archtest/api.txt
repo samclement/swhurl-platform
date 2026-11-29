@@ -655,6 +655,7 @@ connectivity/rules: func (Offers) APIText() string
 connectivity/rules: func (Offers) EventText(name string) string
 connectivity/rules: func Allocation(revision string, instances []Records, previous kernel.EgressDocument, backupHost string) (kernel.EgressDocument, error)
 connectivity/rules: func AllowSettings(current kernel.InstanceSpec, allows, disallows []string) ([]string, error)
+connectivity/rules: func ConnectDeclaration() OperationDeclaration
 connectivity/rules: func ConnectionSettings(current kernel.InstanceSpec, calls, subscriptions, dropCalls, dropSubscriptions []string) ([]string, error)
 connectivity/rules: func ConnectionsOf(data []byte, application, environment string) (kernel.Connections, error)
 connectivity/rules: func DecodeConnectionsDocument(data []byte) (kernel.ConnectionsDocument, error)
@@ -670,6 +671,7 @@ connectivity/rules: type OfferedAPI struct {Description string Operations []Oper
 connectivity/rules: type OfferedEvent struct {Name, Description string Payload, Example Value}
 connectivity/rules: type Offers struct {API *OfferedAPI Events []OfferedEvent Problem string}
 connectivity/rules: type Operation struct {Method, Path, Summary string}
+connectivity/rules: type OperationDeclaration struct {ID string Takes, Needs, Any []string Envs []string Preconditions []string Refusals []string Result string Effects, Surfaces []string}
 connectivity/rules: type Records struct {Application, Environment string Instance, Release, App []byte}
 connectivity/rules: type Refusal struct {Subject, Reason string}
 connectivity/rules: type Value struct {Kind ValueKind Fields []ValueField Items []Value Text string}

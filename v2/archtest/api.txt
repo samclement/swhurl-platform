@@ -659,12 +659,14 @@ connectivity/rules: func (*Refusal) Error() string
 connectivity/rules: func (Offers) APIText() string
 connectivity/rules: func (Offers) EventText(name string) string
 connectivity/rules: func Allocation(revision string, instances []Records, previous kernel.EgressDocument, backupHost string) (kernel.EgressDocument, error)
+connectivity/rules: func AllowDeclaration() operations.Declaration
 connectivity/rules: func AllowSettings(current kernel.InstanceSpec, allows, disallows []string) ([]string, error)
 connectivity/rules: func ConnectDeclaration() operations.Declaration
 connectivity/rules: func ConnectionSettings(current kernel.InstanceSpec, calls, subscriptions, dropCalls, dropSubscriptions []string) ([]string, error)
 connectivity/rules: func ConnectionsOf(data []byte, application, environment string) (kernel.Connections, error)
 connectivity/rules: func DecodeConnectionsDocument(data []byte) (kernel.ConnectionsDocument, error)
 connectivity/rules: func DecodeEgressDocument(data []byte) (kernel.EgressDocument, error)
+connectivity/rules: func DisconnectDeclaration() operations.Declaration
 connectivity/rules: func EncodeConnectionsDocument(document kernel.ConnectionsDocument) ([]byte, error)
 connectivity/rules: func EncodeEgressDocument(document kernel.EgressDocument) ([]byte, error)
 connectivity/rules: func EventUsers(instances []Records) ([]kernel.NATSUser, error)
@@ -949,6 +951,7 @@ delivery/rules: func DecodeChanges(data []byte) (Changes, error)
 delivery/rules: func DeploymentHealthOf(d Deployment) DeploymentVerdict
 delivery/rules: func FluxUnitAt(object []byte, revision string) (FluxUnitState, error)
 delivery/rules: func ImageMetadataOf(tag kernel.ImageTag, declarationLabel, revisionLabel string) (kernel.Declaration, string, error)
+delivery/rules: func PromoteDeclaration() operations.Declaration
 delivery/rules: func PromotionReadiness(input Readiness) PromotionDecision
 delivery/rules: func ReleaseHealthOf(d Deployment) DeploymentVerdict
 delivery/rules: func RequestedImage(release map[string]any) string
@@ -1645,6 +1648,8 @@ orchestration: func AppTemplateTest(ctx context.Context, inputs AppTemplateTestI
 orchestration: func BootstrapClickStack(ctx context.Context, ports BootstrapPorts, options BootstrapOptions) (BootstrapReport, error)
 orchestration: func ChangeRegistry(inputs RegistryInputs, destination string, writer files.Writer, encrypter sops.Encrypter) (RegistryOutcome, error)
 orchestration: func ChangeRegistryIn(checkout files.Checkout, change kernel.TeamChange, address string, writer files.Writer, encrypter sops.Encrypter) (RegistryOutcome, error)
+orchestration: func ChannelRemoveDeclaration() operations.Declaration
+orchestration: func ChannelSetDeclaration() operations.Declaration
 orchestration: func CheckPolicy(inputs []provisioningrules.Inputs, chart string, renderer helm.Renderer) ([]PolicyResult, error)
 orchestration: func CheckRepo(root string, reader git.Reader, decoder manifests.Decoder, read func(path string) ([]byte, error)) (checkrepo.Report, error)
 orchestration: func CheckSecrets(root string, reader git.Reader, decrypter sops.Decrypter, decoder manifests.Decoder, keyFile string) (secretcheck.Report, error)
@@ -1665,6 +1670,9 @@ orchestration: func ScalarText(value any) string
 orchestration: func SetCertIssuer(inputs CertIssuerInputs, issuer string, dryRun bool, root string, decoder manifests.Decoder, writer files.Writer) (certissuer.Outcome, error)
 orchestration: func SetFlag(ctx context.Context, store nats.KV, environment, application, name, text string, flags []producer.Flag) error
 orchestration: func SyncDashboards(ctx context.Context, ports DashboardPorts, options DashboardOptions) (DashboardReport, error)
+orchestration: func TeamAddDeclaration() operations.Declaration
+orchestration: func TeamEditDeclaration() operations.Declaration
+orchestration: func TeamRemoveDeclaration() operations.Declaration
 orchestration: func TeamScenario(ctx context.Context, inputs TeamScenarioInputs) ([]teamscenario.Line, error)
 orchestration: func UnreachableFlags(environment string, flags []producer.Flag, declarationProblem string, reason error, now time.Time) FlagCard
 orchestration: type AppHookOutcome struct {Application, Repository string State kernel.ImageHookState Problem string}

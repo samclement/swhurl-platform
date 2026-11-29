@@ -98,6 +98,7 @@ const usage = `usage:
   swhurl-v2 unit --action reconcile|suspend|resume (--unit NAME | --target kustomization/NAME|helmrelease/NAMESPACE/NAME) \
     (--kubeconfig KUBECONFIG.json | --in-cluster)
   swhurl-v2 flux-wait --kubeconfig KUBECONFIG.json
+  swhurl-v2 api [--json]
 
 deploy brings one staging instance, or every v2-owned one, to the newest image its repository publishes by the
 platform's tag policy, and writes the record pair and the compiled files under --out. With --records it reads
@@ -201,6 +202,10 @@ swhurl-platform GitRepository fetched, following the source to a newer revision 
 prints [OK] for each unit as it gets there and [WARN] for a suspended one, which it skips, and stops with [BAD] and
 exit status 1 at the first unit that fails at that revision, with the unit's own message, or at the timeout. A
 failed read is an error and exit status 1. It only reads.
+
+api lists every other command as one operation: its name, the effect class of what it changes (review, record,
+runtime, cluster, derivation or read) and the surfaces that run it, cli and console. --json prints the v2-api
+document (version 1). It reads nothing.
 
 policy is read-only: it validates the complete records tree and team/channel availability under --out,
 then templates the explicit local --chart for every compiled instance, production included. Chart metadata
@@ -545,6 +550,7 @@ func commands() map[string]func(cli, request) int {
 		"app-hooks":               cli.appHooks,
 		"unit":                    cli.unit,
 		"flux-wait":               cli.fluxWait,
+		"api":                     cli.api,
 	}
 }
 
@@ -623,6 +629,8 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 		r.registerAppRepoFlags(flags)
 	case "app-hooks":
 		r.registerAppHooksFlags(flags)
+	case "api":
+		flags.Var(&onceBool{value: &r.json}, "json", "print the v2-api document instead of the lines")
 	}
 	err := flags.Parse(args)
 	flags.Visit(func(f *flag.Flag) {
@@ -1030,6 +1038,7 @@ var requiredFlags = map[string]func(*request) []string{
 	"app-hooks":               func(r *request) []string { return []string{r.records, r.owner, r.hookHost} },
 	"unit":                    (*request).unitNamed,
 	"flux-wait":               func(r *request) []string { return []string{r.kubeconfig} },
+	"api":                     func(*request) []string { return []string{} },
 }
 
 // statusNamed is what a live read needs: the instance's records, the profile, the revision to expect and exactly one

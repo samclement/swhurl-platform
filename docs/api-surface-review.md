@@ -1,6 +1,6 @@
 # API surface review: the top-level API behind the CLI and the web UI
 
-**Status: findings, an approved design, and a plan; no code changed yet.** Recorded 28 November 2026 from the offline verification exercise at `fdb7f95e`. The operator approved the design and plan below on 28 November 2026; the page describes the surface as it is and the shape it will take. [Commands](commands.md) remains the reference for `make`, [console](console.md) for the browser, [apps](apps.md) and [architecture](architecture.md) for the app and Flux contracts, and [v2 status](v2-status.md) owns progress.
+**Status: findings, an approved design, and a plan; T1 delivered (task 112, 29 November 2026): `swhurl-v2 api [--json]` classifies the 41 verbs.** Recorded 28 November 2026 from the offline verification exercise at `fdb7f95e`. The operator approved the design and plan below on 28 November 2026; the page describes the surface as it is and the shape it will take. [Commands](commands.md) remains the reference for `make`, [console](console.md) for the browser, [apps](apps.md) and [architecture](architecture.md) for the app and Flux contracts, and [v2 status](v2-status.md) owns progress.
 
 ## 1. Three surfaces, three vocabularies
 
@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Web console | 24 routes, 8 of them POST | Server-rendered pages; a POST either opens a review pull request as a job, writes an override record, or acts on the cluster | [console](console.md) |
 | `make` | 51 targets | The operator's terminal entry points, each a recipe plus one `##` line | [commands](commands.md) |
-| `swhurl-v2` | 41 verbs | "An offline adapter. Only explicitly named files are read" (`v2/cmd/swhurl-v2/main.go:1`) | No reference page; individual verbs are quoted in [apps](apps.md) beside the console action they mirror |
+| `swhurl-v2` | 41 verbs, plus `api`, which lists them | "An offline adapter. Only explicitly named files are read" (`v2/cmd/swhurl-v2/main.go:1`) | No reference page; `swhurl-v2 api [--json]` prints each verb's effect class and surfaces (`v2/cmd/swhurl-v2/api.go`), and individual verbs are quoted in [apps](apps.md) beside the console action they mirror |
 
 The console is not a thin client: it is a capability in its own right. v2's layer rule declares it layer 2 beside `apps` and `delivery` (`v2/archtest/rules_test.go:152`), lists it as a use-case package (`:179`), allows it to read `orchestration`, `health` and `apps` (`:192`), and keeps its view models (`pages`) importable only by the console and the command (`:201`).
 
@@ -182,7 +182,7 @@ One task per slice; each is independently verifiable and leaves one spelling beh
 
 | Task | Goal and changes | Checks | Depends | Done when |
 | --- | --- | --- | --- | --- |
-| **T1 · 112 Classify** | `swhurl-v2 api [--json]` prints a hand-written classification of all 41 verbs (`v2/cmd/swhurl-v2/api.go`); a test fails when a dispatched verb is unclassified or a classification names no verb | `make check-v2`; `swhurl-v2 api --json \| jq '.operations \| length'` = 41 | — | Acceptance criterion 1 holds mechanically; nothing user-visible changes |
+| **T1 · 112 Classify** | `swhurl-v2 api [--json]` prints a hand-written classification of all 41 verbs (`v2/cmd/swhurl-v2/api.go`); a test fails when a dispatched verb is unclassified or a classification names no verb | `make check-v2`; `swhurl-v2 api --json \| jq '.operations \| length'` = 41 | — | Delivered 29 November 2026: criterion 1 holds for the verbs (`TestAPIClassifiesEveryCommand`); the routes wait for T2. One `effect` per verb, a multi-effect verb taking its least-reviewed class (`app-repo`, `console`: cluster); no other verb changed |
 | **T2 · 113 Declare** | The declaration type (id, request, scope, preconditions, refusals, result, effects, surfaces) in the owning capabilities; `v2/console`'s 14 kinds keep only review metadata and reference operation ids | `make check-v2` (archtest layers; a new package needs its `Layers` entry); a test that no declaration has an empty refusal set; console tests still green | T1 | `console.Change` states no operation meaning; the 14 kinds are unchanged in behaviour |
 | **T3 · 114 Derivation noun** | `records render\|compile\|policy\|proxy\|chart`, `release id`, `instance id`; delete `render`, `compile`, `policy`, `proxy`, `chart`, `release-id`, `instance-revision`; Makefile and docs follow | `make check`, `make check-v2`, `make check-repo`, `make check-docs`, `make check-apps`; offline `records render --check`; the verification skill's doctor | T2 | The pure, offline core is single-spelled; this is the slice that proves the shape |
 | **T4 · 115 `app` settings** | Split `edit` into `app scale\|memory\|expose\|connect\|disconnect\|allow\|disallow\|subscribe\|unsubscribe\|egress\|move`; delete `edit`, `--set` and `apps.ParseSetting`; connections and grants become incremental, matching the console | Table test per operation (accepted value, refused value, effect); `make check-apps`; `records render --check`; a mapping test for every console kind | T2, T3 | Every former `--set` name has a typed operation; `docs/apps.md` rows updated |
@@ -195,4 +195,4 @@ Not in the plan: any shared network API between CLI and console (option 4, rejec
 
 ## 9. How this page is kept
 
-One page for this topic. Findings and decisions are overwritten as the surface changes, not appended to; each delivered task changes the row that moved, links its evidence from [current state](current-state.md), and deletes what it made false. T7 replaces this page with `docs/api.md`. Re-derive the numbers with `awk '/^const usage = `usage:/,/^`$/' v2/cmd/swhurl-v2/main.go | grep -c '^  swhurl-v2 '` (verbs), `grep -c '^## [a-z]' Makefile` (targets) and `grep -c 'mux.Handle' v2/cmd/swhurl-v2/console.go` (routes).
+One page for this topic. Findings and decisions are overwritten as the surface changes, not appended to; each delivered task changes the row that moved, links its evidence from [current state](current-state.md), and deletes what it made false. T7 replaces this page with `docs/api.md`. Re-derive the numbers with `(cd v2 && go run ./cmd/swhurl-v2 api --json) | jq '.operations | length'` (verbs), `grep -c '^## [a-z]' Makefile` (targets) and `grep -c 'mux.Handle' v2/cmd/swhurl-v2/console.go` (routes).

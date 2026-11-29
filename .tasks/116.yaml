@@ -1,0 +1,48 @@
+id: 116
+title: T2 declare remaining eight console kinds in owning capabilities
+state: done
+scope:
+  - v2/orchestration/declarations.go
+  - v2/orchestration/declarations_test.go
+  - v2/connectivity/rules/operations.go
+  - v2/connectivity/rules/operations_test.go
+  - v2/delivery/rules/declarations.go
+  - v2/delivery/rules/declarations_test.go
+  - v2/console/change.go
+  - v2/console/change_test.go
+  - v2/archtest/rules_test.go
+  - v2/archtest/api.txt
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - cd v2 && go test ./... -count=1
+  - make check-v2
+  - cd v2 && go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel' -count=1
+  - git diff --exit-code HEAD -- v2/cmd/swhurl-v2/testdata/change-parity v2/cmd/swhurl-v2/testdata/teams-channel.html v2/cmd/swhurl-v2/api.go
+  - git diff --check
+  - bash -c 'set -euo pipefail; d=$(mktemp -d); trap "rm -rf $d" EXIT; git clone -q . "$d/base"; git -C "$d/base" checkout -q 1e40270d; (cd "$d/base/v2" && go run ./cmd/swhurl-v2 api --json) > "$d/before.json"; (cd v2 && go run ./cmd/swhurl-v2 api --json) > "$d/after.json"; cmp "$d/before.json" "$d/after.json"'
+  - "bash -c 'set -euo pipefail; d=$(mktemp -d); trap \"rm -rf $d\" EXIT; git clone -q . \"$d/r\"; while IFS= read -r f; do case \"$f\" in v2/orchestration/declarations.go|v2/orchestration/declarations_test.go|v2/connectivity/rules/operations.go|v2/connectivity/rules/operations_test.go|v2/delivery/rules/declarations.go|v2/delivery/rules/declarations_test.go|v2/console/change.go|v2/console/change_test.go|v2/archtest/rules_test.go|v2/archtest/api.txt|docs/api-surface-review.md|docs/workstreams.md|docs/current-state.md|docs/v2-status.md) ;; *) echo \"snapshot refused: outside scope: $f\"; exit 1;; esac; test -f \"$f\" || { echo \"snapshot refused: missing file: $f\"; exit 1; }; mkdir -p \"$d/r/$(dirname \"$f\")\"; cp \"$f\" \"$d/r/$f\"; done < <({ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | sort -u); git -C \"$d/r\" add -A; git -C \"$d/r\" -c user.name=snapshot -c user.email=snapshot@invalid commit --allow-empty -qm \"T2 exact deliverable snapshot\"; make -C \"$d/r\" check'"
+after:
+  - 115
+reason: null
+notes:
+  - at: 2026-11-29T22:49:32.883Z
+    commit: 1e40270d2c59
+    text: "Corrected reviewer-approved T2 slice2, after115. Remaining eight declarations: team-registry/channel under orchestration/declarations.go NOT apps (capability map retained registry contract); apps owns team membership only. Connectivity disconnect/allow; delivery promote. Migrate remaining console rows to declaration projections including grammar AND scope. Test all14 unique IDs, nonempty relevant producer-backed refusals, complete metadata, fresh independent values, grammar/scope agreement. No invented codes/duplicated sentences, no behavior/APIversion/output/flag/refusal/render changes, no goldens updates. Shared minimal vocabulary from115; no registry/framework/new deps/kernel types/guardrail weakening. Architecture API inventory narrowly justified exports and actual edges only. FullGo/check-v2/parity/golden diff/api JSON byte compare1e40270d/snapshot make check mandatory. Docs canonical/current-state/v2-status updates; T2 remains incomplete until117. No commits/push/live. Reviewer approval01M8MQTRETE9Y3HPEW57SNSPMA."
+  - at: 2026-11-29T23:14:03.212Z
+    commit: 6232d9d78ae5
+    text: "done: Declared the last 8 console kinds: connectivity v2-disconnect/v2-allow, delivery/rules v2-promote, orchestration's five team-* (registry owner). Every console row is now a declaredChange (title/operations/steps only). Tests: whole, fresh, producer-backed codes, 14 unique ids. No behaviour/output change; offline only; T2 incomplete until 117."
+  - at: 2026-11-29T23:14:03.212Z
+    commit: 6232d9d78ae5
+    text: "followup: report: gates run by tk done: go test ./... ; make check-v2 ; Parity|TeamsWithAChannel ; goldens/api.go diff ; git diff --check ; api --json cmp vs 1e40270d ; clean-snapshot make check."
+  - at: 2026-11-29T23:14:03.212Z
+    commit: 6232d9d78ae5
+    text: "followup: report: archtest: PureDependencies delivery/rules gains operations. api.txt: +AllowDeclaration, DisconnectDeclaration (connectivity/rules), PromoteDeclaration (delivery/rules), TeamAdd/TeamEdit/TeamRemove/ChannelSet/ChannelRemoveDeclaration (orchestration). Nothing deleted beyond the table's literal grammar."
+  - at: 2026-11-29T23:14:03.212Z
+    commit: 6232d9d78ae5
+    text: "followup: report: refusal codes cross-checked: team_exists/no_team/team_in_use/channel_taken via kernel.ChangeTeams; wrong_release/stale_instance via SelectPromotion; nothing_changed via ConnectionSettings/AllowSettings; stale_review via console staleReview. Not cross-checked: unsupported (volume uid), ChannelSecret address, invalid team names (no code prefix)."
+  - at: 2026-11-29T23:17:26.952Z
+    commit: 6232d9d78ae5
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MRTXX0EW2WMP8KVM2W21D0/task-116","branch":"dsa/01M8MRTXX0EW2WMP8KVM2W21D0/task-116","base":"main","onto":"6232d9d78ae5c3e613d4ba00e0e5b18ebfc35473","start":"6232d9d78ae5c3e613d4ba00e0e5b18ebfc35473","tree":"4874d012b692a495d6e04035468f92ae1a845a38"}'

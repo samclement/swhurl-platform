@@ -1,0 +1,45 @@
+id: 113
+title: T2 parity baseline
+state: done
+scope:
+  - v2/console/*_test.go
+  - v2/console/testdata/**
+  - v2/cmd/swhurl-v2/*_test.go
+  - v2/cmd/swhurl-v2/testdata/**
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check-v2
+  - "bash -c 'set -euo pipefail; d=$(mktemp -d); trap \"rm -rf $d\" EXIT; git clone -q . \"$d/r\"; while IFS= read -r f; do case \"$f\" in v2/console/*_test.go|v2/console/testdata/*|v2/cmd/swhurl-v2/*_test.go|v2/cmd/swhurl-v2/testdata/*|docs/api-surface-review.md|docs/workstreams.md|docs/current-state.md) ;; *) echo \"snapshot refused: outside scope: $f\"; exit 1;; esac; test -f \"$f\" || { echo \"snapshot refused: missing file: $f\"; exit 1; }; cp --parents \"$f\" \"$d/r/\"; done < <({ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | sort -u); git -C \"$d/r\" add -A; git -C \"$d/r\" -c user.name=snapshot -c user.email=snapshot@invalid commit --allow-empty -qm \"task 113 exact deliverable snapshot\"; make -C \"$d/r\" check'"
+after:
+  - 112
+reason: null
+notes:
+  - at: 2026-11-29T21:30:34.274Z
+    commit: 2c9ad5a7071c
+    text: Operator requested continue and delegated approvals to independent reviewer. Reviewer workflow 01M8MK98Z8WMQKF5EZ6RQ1BQ92/tasks:0 generation2 APPROVED this bounded T2 parity baseline. Pin all 14 console kinds validation text, ordered steps, PR/job output and rendered HTML on unchanged production main2c9ad5a7. Tests and fixtures only, plus scoped canonical progress docs and dated OFFLINE evidence. No production/API/version/flag/refusal/behavior/render changes; no guardrail changes or worker commits. T2 remains IN PROGRESS, NOT delivered; next gate ownership migration and all41 verb/24 route allocation. Keep workstreams row approved; no advance to T3. make check-v2 runs dirty worktree; make check (including docs) runs self-contained clean exact-deliverable snapshot as recorded checks. All records/results through tk notes. Request any necessary path expansion before touching it. Base main; task112 landed via tk land then operator-authorized rebase/push succeeded main2c9ad5a7. No live changes or push in worker. Reviewer rejected broader scout plans for unauthorized output/version/refusal changes; do not implement those. For baseline, prove tests run against unchanged production; meaningful assertions, no blind fixture regeneration to pass.
+  - at: 2026-11-29T21:37:35.671Z
+    commit: 2c9ad5a7071c
+    text: "Stopped at budget. Done (uncommitted, in worktree): v2/cmd/swhurl-v2/change_parity_test.go + testdata/change-parity/<kind>.txt (14) + testdata/teams-channel.html. Tests: TestChangeKindsParity (each kind end-to-end via 'change' on a rendered fixture tree; golden = job lines, PR title/head/base/body, branch, commit, tree entries with content sha256; determinism checked by a second run; no address/token in transcript), TestChangeKindsRefusalParity (26 exact refusals, exit 2, no GitHub reads), TestChangeKindFormsParity (every kind -> form action in a pinned golden; app route = v2-<change>), TestTeamsWithAChannelIsPinned (new golden for team-channel-remove form). Goldens generated from unchanged production 2c9ad5a7 and reviewed by hand; targeted go test passes. LEFT: run make check-v2 and the snapshot make check; update docs/api-surface-review.md T2 row (baseline landed, T2 still in progress), docs/workstreams.md row if needed, dated OFFLINE entry in docs/current-state.md; then tk done. FINDINGS for followups (not fixed, out of scope): (1) teams.html:13 uses $.Apps on teamsData (no such field) so /teams fails to render whenever an app names an unregistered team; (2) TeamStep.Quote puts --description=<text> unquoted, so 'Spare parts' is not a shell-safe line."
+  - at: 2026-11-29T21:37:35.826Z
+    commit: 2c9ad5a7071c
+    text: "released: workflow budget reached; tests and goldens written and passing locally, docs updates and full checks (make check-v2, snapshot make check) remain; see note"
+  - at: 2026-11-29T21:40:09.444Z
+    commit: 2c9ad5a7071c
+    text: "done: T2 parity baseline (tests+goldens only, production unchanged at 2c9ad5a7): change_parity_test.go pins all 14 console kinds' job lines, PR, commit, carried files (sha256), 26 refusals and form actions, plus teams-channel.html; docs: api-surface-review T2 row in progress, workstreams row (still approved), dated OFFLINE current-state entry. Not live-verified."
+  - at: 2026-11-29T21:40:09.444Z
+    commit: 2c9ad5a7071c
+    text: "followup: report: checks run: go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel' passed; make check-v2 and snapshot make check run by tk done. make check-docs in the dirty worktree reports only the uncommitted-work rules (v2-status Uncommitted / changed without v2-status.md), which do not apply to the committed snapshot, as for task 112. git diff --check clean. Nothing deleted."
+  - at: 2026-11-29T21:40:09.444Z
+    commit: 2c9ad5a7071c
+    text: "followup: report: T2 remains IN PROGRESS, not delivered; next gate is the declarations' ownership move into the capabilities and allocating the 41 verbs and 24 routes to operations. No T3 advance."
+  - at: 2026-11-29T21:40:09.444Z
+    commit: 2c9ad5a7071c
+    text: "followup: proposed: /teams fails to render when an app names an unregistered team: v2/cmd/swhurl-v2/console/templates/teams.html:13 uses $.Apps (len $.Apps) but teamsData (console_pages.go:123) has no Apps field; should be the row's .Apps. Not fixed (out of scope; baseline pins current behaviour)."
+  - at: 2026-11-29T21:40:09.444Z
+    commit: 2c9ad5a7071c
+    text: "followup: proposed: console.TeamStep.Quote (v2/console/steps.go:63) writes --description=<text> unquoted, so a description with spaces ('Spare parts') is not a shell-safe line in the PR body/commit message; quote like the other steps. Not fixed; the parity golden team-edit.txt pins current text and would change with the fix."
+  - at: 2026-11-29T21:42:26.319Z
+    commit: 2c9ad5a7071c
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MKF6HC4RE89S37YETCGX6D/task-113","branch":"dsa/01M8MKF6HC4RE89S37YETCGX6D/task-113","base":"main","onto":"2c9ad5a7071c7a3003958bbf824c85c29be9a007","start":"2c9ad5a7071c7a3003958bbf824c85c29be9a007","tree":"db2bfc230988dd3646037caa60644fa288c9103a"}'

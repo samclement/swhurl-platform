@@ -1,0 +1,42 @@
+id: 117
+title: T2 allocate all dispatched verbs and console routes
+state: done
+scope:
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+  - docs/console.md
+checks:
+  - cd v2 && go test ./... -count=1
+  - make check-v2
+  - cd v2 && go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel' -count=1
+  - git diff --exit-code HEAD -- v2/cmd/swhurl-v2/testdata/change-parity v2/cmd/swhurl-v2/testdata/teams-channel.html v2/cmd/swhurl-v2/api.go
+  - git diff --check
+  - bash -c 'set -euo pipefail; d=$(mktemp -d); trap "rm -rf $d" EXIT; git clone -q . "$d/base"; git -C "$d/base" checkout -q 1e40270d; (cd "$d/base/v2" && go run ./cmd/swhurl-v2 api --json) > "$d/before.json"; (cd v2 && go run ./cmd/swhurl-v2 api --json) > "$d/after.json"; cmp "$d/before.json" "$d/after.json"'
+  - "bash -c 'set -euo pipefail; d=$(mktemp -d); trap \"rm -rf $d\" EXIT; git clone -q . \"$d/r\"; while IFS= read -r f; do case \"$f\" in v2/cmd/swhurl-v2/allocation.go|v2/cmd/swhurl-v2/allocation_test.go|docs/api-surface-review.md|docs/workstreams.md|docs/current-state.md|docs/v2-status.md|docs/console.md) ;; *) echo \"snapshot refused: outside scope: $f\"; exit 1;; esac; test -f \"$f\" || { echo \"snapshot refused: missing file: $f\"; exit 1; }; mkdir -p \"$d/r/$(dirname \"$f\")\"; cp \"$f\" \"$d/r/$f\"; done < <({ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | sort -u); git -C \"$d/r\" add -A; git -C \"$d/r\" -c user.name=snapshot -c user.email=snapshot@invalid commit --allow-empty -qm \"T2 exact deliverable snapshot\"; make -C \"$d/r\" check'"
+  - cd v2 && go test ./cmd/swhurl-v2/ -run 'Allocation|API' -count=1
+after:
+  - 116
+reason: null
+notes:
+  - at: 2026-11-29T22:49:33.070Z
+    commit: 1e40270d2c59
+    text: "Corrected reviewer-approved FINAL T2 slice3 after115/116. Internal unexported allocation.go + tests only; no handler/api.go/output/version changes. Inventory actual41 command bindings excluding api and actual24 console route registrations including /platform exactly once; distinguish current implementations from future noun-first spellings and non-API exclusions. Link allocation to EXISTING handlers and dispatched kind/action selectors: tests reject missing, stale AND MISBOUND targets; whitelist of newly invented names insufficient. Parse real registrations using go/parser, no runtime changes. Tests prove all14 declaration owners/refusal/metadata and console metadata-only completion as needed via existing exported real entrypoints (if extra tests path needed ask). Preserve parity, exact API JSON vs1e40270d, no fixture rewrites. FullGo/check-v2/snapshot make check mandatory. ONLY after proven may docs T2 marked delivered, workstreams nextT3; docs/console description updated, v2-status and dated offline current-state. No live tests/commits/push. Avoid unrelated113 findings. Approval01M8MQTRETE9Y3HPEW57SNSPMA."
+  - at: 2026-11-29T23:27:59.088Z
+    commit: 650c5d0782f3
+    text: "done: T2 delivered offline: unexported v2/cmd/swhurl-v2/allocation.go allocates 41 verbs + 26 route registrations (24 routes, /healthz, /static/) to step, future spelling or non-API group, with kind/action selectors and 14 kind owners; go/parser tests reject missing/stale/misbound. Docs updated. No runtime/api.go/fixture change; nothing live."
+  - at: 2026-11-29T23:27:59.088Z
+    commit: 650c5d0782f3
+    text: "followup: report: route count: code has 26 mux registrations; the review's '24 routes, 8 POST' excludes /healthz and /static/, which are allocated as 'serving'. GET pages other than /platform (platform verify), /apps (app status --all), /apps/{app}/{env} (app status) are allocated as console page, job bookkeeping or moved address — my classification, review it."
+  - at: 2026-11-29T23:27:59.088Z
+    commit: 650c5d0782f3
+    text: "followup: report: check-docs fails only on the uncommitted-work rule for v2-status (allocation.go untracked); it clears once committed (the snapshot make check covers that)."
+  - at: 2026-11-29T23:27:59.088Z
+    commit: 650c5d0782f3
+    text: "followup: report: mutation check: binding POST /teams/{action} to s.changeChannel and add to team-edit failed TestAllocationBindsEveryRoute and TestAllocationSelectorsAreTheDispatchedOnes; reverted."
+  - at: 2026-11-29T23:31:11.446Z
+    commit: 650c5d0782f3
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MSJY32CGDYRJ3YPJA3BKJ8/task-117","branch":"dsa/01M8MSJY32CGDYRJ3YPJA3BKJ8/task-117","base":"main","onto":"650c5d0782f31d6e00c33f35f52b9066a181cf9f","start":"650c5d0782f31d6e00c33f35f52b9066a181cf9f","tree":"f8c55af964f004b5e3f47e791e13935ae33bde83"}'

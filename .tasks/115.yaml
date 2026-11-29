@@ -1,0 +1,61 @@
+id: 115
+title: T2 shared declaration shape and six owner declarations
+state: done
+scope:
+  - v2/operations/declaration.go
+  - v2/operations/declaration_test.go
+  - v2/apps/rules/declarations.go
+  - v2/apps/rules/declarations_test.go
+  - v2/connectivity/rules/operations.go
+  - v2/connectivity/rules/operations_test.go
+  - v2/console/change.go
+  - v2/console/change_test.go
+  - v2/archtest/rules_test.go
+  - v2/archtest/api.txt
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+  - v2/archtest/checks_test.go
+checks:
+  - cd v2 && go test ./... -count=1
+  - make check-v2
+  - cd v2 && go test ./cmd/swhurl-v2/ -run 'Parity|TeamsWithAChannel' -count=1
+  - git diff --exit-code HEAD -- v2/cmd/swhurl-v2/testdata/change-parity v2/cmd/swhurl-v2/testdata/teams-channel.html v2/cmd/swhurl-v2/api.go
+  - git diff --check
+  - bash -c 'set -euo pipefail; d=$(mktemp -d); trap "rm -rf $d" EXIT; git clone -q . "$d/base"; git -C "$d/base" checkout -q 1e40270d; (cd "$d/base/v2" && go run ./cmd/swhurl-v2 api --json) > "$d/before.json"; (cd v2 && go run ./cmd/swhurl-v2 api --json) > "$d/after.json"; cmp "$d/before.json" "$d/after.json"'
+  - "bash -c 'set -euo pipefail; d=$(mktemp -d); trap \"rm -rf $d\" EXIT; git clone -q . \"$d/r\"; while IFS= read -r f; do case \"$f\" in v2/operations/declaration.go|v2/operations/declaration_test.go|v2/apps/rules/declarations.go|v2/apps/rules/declarations_test.go|v2/connectivity/rules/operations.go|v2/connectivity/rules/operations_test.go|v2/console/change.go|v2/console/change_test.go|v2/archtest/rules_test.go|v2/archtest/checks_test.go|v2/archtest/api.txt|docs/api-surface-review.md|docs/workstreams.md|docs/current-state.md|docs/v2-status.md) ;; *) echo \"snapshot refused: outside scope: $f\"; exit 1;; esac; test -f \"$f\" || { echo \"snapshot refused: missing file: $f\"; exit 1; }; mkdir -p \"$d/r/$(dirname \"$f\")\"; cp \"$f\" \"$d/r/$f\"; done < <({ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | sort -u); git -C \"$d/r\" add -A; git -C \"$d/r\" -c user.name=snapshot -c user.email=snapshot@invalid commit --allow-empty -qm \"T2 exact deliverable snapshot\"; make -C \"$d/r\" check'"
+after:
+  - 114
+reason: null
+notes:
+  - at: 2026-11-29T22:49:32.710Z
+    commit: 1e40270d2c59
+    text: "Operator requests COMPLETE T2, reviewer delegated approvals. Corrected plan approved 01M8MQTRETE9Y3HPEW57SNSPMA: minimal shared v2/operations vocabulary justified by second concrete consumer, no registry/framework/mutable globals/execution/new deps/kernel types. Fresh-value declaration shape only. Apps owns new,v2-scale,v2-expose,v2-team,v2-remove; migrate existing connectivity v2-connect. Scope semantics owned by declarations include env,target,both-env when applicable; console projects Name/Takes/Needs/Any AND scope, no duplicate literals. Preserve all behavior/refusal ordering/sentences/step/output/APIversion/routes/render, parity goldens unchanged. No invented refusals/duplicated wording. Architecture registration only actual packages/necessary edges; api.txt justified exports only no rule/budget weakening. FullGo/check-v2/parity/api byte compare vs1e40270d/clean snapshot make check mandatory. Docs update design/workstream/current-state/v2-status what moved, T2 INCOMPLETE, no T3 advance. Main base1e40270d pushed. No worker commit/push/live changes. Cross-capability type decision now approved; use simple domain data not generic framework. Follow tk116/117 after landing; do not implement their scope."
+  - at: 2026-11-29T22:58:52.105Z
+    commit: 1e40270d2c59
+    text: 'scope: added ["v2/archtest/checks_test.go"]; reason: Independent reviewer delegated approval g2: ONLY two TestCheckPure synthetic fixture entries operations/a.go and apps/rules/a.go matching newly approved actual pure packages; preserve assertions/rules. Add path to snapshot allowlist, run TestCheckPure plus all gates.'
+  - at: 2026-11-29T22:58:52.336Z
+    commit: 1e40270d2c59
+    text: "Worker fixture question -> reviewer approves ONLY TestCheckPure fixture entries operations/a.go: package operations and apps/rules/a.go: package rules; registered packages must exist in synthetic fixture. Worker authorized mechanical add this one path to task115 snapshot check allowlist in main metadata, preserve every other field/note; tk validate; run TestCheckPure and all recorded gates. No weakened assertions/rules. Scope amended by conductor."
+  - at: 2026-11-29T23:00:59.074Z
+    commit: 1e40270d2c59
+    text: "done: v2/operations holds one pure Declaration shape + Check; new pure apps/rules declares new, v2-scale, v2-expose, v2-team, v2-remove; connectivity v2-connect moved onto it; console declaredChange projects name/flags/Envs/TargetEnv/BothEnvs for those six. No behaviour change; parity goldens and api --json unchanged. Offline only; apps' refusal codes not cross-checked by test."
+  - at: 2026-11-29T23:00:59.074Z
+    commit: 1e40270d2c59
+    text: "followup: report: commands run by tk done: go test ./... ; make check-v2 ; Parity|TeamsWithAChannel ; goldens/api.go diff ; git diff --check ; api --json cmp vs 1e40270d ; clean-snapshot make check."
+  - at: 2026-11-29T23:00:59.074Z
+    commit: 1e40270d2c59
+    text: "followup: report: scope grew (operator-approved) by v2/archtest/checks_test.go: two TestCheckPure fixture entries (operations/a.go, apps/rules/a.go); snapshot allowlist in .tasks/115.yaml amended to match. Deleted: connectivity/rules.OperationDeclaration and console.connectivityChange (replaced by operations.Declaration and declaredChange)."
+  - at: 2026-11-29T23:00:59.074Z
+    commit: 1e40270d2c59
+    text: "followup: report: archtest: operations and apps/rules are layer 0/Pure; PureDependencies gains connectivity/rules->operations and apps/rules->operations. api.txt: +5 apps/rules constructors, +operations.Declaration and Check, ConnectDeclaration return type changed, -OperationDeclaration."
+  - at: 2026-11-29T23:00:59.074Z
+    commit: 1e40270d2c59
+    text: "followup: report: declarations now also list the environment check as a refusal (connect too). TargetEnv is in the shape for 116's v2-promote; none of the six sets it. v2-scale and v2-expose are the same request today (any --set); comment says so."
+  - at: 2026-11-29T23:00:59.074Z
+    commit: 1e40270d2c59
+    text: "followup: proposal: cross-check apps' refusal codes (already_set, the_app_has_no_instance, called_by, subscribed_by) against the declarations from a test in package apps (layer 2), as connectivity does for nothing_changed."
+  - at: 2026-11-29T23:03:58.873Z
+    commit: 1e40270d2c59
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MQZV5VQA29YBEVTE59YZ64/task-115","branch":"dsa/01M8MQZV5VQA29YBEVTE59YZ64/task-115","base":"main","onto":"1e40270d2c59423468734d8b2f5b2ed7a10538c7","start":"1e40270d2c59423468734d8b2f5b2ed7a10538c7","tree":"fb8b83d56024faade3c5952a8bb3214ecc970a50"}'

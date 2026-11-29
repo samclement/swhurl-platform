@@ -175,9 +175,12 @@ A team or channel PR is made by `swhurl-v2 change --kind team-…`, whose `team`
 
 ### How a pull request is made
 
-v2's kind table ([`console.Change`](../v2/console/change.go)) owns each kind of console pull request: its
-branch, its title, the environments its branch may name, the instance it changes and the input paths it may carry, and
-Activity reads the branches the console opened back with the same table. A branch names a known kind, a valid name and
+Each kind of console pull request is declared by the capability that owns its meaning (its name, flags, the
+environments its branch may name and the instance it changes, in [`v2/operations`](../v2/operations/declaration.go)'s
+one shape); v2's kind table ([`console.Change`](../v2/console/change.go)) keeps only its branch, its title and the
+steps it runs, and Activity reads the branches the console opened back with the same table. Where each kind, route and
+command goes in the top-level API is allocated in
+[`allocation.go`](../v2/cmd/swhurl-v2/allocation.go) ([API surface review](api-surface-review.md#8-plan)). A branch names a known kind, a valid name and
 an allowed environment or is not a console change. `swhurl-v2 change` applies exactly that kind in a scratch tree and
 publishes only the files it owns through GitHub's REST API. The console's
 [`changes.go`](../v2/console/changes.go) turns a form into the job a kind runs as, with its target and the form's

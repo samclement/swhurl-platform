@@ -6,11 +6,15 @@ What has been verified on the live cluster, and when: current facts first, then 
 
 - **Capabilities: the command and the console** (Top-level API T2, task 118, at `ca572a4bcc2e`). The final review of
   T2 found `v2-scale` allocated to `app scale` alone, though the scale form also sends memory alone
-  (`memoryMiB=`). `allocation.go` now states `app scale, app memory` for it. T2's final review is pending.
+  (`memoryMiB=`). `allocation.go` now states `app scale, app memory` for it. The final independent review (recorded by task 119) approved
+  T2 at `e1b40ee4` with no issues; it reran only `git diff --check`, no tests and nothing live. T3 has not started.
 - **Verification performed:** the gates `tk done 118` runs (as for task 117 below). The new
   `TestAllocationKindsStateWhatTheirFormsWrite` reads replicas-only, memory-only, both, and access submissions through
   `pages.ConsoleFormChange`, takes the kind from the route's own selectors, and checks the kind and `edit` state each
   setting's operation; with the old `app scale` it failed on the memory-only and the combined submission.
+  Task 118's gates passed: full Go tests, `make check-v2`, parity, allocation, the memory-only real-form regression,
+  `api --json` byte-identical to `1e40270d`'s and `make check` on a clean snapshot. On the docs-only finalization
+  (task 119) `make check`, `make check-v2` and `git diff --check` passed again.
 - **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed. The refusal
   cross-checks remain partial.
 

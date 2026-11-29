@@ -6,6 +6,8 @@ How to change this repo without breaking the cluster or the docs. Commits go str
 
 Use the [software change workflow](software-change-workflow.md) to agree an outcome, observable contracts, design boundaries, authority and evidence with a coding agent. It includes an operator quick start, a reusable task-record template and an illustrative promotion-preview proposal. Invoke it explicitly in your request; it is a procedure, not an installed command or permission to commit or deploy.
 
+For user-path evidence in Pi, run `/reload` and then `/skill:verify-swhurl-platform`. The [project verification skill](../.pi/skills/verify-swhurl-platform/SKILL.md) and its [feature map](../.pi/skills/verify-swhurl-platform/features/README.md) cover launch, doctor, real commands, retained evidence and cleanup. The default proof edits a disposable copy of the committed records with network access denied; console journeys require explicit live approval because the dev console acts with the kubeconfig you supply. See the [working launch and current Make target limitation](console.md#run-it-locally). The skill grants no commit or deployment authority and does not replace the checks below.
+
 ## Validation
 
 Run before every push:

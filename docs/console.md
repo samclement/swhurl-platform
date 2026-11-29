@@ -256,7 +256,9 @@ Application, Uvicorn access and action audit logs are one-line JSON. Audits reta
 
 ## Run it locally
 
-`make console-dev` serves the same pages from your checkout on `http://127.0.0.1:8080` as a fixed identity (`operator@localhost (dev)`), refusing any address but loopback. It reads the cluster **with your kubeconfig**, so its buttons act with your admin rights, and it opens real PRs if `GITHUB_TOKEN` is set in your environment. Code layout: [contributing](contributing.md#operator-tooling).
+The dev console serves the same pages from your checkout on loopback as a fixed identity (`operator@localhost (dev)`). It reads the cluster **with the kubeconfig you supply**, so its buttons act with that account's rights, and it opens real PRs if `GITHUB_TOKEN` is set in your environment. It is not a sandbox.
+
+`make console-dev` currently refuses at startup because its recipe supplies neither `--kubeconfig` nor `--in-cluster`; setting the `KUBECONFIG` environment variable alone does not supply the required CLI flag. For an explicitly approved live run, the [Pi verification skill's console launch](../.pi/skills/verify-swhurl-platform/SKILL.md#opt-in-real-console) builds the binary, writes a private JSON kubeconfig in scratch state and starts it with `console --dev --port 18080 --kubeconfig ...`, recording the process ID for cleanup. Fixing the Make target is separate work. Code layout: [contributing](contributing.md#operator-tooling).
 
 
 ### Automatic app dashboards

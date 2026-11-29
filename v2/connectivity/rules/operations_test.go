@@ -10,21 +10,17 @@ import (
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// The declaration is whole: it needs only flags it takes, names where it runs and what it offers, and refuses something.
+// The declaration is whole, and states the grammar and environments the console's v2-connect has always had.
 func TestConnectDeclarationIsWhole(t *testing.T) {
 	declared := rules.ConnectDeclaration()
-	if declared.ID != "v2-connect" || !slices.Equal(declared.Any, []string{"call", "subscribe"}) ||
-		len(declared.Needs) != 0 || !slices.Equal(declared.Envs, []string{"staging", "prod"}) {
-		t.Errorf("v2-connect declares %+v", declared)
+	if err := declared.Check(); err != nil {
+		t.Error(err)
 	}
-	for _, flag := range slices.Concat(declared.Needs, declared.Any) {
-		if !slices.Contains(declared.Takes, flag) {
-			t.Errorf("v2-connect needs --%s, which it does not take", flag)
-		}
-	}
-	if len(declared.Preconditions) == 0 || len(declared.Refusals) == 0 || declared.Result == "" ||
+	if declared.ID != "v2-connect" || !slices.Equal(declared.Takes, []string{"call", "subscribe"}) ||
+		!slices.Equal(declared.Any, []string{"call", "subscribe"}) || len(declared.Needs) != 0 ||
+		!slices.Equal(declared.Envs, []string{"staging", "prod"}) || declared.TargetEnv != "" || declared.BothEnvs ||
 		!slices.Equal(declared.Effects, []string{"review"}) || !slices.Equal(declared.Surfaces, []string{"cli", "console"}) {
-		t.Errorf("v2-connect leaves part of its declaration empty: %+v", declared)
+		t.Errorf("v2-connect declares %+v", declared)
 	}
 }
 

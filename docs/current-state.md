@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Apps and connectivity declare six kinds in one shape, offline (29 November 2026)
+
+- **Capabilities: apps and connectivity** (Top-level API T2, task 115, at `1e40270d2c59`). `v2/operations`
+  (`declaration.go`, pure, layer 0) is the one shape a capability declares a request in: `Declaration` (id,
+  `Takes`/`Needs`/`Any`, scope as `Envs`, `TargetEnv` and `BothEnvs`, preconditions, refusals named by their
+  producers, result, effects, surfaces) and `Check`, which refuses an empty refusal set, result, precondition,
+  effect or surface, or a needed flag not taken; no registry, lookup or execution. The new pure `v2/apps/rules`
+  declares `new`, `v2-scale`, `v2-expose`, `v2-team` and `v2-remove`; connectivity's `ConnectDeclaration` moved
+  onto the shape (its own `OperationDeclaration` deleted). The console's `declaredChange` projects each one's name,
+  flags and scope into its row; the other 8 kinds keep theirs in the table, and every refusal keeps its producer's
+  sentence. Archtest registers both packages as pure with the two `operations` edges; `api.txt` gains the six
+  constructors, the type and `Check`, and drops `OperationDeclaration`.
+- **Verification performed:** `cd v2 && go test ./... -count=1`; `make check-v2`; `go test ./cmd/swhurl-v2/ -run
+  'Parity|TeamsWithAChannel'` with every golden unchanged; `swhurl-v2 api --json` byte-identical to
+  `1e40270d`'s; `make check` on a clean snapshot of exactly this change (all run by `tk done 115`). New tests:
+  `Check`'s table, each apps declaration whole and fresh with the grammar and scope its kind had, the console's
+  six rows projecting their declarations, and the console's own `nothing_requested` refusals named by `new`,
+  `v2-scale`, `v2-expose` and `v2-team`.
+- **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed or
+  reconciled. Apps' own refusal codes (`already_set`, `called_by`, ...) are named in the declarations but not
+  cross-checked by a test.
+
 ## Connectivity declares the transitional v2-connect, offline (29 November 2026)
 
 - **Capability: connectivity** (Top-level API T2, task 114, at `a2b7e1ffe3c2`). `ConnectDeclaration`

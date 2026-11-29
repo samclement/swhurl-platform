@@ -1,10 +1,15 @@
 package console
 
 import (
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 	connectivityrules "github.com/samclement/swhurl-platform/v2/connectivity/rules"
+	"github.com/samclement/swhurl-platform/v2/operations"
 )
 
 // Every kind plans what it runs, each operation once, and needs only flags it takes.
@@ -81,32 +86,32 @@ func TestCheckFlags(t *testing.T) {
 	}
 }
 
-// v2-connect's name and flag grammar are connectivity's declaration, and its environments agree with the declared
-// ones; every other kind states the grammar it stated before.
+// The six declared kinds take their name, flag grammar and scope from the capability that owns them; every other kind
+// states the grammar it stated before.
 func TestChangeGrammar(t *testing.T) {
-	declared := connectivityrules.ConnectDeclaration()
-	connect, found := ChangeNamed(declared.ID)
-	if !found || !slices.Equal(connect.Takes, declared.Takes) || !slices.Equal(connect.Needs, declared.Needs) ||
-		!slices.Equal(connect.Any, declared.Any) || !slices.Equal(connect.Envs, declared.Envs) {
-		t.Errorf("v2-connect reads as %+v, declared %+v", connect, declared)
+	declared := []operations.Declaration{appsrules.NewDeclaration(), appsrules.ScaleDeclaration(),
+		appsrules.ExposeDeclaration(), connectivityrules.ConnectDeclaration(), appsrules.TeamDeclaration(),
+		appsrules.RemoveDeclaration()}
+	for _, one := range declared {
+		change, found := ChangeNamed(one.ID)
+		if !found || !slices.Equal(change.Takes, one.Takes) || !slices.Equal(change.Needs, one.Needs) ||
+			!slices.Equal(change.Any, one.Any) || !slices.Equal(change.Envs, one.Envs) ||
+			change.TargetEnv != one.TargetEnv || change.BothEnvs != one.BothEnvs {
+			t.Errorf("%s reads as %+v, declared %+v", one.ID, change, one)
+		}
 	}
 	others := map[string][3][]string{
-		"new":                 {{"set", "image", "preface"}, {"set", "image"}, nil},
 		"team-add":            {{"description"}, nil, nil},
 		"team-edit":           {{"description", "rename"}, nil, nil},
 		"team-remove":         {nil, nil, nil},
 		"team-channel-set":    {{"transport"}, nil, nil},
 		"team-channel-remove": {nil, nil, nil},
-		"v2-scale":            {{"set"}, {"set"}, nil},
-		"v2-expose":           {{"set"}, {"set"}, nil},
 		"v2-disconnect":       {{"drop-call", "drop-subscription"}, nil, {"drop-call", "drop-subscription"}},
 		"v2-allow":            {{"allow", "disallow"}, nil, {"allow", "disallow"}},
-		"v2-team":             {{"set"}, {"set"}, nil},
-		"v2-remove":           {nil, nil, nil},
 		"v2-promote":          {{"image"}, nil, nil},
 	}
 	for _, one := range Changes() {
-		if one.Name == declared.ID {
+		if slices.ContainsFunc(declared, func(d operations.Declaration) bool { return d.ID == one.Name }) {
 			continue
 		}
 		want, pinned := others[one.Name]
@@ -117,5 +122,29 @@ func TestChangeGrammar(t *testing.T) {
 	}
 	if len(others) != 0 {
 		t.Errorf("kinds no longer in the table: %v", others)
+	}
+}
+
+// What the console's own steps refuse an apps kind for is a code its declaration names.
+func TestDeclaredRefusalsName(t *testing.T) {
+	for _, test := range []struct {
+		declared operations.Declaration
+		request  Request
+	}{
+		{appsrules.NewDeclaration(), Request{App: "example", Env: "staging", Image: "i:1"}},
+		{appsrules.ScaleDeclaration(), Request{App: "example", Env: "staging"}},
+		{appsrules.ExposeDeclaration(), Request{App: "example", Env: "prod"}},
+		{appsrules.TeamDeclaration(), Request{App: "example", Env: "staging"}},
+	} {
+		change, _ := ChangeNamed(test.declared.ID)
+		_, err := change.Steps(test.request, files.Checkout{})
+		var refusal *Refusal
+		if !errors.As(err, &refusal) {
+			t.Fatalf("%s: an empty request is not refused: %v", test.declared.ID, err)
+		}
+		code, _, _ := strings.Cut(refusal.Reason, ":")
+		if !slices.ContainsFunc(test.declared.Refusals, func(one string) bool { return strings.HasPrefix(one, code+":") }) {
+			t.Errorf("%s refuses with %q, which its declaration does not name: %q", test.declared.ID, code, test.declared.Refusals)
+		}
 	}
 }

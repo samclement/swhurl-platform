@@ -1,0 +1,37 @@
+id: 118
+title: "T2 allocation: include memory-only scale requests"
+state: done
+scope:
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - cd v2 && go test ./... -count=1
+  - make check-v2
+  - cd v2 && go test ./cmd/swhurl-v2 -run 'Allocation|Parity|TeamsWithAChannel|API' -count=1
+  - git diff --check
+  - git diff --exit-code HEAD -- v2/cmd/swhurl-v2/testdata/change-parity v2/cmd/swhurl-v2/testdata/teams-channel.html v2/cmd/swhurl-v2/api.go
+  - bash -c 'set -euo pipefail; d=$(mktemp -d); trap "rm -rf $d" EXIT; git clone -q . "$d/base"; git -C "$d/base" checkout -q 1e40270d; (cd "$d/base/v2" && go run ./cmd/swhurl-v2 api --json) > "$d/before"; (cd v2 && go run ./cmd/swhurl-v2 api --json) > "$d/after"; cmp "$d/before" "$d/after"'
+  - "bash -c 'set -euo pipefail; d=$(mktemp -d); trap \"rm -rf $d\" EXIT; git clone -q . \"$d/r\"; while IFS= read -r f; do case \"$f\" in v2/cmd/swhurl-v2/allocation.go|v2/cmd/swhurl-v2/allocation_test.go|docs/api-surface-review.md|docs/workstreams.md|docs/current-state.md|docs/v2-status.md) ;; *) echo \"snapshot refused: outside scope: $f\"; exit 1;; esac; test -f \"$f\"; mkdir -p \"$d/r/$(dirname \"$f\")\"; cp \"$f\" \"$d/r/$f\"; done < <({ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | sort -u); git -C \"$d/r\" add -A; git -C \"$d/r\" -c user.name=snapshot -c user.email=snapshot@invalid commit --allow-empty -qm \"T2 allocation correction snapshot\"; make -C \"$d/r\" check'"
+after:
+  - 117
+reason: null
+notes:
+  - at: 2026-11-29T23:35:49.912Z
+    commit: ca572a4bcc2e
+    text: "Final independent review01M8MTC8ARZVMZA83XXM1KSGAQ BLOCKED T2 completion with one P1: allocation.go55 maps v2-scale only app scale, omits app memory though real scale form emits memoryMiB incl memory-only requests (pages/console_form.go96-102). Reviewer explicitly requires add app memory to allocation, meaningful memory-only mapping regression tied real form/dispatch, rerun allocation and all approved T2 gates. Reviewer verified41command/26registration(24 meaningful) coverage, handler binding,14owner projections, shared shape and unchanged API/goldens/budgets; route judgments reasonable. Implement ONLY correction, no production behavior/API/output/flag/render/route changes/golden edits/guardrail changes. Docs update current actual progress/evidence with final reviewer gate pending, dated OFFLINE evidence and v2-status, no T3 work. Automated refusal crosschecks partial remains known report not expand scope. No worker commits/push/live. Base mainca572a4b."
+  - at: 2026-11-29T23:38:03.681Z
+    commit: ca572a4bcc2e
+    text: "done: v2-scale now allocated to 'app scale, app memory' (allocation.go); new TestAllocationKindsStateWhatTheirFormsWrite drives pages.ConsoleFormChange (replicas, memory-only, both, expose) through the change route's selectors; failed on memory-only/both with old value. Docs: T2 implemented, final review pending; dated offline evidence. Offline only."
+  - at: 2026-11-29T23:38:03.681Z
+    commit: ca572a4bcc2e
+    text: "followup: report: all tk done gates ran (go test ./..., make check-v2, Allocation|Parity|TeamsWithAChannel|API, diff --check, goldens and api.go unchanged, api --json identical to 1e40270d, make check on clean snapshot). No production behaviour, API output, flag, route, render, golden or guardrail change; nothing deleted."
+  - at: 2026-11-29T23:38:03.681Z
+    commit: ca572a4bcc2e
+    text: "followup: report: automated refusal cross-checks remain partial (known, not expanded). T2 final independent review is the next gate before T3."
+  - at: 2026-11-29T23:41:53.316Z
+    commit: ca572a4bcc2e
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8MTMKA7FZGWB7DYMRS9MNRP/task-118","branch":"dsa/01M8MTMKA7FZGWB7DYMRS9MNRP/task-118","base":"main","onto":"ca572a4bcc2e386e633ce792050caba89ee66c01","start":"ca572a4bcc2e386e633ce792050caba89ee66c01","tree":"57e3d87a3cd79348cb33b51d71c58d238a1402d6"}'

@@ -9,7 +9,9 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 	connectivityrules "github.com/samclement/swhurl-platform/v2/connectivity/rules"
+	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/operations"
+	"github.com/samclement/swhurl-platform/v2/orchestration"
 )
 
 // Every kind plans what it runs, each operation once, and needs only flags it takes.
@@ -86,13 +88,28 @@ func TestCheckFlags(t *testing.T) {
 	}
 }
 
-// The six declared kinds take their name, flag grammar and scope from the capability that owns them; every other kind
-// states the grammar it stated before.
+// Every kind takes its name, flag grammar and scope from the capability that owns it, each declared once; the owners'
+// own tests pin the grammar each kind has always had.
 func TestChangeGrammar(t *testing.T) {
-	declared := []operations.Declaration{appsrules.NewDeclaration(), appsrules.ScaleDeclaration(),
-		appsrules.ExposeDeclaration(), connectivityrules.ConnectDeclaration(), appsrules.TeamDeclaration(),
-		appsrules.RemoveDeclaration()}
+	declared := []operations.Declaration{appsrules.NewDeclaration(), orchestration.TeamAddDeclaration(),
+		orchestration.TeamEditDeclaration(), orchestration.TeamRemoveDeclaration(), orchestration.ChannelSetDeclaration(),
+		orchestration.ChannelRemoveDeclaration(), appsrules.ScaleDeclaration(), appsrules.ExposeDeclaration(),
+		connectivityrules.ConnectDeclaration(), connectivityrules.DisconnectDeclaration(),
+		connectivityrules.AllowDeclaration(), appsrules.TeamDeclaration(), appsrules.RemoveDeclaration(),
+		deliveryrules.PromoteDeclaration()}
+	names := []string{}
+	for _, one := range Changes() {
+		names = append(names, one.Name)
+	}
+	if len(declared) != len(names) {
+		t.Errorf("%d declarations for the %d kinds %v", len(declared), len(names), names)
+	}
+	seen := map[string]bool{}
 	for _, one := range declared {
+		if seen[one.ID] {
+			t.Errorf("%s is declared twice", one.ID)
+		}
+		seen[one.ID] = true
 		change, found := ChangeNamed(one.ID)
 		if !found || !slices.Equal(change.Takes, one.Takes) || !slices.Equal(change.Needs, one.Needs) ||
 			!slices.Equal(change.Any, one.Any) || !slices.Equal(change.Envs, one.Envs) ||
@@ -100,47 +117,28 @@ func TestChangeGrammar(t *testing.T) {
 			t.Errorf("%s reads as %+v, declared %+v", one.ID, change, one)
 		}
 	}
-	others := map[string][3][]string{
-		"team-add":            {{"description"}, nil, nil},
-		"team-edit":           {{"description", "rename"}, nil, nil},
-		"team-remove":         {nil, nil, nil},
-		"team-channel-set":    {{"transport"}, nil, nil},
-		"team-channel-remove": {nil, nil, nil},
-		"v2-disconnect":       {{"drop-call", "drop-subscription"}, nil, {"drop-call", "drop-subscription"}},
-		"v2-allow":            {{"allow", "disallow"}, nil, {"allow", "disallow"}},
-		"v2-promote":          {{"image"}, nil, nil},
-	}
-	for _, one := range Changes() {
-		if slices.ContainsFunc(declared, func(d operations.Declaration) bool { return d.ID == one.Name }) {
-			continue
-		}
-		want, pinned := others[one.Name]
-		if !pinned || !slices.Equal(one.Takes, want[0]) || !slices.Equal(one.Needs, want[1]) || !slices.Equal(one.Any, want[2]) {
-			t.Errorf("%s states Takes %v, Needs %v, Any %v; want %v", one.Name, one.Takes, one.Needs, one.Any, want)
-		}
-		delete(others, one.Name)
-	}
-	if len(others) != 0 {
-		t.Errorf("kinds no longer in the table: %v", others)
-	}
 }
 
-// What the console's own steps refuse an apps kind for is a code its declaration names.
+// What the console's own steps refuse a kind for is a code its declaration names.
 func TestDeclaredRefusalsName(t *testing.T) {
+	steps := func(declared operations.Declaration, request Request) error {
+		change, _ := ChangeNamed(declared.ID)
+		_, err := change.Steps(request, files.Checkout{})
+		return err
+	}
 	for _, test := range []struct {
 		declared operations.Declaration
-		request  Request
+		err      error
 	}{
-		{appsrules.NewDeclaration(), Request{App: "example", Env: "staging", Image: "i:1"}},
-		{appsrules.ScaleDeclaration(), Request{App: "example", Env: "staging"}},
-		{appsrules.ExposeDeclaration(), Request{App: "example", Env: "prod"}},
-		{appsrules.TeamDeclaration(), Request{App: "example", Env: "staging"}},
+		{appsrules.NewDeclaration(), steps(appsrules.NewDeclaration(), Request{App: "example", Env: "staging", Image: "i:1"})},
+		{appsrules.ScaleDeclaration(), steps(appsrules.ScaleDeclaration(), Request{App: "example", Env: "staging"})},
+		{appsrules.ExposeDeclaration(), steps(appsrules.ExposeDeclaration(), Request{App: "example", Env: "prod"})},
+		{appsrules.TeamDeclaration(), steps(appsrules.TeamDeclaration(), Request{App: "example", Env: "staging"})},
+		{deliveryrules.PromoteDeclaration(), staleReview("example:2@sha256:b", "example:1@sha256:a")},
 	} {
-		change, _ := ChangeNamed(test.declared.ID)
-		_, err := change.Steps(test.request, files.Checkout{})
 		var refusal *Refusal
-		if !errors.As(err, &refusal) {
-			t.Fatalf("%s: an empty request is not refused: %v", test.declared.ID, err)
+		if !errors.As(test.err, &refusal) {
+			t.Fatalf("%s: the request is not refused: %v", test.declared.ID, test.err)
 		}
 		code, _, _ := strings.Cut(refusal.Reason, ":")
 		if !slices.ContainsFunc(test.declared.Refusals, func(one string) bool { return strings.HasPrefix(one, code+":") }) {

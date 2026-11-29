@@ -2,6 +2,24 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## All 14 console kinds are declared by their owners, offline (29 November 2026)
+
+- **Capabilities: connectivity, delivery and orchestration's team registry** (Top-level API T2, task 116, at
+  `6232d9d78ae5`). Connectivity declares `v2-disconnect` and `v2-allow` beside `v2-connect`; delivery/rules
+  declares `v2-promote` (scope `staging`, target `prod`, both environments); `v2/orchestration/declarations.go`
+  declares `team-add`, `team-edit`, `team-remove`, `team-channel-set` and `team-channel-remove`, since
+  orchestration owns the registry change and apps only an app's team membership. Every row of the console's table
+  is now a `declaredChange`, keeping only title, operations and steps. Archtest adds the `delivery/rules ->
+  operations` edge; `api.txt` gains the eight constructors.
+- **Verification performed:** the gates `tk done 116` runs (`go test ./...`, `make check-v2`, the parity and
+  team-channel goldens unchanged, `api --json` byte-identical to `1e40270d`'s, `make check` on a clean snapshot).
+  New tests: each declaration whole and fresh with the grammar its kind had; producer-backed refusal codes from
+  `kernel.ChangeTeams` (`team_exists`, `no_team`, `team_in_use`, `channel_taken`), `SelectPromotion` and
+  `SelectRelease` (`wrong_release`, `stale_instance`), `ConnectionSettings`/`AllowSettings` (`nothing_changed`) and
+  the console's `stale_review`; the console's 14 rows match 14 unique declarations.
+- **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed. T2 stays
+  incomplete until the routes' allocation (task 117).
+
 ## Apps and connectivity declare six kinds in one shape, offline (29 November 2026)
 
 - **Capabilities: apps and connectivity** (Top-level API T2, task 115, at `1e40270d2c59`). `v2/operations`
@@ -11,7 +29,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   effect or surface, or a needed flag not taken; no registry, lookup or execution. The new pure `v2/apps/rules`
   declares `new`, `v2-scale`, `v2-expose`, `v2-team` and `v2-remove`; connectivity's `ConnectDeclaration` moved
   onto the shape (its own `OperationDeclaration` deleted). The console's `declaredChange` projects each one's name,
-  flags and scope into its row; the other 8 kinds keep theirs in the table, and every refusal keeps its producer's
+  flags and scope into its row (the other 8 followed in task 116), and every refusal keeps its producer's
   sentence. Archtest registers both packages as pure with the two `operations` edges; `api.txt` gains the six
   constructors, the type and `Check`, and drops `OperationDeclaration`.
 - **Verification performed:** `cd v2 && go test ./... -count=1`; `make check-v2`; `go test ./cmd/swhurl-v2/ -run

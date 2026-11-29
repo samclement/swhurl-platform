@@ -161,12 +161,12 @@ var Layers = map[string]int{
 // kernel's release selection; incident raises faults from delivery's deployment health verdict; provisioning
 // assembles an instance's records and connectivity's reading of its documents into kernel's compiler and
 // declaration; connectivity reads its documents into kernel's model types and writes the resolution its own call and
-// event resolvers decide; pages words connectivity's offered documents; apps and connectivity state their declared
-// requests in operations' one declaration shape (docs/iteration-2-plan.md#capability-map).
+// event resolvers decide; pages words connectivity's offered documents; apps, connectivity and delivery state their
+// declared requests in operations' one declaration shape (docs/iteration-2-plan.md#capability-map).
 var PureDependencies = map[string][]string{
 	"observe":            {"recovery/rules", "delivery/rules"},
 	"health/rules":       {"observe", "recovery/rules", "kernel"},
-	"delivery/rules":     {"kernel"},
+	"delivery/rules":     {"kernel", "operations"},
 	"provisioning/rules": {"kernel", "connectivity/rules"},
 	"connectivity/rules": {"kernel", "connectivity/rules/calls", "connectivity/rules/events", "operations"},
 	"apps/rules":         {"operations"},

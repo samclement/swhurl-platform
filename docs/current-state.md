@@ -2,6 +2,18 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## A memory-only scale is allocated to app memory, offline (29 November 2026)
+
+- **Capabilities: the command and the console** (Top-level API T2, task 118, at `ca572a4bcc2e`). The final review of
+  T2 found `v2-scale` allocated to `app scale` alone, though the scale form also sends memory alone
+  (`memoryMiB=`). `allocation.go` now states `app scale, app memory` for it. T2's final review is pending.
+- **Verification performed:** the gates `tk done 118` runs (as for task 117 below). The new
+  `TestAllocationKindsStateWhatTheirFormsWrite` reads replicas-only, memory-only, both, and access submissions through
+  `pages.ConsoleFormChange`, takes the kind from the route's own selectors, and checks the kind and `edit` state each
+  setting's operation; with the old `app scale` it failed on the memory-only and the combined submission.
+- **Not exercised:** offline only; no behaviour, output, flag, route or render change, nothing deployed. The refusal
+  cross-checks remain partial.
+
 ## Every verb and route is allocated, offline (29 November 2026)
 
 - **Capabilities: the command and the console** (Top-level API T2, task 117, at `650c5d0782f3`).
@@ -9,7 +21,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   registrations (24 routes, `/healthz` and `/static/`): each with the step it is bound to, the noun-first spelling
   that replaces it or the group that is not the API, the command a route runs where the classification puts it on
   the console, and the kinds or actions `change`, `unit`, `team` and the selector routes dispatch on; each of the 14
-  kinds names its owning capability and operation. Data only: nothing reads it at run time. T2 is delivered.
+  kinds names its owning capability and operation. Data only: nothing reads it at run time.
 - **Verification performed:** the gates `tk done 117` runs (`go test ./...`, `make check-v2`, the parity and
   team-channel goldens and `api.go` unchanged, `api --json` byte-identical to `1e40270d`'s, `make check` on a clean
   snapshot). `allocation_test.go` parses `commands()` and `routes()` with `go/parser`; a table test proves the check

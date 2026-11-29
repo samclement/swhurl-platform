@@ -21,6 +21,7 @@ import (
 	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/operations"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
+	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
 // sourceFuncs is every function and method of the command's own source, by name, a method as Receiver.name.
@@ -444,5 +445,62 @@ func TestAllocationRoutesRunTheirCommands(t *testing.T) {
 	}
 	if !maps.Equal(ran, onConsole) {
 		t.Errorf("routes run %v, the classification puts %v on the console", ran, onConsole)
+	}
+}
+
+// settingOperations are the T4 operations each setting a console form writes becomes
+// (docs/api-surface-review.md#6-the-proposed-api).
+var settingOperations = map[string]string{"replicas": "app scale", "memoryMiB": "app memory", "exposure": "app expose"}
+
+// What a settings form really submits, read by the console's own form reader and dispatched as its route does, is an
+// operation its kind's allocation states: a memory-only scale is app memory, not app scale.
+func TestAllocationKindsStateWhatTheirFormsWrite(t *testing.T) {
+	kinds := map[string]string{}
+	for _, route := range routeAllocation {
+		if route.binding == "POST /apps/{app}/{env}/{change}" {
+			for _, selected := range route.selectors {
+				kinds[selected.value] = selected.kind
+			}
+		}
+	}
+	edit, edited := "", []string(nil)
+	for _, one := range commandAllocation {
+		if one.binding == "edit" {
+			edit = one.spelling
+			edited = strings.Split(strings.TrimPrefix(edit, "app "), "|")
+		}
+	}
+	cases := []struct {
+		form   string
+		fields map[string][]string
+		want   []string
+	}{
+		{"scale", map[string][]string{"replicas": {"2"}}, []string{"app scale"}},
+		{"scale", map[string][]string{"memory": {"256Mi"}}, []string{"app memory"}},
+		{"scale", map[string][]string{"replicas": {"2"}, "memory": {"256"}}, []string{"app scale", "app memory"}},
+		{"expose", map[string][]string{"exposure": {"public"}}, []string{"app expose"}},
+	}
+	for _, tc := range cases {
+		flags, err := pages.ConsoleFormChange(tc.form, "hello", tc.fields, nil, nil)
+		if err != nil {
+			t.Fatalf("%s %v: %v", tc.form, tc.fields, err)
+		}
+		var written []string
+		for _, setting := range flags.Settings {
+			name, _, _ := strings.Cut(setting, "=")
+			written = append(written, settingOperations[name])
+		}
+		kind := kinds[tc.form]
+		stated := strings.Split(kindOperations[kind].spelling, ", ")
+		if !slices.Equal(written, tc.want) {
+			t.Errorf("%s %v writes %v, want %v", tc.form, tc.fields, flags.Settings, tc.want)
+		}
+		for _, operation := range written {
+			verb, _ := strings.CutPrefix(operation, "app ")
+			if !slices.Contains(stated, operation) || !slices.Contains(edited, verb) {
+				t.Errorf("%s %v is %s, which %s (%q) or edit (%q) does not state", tc.form, tc.fields, operation, kind,
+					kindOperations[kind].spelling, edit)
+			}
+		}
 	}
 }

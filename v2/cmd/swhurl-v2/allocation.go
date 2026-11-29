@@ -43,7 +43,7 @@ type kindOperation struct {
 	owner, spelling string
 }
 
-// kindOperations are the console's 14 kinds. v2-connect, v2-disconnect and v2-allow each state two of T4's
+// kindOperations are the console's 14 kinds. v2-scale, v2-connect, v2-disconnect and v2-allow each state two of T4's
 // operations in one request.
 var kindOperations = map[string]kindOperation{
 	"new":                 {"apps", "app create"},
@@ -52,7 +52,7 @@ var kindOperations = map[string]kindOperation{
 	"team-remove":         {"orchestration", "team remove"},
 	"team-channel-set":    {"orchestration", "team channel set"},
 	"team-channel-remove": {"orchestration", "team channel remove"},
-	"v2-scale":            {"apps", "app scale"},
+	"v2-scale":            {"apps", "app scale, app memory"},
 	"v2-expose":           {"apps", "app expose"},
 	"v2-connect":          {"connectivity", "app connect, app subscribe"},
 	"v2-disconnect":       {"connectivity", "app disconnect, app unsubscribe"},

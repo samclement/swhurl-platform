@@ -1,0 +1,198 @@
+# API surface review: the top-level API behind the CLI and the web UI
+
+**Status: findings, an approved design, and a plan; no code changed yet.** Recorded 28 November 2026 from the offline verification exercise at `fdb7f95e`. The operator approved the design and plan below on 28 November 2026; the page describes the surface as it is and the shape it will take. [Commands](commands.md) remains the reference for `make`, [console](console.md) for the browser, [apps](apps.md) and [architecture](architecture.md) for the app and Flux contracts, and [v2 status](v2-status.md) owns progress.
+
+## 1. Three surfaces, three vocabularies
+
+| Surface | Size | What it is | Documented at |
+| --- | --- | --- | --- |
+| Web console | 24 routes, 8 of them POST | Server-rendered pages; a POST either opens a review pull request as a job, writes an override record, or acts on the cluster | [console](console.md) |
+| `make` | 51 targets | The operator's terminal entry points, each a recipe plus one `##` line | [commands](commands.md) |
+| `swhurl-v2` | 41 verbs | "An offline adapter. Only explicitly named files are read" (`v2/cmd/swhurl-v2/main.go:1`) | No reference page; individual verbs are quoted in [apps](apps.md) beside the console action they mirror |
+
+The console is not a thin client: it is a capability in its own right. v2's layer rule declares it layer 2 beside `apps` and `delivery` (`v2/archtest/rules_test.go:152`), lists it as a use-case package (`:179`), allows it to read `orchestration`, `health` and `apps` (`:192`), and keeps its view models (`pages`) importable only by the console and the command (`:201`).
+
+## 2. The two consumers
+
+| Concern | CLI (operator) | HTTP (web UI) | Shared? |
+| --- | --- | --- | --- |
+| What an operation means, what it refuses | argv | form fields | **must be** — one definition |
+| Confidence before effect | `--expect <revision>` | reviewed digest shown on the page | one field, two names |
+| Effect | writes the working tree | opens a PR, runs it as a job, is resumable | **must not** — the console is review-first by design |
+| Reach | works offline, no cluster, no server | needs the live platform and a signed-in identity | **must not** — offline `records render --check` is what makes the CLI verifiable |
+| Report | JSON on stdout, human line on stderr, exit 0/1/2 | HTML page, job output, activity row | same values, different rendering |
+
+## 3. Finding: one operation vocabulary exists, and only part of the platform uses it
+
+`v2/console` already holds an operation registry: an `Operation` type naming the calls a change runs (`v2/console/change.go:19`), a `Change` type (`:38`), and a table of **14 kinds** (`:60`) — `new`, the four `team-*`, `v2-scale`, `v2-expose`, `v2-connect`, `v2-disconnect`, `v2-allow`, `v2-team`, `v2-remove`, `v2-promote` — each stating the flags it takes, the environments it may name, and the ordered operations it runs. `ChangeNamed` (`:93`) is the lookup.
+
+```
+browser ──POST /apps/{app}/{env}/{kind}──► console_change.go:26 ──► job record
+                                                                     │
+                                              console/change.go:60 ──┤ ChangeNamed
+                                                                     ▼
+                                            change_steps.go:39 (one switch)
+                                                                     │
+                     apps.EditIn · delivery.PromoteIn · provisioning.Render · team rules
+                                                                     ▲
+operator ──swhurl-v2 change --kind v2-scale─────────────────────────┘  change.go:131
+operator ──swhurl-v2 edit --set replicas=2──────────────────────────┘  edit.go:44 (its own path)
+```
+
+Three gaps:
+
+1. **The CLI's own verbs bypass the table.** `edit`, `create`, `remove`, `promote` and `team` parse their own flags into a 29-field `request` and call the same capability functions directly (`edit.go:44`). One meaning, two decoders, two summaries.
+2. **Some console routes bypass it too.** Unit actions (`console_actions.go:60`), feature flags (`console_change.go:188`), new-app repository creation (`console_new.go:24`) and job resume (`console_new.go:77`) have their own handlers and are not kinds; `useOffer` builds its request and then goes through `ChangeNamed` (`:272`).
+3. **Operations with no registry entry at all.** `deploy`, `restore`, `destroy-data`, `app-repo`, `app-hooks`, `platform-certs`, `clickstack-bootstrap`, `clickstack-dashboards` and `flags` change state with no entry anywhere, so nothing states what they refuse or which surface may run them.
+
+## 4. What works, and what it costs today
+
+Working, worth keeping: refusals are typed and quotable (`refused: replicas: already_set`, `invalid: configuration.replicas: a database admits one writer`), refusal is exit 2 rather than an error, every write reports the files it touched, `--expect` guards against a stale caller, and the pure model is testable offline.
+
+What the gaps cost: **every new setting is edited twice**, once in the table's step builder and once in a verb, with no test that the two agree; **verification doubles**, because the two surfaces decode differently; and the surface **reads bigger than it is** — 41 verbs and 24 routes suggest a product API where what exists is a scripting surface plus a review workflow.
+
+## 5. The top-level API this exercise defines
+
+**Definition.** The platform's top-level API is the set of named operations that read or change platform state, each declared once, in the capability that owns its meaning, as a typed request, a typed result and a set of named refusals. The CLI and the console's HTTP surface are its only adapters; no adapter may call a capability that no declaration names.
+
+**One declaration carries:** `id` (one stable name, used by the CLI spelling, the console route and the reference), `request` (typed fields, allowed values, which are required, which are alternatives), `scope` (app or team, which environments, whether both), `preconditions` (what the caller must supply to be trusted), `refusals` (named codes with the sentence each produces), `result` (identities, files written, what a human must confirm), `effects` (the classes below it offers), and `surfaces`.
+
+### 5.1 Effect classes
+
+Effort is not a boolean: what a change writes decides whether review can exist at all.
+
+| Effect | Source of truth | Review | Concurrency guard | Operations |
+| --- | --- | --- | --- | --- |
+| `review` | Git, through a pull request | yes, a job | reviewed digest | everything a person may review |
+| `record` | Git, the working tree | no | `--expect` revision | the same operations, without `--open-pr` |
+| `runtime` | NATS KV, watched by the running app | no — an audit line with the caller's identity instead | the KV entry's own revision | `app flag set`, `app flag clear` |
+| `cluster` | the API server | no | `--expect` where the object carries it | `unit …`, `data destroy`, `app restore`, `platform …` |
+| `derivation` | Git, files derived from the records | no | `--check` | `records …` |
+| `read` | whatever it reads | n/a | n/a | `app status`, `platform verify`, `… id` |
+
+An operation declares the effects it offers. A caller asking for an unoffered one gets a named refusal, never a silent no-op:
+
+```
+$ swhurl-v2 app flag set --name checkout --value on --open-pr
+refused: effect/unoffered: app flag writes the runtime store; review is not offered
+```
+
+`runtime` is the class with no Git record, so it owes three things instead of review: **identity** (`--requested-by` is required and becomes the audit line, `[AUDIT] <identity> flag <app>/<env> <name> <done>`, `v2/console/flags.go:105`), **read-back** (the `--json` result carries the value actually stored, as the console's page does), and **a stated limit** (no `--expect`; the declaration says so).
+
+### 5.2 Rules
+
+- R1 **One definition per operation.** An operation spelled two ways is two entries or a bug.
+- R2 **Adapters decode, they do not decide.** The CLI turns argv into a request; HTTP turns form fields into one.
+- R3 **One refusal vocabulary.** A named code and one sentence, rendered as `refused:`/`invalid:` plus exit 2, as page text, and as a job's last line.
+- R4 **One identity field and one concurrency field:** `--requested-by`/signed-in email, `--expect`/reviewed digest.
+- R5 **Effect class is data**, so "may this run from a terminal without review" is answered by a declaration, not by which file a handler lives in.
+- R6 **The declaration is published:** a generated reference page and `swhurl-v2 api --json` print the same set, and a check fails when either disagrees with the code.
+
+### 5.3 Acceptance criteria
+
+1. Every one of the 41 verbs and 24 routes is classified; the API is exactly the operations, and a test fails when a new verb or route is not classified.
+2. Every operation has a complete declaration, with a test against an empty refusal set or an undeclared effect.
+3. No adapter calls a capability outside a declared operation's step function; a guard proves it.
+4. The generated reference exists and a check fails when it disagrees with the code.
+5. Verification recipes are per operation, naming both surfaces where both exist.
+
+## 6. The proposed API
+
+```
+swhurl-v2 <noun> <operation> [settings] [context] [effect]
+```
+
+Context, hoisted once and defaulted: `--records` (`v2-records`), `--profile` (`v2/testdata/profile.json`), `--out` (`.`), `--calls`, `--egress`. Trust: `--expect`, `--requested-by`. Effect: `--open-pr`. Output: `--json` everywhere. No `--set name=value` bag and no aliases.
+
+### `app`
+
+| Operation | Replaces | Effects |
+| --- | --- | --- |
+| `app create` | `create` | record, review |
+| `app remove` | `remove` | record, review |
+| `app scale --replicas N` | `edit --set replicas=` | record, review |
+| `app memory --limit MiB` | `edit --set memoryMiB=` | record, review |
+| `app expose --exposure private\|authenticated-web` | `edit --set exposure=` | record, review |
+| `app connect --call APP` / `app disconnect --call APP` | `edit --set calls=` | record, review |
+| `app allow --name NAME` / `app disallow --name NAME` | `edit --set allows=` | record, review |
+| `app subscribe --event APP.EVENT` / `app unsubscribe --event …` | `edit --set subscriptions=` | record, review |
+| `app egress --grant HOST` / `--drop-grant HOST` | `edit --set egress=` | record, review |
+| `app move --team TEAM` | `edit --set team=` | record, review (both environments) |
+| `app flag set --name F --value V` / `app flag clear --name F` | `flags` | runtime |
+| `app deploy [--release FILE]` | `deploy`, `select-release` | record, review |
+| `app promote` | `promote` | record, review |
+| `app status [--all]` | `status` | read |
+| `app restore --confirm …` | `restore` | cluster |
+
+### `team`, `unit`, `platform`, `repo`, `data`
+
+| Operation | Replaces | Effects |
+| --- | --- | --- |
+| `team add` / `team edit` / `team remove` | `team --action …` | record, review |
+| `team channel set` / `team channel remove` | `team --action …` | record, review |
+| `unit reconcile` / `unit suspend` / `unit resume` | `unit --action …` | cluster |
+| `unit wait` | `flux-wait` | read |
+| `platform verify` | `verify` | read |
+| `platform certs --issuer NAME` | `platform-certs` | record |
+| `platform bootstrap` / `platform dashboards` | `clickstack-bootstrap`, `clickstack-dashboards` | cluster |
+| `platform notifications check` / `heartbeat` | `notifications-check`, `notifications-heartbeat` | read |
+| `platform api [--json]` | — (new) | read |
+| `repo create --type TYPE` | `app-repo` | cluster, review |
+| `repo hooks` | `app-hooks` | cluster |
+| `data destroy --target pvc/NS/NAME` | `destroy-data` | cluster |
+
+### `records`, `release`, `instance` — pure, offline, the verifiable core
+
+| Operation | Replaces | Effects |
+| --- | --- | --- |
+| `records render [--check]` | `render` | derivation |
+| `records compile` | `compile` | derivation |
+| `records policy` | `policy` | derivation |
+| `records proxy` | `proxy` | derivation |
+| `records chart` | `chart` | derivation |
+| `release id FILE` / `instance id FILE` | `release-id`, `instance-revision` | read |
+| `instance mint` | `mint` | record |
+
+### Deliberately not the API
+
+| Group | Spellings | Why |
+| --- | --- | --- |
+| Checks | `check repo`, `check secrets`, `check docs` (was `workstreams`) | repository hygiene, may call capabilities directly |
+| Test drivers | `test lifecycle`, `test template`, `test scenario` | they exist to prove operations, so they must go through them |
+| Servers | `serve console`, `serve notify` | processes |
+| Build-time | `build declaration`, `build image`, `build names` | run by image builds |
+
+Every one of the 41 verbs lands on exactly one line above; `change` disappears into `--open-pr`, and the console's 14 kinds become operation ids (`v2-scale` → `app scale`, `new` → `app create`, `v2-promote` → `app promote`, …).
+
+## 7. Decisions
+
+| # | Decision |
+| --- | --- |
+| D1 | **Rename, no aliases.** Noun-first grammar above; the 41 names are not kept as spellings. |
+| D2 | **`swhurl-v2` is the API.** `make` keeps composites, `sudo` host units, checks and the throwaway live tests; per-operation pass-throughs (`app-status`, `suspend`, `resume`, `platform-certs-*`, `team-*`, `clickstack-*`) are deleted, since they duplicate a spelling and drift from it. `make v2-render` and `make check-apps` stay as composites and call the bare commands with defaults. |
+| D3 | **Reads get JSON, writes stay forms.** `--json` on every CLI verb; `Accept: application/json` on the console's read routes later. No write endpoint becomes a JSON API. |
+| D4 | **No URL or noun versions.** `platform api --json` carries `version: 1` for its own shape; a rename bumps it. Records keep their own `version`. |
+| D5 | **Declarations live in the capability that owns the meaning** (`apps`, `delivery`, `provisioning`, `notifications`, and a team registry); `v2/console` keeps only review metadata — branch and title shape, merge policy, job bookkeeping. |
+| D6 | **Checks may call capabilities directly; test drivers may not.** A test driver that bypasses the API proves nothing about the API. |
+| D7 | **Six effect classes**, `--open-pr` only where offered, `app flag` = `runtime` with required identity, read-back and no review; `app egress` and `app memory` stay their own operations. |
+
+## 8. Plan
+
+One task per slice; each is independently verifiable and leaves one spelling behind, so no slice waits on a flag day. `depends` names the tasks that must land first. The tracker's task chain for this plan is **112–119**, one session each, named `Top-level API, <pass>`.
+
+| Task | Goal and changes | Checks | Depends | Done when |
+| --- | --- | --- | --- | --- |
+| **T1 · 112 Classify** | `swhurl-v2 api [--json]` prints a hand-written classification of all 41 verbs (`v2/cmd/swhurl-v2/api.go`); a test fails when a dispatched verb is unclassified or a classification names no verb | `make check-v2`; `swhurl-v2 api --json \| jq '.operations \| length'` = 41 | — | Acceptance criterion 1 holds mechanically; nothing user-visible changes |
+| **T2 · 113 Declare** | The declaration type (id, request, scope, preconditions, refusals, result, effects, surfaces) in the owning capabilities; `v2/console`'s 14 kinds keep only review metadata and reference operation ids | `make check-v2` (archtest layers; a new package needs its `Layers` entry); a test that no declaration has an empty refusal set; console tests still green | T1 | `console.Change` states no operation meaning; the 14 kinds are unchanged in behaviour |
+| **T3 · 114 Derivation noun** | `records render\|compile\|policy\|proxy\|chart`, `release id`, `instance id`; delete `render`, `compile`, `policy`, `proxy`, `chart`, `release-id`, `instance-revision`; Makefile and docs follow | `make check`, `make check-v2`, `make check-repo`, `make check-docs`, `make check-apps`; offline `records render --check`; the verification skill's doctor | T2 | The pure, offline core is single-spelled; this is the slice that proves the shape |
+| **T4 · 115 `app` settings** | Split `edit` into `app scale\|memory\|expose\|connect\|disconnect\|allow\|disallow\|subscribe\|unsubscribe\|egress\|move`; delete `edit`, `--set` and `apps.ParseSetting`; connections and grants become incremental, matching the console | Table test per operation (accepted value, refused value, effect); `make check-apps`; `records render --check`; a mapping test for every console kind | T2, T3 | Every former `--set` name has a typed operation; `docs/apps.md` rows updated |
+| **T5 · 116 Runtime** | `app flag set\|clear` with `--requested-by` required, read-back in `--json`, `--open-pr` refused as `effect/unoffered`, one audit line from both surfaces | Unit tests for the refusal text and the read-back; a live read-back against the store (needs approval) | T4 | The only live-store operation is honest about it |
+| **T6 · 117 Review as effect** | `--open-pr` on every reviewable operation; delete `change` and `select-release`; console routes move from `{kind}` to `{operation}`; the job runner takes the declaration | `make check-v2`; console tests; `--open-pr` dry run per operation; one approved live promotion | T4, T5 | Review is an effect, not a lookup; `v2-scale` and friends exist only as operation ids |
+| **T7 · 118 Publish** | Generate `docs/api.md` from the declarations; a check fails when code and page disagree; a grep/guardrail rule that no adapter calls a capability outside a declared step | `make check-docs` with the new rule; `swhurl-v2 api --json` equals the page | T2, T6 | R6 holds; this page retires into `docs/api.md` |
+| **T8 · 119 Recipes** | One verification recipe per operation in the verification skill, naming both surfaces; live recipes marked and gated | Launch → doctor → recipe → cleanup for three sample operations | T7 | Acceptance criterion 5 holds |
+
+Not in the plan: any shared network API between CLI and console (option 4, rejected — it would end offline `--check`), any compat aliases, and the console's write routes becoming JSON.
+
+## 9. How this page is kept
+
+One page for this topic. Findings and decisions are overwritten as the surface changes, not appended to; each delivered task changes the row that moved, links its evidence from [current state](current-state.md), and deletes what it made false. T7 replaces this page with `docs/api.md`. Re-derive the numbers with `awk '/^const usage = `usage:/,/^`$/' v2/cmd/swhurl-v2/main.go | grep -c '^  swhurl-v2 '` (verbs), `grep -c '^## [a-z]' Makefile` (targets) and `grep -c 'mux.Handle' v2/cmd/swhurl-v2/console.go` (routes).

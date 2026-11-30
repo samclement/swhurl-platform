@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/apps"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
@@ -205,9 +206,9 @@ func TestReviewedImage(t *testing.T) {
 	}
 }
 
-// A connect, a disconnect or an allow is planned from the working copy's record: one edit per list the request
-// changes, calls before subscriptions, then the render; a request naming a list it would leave as it is refuses
-// whole, before any step runs, and planning never rewrites the record it read.
+// A connect, a disconnect or an allow is planned from the working copy's record as typed declaration steps: one edit
+// per list the request changes, calls before subscriptions, then the render; a list the request leaves as it is is
+// omitted, a net no-op refuses whole before any step runs, and planning never rewrites the record it read.
 func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "v2-records", "demo-orders", "staging", "instance.json")
@@ -227,7 +228,9 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 	if _, err := instanceRecord(tree, "demo-orders", "staging"); err != nil {
 		t.Fatalf("the fixture record does not decode: %v", err)
 	}
-	edit := func(setting string) Step { return EditStep{App: "demo-orders", Env: "staging", Setting: setting} }
+	declaration := func(name string, values ...string) Step {
+		return DeclarationStep{App: "demo-orders", Env: "staging", Setting: apps.Setting{Name: name}, Values: values}
+	}
 	for _, test := range []struct {
 		kind    string
 		request Request
@@ -235,19 +238,20 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 		refused string
 	}{
 		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"billing.charged"}},
-			want: []Step{edit("calls=demo-shop,billing"), edit("subscriptions=demo-shop.order,billing.charged"), RenderStep{}}},
+			want: []Step{declaration("calls", "demo-shop", "billing"),
+				declaration("subscriptions", "demo-shop.order", "billing.charged"), RenderStep{}}},
 		{kind: "v2-connect", request: Request{Subscriptions: []string{"billing.charged"}},
-			want: []Step{edit("subscriptions=demo-shop.order,billing.charged"), RenderStep{}}},
-		{kind: "v2-disconnect", request: Request{DropCalls: []string{"demo-shop"}, DropSubscriptions: []string{"demo-shop.order"}},
-			want: []Step{edit("calls="), edit("subscriptions="), RenderStep{}}},
+			want: []Step{declaration("subscriptions", "demo-shop.order", "billing.charged"), RenderStep{}}},
 		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"demo-shop.order"}},
-			refused: "refused: change: nothing_changed: subscriptions already states exactly that"},
+			want: []Step{declaration("calls", "demo-shop", "billing"), RenderStep{}}},
+		{kind: "v2-disconnect", request: Request{DropCalls: []string{"demo-shop"}, DropSubscriptions: []string{"demo-shop.order"}},
+			want: []Step{declaration("calls"), declaration("subscriptions"), RenderStep{}}},
 		{kind: "v2-disconnect", request: Request{DropCalls: []string{"absent"}},
 			refused: "refused: change: nothing_changed: calls already states exactly that"},
 		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"web"}},
-			want: []Step{edit("allows=billing"), RenderStep{}}},
+			want: []Step{declaration("allows", "billing"), RenderStep{}}},
 		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"absent"}},
-			want: []Step{edit("allows=web,billing"), RenderStep{}}},
+			want: []Step{declaration("allows", "web", "billing"), RenderStep{}}},
 		{kind: "v2-allow", request: Request{Allows: []string{"web"}},
 			refused: "refused: change: nothing_changed: allows already states exactly that"},
 	} {
@@ -258,11 +262,31 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 			if err == nil || err.Error() != test.refused || steps != nil {
 				t.Errorf("%s %+v runs %+v, %v; want %s", test.kind, test.request, steps, err, test.refused)
 			}
-		} else if err != nil || !reflect.DeepEqual(steps, test.want) {
+		} else if err != nil || len(steps) != len(test.want) {
 			t.Errorf("%s %+v runs %+v, %v; want %+v", test.kind, test.request, steps, err, test.want)
+		} else {
+			for index, step := range steps {
+				if !sameStep(step, test.want[index]) {
+					t.Errorf("%s %+v step %d is %+v, want %+v", test.kind, test.request, index, step, test.want[index])
+				}
+			}
 		}
 		if now, err := os.ReadFile(path); err != nil || string(now) != string(record) {
 			t.Fatalf("planning %s rewrote the record: %v", test.kind, err)
 		}
 	}
+}
+
+// sameStep compares a typed step's facts and its line, since a typed setting's function is not comparable.
+func sameStep(got, want Step) bool {
+	if got.Operation() != want.Operation() || got.Quote() != want.Quote() {
+		return false
+	}
+	declared, wantsDeclaration := want.(DeclarationStep)
+	if !wantsDeclaration {
+		return reflect.DeepEqual(got, want)
+	}
+	actual, isDeclaration := got.(DeclarationStep)
+	return isDeclaration && actual.App == declared.App && actual.Env == declared.Env &&
+		actual.Setting.Name == declared.Setting.Name && reflect.DeepEqual(actual.Values, declared.Values)
 }

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/apps"
 	"github.com/samclement/swhurl-platform/v2/connectivity/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
@@ -74,12 +75,29 @@ type EditStep struct{ App, Env, Setting string }
 
 func (EditStep) Operation() Operation { return Edit }
 
-func (s EditStep) Quote() string {
-	line := "swhurl-v2 edit --records " + pages.ConsoleRecordsRoot + " --app " + s.App
-	if s.Env != "" {
-		line += " --env=" + s.Env
+func (s EditStep) Quote() string { return editCommand(s.App, s.Env, s.Setting) }
+
+// DeclarationStep states one declaration list of an instance's records whole: the typed setting it runs and the values
+// it states, from which the line a person could type is rendered. The line is presentation; the step runs the setting.
+type DeclarationStep struct {
+	App, Env string
+	Setting  apps.Setting
+	Values   []string
+}
+
+func (DeclarationStep) Operation() Operation { return Edit }
+
+func (s DeclarationStep) Quote() string {
+	return editCommand(s.App, s.Env, s.Setting.Name+"="+strings.Join(s.Values, ","))
+}
+
+// editCommand is an edit's line from the name=value text its setting states.
+func editCommand(app, env, setting string) string {
+	line := "swhurl-v2 edit --records " + pages.ConsoleRecordsRoot + " --app " + app
+	if env != "" {
+		line += " --env=" + env
 	}
-	return line + " --set " + s.Setting + " --profile " + profilePath + " --out . --calls " + pages.ConsoleCallsFile +
+	return line + " --set " + setting + " --profile " + profilePath + " --out . --calls " + pages.ConsoleCallsFile +
 		" --egress " + pages.ConsoleEgressFile
 }
 
@@ -190,12 +208,21 @@ func connectionSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if err != nil {
 		return nil, err
 	}
-	settings, err := rules.ConnectionSettings(current, request.Calls, request.Subscriptions, request.DropCalls,
+	change, err := rules.Connect(current, request.Calls, request.Subscriptions, request.DropCalls,
 		request.DropSubscriptions)
 	if err != nil {
 		return nil, err
 	}
-	return append(edits(request.App, request.Env, settings), RenderStep{}), nil
+	steps := make([]Step, 0, 2)
+	if change.Calls.Changed {
+		steps = append(steps, DeclarationStep{App: request.App, Env: request.Env,
+			Setting: apps.Calls(change.Calls.Values), Values: change.Calls.Values})
+	}
+	if change.Subscriptions.Changed {
+		steps = append(steps, DeclarationStep{App: request.App, Env: request.Env,
+			Setting: apps.Subscriptions(change.Subscriptions.Values), Values: change.Subscriptions.Values})
+	}
+	return append(steps, RenderStep{}), nil
 }
 
 // allowSteps is a change to who may call the instance, asked for as grants and revocations.
@@ -204,11 +231,12 @@ func allowSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if err != nil {
 		return nil, err
 	}
-	settings, err := rules.AllowSettings(current, request.Allows, request.Disallows)
+	change, err := rules.Allow(current, request.Allows, request.Disallows)
 	if err != nil {
 		return nil, err
 	}
-	return append(edits(request.App, request.Env, settings), RenderStep{}), nil
+	return []Step{DeclarationStep{App: request.App, Env: request.Env, Setting: apps.Allows(change.Values),
+		Values: change.Values}, RenderStep{}}, nil
 }
 
 // removeSteps deletes the instance, then renders what the records left derive.

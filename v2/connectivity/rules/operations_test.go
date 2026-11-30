@@ -58,19 +58,22 @@ func TestDeclarationsNameTheirRefusals(t *testing.T) {
 	current := kernel.InstanceSpec{Calls: []string{"orders"}, Allows: []string{"team:demo"}}
 	for _, test := range []struct {
 		declared operations.Declaration
-		settings func() ([]string, error)
+		refuse   func() error
 	}{
-		{rules.ConnectDeclaration(), func() ([]string, error) {
-			return rules.ConnectionSettings(current, []string{"orders"}, nil, nil, nil)
+		{rules.ConnectDeclaration(), func() error {
+			_, err := rules.Connect(current, []string{"orders"}, nil, nil, nil)
+			return err
 		}},
-		{rules.DisconnectDeclaration(), func() ([]string, error) {
-			return rules.ConnectionSettings(current, nil, nil, []string{"payments"}, nil)
+		{rules.DisconnectDeclaration(), func() error {
+			_, err := rules.Connect(current, nil, nil, []string{"payments"}, nil)
+			return err
 		}},
-		{rules.AllowDeclaration(), func() ([]string, error) {
-			return rules.AllowSettings(current, []string{"team:demo"}, nil)
+		{rules.AllowDeclaration(), func() error {
+			_, err := rules.Allow(current, []string{"team:demo"}, nil)
+			return err
 		}},
 	} {
-		_, err := test.settings()
+		err := test.refuse()
 		var refusal *rules.Refusal
 		if !errors.As(err, &refusal) {
 			t.Fatalf("%s: an unchanged request is not refused: %v", test.declared.ID, err)

@@ -73,12 +73,14 @@ const usage = `usage:
       --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 app move --records DIR --app APPLICATION --team TEAM --profile PROFILE.json --out DIR \
       [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app <setting> --app APPLICATION --env ENVIRONMENT <value flags> --open-pr --requested-by IDENTITY \
+      [--repository OWNER/REPO] [--expect BASE_COMMIT] [--dry-run]
   swhurl-v2 create --records DIR --app APPLICATION --team TEAM --image REPO:<run>-<commit> --profile PROFILE.json \
       --out DIR [--exposure GRANT]
   swhurl-v2 change --kind KIND (--app APPLICATION --env ENVIRONMENT | --team TEAM) --requested-by IDENTITY \
       [--repository OWNER/REPO] [--revision COMMIT] [--replicas N] [--limit MiB] [--exposure EXPOSURE] \
       [--team TEAM] [--call APP] [--subscribe APP.EVENT] [--drop-call APP] [--drop-subscription APP.EVENT] \
-      [--allow NAME] [--disallow NAME] [--grant HOST] \
+      [--allow NAME] [--disallow NAME] [--grant HOST] [--drop-grant HOST] \
       [--description TEXT] [--rename NEW] [--transport ntfy] [--image REPO:TAG] [--preface TEXT] [--dry-run]
   swhurl-v2 app-repo --app NAME --type TYPE --team TEAM [--stack STACK] [--description TEXT] \
       [--exposure EXPOSURE] [--replicas N] [--limit MiB] [--call APP] [--subscribe APP.EVENT] [--allow NAME] \
@@ -293,6 +295,14 @@ whole value). A change to calls, allows or subscriptions writes the record the r
 the record the allocation predates: the proxy's port and configuration are the whole tree's render, so the report says
 so (allocationStale) and the operator renders the tree before committing.
 
+These eleven app settings also offer --open-pr: instead of the record context (--records, --profile, --out, --calls,
+--egress), name --app, --env, the same value flags and --requested-by. Review downloads the Git base, applies the
+existing declaration's typed steps, renders the tree, and opens a pull request. --repository defaults to $CONSOLE_REPO;
+the token is $CONSOLE_TOKEN. --expect pins the review's Git base commit (default: main HEAD), not an instance
+revision or a current-HEAD assertion. --dry-run uses the same temporary copy but writes nothing to GitHub. app move
+requires --env only for review branch context; both environments change. Other commands refuse --open-pr before I/O
+as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
+
 create states a new app's first instance from the image its repository published: the image resolves through the
 registry, states its own declaration and the commit it was built from, and its records are written under --records.
 The instance is staging's, with one replica, the memory the image says it runs in, a volume the image states when it
@@ -484,6 +494,16 @@ func runWith(args []string, out, diagnostic io.Writer, c cli) int {
 		return 2
 	}
 	c.out, c.diagnostic = out, diagnostic
+	if r.openPR {
+		if r.review != nil {
+			_, status := c.openChange(r.appReview())
+			return status
+		}
+		if r.command == "app flag set" || r.command == "app flag clear" {
+			return c.flags(r)
+		}
+		return fail(diagnostic, fmt.Errorf("refused: effect/unoffered: %s does not offer --open-pr", r.command))
+	}
 	return commands()[r.command](c, r)
 }
 
@@ -625,6 +645,7 @@ type request struct {
 	resume                                        bool
 	// spec is a change's own flags; no other command reads it.
 	spec                                        *changeSpec
+	review                                      *changeSpec
 	action, description, rename, transport      string
 	listen, appDir, catalogue, rendered         string
 	statePath, port                             string
@@ -702,6 +723,7 @@ func isNoun(word string) bool {
 func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 	flags := flag.NewFlagSet(r.command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard) // flag errors can echo rejected values
+	flags.Var(&onceBool{value: &r.openPR}, "open-pr", "open a review pull request where offered")
 	r.registerInputs(flags)
 	r.registerExtras(flags, r.command)
 	switch r.command {
@@ -858,14 +880,17 @@ func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool 
 
 // registerAppOperationFlags adds what one app operation takes: the instance it changes and the one value or list its
 // command states. The app's team is its own fact, so the operation that states it names no environment and takes no
-// --env.
+// --env in record mode; a review names its branch environment.
 func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string) {
 	flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
 	flags.Var(&once{value: &r.app}, "app", "application")
 	r.registerAppValueFlags(flags, command)
-	if command != "app move" {
-		flags.Var(&once{value: &r.env}, "env", "environment: staging or prod")
-	}
+	flags.Var(&once{value: &r.env}, "env", "environment: staging or prod (move: review branch context only)")
+	r.review = &changeSpec{}
+	flags.Var(&once{value: &r.review.requestedBy}, "requested-by", "who requested the review")
+	flags.Var(&once{value: &r.review.repository}, "repository", "review owner/repository (default: $CONSOLE_REPO)")
+	flags.Var(&once{value: &r.review.revision}, "expect", "pin the review Git base commit (default: main HEAD; not a freshness assertion)")
+	flags.Var(&onceBool{value: &r.review.dryRun}, "dry-run", "apply the review in a temporary copy; write nothing to GitHub")
 	flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
 	flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
 	flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
@@ -1093,12 +1118,19 @@ func (r *request) registerLive(flags *flag.FlagSet) {
 
 // take fills r from the arguments left after the flags; false is a usage error.
 func (r *request) take(flags *flag.FlagSet) bool {
-	if named := r.named(); named != nil {
-		if flags.NArg() != 0 || slices.Contains(named, "") {
+	if r.review != nil {
+		if !r.appEffectValid(flags) {
 			return false
 		}
-		// An explicitly empty destination is a usage error, not a request to print the document.
-		return r.outFlag == nil || !r.outFlag.set || r.out != ""
+		if r.openPR {
+			return flags.NArg() == 0
+		}
+		r.review = nil
+	} else if r.openPR {
+		return true // An unoffered effect is refused before required inputs or I/O.
+	}
+	if named := r.named(); named != nil {
+		return r.takeNamed(flags, named)
 	}
 	if flags.NArg() != 1 {
 		return false
@@ -1109,6 +1141,15 @@ func (r *request) take(flags *flag.FlagSet) bool {
 		r.instance = flags.Arg(0)
 	}
 	return true
+}
+
+// takeNamed checks a command that takes only named flags, including an explicitly stated destination.
+func (r *request) takeNamed(flags *flag.FlagSet, named []string) bool {
+	if flags.NArg() != 0 || slices.Contains(named, "") {
+		return false
+	}
+	// An explicitly empty destination is a usage error, not a request to print the document.
+	return r.outFlag == nil || !r.outFlag.set || r.out != ""
 }
 
 // named is the flag values a command requires, or nil for a command that takes one file argument.

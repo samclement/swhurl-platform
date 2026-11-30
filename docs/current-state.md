@@ -2,6 +2,32 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## App settings offer review effects offline (30 November 2026)
+
+- **Owning capabilities: apps and connectivity.** Task 137 implements reviewer-approved T6.3 on
+  base `main` (`57ddac9219b4`): `--open-pr` on all eleven app settings reuses the existing declarations,
+  typed steps and publication runner. Record edits and reports remain unchanged; no aliases or registry.
+- Review requires an identified caller and environment; `app move` requires `--env` only as branch
+  context and still rewrites both environments. Optional `--expect` pins the downloaded Git base,
+  render provenance and commit parent, not an instance revision or a current-HEAD assertion
+  ([canonical contract](api-surface-review.md#t63-app-setting-review-effects)).
+- Egress gains a capability-owned declaration and typed delta step, with no console form. Mixed grants,
+  host normalization, no-ops and dropping the last declared host are covered, including truthful quoted
+  commands. The reviewer approved updating only the generated `v2/archtest/api.txt` snapshot for this
+  boundary; no rule or budget exception changed. Unoffered `--open-pr` requests refuse before I/O,
+  with runtime flags retaining their exact refusal and deploy selection retaining stdout-only behavior.
+- Baseline focused tests passed before edits. Updated real-entrypoint tests pass for every setting's
+  fake-GitHub dry run, publication parity with `change`, record parity, identity/environment/context
+  guards, explicit/default base propagation and source/no-op failures. Existing composite scale/connect
+  and historical job tests remain green. `make check`, `make check-v2`, `make check-apps`,
+  `git diff --check` and host/fixture shell syntax checks passed. Initial public-API, complexity and
+  progress-page-size failures were resolved by the approved snapshot update, smaller helpers and
+  overwriting the progress summary; no guardrail/budget exception was added.
+- **No live effects:** no real credentials, push, reconciliation, deployment or PR was used or verified.
+  `change` stays; create/remove/promote/team/deploy review and console route/job migration are deferred.
+  T6 remains partial; the next slice needs separate approval, and live promotion needs an operator-named
+  target and cleanup. [v2 status](v2-status.md#remaining-work) owns the next gate.
+
 ## Deploy and release selection share app deploy offline (30 November 2026)
 
 - **Owning capability: delivery.** Task 136 implements only reviewer-approved T6.2 on base `main`

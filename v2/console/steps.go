@@ -196,6 +196,25 @@ func listOf(value string) []string {
 	return strings.Split(value, ",")
 }
 
+// EgressStep applies a host delta, including removal of the last declared host.
+type EgressStep struct {
+	App, Env  string
+	Add, Drop []string
+}
+
+func (EgressStep) Operation() Operation { return Egress }
+
+func (s EgressStep) Quote() string {
+	if len(s.Add) == 0 {
+		return appLine("app egress", "--drop-grant", s.App, s.Env, s.Drop)
+	}
+	line := appLine("app egress", "--grant", s.App, s.Env, s.Add)
+	for _, host := range s.Drop {
+		line += " --drop-grant " + host
+	}
+	return line
+}
+
 // RemoveStep deletes one instance and everything v2 rendered for it.
 type RemoveStep struct{ App, Env string }
 
@@ -240,6 +259,7 @@ type Request struct {
 	Settings                                           []SettingChange
 	Calls, Subscriptions, DropCalls, DropSubscriptions []string
 	Allows, Disallows                                  []string
+	Grants, DropGrants                                 []string
 	Description, Rename, Transport, Image              string
 }
 
@@ -351,6 +371,20 @@ func allowSteps(request Request, tree files.Checkout) ([]Step, error) {
 	}
 	add, drop := declared(current.Allows, change.Values)
 	return []Step{AllowsStep{App: request.App, Env: request.Env, Add: add, Drop: drop}, RenderStep{}}, nil
+}
+
+// egressSteps applies the requested delta to the pinned tree, including removal of its last declared host.
+func egressSteps(request Request, tree files.Checkout) ([]Step, error) {
+	current, err := instanceRecord(tree, request.App, request.Env)
+	if err != nil {
+		return nil, err
+	}
+	change, err := rules.Egress(current.Grants.Egress, request.Grants, request.DropGrants)
+	if err != nil {
+		return nil, err
+	}
+	add, drop := declared(current.Grants.Egress, change.Values)
+	return []Step{EgressStep{App: request.App, Env: request.Env, Add: add, Drop: drop}, RenderStep{}}, nil
 }
 
 // removeSteps deletes the instance, then renders what the records left derive.

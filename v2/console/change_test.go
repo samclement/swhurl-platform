@@ -97,7 +97,7 @@ func TestChangeGrammar(t *testing.T) {
 		orchestration.TeamEditDeclaration(), orchestration.TeamRemoveDeclaration(), orchestration.ChannelSetDeclaration(),
 		orchestration.ChannelRemoveDeclaration(), appsrules.ScaleDeclaration(), appsrules.ExposeDeclaration(),
 		connectivityrules.ConnectDeclaration(), connectivityrules.DisconnectDeclaration(),
-		connectivityrules.AllowDeclaration(), appsrules.TeamDeclaration(), appsrules.RemoveDeclaration(),
+		connectivityrules.AllowDeclaration(), connectivityrules.EgressDeclaration(), appsrules.TeamDeclaration(), appsrules.RemoveDeclaration(),
 		deliveryrules.PromoteDeclaration()}
 	names := []string{}
 	for _, one := range Changes() {

@@ -32,6 +32,8 @@ const (
 	// Configure states one of an instance's settings whole; the step's own line names the command that makes the
 	// setting's change, as app scale, app memory, app expose or app move does.
 	Configure Operation = "configure"
+	// Egress adds and revokes outside hosts.
+	Egress Operation = "egress"
 	// Connect adds the apps an instance calls and ends calls to others.
 	Connect Operation = "connect"
 	// Subscribe adds the events an instance receives and ends subscriptions to others.
@@ -94,6 +96,8 @@ var changes = []Change{
 		Operations: []Operation{Connect, Subscribe, Render}, steps: connectionSteps}),
 	declaredChange(connectivityrules.AllowDeclaration(), Change{Title: "apps: change who may call {name}/{env}",
 		Operations: []Operation{Allow, Render}, steps: allowSteps}),
+	declaredChange(connectivityrules.EgressDeclaration(), Change{Title: "apps: change outside hosts of {name}/{env}",
+		Operations: []Operation{Egress, Render}, steps: egressSteps}),
 	declaredChange(appsrules.TeamDeclaration(), Change{Title: "apps: change the team of {name}",
 		Operations: []Operation{Configure, Render}, steps: appSettingSteps}),
 	declaredChange(appsrules.RemoveDeclaration(), Change{Title: "apps: remove {name}/{env}",

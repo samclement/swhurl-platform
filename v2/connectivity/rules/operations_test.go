@@ -35,10 +35,23 @@ func TestDeclarationsAreWhole(t *testing.T) {
 	}
 }
 
+// Egress has review steps without adding a console form.
+func TestEgressDeclaration(t *testing.T) {
+	d := rules.EgressDeclaration()
+	if err := d.Check(); err != nil {
+		t.Fatal(err)
+	}
+	if d.ID != "egress" || !slices.Equal(d.Takes, []string{"grant", "drop-grant"}) ||
+		!slices.Equal(d.Any, d.Takes) || !slices.Equal(d.Envs, []string{"staging", "prod"}) ||
+		!slices.Equal(d.Effects, []string{"review"}) || !slices.Equal(d.Surfaces, []string{"cli"}) {
+		t.Fatalf("egress declares %+v", d)
+	}
+}
+
 // Every call answers its own value: changing one caller's slices changes no other caller's.
 func TestDeclarationsAreFresh(t *testing.T) {
 	for _, declare := range []func() operations.Declaration{rules.ConnectDeclaration, rules.DisconnectDeclaration,
-		rules.AllowDeclaration} {
+		rules.AllowDeclaration, rules.EgressDeclaration} {
 		first := declare()
 		for _, list := range [][]string{first.Takes, first.Any, first.Envs, first.Preconditions, first.Refusals, first.Effects, first.Surfaces} {
 			list[0] = "changed"
@@ -66,6 +79,10 @@ func TestDeclarationsNameTheirRefusals(t *testing.T) {
 		}},
 		{rules.DisconnectDeclaration(), func() error {
 			_, err := rules.Connect(current, nil, nil, []string{"payments"}, nil)
+			return err
+		}},
+		{rules.EgressDeclaration(), func() error {
+			_, err := rules.Egress(nil, nil, []string{"missing.example.test"})
 			return err
 		}},
 		{rules.AllowDeclaration(), func() error {

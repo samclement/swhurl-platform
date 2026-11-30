@@ -994,6 +994,24 @@ swhurl-v2 app scale --records v2-records --app demo-shopper --env staging --repl
   --profile v2/testdata/profile.json --out .   # a Git edit: commit and push
 ```
 
+**Review an app setting.**
+
+To propose the same scale change instead of editing your checkout, replace the local record context
+with `--open-pr --requested-by IDENTITY`:
+
+```bash
+swhurl-v2 app scale --app demo-shopper --env staging --replicas 2 \
+  --open-pr --requested-by operator@example.test
+```
+
+All eleven app settings offer this effect; the PR includes the typed edit and the whole-tree render.
+`--dry-run` runs in a temporary checkout without GitHub writes (it still reads GitHub and needs the
+existing review credential). `app move` requires `--env` only in review mode as branch context, and
+still changes both environments. Optional `--expect COMMIT` pins the review's Git base, not an
+instance revision or a freshness assertion. See the canonical [review-effect contract](api-surface-review.md#t63-app-setting-review-effects)
+for accepted context, identity, destination and refusals. The console's forms and composite requests
+are unchanged; `change` remains available.
+
 Every instance is rendered from three records and one compiled folder, which only v2 writes; Flux never applies a record:
 
 | File | Holds | Written by |

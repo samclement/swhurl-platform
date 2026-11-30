@@ -40,7 +40,7 @@ const (
 type changeSpec struct {
 	kind, app, env, team                               string
 	replicas, limit, exposure                          string
-	grants                                             []string
+	grants, dropGrants                                 []string
 	calls, subscriptions, dropCalls, dropSubscriptions []string
 	allows, disallows                                  []string
 	description, rename, transport                     string
@@ -54,7 +54,7 @@ type changeSpec struct {
 func (s *changeSpec) given(change console.Change) map[string]bool {
 	stated := map[string]bool{
 		"replicas": s.replicas != "", "limit": s.limit != "", "exposure": s.exposure != "",
-		"grant": len(s.grants) > 0, "call": len(s.calls) > 0, "subscribe": len(s.subscriptions) > 0,
+		"grant": len(s.grants) > 0, "drop-grant": len(s.dropGrants) > 0, "call": len(s.calls) > 0, "subscribe": len(s.subscriptions) > 0,
 		"drop-call": len(s.dropCalls) > 0, "drop-subscription": len(s.dropSubscriptions) > 0,
 		"allow": len(s.allows) > 0, "disallow": len(s.disallows) > 0,
 		"description": s.description != "", "rename": s.rename != "", "transport": s.transport != "",
@@ -88,6 +88,7 @@ func (r *request) registerChangeCommand(flags *flag.FlagSet) {
 	flags.Var(&once{value: &spec.limit}, "limit", "the memory one pod is given, in MiB")
 	flags.Var(&once{value: &spec.exposure}, "exposure", "private, authenticated-web or public")
 	flags.Var(repeated{&spec.grants}, "grant", "a host the instance may reach outside the cluster")
+	flags.Var(repeated{&spec.dropGrants}, "drop-grant", "a host the instance may no longer reach")
 	flags.Var(repeated{&spec.calls}, "call", "an app to call, beside the ones the record already states")
 	flags.Var(repeated{&spec.subscriptions}, "subscribe", "an event to receive, <app>.<event>")
 	flags.Var(repeated{&spec.dropCalls}, "drop-call", "an app to stop calling")

@@ -74,3 +74,21 @@ func AllowDeclaration() operations.Declaration {
 		Surfaces: []string{"cli", "console"},
 	}
 }
+
+// EgressDeclaration is the outside hosts to grant and revoke. The CLI offers review; the console has no form.
+func EgressDeclaration() operations.Declaration {
+	return operations.Declaration{
+		ID:    "egress",
+		Takes: []string{"grant", "drop-grant"}, Any: []string{"grant", "drop-grant"},
+		Envs: []string{"staging", "prod"}, Preconditions: reviewed(),
+		Refusals: []string{
+			"an environment Envs does not list (the change's environment check)",
+			"a stated flag Takes does not list, the first by name (the console's flag check)",
+			"no flag of Any stated (the console's flag check)",
+			"nothing_changed: the record's outside hosts already are what was asked for (Egress)",
+			"a host the record's egress parser refuses (Egress)",
+		},
+		Result:  "a pull request whose commit edits the instance's outside hosts and renders what they derive",
+		Effects: []string{"review"}, Surfaces: []string{"cli"},
+	}
+}

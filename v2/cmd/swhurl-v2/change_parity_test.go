@@ -30,6 +30,7 @@ const parityReviewed = "ghcr.io/samclement/demo-orders@sha256:bbbbbbbbbbbbbbbbbb
 
 // parityRuns is one request per kind, as the console's forms state them.
 var parityRuns = map[string][]string{
+	"egress": {"--app", "demo-orders", "--env", "staging", "--grant", "api.example.test"},
 	"new": {"--app", "example", "--env", "staging", "--image", createRepo + ":" + createTag, "--team", "demo",
 		"--exposure", "authenticated-web", "--preface", "The console created https://github.com/owner/example.\n\n"},
 	"team-add":            {"--team", "payments", "--description", "Payments"},
@@ -287,6 +288,9 @@ func TestChangeKindFormsParity(t *testing.T) {
 		"promote":             {"promotion.html", "/apps/demo-shop/staging/promote"},
 	}
 	for _, change := range console.Changes() {
+		if change.Name == "egress" {
+			continue // CLI review only; the console still refuses an egress form.
+		}
 		form, found := forms[change.Name]
 		if !found {
 			t.Errorf("%s is a kind no pinned page starts", change.Name)
@@ -305,7 +309,7 @@ func TestChangeKindFormsParity(t *testing.T) {
 			}
 		}
 	}
-	if len(forms) != len(console.Changes()) {
+	if len(forms) != len(console.Changes())-1 {
 		t.Errorf("%d forms for %d kinds", len(forms), len(console.Changes()))
 	}
 }

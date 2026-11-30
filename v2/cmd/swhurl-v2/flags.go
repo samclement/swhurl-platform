@@ -274,7 +274,6 @@ func (r *request) registerRuntimeFlags(flags *flag.FlagSet, command string) bool
 		r.flagValueFlag = &once{value: &r.flagValue}
 		flags.Var(r.flagValueFlag, "value", "the new value as text, typed by the flag's declaration")
 	}
-	flags.Var(&onceBool{value: &r.openPR}, "open-pr", "refused: runtime changes offer no review")
 	flags.Var(&onceBool{value: &r.json}, "json", "print the v2-flags read-back instead of the rows")
 	return true
 }

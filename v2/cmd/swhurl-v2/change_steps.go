@@ -42,11 +42,14 @@ func (s *changeSpec) input() (changeAsked, error) {
 func (s *changeSpec) request(change console.Change) (console.Request, error) {
 	request := console.Request{App: s.app, Env: s.env, Calls: s.calls,
 		Subscriptions: s.subscriptions, DropCalls: s.dropCalls, DropSubscriptions: s.dropSubscriptions,
-		Allows: s.allows, Disallows: s.disallows, Description: s.description, Rename: s.rename,
+		Allows: s.allows, Disallows: s.disallows, Grants: s.grants, DropGrants: s.dropGrants, Description: s.description, Rename: s.rename,
 		Transport: s.transport, Image: s.image}
 	if change.Team() {
 		request.Team = s.team
 		return request, nil
+	}
+	if change.Name == "egress" {
+		return request, nil // Egress is a delta, not a whole-list setting.
 	}
 	settings, err := s.settings()
 	request.Settings = settings
@@ -153,6 +156,9 @@ func (c cli) runRecordStep(step console.Step, tree files.Checkout) (string, erro
 	case console.AllowsStep:
 		summary, err := c.runAllows(step, tree)
 		return summary, err, true
+	case console.EgressStep:
+		summary, err := c.runEgress(step, tree)
+		return summary, err, true
 	case console.RemoveStep:
 		result, err := apps.RemoveIn(tree, step.App, step.Env, c.writer)
 		return result.Summary(), err, true
@@ -223,5 +229,19 @@ func (c cli) runTeam(step console.TeamStep, tree files.Checkout) (string, error)
 		}
 	}
 	result, err := orchestration.ChangeRegistryIn(tree, step.Change, address, c.writer, c.encrypter)
+	return result.Summary(), err
+}
+
+// runEgress applies the same host delta as app egress, against the review's pinned tree.
+func (c cli) runEgress(step console.EgressStep, tree files.Checkout) (string, error) {
+	current, err := c.instanceIn(tree, step.App, step.Env)
+	if err != nil {
+		return "", err
+	}
+	change, err := rules.Egress(current.Grants.Egress, step.Add, step.Drop)
+	if err != nil {
+		return "", err
+	}
+	result, err := apps.EditIn(tree, step.App, step.Env, apps.Egress(change.Values), c.writer)
 	return result.Summary(), err
 }

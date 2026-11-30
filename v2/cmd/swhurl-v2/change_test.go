@@ -393,6 +393,10 @@ func TestChangeStepsQuoteTheirRequests(t *testing.T) {
 	writeChangeRecord(t, dir, "demo-orders/staging/instance.json", "staging.json")
 	writeChangeRecord(t, dir, "demo-orders/prod/instance.json", "prod.json")
 	writeCallingRecord(t, dir, "demo-caller", "demo-orders")
+	seedRecord(t, filepath.Join(dir, "v2-records"), func(s kernel.InstanceSpec) kernel.InstanceSpec {
+		s.Grants.Egress = []string{"old.example.test"}
+		return s
+	})
 	tree := console.WorkingCopy(dir)
 	covered := map[string]bool{}
 	for _, spec := range []changeSpec{
@@ -407,6 +411,8 @@ func TestChangeStepsQuoteTheirRequests(t *testing.T) {
 		{kind: "disconnect", app: "demo-caller", env: "staging", dropCalls: []string{"demo-orders"}},
 		{kind: "allow", app: "demo-orders", env: "staging", allows: []string{"demo-shop"},
 			disallows: []string{"team:ops"}},
+		{kind: "egress", app: "demo-orders", env: "staging", grants: []string{"api.example.test"}, dropGrants: []string{"old.example.test"}},
+		{kind: "egress", app: "demo-orders", env: "staging", dropGrants: []string{"old.example.test"}},
 		{kind: "remove", app: "demo-orders", env: "staging"},
 		{kind: "promote", app: "demo-orders", env: "staging"},
 		{kind: "team-add", team: "payments", description: "Payments"},
@@ -517,6 +523,8 @@ func stepRequests(step console.Step, tree files.Checkout, revision string) []req
 		return declarationRequests(step, "app unsubscribe", "app subscribe", appOperation)
 	case console.AllowsStep:
 		return declarationRequests(step, "app disallow", "app allow", appOperation)
+	case console.EgressStep:
+		return appOperation(request{command: "app egress", app: step.App, env: step.Env, add: step.Add, drop: step.Drop})
 	case console.RemoveStep:
 		return with(request{command: "remove", app: step.App, env: step.Env, callFile: tree.Calls})
 	case console.PromoteStep:

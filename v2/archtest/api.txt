@@ -674,6 +674,7 @@ connectivity/rules: func DecodeConnectionsDocument(data []byte) (kernel.Connecti
 connectivity/rules: func DecodeEgressDocument(data []byte) (kernel.EgressDocument, error)
 connectivity/rules: func DisconnectDeclaration() operations.Declaration
 connectivity/rules: func Egress(current, grants, drops []string) (Declaration, error)
+connectivity/rules: func EgressDeclaration() operations.Declaration
 connectivity/rules: func EncodeConnectionsDocument(document kernel.ConnectionsDocument) ([]byte, error)
 connectivity/rules: func EncodeEgressDocument(document kernel.EgressDocument) ([]byte, error)
 connectivity/rules: func EventUsers(instances []Records) ([]kernel.NATSUser, error)
@@ -696,6 +697,7 @@ console: const Allow Operation = "allow"
 console: const Configure Operation = "configure"
 console: const Connect Operation = "connect"
 console: const Create Operation = "create"
+console: const Egress Operation = "egress"
 console: const NoJobsProblem = "This console runs no jobs: it has no cluster record, so nothing would remember them. Start it " + "with --in-cluster or --kubeconfig."
 console: const OldRecordProblem = "The record of this job is of another version, which this console cannot finish: create the " + "app again from New app."
 console: const Promote Operation = "promote"
@@ -733,6 +735,8 @@ console: func (Change) Target(name, env string) string
 console: func (Change) Team() bool
 console: func (CreateStep) Operation() Operation
 console: func (CreateStep) Quote() string
+console: func (EgressStep) Operation() Operation
+console: func (EgressStep) Quote() string
 console: func (NewAppRead) Callable() map[string]bool
 console: func (NewAppRead) Offered() map[string]bool
 console: func (PromoteStep) Operation() Operation
@@ -821,6 +825,7 @@ console: type ChangeProposal struct {Request Kind, Identity, Repository string A
 console: type ChangeReads struct {OpenPulls func(context.Context) ([]pages.OpenPull, string) Pull func(context.Context, int) (pages.Pull, error) Target func(ctx context.Context, commit, unit string) (pages.Render, error) Main func(context.Context) (map[string]pages.Render, error) Rows func(context.Context) (map[string]*pages.AppRow, error) Capture func(context.Context, pages.Job) Reach func(context.Context, pages.Job) Now time.Time}
 console: type ChangeView struct {ID string Track pages.Track Open bool Job *ChangeJobView PR *OpenPullView}
 console: type CreateStep struct {App, Team, Image, Exposure string}
+console: type EgressStep struct {App, Env string Add, Drop []string}
 console: type FlagCards func(ctx context.Context, instance pages.Instance, declaration []producer.Flag, problem string) (orchestration.FlagCard, bool)
 console: type FlagChange struct {Name string Set bool Value string Identity string}
 console: type FlagStore struct {Seed string URL string Open func(ctx context.Context, url, seed, inbox string) (nats.KV, error) Now func() time.Time Audit func(line string)}
@@ -844,7 +849,7 @@ console: type Redactor struct {}
 console: type Refusal struct {Subject, Reason string}
 console: type RemoveStep struct {App, Env string}
 console: type RenderStep struct {}
-console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Description, Rename, Transport, Image string}
+console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string}
 console: type Server struct {Bundle *Bundle Reader kube.Reader Collector kube.Collector Data kube.Data Compare func(from, to string) ([]string, bool, error) Now func() time.Time Repository string GitHub bool Stacks func(ctx context.Context, apps []string) map[string]string Jobs func(ctx context.Context) []pages.Job Flags FlagCards}
 console: type SettingChange struct {Setting apps.Setting Value string}
 console: type SettingStep struct {App, Env string Setting apps.Setting Value string}

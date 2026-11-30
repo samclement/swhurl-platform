@@ -354,7 +354,8 @@ func TestAllocationSelectorsAreTheDispatchedOnes(t *testing.T) {
 			derived := slices.ContainsFunc(prefixes, func(prefix string) bool {
 				return prefix+selected.value == selected.kind
 			})
-			if (selected.kind != "" && !derived) || (selected.refused != "" && opened) {
+			// Egress has CLI review steps, but still no console form.
+			if (selected.kind != "" && !derived) || (selected.refused != "" && opened && selected.value != "egress") {
 				t.Errorf("%s: %q allocated as %+v, its step's prefixes are %q", one.binding, selected.value, selected,
 					prefixes)
 			}
@@ -380,7 +381,7 @@ func TestAllocationKindsAreDeclaredByTheirOwners(t *testing.T) {
 	declarers := []func() operations.Declaration{appsrules.NewDeclaration, appsrules.ScaleDeclaration,
 		appsrules.ExposeDeclaration, appsrules.TeamDeclaration, appsrules.RemoveDeclaration,
 		connectivityrules.ConnectDeclaration, connectivityrules.DisconnectDeclaration,
-		connectivityrules.AllowDeclaration, deliveryrules.PromoteDeclaration, orchestration.TeamAddDeclaration,
+		connectivityrules.AllowDeclaration, connectivityrules.EgressDeclaration, deliveryrules.PromoteDeclaration, orchestration.TeamAddDeclaration,
 		orchestration.TeamEditDeclaration, orchestration.TeamRemoveDeclaration, orchestration.ChannelSetDeclaration,
 		orchestration.ChannelRemoveDeclaration}
 	declared := map[string]string{}

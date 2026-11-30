@@ -49,7 +49,8 @@ func activityJobs() []pages.Job {
 		{ID: 6, Action: "remove", Unit: "my-api/staging", Identity: "sam@swhurl.com", Started: at(9, 7, 0), State: "failed",
 			Finished: ended(9, 7, 0), Lines: []string{"[ERROR] <b>refused</b>"}},
 		{ID: 5, Action: "new app and repository", Unit: "shop/staging", Identity: "sam@swhurl.com", Started: at(9, 6, 0),
-			State: "interrupted", Finished: ended(9, 6, 10), Lines: []string{"created repository"}, Resume: map[string]any{"kind": "new-app"}},
+			State: "interrupted", Finished: ended(9, 6, 10), Lines: []string{"created repository"},
+			Resume: map[string]any{"kind": "new-app", "schemaVersion": 1}},
 		{ID: 4, Action: "team add", Unit: "team:payments", Identity: "sam@swhurl.com", Started: at(7, 12, 0), State: "succeeded",
 			Finished: ended(7, 12, 1), Link: activityRepo + "/pull/40"},
 		{ID: 3, Action: "resume", Unit: "infra-base", Identity: "sam@swhurl.com", Started: at(9, 5, 0), State: "succeeded",
@@ -243,6 +244,73 @@ func TestResumable(t *testing.T) {
 	}
 	if console.Resumable(jobs[3], jobs) {
 		t.Fatal("only a new app's job is finished")
+	}
+}
+
+// TestFinishableNeedsThisVersion keeps the Finish to the record version the console reads back: a record of another
+// shape is kept for its history and never translated. This console's own record holds the version as an int and the
+// store decodes one as a float64, so both are this version.
+func TestFinishableNeedsThisVersion(t *testing.T) {
+	jobs := activityJobs()
+	if !console.Finishable(jobs[4]) {
+		t.Fatal("an interrupted new app whose record is this version can be finished")
+	}
+	stored := jobs[4]
+	stored.Resume = map[string]any{"kind": "new-app", "schemaVersion": float64(1)}
+	if !console.Finishable(stored) {
+		t.Fatal("the store's decoded version is this version")
+	}
+	for _, record := range []map[string]any{
+		{"kind": "new-app"},
+		{"kind": "new-app", "schemaVersion": float64(2)},
+		{"kind": "new-app", "schemaVersion": "1"},
+		{"name": "demo", "schemaVersion": float64(1)},
+	} {
+		other := jobs[4]
+		other.Resume = record
+		if console.Finishable(other) {
+			t.Fatalf("%v is not the record this console finishes", record)
+		}
+	}
+}
+
+// An old record keeps its page and its history, but the page says why it offers no Finish rather than a form that would
+// refuse.
+func TestAnOldRecordOffersNoFinish(t *testing.T) {
+	server, reads := activityServer(t)
+	jobs := activityJobs()
+	jobs[4].Resume = map[string]any{"kind": "new-app", "schemaVersion": float64(0)}
+	data, found := server.readJob(context.Background(), jobs, 5, reads)
+	if !found {
+		t.Fatal("job 5 not found")
+	}
+	data.shell = activityShell("/jobs/5", false, jobs)
+	var rendered bytes.Buffer
+	if err := server.templates["job.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
+		t.Fatal(err)
+	}
+	page := rendered.String()
+	if strings.Contains(page, "Finish creating this app") || !strings.Contains(page, console.OldRecordProblem) {
+		t.Fatalf("an old record's page offers Finish or says nothing: %s", page)
+	}
+}
+
+// A Finish asked for from a page that was left open starts nothing: the record is another version, and the refusal says
+// so before any choice of that shape is read back.
+func TestAnOldRecordIsNotFinished(t *testing.T) {
+	fake := jobsFake(map[string]string{
+		"job-5": `{"id":5,"action":"new app and repository","unit":"demo/staging","identity":"sam@swhurl.com",` +
+			`"started":"2026-11-09T10:00:00Z","finished":"2026-11-09T10:00:20Z","state":"failed","link":"",` +
+			`"owner":"console-old","resume":{"kind":"new-app","name":"demo"},"reached":"","lines":[]}`,
+	})
+	server, err := newConsoleServer(consoleConfig{Dev: true, Data: fake, Reader: fake, Owner: "console-new",
+		Now: func() time.Time { return activityNow }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := post(server.routes(), "/jobs/5/resume", nil)
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), console.OldRecordProblem) {
+		t.Fatalf("%d %q", response.Code, response.Body.String())
 	}
 }
 

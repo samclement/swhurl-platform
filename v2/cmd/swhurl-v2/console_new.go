@@ -82,9 +82,9 @@ func (s *consoleServer) resumeJob(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), writeTimeout)
 	defer cancel()
-	found, known := s.jobs.Get(ctx, id)
-	if !known || !console.Resumable(found, s.jobs.Recent(ctx)) {
-		s.failure(w, r, http.StatusNotFound, "No such job, or nothing of it is left to finish.")
+	found, status, refusal := s.jobToFinish(ctx, id)
+	if refusal != "" {
+		s.failure(w, r, status, refusal)
 		return
 	}
 	if !s.hasGitHub || !s.appRepos {
@@ -108,6 +108,19 @@ func (s *consoleServer) resumeJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/jobs/"+strconv.Itoa(job.ID), http.StatusSeeOther)
+}
+
+// jobToFinish is the job a Finish form names, or the answer that refuses it: a record of another version is refused
+// before it is read back, so no choice of an earlier shape reaches the work.
+func (s *consoleServer) jobToFinish(ctx context.Context, id int) (pages.Job, int, string) {
+	found, known := s.jobs.Get(ctx, id)
+	switch {
+	case !known || !console.Resumable(found, s.jobs.Recent(ctx)):
+		return pages.Job{}, http.StatusNotFound, "No such job, or nothing of it is left to finish."
+	case !console.Finishable(found):
+		return pages.Job{}, http.StatusConflict, console.OldRecordProblem
+	}
+	return found, 0, ""
 }
 
 // openNewApp is the CLI's execution boundary: its scratch file holds only the pinned

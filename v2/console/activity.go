@@ -23,6 +23,9 @@ type JobPage struct {
 	Stage     pages.Stage
 	PR        *OpenPullView
 	CanResume bool
+	// ResumeNote says why a job that ended without its pull request offers no Finish: it kept a record of another
+	// version, which is kept for its history and never translated.
+	ResumeNote string
 }
 
 // ChangeView is one change's row.
@@ -77,9 +80,35 @@ func JobPageOf(ctx context.Context, jobs []pages.Job, id int, reads ChangeReads,
 	job := jobs[at]
 	rows, _ := ConsoleChanges(ctx, []pages.Job{job}, reads, false)
 	row := ChangeViewOf(rows[0], reads.Now)
-	return JobPage{Job: *row.Job, Track: row.Track, Stage: pages.Prepared(job), PR: row.PR,
-		CanResume: Resumable(job, jobs) && canCreate}, true
+	page := JobPage{Job: *row.Job, Track: row.Track, Stage: pages.Prepared(job), PR: row.PR}
+	switch {
+	case !Resumable(job, jobs):
+	case !Finishable(job):
+		page.ResumeNote = OldRecordProblem
+	case canCreate:
+		page.CanResume = true
+	}
+	return page, true
 }
+
+// Finishable is whether a job kept a new-app record of the version this console reads back: a record of another shape
+// is refused rather than translated, because its choices are not the ones this console would act on.
+func Finishable(job pages.Job) bool {
+	if job.Resume["kind"] != pages.NewAppRecordKind {
+		return false
+	}
+	switch version := job.Resume["schemaVersion"].(type) {
+	case int: // a record this console wrote
+		return version == pages.NewAppRecordVersion
+	case float64: // a record the store decoded
+		return version == pages.NewAppRecordVersion
+	}
+	return false
+}
+
+// OldRecordProblem is why a new-app job whose kept record is another version cannot be finished.
+const OldRecordProblem = "The record of this job is of another version, which this console cannot finish: create the " +
+	"app again from New app."
 
 // Resumable is whether a new-app job ended without its pull request, with nothing since taking its place.
 func Resumable(job pages.Job, jobs []pages.Job) bool {

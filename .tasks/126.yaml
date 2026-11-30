@@ -1,0 +1,61 @@
+id: 126
+title: T4 typed create/resume intent and one versioned stored-job transition
+state: done
+scope:
+  - v2/pages/newapp.go
+  - v2/pages/newapp_test.go
+  - v2/console/newapp.go
+  - v2/console/newapp_test.go
+  - v2/console/jobs_test.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/orchestration/apprepo.go
+  - v2/orchestration/apprepo_test.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/apprepo.go
+  - v2/cmd/swhurl-v2/apprepo_test.go
+  - v2/cmd/swhurl-v2/console_new.go
+  - v2/cmd/swhurl-v2/console_jobs_test.go
+  - v2/cmd/swhurl-v2/change.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/change_parity_test.go
+  - v2/cmd/swhurl-v2/testdata/change-parity/new.txt
+  - v2/archtest/api.txt
+  - docs/console.md
+  - docs/apps.md
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check check-v2
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - git diff --check
+after:
+  - 125
+reason: null
+notes:
+  - at: 2026-11-30T12:10:43.068Z
+    commit: db9e8ef1f5d2
+    text: "Operator approved replan after task122 exhausted twice;122 cancelled, no third retry. Reviewer01M8P5CT1TCBJPN6MYNTSEMAC9 approves replacement task block3 in full canonical approval JSON.result.output /tmp/pi-tool-output-d17afd20-4740-496c-b22f-7e1d9c5028fd.txt. Read that block and global contracts completely; original contracts /tmp/pi-tool-output-b0443504-f4ac-467a-afd4-85845d1af9ed.txt still apply except explicit replan changes. Each task passes independently, no generic registry/framework/kernel types/aliases/new deps/T5/T6/live. Existing parsers may call concrete typed functions (reuse, no duplicate implementation). Public commands/quotes stay unchanged UNTIL final block4. Current progress docs updated each task, T4 delivered only block4. No worker pushes/main commits. Reviewer-approved metadata flow: truthful Uncommitted:v2/ while dirty; all gates pass; ONE scoped isolated checkpoint EXCLUDING ALL .tasks/; restore none; tkdone reruns all gates. Final independent review of full committed+pending range, tkland and merged-main validation by conductor. Do not delegate implementation. Retained task122 worktree untouched; do not reuse/reset/delete it."
+  - at: 2026-11-30T12:43:09.421Z
+    commit: db9e8ef1f5d2
+    text: "Operator explicitly overrides /conduct model to deepseek-flash: use concrete deepseek/deepseek-flash for ALL roles (worker/planner/reviewer) and retries going forward, replacing role pools. No silent fallback or global config changes. Task123 has one retry left after Claude access failure; resume existing worktree, preserve any edits."
+  - at: 2026-11-30T14:47:13.556Z
+    commit: 10670b1d5f6a
+    text: "done: Typed New app choices kept as a schemaVersion 1 record (team, exposure, calls, subscriptions, type, stack, answers); resume refuses legacy, mixed, malformed or inconsistent records before any repository. AppRepoInputs.Team replaces Settings; the console runs the choices as typed settings; the CLI's --set facts stay. Parity goldens unchanged. Offline only; no live job or repository ran."
+  - at: 2026-11-30T14:47:13.556Z
+    commit: 10670b1d5f6a
+    text: "followup: report: gates passed with a clean worktree: make check (0), make check-v2 (0), bash -n over host/*.sh and tests/fixtures/*.sh (0), git diff --check (0); while changing, cd v2 && go test ./... passed and v2/archtest/api.txt was updated with go test ./archtest -run TestPublicAPI -update for the intended API change. New tests cover typed form fields, the versioned document's shape, a JSON round-trip through a stored job and through a ConfigMap record, every rejection, the console's typed create/connection steps, and the CLI's memory/allows/egress --set facts reaching the staging pull request."
+  - at: 2026-11-30T14:47:13.556Z
+    commit: 10670b1d5f6a
+    text: "followup: report: deleted pages.StackCatalogue.TypeOf (the unversioned-record fallback), recordFlags, stringsOf and orchestration.hasTeam; AppRepoInputs.Settings is removed. Not verified: no live repository creation, console job or resume ran. The egress case stays covered only through the CLI decode path because the database fixture needs a rendered allocation before an earlier edit compiles."
+  - at: 2026-11-30T14:47:13.556Z
+    commit: 10670b1d5f6a
+    text: "followup: report: a pre-version new-app job's page still offers Finish (console/activity.go's Resumable keys on the record kind, which both shapes share); clicking it refuses with the version message. Making the button version-aware is a separate change outside this task."
+  - at: 2026-11-30T14:52:19.788Z
+    commit: be9b9c045068
+    text: "review-126 APPROVE with one P2: cmd/swhurl-v2/console_new.go still describes the form as read \"as v2's own flags\"; reword in a later task."
+  - at: 2026-11-30T14:52:20.084Z
+    commit: be9b9c045068
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PDKJQJJPPVQSK9QWMPM5D7/task-126","branch":"dsa/01M8PDKJQJJPPVQSK9QWMPM5D7/task-126","base":"main","onto":"be9b9c04506839894e1e1ecf8e0906fac8b03059","start":"10670b1d5f6af5696d69e6150bb2199cd7059cf6","tree":"0b2ddf9445b5cd29bad78256e36b35b911adf9f7"}'

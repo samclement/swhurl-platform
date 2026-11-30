@@ -29,25 +29,19 @@ func instanceInputs(t *testing.T, instance, release string) provisioningrules.In
 		App: testdata(t, "app.json"), Profile: testdata(t, "profile.json")}
 }
 
-// applyFor is a kernel change bound to one value, as a command binds it.
-func applyFor(rule func(kernel.InstanceSpec, int32) (kernel.InstanceSpec, error), value int32) func(kernel.InstanceSpec, kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-	return func(spec kernel.InstanceSpec, _ kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-		return rule(spec, value)
-	}
-}
-
-func editable(t *testing.T, rule func(kernel.InstanceSpec, int32) (kernel.InstanceSpec, error), value int32) Editable {
+// editable is one setting's change as a command runs it: the fixture instance, and the setting's name and rule.
+func editable(t *testing.T, setting Setting) Editable {
 	t.Helper()
 	return Editable{
 		InstanceInputs: InstanceInputs{Inputs: instanceInputs(t, "staging.json", "r42.json"),
 			InstancePath: "v2-records/demo-orders/staging/instance.json"},
-		Change: "replicas", Apply: applyFor(rule, value)}
+		Change: setting.Name, Apply: setting.Apply}
 }
 
 // One change writes the record it changed and the files it renders, in one write, and prunes the folder.
 func TestEditWritesTheRecordAndItsFiles(t *testing.T) {
 	writer := filestest.New()
-	result, err := Edit(editable(t, kernel.WithReplicas, 3), t.TempDir(), writer)
+	result, err := Edit(editable(t, Replicas(3)), t.TempDir(), writer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +72,7 @@ func TestEditPrunesWhatTheRecordsStoppedRendering(t *testing.T) {
 	writer := filestest.New()
 	writer.Contents["v2-apps/instances/demo-orders/staging/callers.json"] = []byte(`{"kind":"ConfigMap"}`)
 	writer.Contents["v2-apps/instances/demo-orders/staging/events.sops.yaml"] = []byte("sops:\n")
-	result, err := Edit(editable(t, kernel.WithReplicas, 4), t.TempDir(), writer)
+	result, err := Edit(editable(t, Replicas(4)), t.TempDir(), writer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +96,7 @@ func TestEditPrunesWhatTheRecordsStoppedRendering(t *testing.T) {
 // A change that leaves the record as it was is refused: repeating a command is not a rewrite.
 func TestEditRefusesAChangeThatChangesNothing(t *testing.T) {
 	writer := filestest.New()
-	_, err := Edit(editable(t, kernel.WithReplicas, 2), t.TempDir(), writer)
+	_, err := Edit(editable(t, Replicas(2)), t.TempDir(), writer)
 	if err == nil || !strings.Contains(err.Error(), "already_set") {
 		t.Fatalf("the repeated change was not refused: %v", err)
 	}
@@ -111,78 +105,48 @@ func TestEditRefusesAChangeThatChangesNothing(t *testing.T) {
 	}
 }
 
-// change is a named edit bound to its value, as a command binds it.
-func change(t *testing.T, name string, apply func(kernel.InstanceSpec) (kernel.InstanceSpec, error)) Editable {
-	t.Helper()
-	one := editable(t, kernel.WithReplicas, 3)
-	one.Change = name
-	one.Apply = func(spec kernel.InstanceSpec, _ kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-		return apply(spec)
-	}
-	return one
-}
-
 // A relationship change leaves the committed resolution older than the record, and an egress change the allocation;
 // the report says which, keeps the record it read as Before, and leaves the caller's documents as they were.
 func TestEditSaysWhatIsStale(t *testing.T) {
 	for _, test := range []struct {
-		edit                   Editable
+		setting                Setting
 		resolution, allocation bool
 	}{
-		{edit: change(t, "memoryMiB", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithMemory(spec, 256)
-		})},
-		{edit: change(t, "calls", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithCalls(spec, []string{"demo-shop"})
-		}), resolution: true},
-		{edit: change(t, "allows", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithAllows(spec, []string{"team:payments"})
-		}), resolution: true},
-		{edit: change(t, "egress", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithEgress(spec, []string{"api.example.com"})
-		}), allocation: true},
+		{setting: Memory(256)},
+		{setting: Calls([]string{"demo-shop"}), resolution: true},
+		{setting: Allows([]string{"team:payments"}), resolution: true},
+		{setting: Egress([]string{"api.example.com"}), allocation: true},
 	} {
-		document := string(test.edit.Instance)
-		result, err := Edit(test.edit, t.TempDir(), filestest.New())
+		edit := editable(t, test.setting)
+		document := string(edit.Instance)
+		result, err := Edit(edit, t.TempDir(), filestest.New())
 		if err != nil {
-			t.Fatalf("%s: %v", test.edit.Change, err)
+			t.Fatalf("%s: %v", edit.Change, err)
 		}
-		if result.Change != test.edit.Change || result.ResolutionStale != test.resolution ||
+		if result.Change != edit.Change || result.ResolutionStale != test.resolution ||
 			result.AllocationStale != test.allocation {
-			t.Errorf("%s reports change %q, resolution stale %v, allocation stale %v", test.edit.Change, result.Change,
+			t.Errorf("%s reports change %q, resolution stale %v, allocation stale %v", edit.Change, result.Change,
 				result.ResolutionStale, result.AllocationStale)
 		}
-		if before, err := kernel.DecodeInstance(test.edit.Instance); err != nil || !reflect.DeepEqual(result.Before, before) {
-			t.Errorf("%s reports Before %+v, not the record it read (%v)", test.edit.Change, result.Before, err)
+		if before, err := kernel.DecodeInstance(edit.Instance); err != nil || !reflect.DeepEqual(result.Before, before) {
+			t.Errorf("%s reports Before %+v, not the record it read (%v)", edit.Change, result.Before, err)
 		}
-		if string(test.edit.Instance) != document {
-			t.Errorf("%s rewrote the caller's document", test.edit.Change)
+		if string(edit.Instance) != document {
+			t.Errorf("%s rewrote the caller's document", edit.Change)
 		}
 	}
 }
 
 // A change its rule refuses returns the rule's refusal, naming the setting, and writes and prunes nothing.
 func TestEditRefusesWhatTheRuleRefuses(t *testing.T) {
-	for _, test := range []struct {
-		edit Editable
-		want string
-	}{
-		{change(t, "calls", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithCalls(spec, []string{"demo-orders"})
-		}), "calls"},
-		{change(t, "subscriptions", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithSubscriptions(spec, []string{"demo-shop.order"})
-		}), "subscriptions"},
-		{change(t, "egress", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
-			return kernel.WithEgress(spec, []string{"not a host"})
-		}), "egress"},
-	} {
+	for _, setting := range []Setting{Calls([]string{"demo-orders"}), Subscriptions([]string{"demo-shop.order"}),
+		Egress([]string{"not a host"})} {
 		writer := filestest.New()
-		if _, err := Edit(test.edit, t.TempDir(), writer); err == nil || !strings.Contains(err.Error(), test.want) {
-			t.Errorf("%s gave %v, want a refusal naming %s", test.edit.Change, err, test.want)
+		if _, err := Edit(editable(t, setting), t.TempDir(), writer); err == nil || !strings.Contains(err.Error(), setting.Name) {
+			t.Errorf("%s gave %v, want a refusal naming %s", setting.Name, err, setting.Name)
 		}
 		if writer.Writes != 0 || writer.Prunes != 0 {
-			t.Errorf("a refused %s wrote %d times and pruned %d times", test.edit.Change, writer.Writes, writer.Prunes)
+			t.Errorf("a refused %s wrote %d times and pruned %d times", setting.Name, writer.Writes, writer.Prunes)
 		}
 	}
 }
@@ -240,11 +204,8 @@ func TestSetTeamReachesEveryEnvironment(t *testing.T) {
 // A tree whose record names another app than its release is refused before anything is written.
 func TestEditRefusesRecordsThatDisagree(t *testing.T) {
 	writer := filestest.New()
-	one := Editable{
-		InstanceInputs: InstanceInputs{Inputs: provisioningrules.Inputs{Instance: testdata(t, "staging.json"),
-			Release: testdata(t, "r41.json"), App: testdata(t, "app.json"), Profile: testdata(t, "profile.json")},
-			InstancePath: "v2-records/demo-orders/staging/instance.json"},
-		Change: "replicas", Apply: applyFor(kernel.WithReplicas, 3)}
+	one := editable(t, Replicas(3))
+	one.Inputs.Release = testdata(t, "r41.json")
 	// r41 is another release of the same app, so the pair agrees; a release of another app disagrees.
 	other := one
 	other.Inputs.Release = []byte(strings.Replace(string(testdata(t, "r42.json")), `"application": "demo-orders"`,
@@ -262,7 +223,7 @@ func TestEditReturnsWriteFailure(t *testing.T) {
 	writer := filestest.New()
 	failed := errors.New("write failed")
 	writer.Fail = failed
-	result, err := Edit(editable(t, kernel.WithReplicas, 3), t.TempDir(), writer)
+	result, err := Edit(editable(t, Replicas(3)), t.TempDir(), writer)
 	if !errors.Is(err, failed) || result.After.Configuration.Replicas != 3 {
 		t.Fatalf("edit returned %+v, %v", result, err)
 	}

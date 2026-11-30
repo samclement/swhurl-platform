@@ -507,17 +507,24 @@ apps: func (Edition) Summary() string
 apps: func (Removal) Summary() string
 apps: func (Setting) AppLevel() bool
 apps: func (TeamChange) Summary() string
+apps: func Allows(allows []string) Setting
+apps: func Calls(calls []string) Setting
 apps: func Create(ctx context.Context, inputs CreateInputs, images func(image string) (registry.Reader, error), destination string, writer files.Writer, encrypter sops.Encrypter) (Created, error)
 apps: func CreateIn(ctx context.Context, checkout files.Checkout, request CreateRequest, images func(image string) (registry.Reader, error), writer files.Writer, encrypter sops.Encrypter) (Created, error)
 apps: func Edit(editable Editable, destination string, writer files.Writer) (Edition, error)
 apps: func EditIn(checkout files.Checkout, application, environment string, setting Setting, writer files.Writer) (Edition, error)
+apps: func Egress(hosts []string) Setting
+apps: func Exposure(exposure string) Setting
+apps: func Memory(memoryMiB int32) Setting
 apps: func ParseSetting(setting string) (Setting, error)
 apps: func Remove(inputs RemovalInputs, destination string, writer files.Writer) (Removal, error)
 apps: func RemoveIn(checkout files.Checkout, application, environment string, writer files.Writer) (Removal, error)
+apps: func Replicas(count int32) Setting
 apps: func SetTeam(inputs TeamInputs, destination string, writer files.Writer) (TeamChange, error)
 apps: func SetTeamIn(checkout files.Checkout, application, team string, writer files.Writer) (TeamChange, error)
 apps: func Status(ctx context.Context, inputs StatusInputs) (observe.Report, error)
 apps: func StatusAll(ctx context.Context, inputs StatusInputs, instances []provisioningrules.Inputs) (observe.Collection, error)
+apps: func Subscriptions(subscriptions []string) Setting
 apps: type CreateInputs struct {Application, Team string Image string Profile []byte RecordsRoot string Exposure string Seed [32]byte}
 apps: type CreateRequest struct {Application, Team, Image, Exposure string Seed [32]byte}
 apps: type Created struct {Tag string Release kernel.ReleaseBundle Instance kernel.InstanceSpec App kernel.AppSpec Public string Written []files.Outcome}

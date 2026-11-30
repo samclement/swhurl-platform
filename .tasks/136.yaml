@@ -1,0 +1,50 @@
+id: 136
+title: T6.2 Deploy/release contract
+state: done
+scope:
+  - v2/cmd/swhurl-v2/main*.go
+  - v2/cmd/swhurl-v2/deploy*.go
+  - v2/cmd/swhurl-v2/api*.go
+  - v2/cmd/swhurl-v2/allocation*.go
+  - Makefile
+  - .github/workflows/deploy-v2.yml
+  - docs/apps.md
+  - docs/journeys.md
+  - docs/commands.md
+  - docs/iteration-2-plan.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - git diff --check
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f"; done
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T21:02:34.437Z
+    commit: f741e1ac5a0b
+    text: "Reviewer 01M8Q44XH3B7CZ4663BE7584TR approves one delivery-capability worker: app deploy --release selects; --current-release supplies prior document for image discovery. Migrate callers, delete deploy/select-release spellings, no aliases/registry. Preserve batch mode, revision guards, validation and stdout-only selection effect. Capture baseline and final meaningful tests for modes, mixed-input refusals, no-op and stale revisions. Mandatory canonical/progress docs overwrite current state, one dated evidence entry, T6 stays partial. Base main. tk135 preceding ID slice landed f741e1ac. No live/credential/push/deployment; actual live promotion target/cleanup still operator-gated. Ask reviewer for scope/contract approvals if needed, do not silently expand."
+  - at: 2026-11-30T21:13:11.218Z
+    commit: f741e1ac5a0b
+    text: "done: Delivery now exposes app deploy: --release selects on stdout, --current-release supplies prior image discovery, and --records preserves batch. Deleted deploy/select-release spellings, migrated callers and docs, added mode/effect/guard tests. Required offline checks pass; T6 remains partial. No live effects, credentials, push or deployment."
+  - at: 2026-11-30T21:13:11.218Z
+    commit: f741e1ac5a0b
+    text: "followup: report: Structural change: two dispatcher commands overloaded release terminology. One existing delivery entry point now distinguishes supplied-release selection, single-image discovery and batch; existing kernel selection and delivery workflows retain validation, revision guards, JSON/stderr contracts and independent batch refusal/continuation. Deleted separate dispatcher/allocation/classification entries; no aliases, new registry, dependency or guardrail exception. API classification is conservatively record; 51 operations plus api."
+  - at: 2026-11-30T21:13:11.218Z
+    commit: f741e1ac5a0b
+    text: 'followup: report: Baseline and final meaningful tests: (cd v2 && go test ./cmd/swhurl-v2 -run "Test(CLI$|Binary$|Deploy|API|Allocation|CommandWords|UsageNamesEveryCommand)" -count=1) passed. Added stdout-only selection/no-op and stale selection checks with registry/writer boundary assertions; stale discovery writes nothing; mixed selection/batch modes, including empty flags, refuse before any I/O. Existing batch writes/no-op/refusal/registry-failure/half-read-tree tests and built-binary selection/unsupported/wrong-app/stale/input-preservation checks pass.'
+  - at: 2026-11-30T21:13:11.218Z
+    commit: f741e1ac5a0b
+    text: 'followup: report: Validation performed: make check; make check-v2 (gofmt, go vet, all Go tests and rendered-file comparison); make check-docs; git diff --check; for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f"; done. All pass. (cd v2 && go test ./cmd/swhurl-v2 -run "TestDeploy|TestBinary" -count=1) passed; (cd v2 && go run ./cmd/swhurl-v2 api --json) | jq ".operations | length" returned 51. Initial complexity-budget failure was fixed by iterating forbidden selection inputs, not weakening rules.'
+  - at: 2026-11-30T21:13:11.218Z
+    commit: f741e1ac5a0b
+    text: "followup: report: Canonical docs updated in apps (deploy modes and offline Test it yourself), journeys, commands and iteration-2-plan; Make recipe and Deploy workflow description use app deploy. API review, v2-status and both relevant workstream rows now reflect T6.2, with one dated current-state evidence entry. T6 is explicitly partial; next review-effect, change-deletion and declaration-driven console route/job slices require separate approval and are not implemented here."
+  - at: 2026-11-30T21:13:11.218Z
+    commit: f741e1ac5a0b
+    text: "followup: report: Skipped/unverified: no live registry deployment, cluster, credentials, push, reconcile or deployment was used or exercised; no template pin/type changes or extra template check. Risk: removed deploy/select-release spellings deliberately break outside callers; in-scope callers are migrated, with no compatibility aliases. Next dependency: reviewer/operator approval for another T6 slice; any live promotion still needs an explicitly named target and cleanup plan."
+  - at: 2026-11-30T21:15:06.205Z
+    commit: f741e1ac5a0b
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q48PQ5356609W8JZR613J5/task-136","branch":"dsa/01M8Q48PQ5356609W8JZR613J5/task-136","base":"main","onto":"f741e1ac5a0b0fc9a35f00a4c210683a3518a809","start":"f741e1ac5a0b0fc9a35f00a4c210683a3518a809","tree":"5356ac975f826307989c999bdd474f3a83aef237"}'

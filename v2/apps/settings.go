@@ -8,9 +8,9 @@ import (
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// Setting is one named change as `name=value` states it: the setting's name, and the kernel rule bound to the value.
-// Team is the one app-level setting: it names the app's new team and reaches every environment, so it has no rule
-// of its own.
+// Setting is one named change: the setting's name, and the kernel rule bound to the value a command, the console or
+// the `name=value` parser read. Team is the one app-level setting: it names the app's new team and reaches every
+// environment, so it has no rule of its own.
 type Setting struct {
 	Name  string
 	Team  string
@@ -20,22 +20,22 @@ type Setting struct {
 // AppLevel is whether the setting is the app's rather than one instance's.
 func (s Setting) AppLevel() bool { return s.Team != "" }
 
-// settings is every setting an edit names, with the parser that reads its value. A setting v2 does not model is named
-// too, so it is refused by name instead of being mistaken for another fact: an alert is a platform document it does
-// not render yet.
+// settings is every setting an edit names, with the parser that reads its value into the typed binding that changes
+// it (operations.go). A setting v2 does not model is named too, so it is refused by name instead of being mistaken for
+// another fact: an alert is a platform document it does not render yet.
 var settings = map[string]func(string) (Setting, error){
-	"replicas":      instanceSetting("replicas", kernel.WithReplicas),
-	"memoryMiB":     instanceSetting("memoryMiB", kernel.WithMemory),
-	"exposure":      releaseSetting("exposure", kernel.WithExposure),
-	"calls":         listSetting("calls", kernel.WithCalls),
-	"allows":        listSetting("allows", kernel.WithAllows),
-	"subscriptions": listSetting("subscriptions", kernel.WithSubscriptions),
+	"replicas":      counted("replicas", Replicas),
+	"memoryMiB":     counted("memoryMiB", Memory),
+	"exposure":      wordSetting(Exposure),
+	"calls":         listSetting(Calls),
+	"allows":        listSetting(Allows),
+	"subscriptions": listSetting(Subscriptions),
 	"team":          teamSetting,
-	"egress":        listSetting("egress", kernel.WithEgress),
+	"egress":        listSetting(Egress),
 	"alerts":        notModelled("alerts"),
 }
 
-// ParseSetting reads `name=value` as the kernel rule it names.
+// ParseSetting reads `name=value` as the typed binding it names.
 func ParseSetting(setting string) (Setting, error) {
 	name, value, found := strings.Cut(setting, "=")
 	if !found {
@@ -48,38 +48,26 @@ func ParseSetting(setting string) (Setting, error) {
 	return build(value)
 }
 
-// instanceSetting is a change whose rule reads only the record.
-func instanceSetting(name string, rule func(kernel.InstanceSpec, int32) (kernel.InstanceSpec, error)) func(string) (Setting, error) {
+// counted reads an integer setting's text; the binding's kernel rule owns the range and the record.
+func counted(name string, bind func(int32) Setting) func(string) (Setting, error) {
 	return func(value string) (Setting, error) {
-		count, err := settingInteger(name, value)
+		count, err := strconv.ParseInt(value, 10, 32)
 		if err != nil {
-			return Setting{}, err
+			return Setting{}, fmt.Errorf("invalid: %s: expected an integer", name)
 		}
-		return Setting{Name: name,
-			Apply: func(spec kernel.InstanceSpec, _ kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-				return rule(spec, count)
-			}}, nil
+		return bind(int32(count)), nil
 	}
 }
 
-// releaseSetting is a change the release has a say in: the kind decides whether the setting is meaningful at all.
-func releaseSetting(name string, rule func(kernel.InstanceSpec, kernel.ReleaseBundle, string) (kernel.InstanceSpec, error)) func(string) (Setting, error) {
-	return func(value string) (Setting, error) {
-		return Setting{Name: name, Apply: func(spec kernel.InstanceSpec, release kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-			return rule(spec, release, value)
-		}}, nil
-	}
+// wordSetting reads a setting whose value is its word; the binding's kernel rule refuses one the record or release
+// does not permit.
+func wordSetting(bind func(string) Setting) func(string) (Setting, error) {
+	return func(value string) (Setting, error) { return bind(value), nil }
 }
 
-// listSetting is a change whose value is a declaration list: names separated by commas, and an empty value clears it.
-func listSetting(name string, rule func(kernel.InstanceSpec, []string) (kernel.InstanceSpec, error)) func(string) (Setting, error) {
-	return func(value string) (Setting, error) {
-		names := settingList(value)
-		return Setting{Name: name,
-			Apply: func(spec kernel.InstanceSpec, _ kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-				return rule(spec, names)
-			}}, nil
-	}
+// listSetting reads a declaration list: names separated by commas, and an empty value clears the list.
+func listSetting(bind func([]string) Setting) func(string) (Setting, error) {
+	return func(value string) (Setting, error) { return bind(settingList(value)), nil }
 }
 
 // teamSetting is the one app-level change: it names no environment and reaches every one of the app's.
@@ -95,16 +83,6 @@ func notModelled(name string) func(string) (Setting, error) {
 	return func(string) (Setting, error) {
 		return Setting{}, &Refusal{Subject: name, Reason: "not_modelled"}
 	}
-}
-
-// settingInteger is one integer setting: its range is the record's own rule, so this only refuses what is not a
-// number.
-func settingInteger(name, value string) (int32, error) {
-	count, err := strconv.ParseInt(value, 10, 32)
-	if err != nil {
-		return 0, fmt.Errorf("invalid: %s: expected an integer", name)
-	}
-	return int32(count), nil
 }
 
 // settingList is a declaration list: names separated by commas, and an empty value clears the list.

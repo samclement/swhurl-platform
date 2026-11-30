@@ -2,6 +2,27 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Typed edit bindings land behind the unchanged parser, offline (30 November 2026)
+
+- **Capability: apps** (Top-level API T4, the replan's first slice, task 123, from `db9e8ef1`).
+  `v2/apps/operations.go` holds one typed binding per editable instance setting — `Replicas`, `Memory`,
+  `Exposure`, `Calls`, `Allows`, `Subscriptions` and `Egress` — each returning the `Setting` (a setting's name and
+  its kernel rule bound to a typed value) that `Edit` and `EditIn` already take. `ParseSetting` parses the text and
+  calls those bindings; the closures it used to build (`instanceSetting`, `releaseSetting` and `settingInteger`) are
+  deleted, and `listSetting` is only the text reader now. `teamSetting`, `SetTeam` and connectivity's string delta
+  plans are unchanged: the team is still a use case of its own and the deltas remain connectivity's decision.
+  Every setting spelling, command, quote, report kind and version, and refusal word is unchanged;
+  `v2/archtest/api.txt` gains only the seven bindings. `edit_test.go` builds its changes from the bindings instead of
+  duplicating kernel rules (`applyFor` and `change` deleted), and `operations_test.go` pins that a typed binding and
+  its `name=value` spelling produce the same record, compilation, written files and refusal words, that a refused
+  edit writes nothing, and that a whole-list binding neither changes the caller's list nor shares it with the record.
+- **Verification performed:** `make check check-v2`, the `bash -n` loop over `host/*.sh` and `tests/fixtures/*.sh`,
+  and `git diff --check`, as `tk done 123` reruns them; `go test ./apps/ ./archtest/ ./cmd/swhurl-v2/` in `v2/` while
+  changing.
+- **Not exercised:** offline only. The public `app scale|memory|expose|connect|disconnect|allow|disallow|subscribe|unsubscribe|egress|move`
+  spellings do not exist yet: `edit --set` and the console's string settings still call `ParseSetting`, and the
+  connectivity deltas remain string-producing until the next slices.
+
 ## The derivation commands run live, and T4's edit baseline is pinned (30 November 2026)
 
 - **Capability: the console** (Top-level API T3, deployed). Validate run `46383801105` for the pushed merge

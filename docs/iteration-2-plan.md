@@ -324,7 +324,7 @@ An ownership map, not a directory list: a capability's directory earns a package
 | apps | App and environment records, instance lifecycle, the intent to run a selected release, and an instance's status | `apps/` creation, editing, SetTeam, removal, status and status-all; pure instance records and lifecycle rules remain in `kernel` |
 | delivery | Release identity and selection, staging-to-production promotion, deployment, the evidence that the requested revision landed, and a deployment's health | `delivery/` and `delivery/rules/` (including deployment health in `health.go` and image acceptance in `image.go`); release selection in `kernel/select.go`; `observe/explain.go` presents delivery’s currentness as `unit.revision`, without its own revision parser |
 | provisioning | Translating declared intent into platform configuration: resource generation, allocation and validation of rendered objects | an instance's compilation, declaration and optional-document validation in `provisioning/rules`; its folder/record writers and encrypted seed construction in `provisioning/`; the compiler and whole-tree rendering in `kernel`, egress allocation, `policy` |
-| connectivity | What an app may call, publish, subscribe to or reach: the meaning of those declarations and grants | `connectivity/rules` declaration changes (`ConnectionSettings`, `AllowSettings`), document readers and the offered documents' types (`Offers`, `OfferedAPI`, `OfferedEvent`, decoded by `adapters/appsource` and worded by `pages`), and `connectivity/rules/{calls,events}` resolvers, all pure; `kernel` retains document types and rendering; provisioning turns declarations into enforcement |
+| connectivity | What an app may call, publish, subscribe to or reach: the meaning of those declarations and grants | `connectivity/rules` declaration changes (`Connect`, `Allow` and `Egress`, returning the `Declaration` and `Connections` a change states), document readers and the offered documents' types (`Offers`, `OfferedAPI`, `OfferedEvent`, decoded by `adapters/appsource` and worded by `pages`), and `connectivity/rules/{calls,events}` resolvers, all pure; `kernel` retains document types and rendering; provisioning turns declarations into enforcement |
 | recovery | Backup eligibility and freshness, archive selection, restore sequencing and verification of the recovered data | `recovery/` and `recovery/rules/`; the backup job's verdict in `observe/backup.go`; the restore Job's rendering in `kernel/restore.go` |
 | health | Operational checks and their verdicts, and the report that assembles them for the operator | `health/` collectors and `health/rules/` platform model, catalogue and checks; service health checks elsewhere await their owning slices |
 | notifications | Incident lifecycle, routing, delivery, retry and deduplication | `notifications/` and `notifications/rules/{incident,heartbeat,notify}` |
@@ -3212,8 +3212,9 @@ v2/provisioning/rules/  compilation, declaration and optional-document validatio
                         Documents), from orchestration and the former root validator (layer 0)
 v2/provisioning/        CompileInto, WriteCompiled, InstanceDocuments, RecordFiles and EncryptedSeed (layer 2),
                         replacing orchestration's writers, delivery/write.go and copied seed construction
-v2/connectivity/rules/  ConnectionSettings and AllowSettings (declaration changes; a layer-2 root package until
-                        slice 6 found them pure), optional-document readers and calls/ and events/ resolvers (layer 0)
+v2/connectivity/rules/  Connect, Allow and Egress, the declaration deltas a step states as a Declaration or
+                        Connections (a layer-2 root package until slice 6 found them pure), optional-document readers
+                        and calls/ and events/ resolvers (layer 0)
 v2/apps/                creation, editing, SetTeam, removal, status and status-all use cases (layer 2)
 v2/recovery/            Prepare and Prepared.Confirm: restore's observe → refuse → plan sequencing, from
                         cmd/swhurl-v2/restore.go
@@ -3263,15 +3264,16 @@ open a pull request.
 
 - **The change-kind table.** `console.Changes` is one row per kind: pages' branch facts for it (name, title,
   environments, target environment, both environments, owned paths), the flags it takes, needs or needs one of
-  (`CheckFlags`, from the command's former `changeShapes`), and the operations it runs, in order (`create`, `edit`,
-  `remove`, `promote`, `render`, `team`), and how a request (`console.Request`, what the change's flags state)
-  becomes those operations' typed steps (`Change.Steps`). The command reads a kind only through it: it holds no
-  list of kinds, and runs each typed step (`CreateStep`, `EditStep`, `RemoveStep`, `PromoteStep`, `RenderStep`,
-  `TeamStep`) as one call to its owner (`apps.CreateIn`, `apps.EditIn`, `apps.SetTeamIn`, `apps.RemoveIn`,
-  `delivery.PromoteIn`, `provisioning.Render`, `orchestration.ChangeRegistryIn`), quoting the line derived from
-  the step. A step that reads the working copy reads it through `adapters/files`; connect, disconnect and allow
-  use connectivity's pure `ConnectionSettings` and `AllowSettings`, so console needs no workflow edge to
-  connectivity, whose root package is deleted.
+  (`CheckFlags`, from the command's former `changeShapes`), and the operations it runs, in order (`create`,
+  `configure`, `connect`, `subscribe`, `allow`, `remove`, `promote`, `render`, `team`), and the unexported `steps`
+  that turns a request (`console.Request`: the change's flags, or a console form's typed choices) into those
+  operations' typed steps. The command reads a kind only through it: it holds no list of kinds, and runs each typed
+  step (`CreateStep`, `SettingStep`, `CallsStep`, `SubscriptionsStep`, `AllowsStep`, `RemoveStep`, `PromoteStep`,
+  `RenderStep`, `TeamStep`) as one call to its owner (`apps.CreateIn`, `apps.EditIn` or `apps.SetTeamIn`,
+  `apps.RemoveIn`, `delivery.PromoteIn`, `provisioning.Render`, `orchestration.ChangeRegistryIn`), quoting the line
+  derived from the step. A step that reads the working copy reads it through `adapters/files`; connect, disconnect
+  and allow use connectivity's pure `Connect`, `Allow` and `Egress`, which return the `Declaration` and `Connections`
+  a step states, so console needs no workflow edge to connectivity, whose root package is deleted.
 - **One kind list.** Each kind's branch facts are in `console.Change` beside its flags and operations, and
   Activity, the app page and `swhurl-v2 change` read branches through it; `pages` keeps no kind list. The split
   in which the table looked each kind up in `pages` ended when Activity moved into `console`.

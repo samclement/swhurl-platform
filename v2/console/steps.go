@@ -260,9 +260,10 @@ func (r *Refusal) Error() string { return "refused: " + r.Subject + ": " + r.Rea
 // in: the tree the change is applied to, never the cluster.
 type stepsOf func(request Request, tree files.Checkout) ([]Step, error)
 
-// newSteps is a new app: create states the records from the image its repository published, the edits state the
-// choices an image cannot make, and the render writes everything v2 derives from them. A create writes records only,
-// so the render that allocates the proxy port has to be part of the same change.
+// newSteps is a new app: create states the records from the image its repository published, the setting steps state
+// the choices an image cannot make, a declaration step adds each list the form asked for, and the render writes
+// everything v2 derives from them. A create writes records only, so the render that allocates the proxy port has to
+// be part of the same change.
 func newSteps(request Request, _ files.Checkout) ([]Step, error) {
 	create, rest := CreateStep{App: request.App, Image: request.Image}, make([]SettingChange, 0, len(request.Settings))
 	for _, change := range request.Settings {
@@ -278,7 +279,7 @@ func newSteps(request Request, _ files.Checkout) ([]Step, error) {
 	if create.Team == "" {
 		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: a new app needs a team"}
 	}
-	steps := append([]Step{create}, edits(request.App, kernel.StagingEnvironment, rest)...)
+	steps := append([]Step{create}, settingsOf(request.App, kernel.StagingEnvironment, rest)...)
 	// The connections a new app starts with are additions on a record that has none.
 	if len(request.Calls) > 0 {
 		steps = append(steps, CallsStep{App: request.App, Env: kernel.StagingEnvironment, Add: request.Calls})
@@ -293,24 +294,24 @@ func newSteps(request Request, _ files.Checkout) ([]Step, error) {
 	return append(steps, RenderStep{}), nil
 }
 
-// instanceSettingSteps is a change v2's edit states whole: one edit of the instance per setting, then the render that
-// writes what the records derive.
+// instanceSettingSteps is a change of the instance's settings, each stated whole: one SettingStep per setting, then
+// the render that writes what the records derive.
 func instanceSettingSteps(request Request, _ files.Checkout) ([]Step, error) {
 	return settingSteps(request.App, request.Env, request.Settings)
 }
 
-// appSettingSteps is a change to the app's own setting, its team: the edit names no environment and rewrites both,
+// appSettingSteps is a change to the app's own setting, its team: the step names no environment and rewrites both,
 // whichever page asked for it.
 func appSettingSteps(request Request, _ files.Checkout) ([]Step, error) {
 	return settingSteps(request.App, "", request.Settings)
 }
 
-// settingSteps is one edit per setting, then the render.
+// settingSteps is one SettingStep per setting, then the render.
 func settingSteps(app, env string, settings []SettingChange) ([]Step, error) {
 	if len(settings) == 0 {
 		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: give at least one setting"}
 	}
-	return append(edits(app, env, settings), RenderStep{}), nil
+	return append(settingsOf(app, env, settings), RenderStep{}), nil
 }
 
 // connectionSteps is a connect or a disconnect, which asks for a delta on the record's own declarations rather than
@@ -406,8 +407,8 @@ func instanceRecord(tree files.Checkout, app, env string) (kernel.InstanceSpec, 
 	return kernel.DecodeInstance(data)
 }
 
-// edits is one setting step per setting, in order.
-func edits(app, env string, settings []SettingChange) []Step {
+// settingsOf is one SettingStep per setting, in order.
+func settingsOf(app, env string, settings []SettingChange) []Step {
 	steps := make([]Step, 0, len(settings))
 	for _, setting := range settings {
 		steps = append(steps, SettingStep{App: app, Env: env, Setting: setting.Setting, Value: setting.Value})

@@ -157,7 +157,7 @@ func disconnectFlags(fields map[string][]string) (ConsoleFormFlags, error) {
 	case role == "publishes":
 		return ConsoleFormFlags{}, fmt.Errorf("publications come from the release: v2 does not remove one on the platform")
 	case role == "reaches":
-		return ConsoleFormFlags{}, fmt.Errorf("an egress grant is set with swhurl-v2 edit --set egress=, so this cannot be removed here")
+		return ConsoleFormFlags{}, fmt.Errorf("an egress grant is added and dropped with swhurl-v2 app egress, so this cannot be removed here")
 	}
 	return ConsoleFormFlags{}, fmt.Errorf("no such connection to remove")
 }

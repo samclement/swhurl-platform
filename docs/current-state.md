@@ -2,6 +2,29 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Remove offers a review effect offline (30 November 2026)
+
+- **Owning capability: apps.** Task 138 implements reviewer-approved T6.4 on base `main`
+  (`f0a3488b1ed4`): `remove --open-pr` reuses `RemoveDeclaration`, `RemoveStep` and the existing
+  review publisher. A small shared review-flag registration avoids a second context contract;
+  record removal/report/guards and console routes/jobs are unchanged. No aliases or registry added.
+- Required identity/environment and mixed-context refusals match the
+  [canonical contract](api-surface-review.md#t64-remove-review-effect). `--expect` pins the Git base,
+  render provenance and commit parent, not freshness. Other unoffered effects retain their exact
+  pre-I/O refusals; deploy batch and stdout-only release selection are unchanged.
+- New CLI tests failed before implementation because remove did not offer the review context.
+  After implementation, focused CLI tests passed for both environments' fake-GitHub dry runs and
+  publication parity with `change`, record deletion/registration parity, last-environment cleanup,
+  explicit/default base propagation and pre-I/O/dependency/source/pin failures. The existing
+  record-removal failure-path tests also pass. The offline “Test it yourself” command in
+  [apps](apps.md#test-it-yourself-offline-fixtures-only) was actually run and passed.
+- `make check`, `make check-v2`, `make check-apps`, `make check-docs` and `git diff --check` passed.
+  The initial progress-page size check was fixed by compressing the summary; no guardrail changed.
+- **No live effects:** only fake GitHub and temporary fixture trees; no real removal, credential,
+  PR, push, deployment or cluster action. T6 remains partial; other review effects, console routes/jobs,
+  deletion of `change` and operator-gated live promotion remain deferred. The v2 status capability
+  row and both workstream summaries now include removal; the next gate still needs separate approval.
+
 ## App settings offer review effects offline (30 November 2026)
 
 - **Owning capabilities: apps and connectivity.** Task 137 implements reviewer-approved T6.3 on

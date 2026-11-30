@@ -1079,7 +1079,33 @@ The rules are in [`alerts.go`](../v2/dashboards/alerts.go). Each alert is tagged
 
 Removal refuses, before writing anything, while **any other instance in the same environment** names the target in its record's `calls`, whether connected or pending on an absent app or consent, or subscribes to one of its events in `subscriptions`. Remove those calls or subscriptions first. These checks read records, not generated variables: a waiting caller or a caller whose files have not rendered yet still blocks removal. Self-references and relationships in another environment do not block it; an unreadable record fails the command rather than being treated as no relationships. A folder whose records name another app or environment than its path (`v2-records/<app>/<env>/`) is refused before anything is written, so a copied record never checks one instance's relationships and deletes another's files.
 
-`swhurl-v2 remove --records v2-records --app <app> --env <env> --profile v2/testdata/profile.json --calls v2-records/calls.json --out .` plans the removal from the records before writing: it deletes the instance's records and compiled folder, its unit file and registration, and the auth object it had; the same effect re-renders the broker's user list and Reloader's watch list, so its namespace leaves both. The app's `app.json` goes only with the last environment. Unrelated files and local data in those folders are kept. **Uninstall** in the console runs it in a scratch checkout and opens a pull request; after you merge, Flux applies the deletion. A compiled folder whose records are gone is pruned, so an instance is removed when its record is, even if old files remain. Once the rendered removal is pushed, Flux uninstalls it, and within about a minute of the last environment's HelmRelease going the dashboard job deletes `App: <app>` ([dashboards](#dashboards); after removing the only app on the cluster, run `make clickstack-dashboards`). The app's telemetry stays in ClickStack until retention, searchable by namespace. An instance with a database keeps its namespace and claim on the cluster: deleting that data is a separate, explicit `make destroy-data` ([lifecycle](operations.md#lifecycle)). Removing staging also removes its automatic deploys; the app repository and its images are untouched.
+`swhurl-v2 remove --records v2-records --app <app> --env <env> --profile v2/testdata/profile.json --calls v2-records/calls.json --out .` plans the removal from the records before writing: it deletes the instance's records and compiled folder, its unit file and registration, and the auth object it had; the record report names the whole-tree documents to regenerate with `records render`, including the broker's user list and Reloader's watch list. The app's `app.json` goes only with the last environment. Unrelated files and local data in those folders are kept. **Uninstall** in the console runs it in a scratch checkout and opens a pull request; after you merge, Flux applies the deletion. A compiled folder whose records are gone is pruned, so an instance is removed when its record is, even if old files remain. Once the rendered removal is pushed, Flux uninstalls it, and within about a minute of the last environment's HelmRelease going the dashboard job deletes `App: <app>` ([dashboards](#dashboards); after removing the only app on the cluster, run `make clickstack-dashboards`). The app's telemetry stays in ClickStack until retention, searchable by namespace. An instance with a database keeps its namespace and claim on the cluster: deleting that data is a separate, explicit `make destroy-data` ([lifecycle](operations.md#lifecycle)). Removing staging also removes its automatic deploys; the app repository and its images are untouched.
+
+To propose a removal without deleting local records, use the review effect:
+
+```bash
+swhurl-v2 remove --app demo-shopper --env staging --open-pr --requested-by operator@example.test
+```
+
+This uses the existing removal declaration and step, then renders the whole tree in a temporary
+checkout before opening the pull request. `--app`, `--env staging|prod` and a nonblank single-line
+identity are required; local `--records`, `--profile`, `--calls` and `--out` flags cannot be mixed in.
+Optional `--expect COMMIT` pins the Git base, not freshness; `--dry-run` still reads GitHub but writes
+nothing there. Repository/token defaults and all review context rules are the
+[canonical review contract](api-surface-review.md#t64-remove-review-effect). Console Uninstall and
+`change --kind remove` are unchanged. A real removal or review requires operator approval.
+
+### Test it yourself (offline fixtures only)
+
+Run in your own terminal from the repository root (also run for task 138):
+
+```bash
+(cd v2 && go test ./cmd/swhurl-v2 -run 'TestRemove|TestApp.*Review|TestUnofferedReviewBeforeIO' -count=1)
+```
+
+The CLI tests use fake GitHub clients and temporary fixture trees only: both environments, dry-run
+and publication parity, record deletions/registrations, base pins and pre-I/O/dependency/source refusals.
+No token, real pull request or live instance is used.
 
 ## The app policy
 

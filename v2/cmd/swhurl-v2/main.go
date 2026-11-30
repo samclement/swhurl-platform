@@ -75,6 +75,8 @@ const usage = `usage:
       [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 app <setting> --app APPLICATION --env ENVIRONMENT <value flags> --open-pr --requested-by IDENTITY \
       [--repository OWNER/REPO] [--expect BASE_COMMIT] [--dry-run]
+  swhurl-v2 remove --app APPLICATION --env ENVIRONMENT --open-pr --requested-by IDENTITY \
+      [--repository OWNER/REPO] [--expect BASE_COMMIT] [--dry-run]
   swhurl-v2 create --records DIR --app APPLICATION --team TEAM --image REPO:<run>-<commit> --profile PROFILE.json \
       --out DIR [--exposure GRANT]
   swhurl-v2 change --kind KIND (--app APPLICATION --env ENVIRONMENT | --team TEAM) --requested-by IDENTITY \
@@ -300,8 +302,8 @@ These eleven app settings also offer --open-pr: instead of the record context (-
 existing declaration's typed steps, renders the tree, and opens a pull request. --repository defaults to $CONSOLE_REPO;
 the token is $CONSOLE_TOKEN. --expect pins the review's Git base commit (default: main HEAD), not an instance
 revision or a current-HEAD assertion. --dry-run uses the same temporary copy but writes nothing to GitHub. app move
-requires --env only for review branch context; both environments change. Other commands refuse --open-pr before I/O
-as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
+requires --env only for review branch context; both environments change. remove also offers this review context
+(without setting value flags). Other commands refuse --open-pr before I/O as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
 
 create states a new app's first instance from the image its repository published: the image resolves through the
 registry, states its own declaration and the commit it was built from, and its records are written under --records.
@@ -359,6 +361,9 @@ environment. It writes the two kustomizations without the entries that named the
 never lists a file it deleted. It refuses an instance the resolution still connects as a caller or a subscriber,
 and it reports the platform documents that still name the instance instead of writing them: each is rendered from
 a pinned revision of the whole tree, so they are regenerated after the removal is committed.
+remove --open-pr instead uses the existing removal declaration and step, followed by whole-tree render in a
+temporary copy; it opens a review without removing local records. Its identity, base pin and dry-run contract
+are the same as app-setting review. The console routes/jobs and change entry point remain unchanged.
 
 restore writes a v2-restore plan for one instance: the archive it would be restored from (the newest, or
 --from KEY), what the bucket records beside it (both checksums, table count, source instance), the
@@ -858,6 +863,7 @@ func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool 
 		flags.Var(&once{value: &r.team}, "team", "the owning team")
 		flags.Var(&once{value: &r.exposure}, "exposure", "private (default), or authenticated-web")
 	case "remove":
+		r.registerReviewFlags(flags)
 		flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
 		flags.Var(&once{value: &r.app}, "app", "application")
 		flags.Var(&once{value: &r.env}, "env", "environment")
@@ -886,15 +892,20 @@ func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string)
 	flags.Var(&once{value: &r.app}, "app", "application")
 	r.registerAppValueFlags(flags, command)
 	flags.Var(&once{value: &r.env}, "env", "environment: staging or prod (move: review branch context only)")
+	r.registerReviewFlags(flags)
+	flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
+	flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
+	flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
+	r.registerOut(flags)
+}
+
+// registerReviewFlags adds the review context shared by app settings and removal.
+func (r *request) registerReviewFlags(flags *flag.FlagSet) {
 	r.review = &changeSpec{}
 	flags.Var(&once{value: &r.review.requestedBy}, "requested-by", "who requested the review")
 	flags.Var(&once{value: &r.review.repository}, "repository", "review owner/repository (default: $CONSOLE_REPO)")
 	flags.Var(&once{value: &r.review.revision}, "expect", "pin the review Git base commit (default: main HEAD; not a freshness assertion)")
 	flags.Var(&onceBool{value: &r.review.dryRun}, "dry-run", "apply the review in a temporary copy; write nothing to GitHub")
-	flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
-	flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
-	flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
-	r.registerOut(flags)
 }
 
 // registerAppValueFlags adds the one value or list an app operation states.

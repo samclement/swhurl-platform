@@ -199,3 +199,34 @@ func TestActivityCapturesTargetsAndRetriesFailures(t *testing.T) {
 		t.Fatalf("absence = %+v, reads %d", got, reads)
 	}
 }
+
+// A form's settings are typed values, and a field it left empty states nothing rather than zero.
+func TestSettingChanges(t *testing.T) {
+	zero, two := int32(0), int32(2)
+	for _, test := range []struct {
+		name  string
+		flags pages.ConsoleFormFlags
+		want  [][2]string
+	}{
+		{name: "scalars", flags: pages.ConsoleFormFlags{Replicas: &two, MemoryMiB: &zero},
+			want: [][2]string{{"replicas", "2"}, {"memoryMiB", "0"}}},
+		{name: "a stated zero", flags: pages.ConsoleFormFlags{Replicas: &zero},
+			want: [][2]string{{"replicas", "0"}}},
+		{name: "exposure and team", flags: pages.ConsoleFormFlags{Exposure: "private", Team: "ops"},
+			want: [][2]string{{"exposure", "private"}, {"team", "ops"}}},
+		{name: "an empty form"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			changes := settingChanges(test.flags)
+			if len(changes) != len(test.want) {
+				t.Fatalf("the form states %+v, want %v", changes, test.want)
+			}
+			for index, want := range test.want {
+				applied := changes[index].Setting.Apply != nil || changes[index].Setting.AppLevel()
+				if changes[index].Setting.Name != want[0] || changes[index].Value != want[1] || !applied {
+					t.Errorf("setting %d is %+v, want %s=%s", index, changes[index], want[0], want[1])
+				}
+			}
+		})
+	}
+}

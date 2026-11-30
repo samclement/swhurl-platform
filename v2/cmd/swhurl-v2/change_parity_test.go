@@ -247,6 +247,8 @@ func TestChangeKindsRefusalParity(t *testing.T) {
 		{"v2-allow", append(app, "--set", "replicas=1"), "invalid: --set: v2-allow does not take it"},
 		{"v2-team", app, "invalid: --set: v2-team needs it"},
 		{"v2-team", append(app, "--allow", "x"), "invalid: --allow: v2-team does not take it"},
+		{"v2-team", []string{"--app", "demo-orders", "--env", "production", "--set", "team=ops"},
+			`invalid: env: v2-team does not name "production"`},
 		{"v2-remove", append(app, "--set", "replicas=3"), "invalid: --set: v2-remove does not take it"},
 		{"v2-remove", []string{"--app", "demo-orders", "--env", "production"}, `invalid: env: v2-remove does not name "production"`},
 		{"v2-promote", append(app, "--set", "replicas=3"), "invalid: --set: v2-promote does not take it"},

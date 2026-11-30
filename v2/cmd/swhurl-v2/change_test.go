@@ -418,7 +418,11 @@ func TestChangeStepsQuoteTheirRequests(t *testing.T) {
 		if !found {
 			t.Fatalf("%s is not a kind", spec.kind)
 		}
-		steps, err := change.Steps(spec.request(), tree)
+		request, err := spec.request()
+		if err != nil {
+			t.Fatalf("%s: %v", spec.kind, err)
+		}
+		steps, err := change.Steps(request, tree)
 		if err != nil {
 			t.Fatalf("%s: %v", spec.kind, err)
 		}
@@ -481,12 +485,9 @@ func stepRequest(step console.Step, tree files.Checkout, revision string) reques
 	case console.CreateStep:
 		return request{command: "create", records: tree.Records, app: step.App, team: step.Team, image: step.Image,
 			exposure: step.Exposure, profile: tree.Profile, out: tree.Root}
-	case console.EditStep:
-		return request{command: "edit", records: tree.Records, app: step.App, env: step.Env, change: step.Setting,
-			profile: tree.Profile, out: tree.Root, callFile: tree.Calls, egressFile: tree.Egress}
-	case console.DeclarationStep:
+	case console.SettingStep:
 		return request{command: "edit", records: tree.Records, app: step.App, env: step.Env,
-			change:  step.Setting.Name + "=" + strings.Join(step.Values, ","),
+			change:  step.Setting.Name + "=" + step.Value,
 			profile: tree.Profile, out: tree.Root, callFile: tree.Calls, egressFile: tree.Egress}
 	case console.RemoveStep:
 		return request{command: "remove", records: tree.Records, app: step.App, env: step.Env, profile: tree.Profile,

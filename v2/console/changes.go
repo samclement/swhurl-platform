@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/samclement/swhurl-platform/v2/apps"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
@@ -361,10 +363,31 @@ func (s Server) AppChange(ctx context.Context, instance pages.Instance, one Chan
 		}
 	}
 	return &ChangeProposal{Kind: one.Name, Identity: identity, Repository: s.Repository,
-		Request: Request{App: instance.App, Env: instance.Env, Settings: flags.Settings,
+		Request: Request{App: instance.App, Env: instance.Env, Settings: settingChanges(flags),
 			Calls: flags.Calls, Subscriptions: flags.Subscriptions, DropCalls: flags.DropCalls,
 			DropSubscriptions: flags.DropSubscriptions, Allows: flags.Allows, Disallows: flags.Disallows,
 			Image: image}}, "", 0
+}
+
+// settingChanges is the typed settings a form's change states: the values the form read, with the line each one's
+// value is quoted as. A field the form left empty states no setting, which an explicit zero is not.
+func settingChanges(flags pages.ConsoleFormFlags) []SettingChange {
+	changes := make([]SettingChange, 0, 4)
+	if flags.Replicas != nil {
+		changes = append(changes, SettingChange{Setting: apps.Replicas(*flags.Replicas),
+			Value: strconv.FormatInt(int64(*flags.Replicas), 10)})
+	}
+	if flags.MemoryMiB != nil {
+		changes = append(changes, SettingChange{Setting: apps.Memory(*flags.MemoryMiB),
+			Value: strconv.FormatInt(int64(*flags.MemoryMiB), 10)})
+	}
+	if flags.Exposure != "" {
+		changes = append(changes, SettingChange{Setting: apps.Exposure(flags.Exposure), Value: flags.Exposure})
+	}
+	if flags.Team != "" {
+		changes = append(changes, SettingChange{Setting: apps.Setting{Name: "team", Team: flags.Team}, Value: flags.Team})
+	}
+	return changes
 }
 
 // reviewedImage is the image a promotion's form was reviewed at, refused when staging selects another at the commit

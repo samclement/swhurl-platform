@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -130,14 +131,22 @@ func (s *consoleServer) openProposal(ctx context.Context, proposal console.Chang
 	return opened, nil
 }
 
-// proposalSpec translates the console's typed request to the command's flag representation.
-func proposalSpec(proposal console.ChangeProposal) *changeSpec {
-	one := proposal.Request
-	return &changeSpec{kind: proposal.Kind, app: one.App, env: one.Env, team: one.Team,
-		settings: one.Settings, calls: one.Calls, subscriptions: one.Subscriptions,
-		dropCalls: one.DropCalls, dropSubscriptions: one.DropSubscriptions, allows: one.Allows,
-		disallows: one.Disallows, description: one.Description, rename: one.Rename, transport: one.Transport,
-		image: one.Image, requestedBy: proposal.Identity, repository: proposal.Repository}
+// proposalChange is the console's change: the typed request its form validated, with no flag text left to decode.
+type proposalChange struct{ proposal console.ChangeProposal }
+
+// proposalSpec is the console's proposal as the command runs it.
+func proposalSpec(proposal console.ChangeProposal) proposalChange {
+	return proposalChange{proposal: proposal}
+}
+
+// input is the typed change a form already validated, and the facts publishing it says.
+func (p proposalChange) input() (changeAsked, error) {
+	change, found := console.ChangeNamed(p.proposal.Kind)
+	if !found {
+		return changeAsked{}, fmt.Errorf("invalid: kind: %q is not a change the console opens", p.proposal.Kind)
+	}
+	return changeAsked{change: change, request: p.proposal.Request, repository: p.proposal.Repository,
+		identity: p.proposal.Identity}, nil
 }
 
 // command is one of v2's commands run in the console's own process: its lines are the job's, its refusal is the text

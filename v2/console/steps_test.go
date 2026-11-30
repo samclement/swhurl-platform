@@ -38,10 +38,10 @@ func TestStepsQuoteTheirLines(t *testing.T) {
 		{TeamStep{kernel.TeamChange{Action: kernel.RemoveTeam, Team: "payments"}}, Team,
 			"swhurl-v2 team --records v2-records --team payments --action remove --profile v2/testdata/profile.json" +
 				" --out ."},
-		{EditStep{App: "web", Env: "staging", Setting: "replicas=3"}, Edit,
+		{SettingStep{App: "web", Env: "staging", Setting: apps.Replicas(3), Value: "3"}, Edit,
 			"swhurl-v2 edit --records v2-records --app web --env=staging --set replicas=3 --profile v2/testdata/profile.json" +
 				" --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
-		{EditStep{App: "web", Setting: "team=payments"}, Edit,
+		{SettingStep{App: "web", Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"}, Edit,
 			"swhurl-v2 edit --records v2-records --app web --set team=payments --profile v2/testdata/profile.json" +
 				" --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{RemoveStep{App: "web", Env: "staging"}, Remove,
@@ -80,14 +80,18 @@ func TestStepsOfARequest(t *testing.T) {
 		request Request
 		want    []Step
 	}{
-		{"new", Request{App: "web", Env: "staging", Image: "i:1", Settings: []string{"replicas=2", "team=demo",
-			"exposure=public-web"}},
+		{"new", Request{App: "web", Env: "staging", Image: "i:1", Settings: []SettingChange{
+			{Setting: apps.Replicas(2), Value: "2"}, {Setting: apps.Setting{Name: "team", Team: "demo"}, Value: "demo"},
+			{Setting: apps.Exposure("public-web"), Value: "public-web"}}},
 			[]Step{CreateStep{App: "web", Team: "demo", Image: "i:1", Exposure: "public-web"},
-				EditStep{App: "web", Env: "staging", Setting: "replicas=2"}, RenderStep{}}},
-		{"v2-team", Request{App: "web", Env: "prod", Settings: []string{"team=payments"}},
-			[]Step{EditStep{App: "web", Setting: "team=payments"}, RenderStep{}}},
-		{"v2-scale", Request{App: "web", Env: "prod", Settings: []string{"replicas=0"}},
-			[]Step{EditStep{App: "web", Env: "prod", Setting: "replicas=0"}, RenderStep{}}},
+				SettingStep{App: "web", Env: "staging", Setting: apps.Replicas(2), Value: "2"}, RenderStep{}}},
+		{"v2-team", Request{App: "web", Env: "prod", Settings: []SettingChange{
+			{Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"}}},
+			[]Step{SettingStep{App: "web", Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"},
+				RenderStep{}}},
+		{"v2-scale", Request{App: "web", Env: "prod", Settings: []SettingChange{
+			{Setting: apps.Replicas(0), Value: "0"}}},
+			[]Step{SettingStep{App: "web", Env: "prod", Setting: apps.Replicas(0), Value: "0"}, RenderStep{}}},
 		{"v2-remove", Request{App: "web", Env: "prod"}, []Step{RemoveStep{App: "web", Env: "prod"}, RenderStep{}}},
 		{"team-add", Request{Team: "payments", Description: "Orders"},
 			[]Step{TeamStep{kernel.TeamChange{Action: kernel.AddTeam, Team: "payments", Description: "Orders"}}}},
@@ -105,8 +109,14 @@ func TestStepsOfARequest(t *testing.T) {
 	} {
 		change, _ := ChangeNamed(test.kind)
 		steps, err := change.Steps(test.request, WorkingCopy(t.TempDir()))
-		if err != nil || !reflect.DeepEqual(steps, test.want) {
+		if err != nil || len(steps) != len(test.want) {
 			t.Errorf("%s %+v runs %+v, %v; want %+v", test.kind, test.request, steps, err, test.want)
+			continue
+		}
+		for index := range steps {
+			if !sameStep(steps[index], test.want[index]) {
+				t.Errorf("%s %+v step %d is %+v, want %+v", test.kind, test.request, index, steps[index], test.want[index])
+			}
 		}
 		for _, step := range steps {
 			if strings.Contains(step.Quote(), "address") {
@@ -125,7 +135,8 @@ func TestStepsRefuse(t *testing.T) {
 		request Request
 		want    string
 	}{
-		{"new", Request{App: "web", Env: "staging", Image: "i:1", Settings: []string{"replicas=2"}},
+		{"new", Request{App: "web", Env: "staging", Image: "i:1", Settings: []SettingChange{
+			{Setting: apps.Replicas(2), Value: "2"}}},
 			"refused: change: nothing_requested: a new app needs --set team=<team>"},
 		{"v2-scale", Request{App: "web", Env: "staging"}, "refused: change: nothing_requested: give at least one --set"},
 		{"v2-connect", Request{App: "web", Env: "staging", Calls: []string{"orders"}},
@@ -229,7 +240,8 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 		t.Fatalf("the fixture record does not decode: %v", err)
 	}
 	declaration := func(name string, values ...string) Step {
-		return DeclarationStep{App: "demo-orders", Env: "staging", Setting: apps.Setting{Name: name}, Values: values}
+		return SettingStep{App: "demo-orders", Env: "staging", Setting: apps.Setting{Name: name},
+			Value: strings.Join(values, ",")}
 	}
 	for _, test := range []struct {
 		kind    string
@@ -282,11 +294,11 @@ func sameStep(got, want Step) bool {
 	if got.Operation() != want.Operation() || got.Quote() != want.Quote() {
 		return false
 	}
-	declared, wantsDeclaration := want.(DeclarationStep)
-	if !wantsDeclaration {
+	declared, wantsSetting := want.(SettingStep)
+	if !wantsSetting {
 		return reflect.DeepEqual(got, want)
 	}
-	actual, isDeclaration := got.(DeclarationStep)
-	return isDeclaration && actual.App == declared.App && actual.Env == declared.Env &&
-		actual.Setting.Name == declared.Setting.Name && reflect.DeepEqual(actual.Values, declared.Values)
+	actual, isSetting := got.(SettingStep)
+	return isSetting && actual.App == declared.App && actual.Env == declared.Env &&
+		actual.Setting.Name == declared.Setting.Name && actual.Value == declared.Value
 }

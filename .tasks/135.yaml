@@ -1,0 +1,39 @@
+id: 135
+title: T6.1 Unversioned operation IDs
+state: done
+scope:
+  - v2/**/*.go
+  - v2/**/testdata/**
+  - v2/**/templates/**
+  - docs/*.md
+checks:
+  - make check
+  - make check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T20:48:59.690Z
+    commit: 30fe9a048253
+    text: "Reviewer 01M8Q3AA14MTTD953YGQS9YP1W approves T6 sequence and first slice: remove v2- operation IDs for versionless routes, ID references ONLY including lookup callers/parity fixtures and mandatory progress pages. Preserve composite scale/connect, no aliases/new registry. Old jobs remain historical; regression coverage for historical job rendering required. Review only declared effects; identity/guards follow canonical contracts. Later approved sequence (NOT scope for this worker): app deploy --release selects, --current-release prior document, batch preserved; add --open-pr all declared operations, delete change only after review callers migrate; console routes/job runner declarations; live promotion separately gated. Scout planning result 01M8Q33JHF3R634JY8BTG9WNKZ tasks:0 and reviewer result available if needed. Read canonical T6 docs and keep one canonical progress page current across sessions; no duplicate plan files. No live/secret/push/deploy actions. Base main. T6 remains incomplete until all slices/live acceptance; operator must name live promotion target/cleanup later. Scope globs intentionally approved for ID-only cross-cutting update; ask before broader behavior change."
+  - at: 2026-11-30T20:58:29.887Z
+    commit: 30fe9a048253
+    text: "done: Completed T6.1 only: eight review operation IDs and callers/branches/parity fixtures are unversioned, without aliases or a registry. Composites and persisted historical job pages preserved. T6 partial/next slice documented. make check, make check-v2 and git diff --check pass. No live effects, credentials, push or deployment; later T6 slices unimplemented."
+  - at: 2026-11-30T20:58:29.887Z
+    commit: 30fe9a048253
+    text: "followup: report: Owning capabilities apps/connectivity/delivery keep their declarations; console retains the existing kind table and typed composite steps. Updated CLI/HTTP lookup references, allocation bindings, publication tests and eight renamed parity fixtures. Deleted the eight v2-prefixed fixture filenames and old ID lookup spellings, not JSON document kinds, stored actions, validation or error handling. Existing historical presentation logic remains, not a lookup alias."
+  - at: 2026-11-30T20:58:29.887Z
+    commit: 30fe9a048253
+    text: "followup: report: Validation: before edits, cd v2 && go test ./console ./pages ./apps/rules ./connectivity/rules ./delivery/rules ./cmd/swhurl-v2 passed. After edits, focused tests passed; make check-docs passed with 0 errors/0 warnings; make check passed (33 render entrypoints); make check-v2 passed (gofmt, vet, all Go tests, 172 platform and 27 fixture rendered files unchanged); git diff --check passed. Early validation caught and fixed stale HTTP prefix construction, parity dispatch derivation, HTML branch expectations, formatting and progress-page shape. No script/Makefile/layout changes requiring shell validation beyond make check."
+  - at: 2026-11-30T20:58:29.887Z
+    commit: 30fe9a048253
+    text: "followup: report: New regression TestHistoricalVersionedJobsKeepTheirPages loads each of the eight old action strings from persisted JSON, checks unchanged action/identity/output, Activity's historical outcome and rendered job page/link, rejects resume, and fails on target backfill/main/cluster reads. TestChangeIDsAreUnversioned rejects old lookup aliases and new branch parsing. Existing parity covers composite scale+memory and connect+subscribe, refusals, forms, carried files and review publication."
+  - at: 2026-11-30T20:58:29.887Z
+    commit: 30fe9a048253
+    text: "followup: report: docs/v2-status.md, docs/workstreams.md and docs/api-surface-review.md mark T6 partial, with one dated current-state evidence entry; console/apps canonical command examples use the new IDs. Next dependency is the approved deploy/release slice: app deploy --release selects, --current-release names prior document, batch remains; then declared review effects and console routes/job runner migration. Live promotion still needs separately approved operator-named target/cleanup. No duplicate plan files."
+  - at: 2026-11-30T20:58:29.887Z
+    commit: 30fe9a048253
+    text: "followup: report: Test it yourself (offline; run with !): cd v2 && go test ./console -run 'TestChangeIDsAreUnversioned|TestChangeSteps' && go test ./cmd/swhurl-v2 -run 'TestHistoricalVersionedJobsKeepTheirPages|TestChangeKindsParity|TestChangeKindFormsParity'. Full checks: make check; make check-v2. All changes left uncommitted for review. Skipped live/credential/deploy checks and later T6 features by scope; risk: old prefixed review requests/branches are intentionally not accepted as current operations, while stored jobs remain readable."
+  - at: 2026-11-30T21:00:26.191Z
+    commit: 30fe9a048253
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q3FWG72GV2YSP0GX3RQA26/task-135","branch":"dsa/01M8Q3FWG72GV2YSP0GX3RQA26/task-135","base":"main","onto":"30fe9a048253cc1294494901842114e8944f9295","start":"30fe9a048253cc1294494901842114e8944f9295","tree":"32559cd26ac6c36e1f305c6b5088a88cba58dc2c"}'

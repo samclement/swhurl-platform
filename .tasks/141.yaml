@@ -1,0 +1,52 @@
+id: 141
+title: T6.7 Team review effect
+state: done
+scope:
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/team*.go
+  - v2/cmd/swhurl-v2/app_review*.go
+  - v2/cmd/swhurl-v2/change*.go
+  - v2/console/steps*.go
+  - v2/orchestration/declarations*.go
+  - docs/api-surface-review.md
+  - docs/apps.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - v2/archtest/api.txt
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T22:40:31.320Z
+    commit: f23df98ae2f8
+    text: "Reviewer 01M8Q9RJGA6J85MSB9GVPA8KT9 approves T6.7 team review only: --open-pr on all six existing team actions, retain grammar, reuse declarations/typed steps. Preserve record JSON, rename-only descriptions, registry guards; require identity, pinned-base propagation and pre-I/O context refusals. Channel addresses stay stdin-only and absent from logs; fake encryption/GitHub only. Test dry-run/publication and record parity. No renames. Defer deploy review, routes/jobs, change deletion and all live work. Mandatory progress docs/evidence, T6 partial. Base main, latest landing f23df98a. Approvals to reviewer."
+  - at: 2026-11-30T22:50:58.629Z
+    commit: f23df98ae2f8
+    text: 'scope: added ["v2/archtest/api.txt"]; reason: Delegated reviewer 01M8Q9RJGA6J85MSB9GVPA8KT9 approves only the console.Request public API snapshot regeneration for RegistryAction rename-only selection; no guardrail, budget or other API change.'
+  - at: 2026-11-30T22:50:58.914Z
+    commit: f23df98ae2f8
+    text: API snapshot question -> reviewer approved only v2/archtest/api.txt, regenerated via go test ./archtest -run ^TestPublicAPI$ -update; accept only console.Request snapshot change, no other API/guardrail/budget change. Rerun all task checks.
+  - at: 2026-11-30T22:53:04.909Z
+    commit: f23df98ae2f8
+    text: "done: Implemented T6.7 team --open-pr on all six existing actions through shared declarations/typed steps. Preserved grammar, record JSON, rename-only descriptions, registry guards and stdin-only channel secrecy. Fake encryption/GitHub tests and all required checks pass; docs retain T6 partial. No live actions; uncommitted for review."
+  - at: 2026-11-30T22:53:04.909Z
+    commit: f23df98ae2f8
+    text: "followup: report: Test it yourself (run in your own terminal from the repository root), exact command actually run and passed: (cd v2 && go test ./cmd/swhurl-v2 ./console -run 'Test(TeamReview|ATeam|ChangeKinds|StepsOfARequest|RenderRefusesTeams)' -count=1). Tests cover all six actions' dry-run/publication, record JSON/file/deletion parity, legacy review file parity, rename-only description preservation, base pins, registry/admission/name/channel/no-op/source guards, pre-I/O context/identity refusals, first-line-only stdin and channel secrecy/encryption failures. Only temporary fixture trees, fake encryption and fake GitHub."
+  - at: 2026-11-30T22:53:04.909Z
+    commit: f23df98ae2f8
+    text: "followup: report: Validation passed: make check; make check-v2; make check-apps; make check-docs; git diff --check. Initial check-v2 failed only TestPublicAPI for console.Request.RegistryAction. Reviewer 01M8Q9RJGA6J85MSB9GVPA8KT9 approved scope addition of v2/archtest/api.txt, confirmed by operator; (cd v2 && go test ./archtest -run '^TestPublicAPI$' -update) changed only that Request entry. All five checks rerun successfully; no guardrail, budget or other API changes. Existing behavior baseline passed; new review tests failed before implementation, then passed."
+  - at: 2026-11-30T22:53:04.909Z
+    commit: f23df98ae2f8
+    text: "followup: report: Owning workflow: orchestration team registry; console typed step selection now supports rename-only CLI requests while zero selector retains combined console/change edits. Record action grammar is checked once for both effects. No verbs, aliases, kinds, routes, jobs or files deleted. Canonical docs/api-surface-review.md and docs/apps.md updated; docs/v2-status.md capability/next gate and both docs/workstreams.md rows overwritten; docs/current-state.md adds Team offers review effects offline (30 November 2026). T6 remains partial."
+  - at: 2026-11-30T22:53:04.909Z
+    commit: f23df98ae2f8
+    text: "followup: report: Skipped/unverified: all live acceptance, real encryption/GitHub integration and credentials; no real team change, PR, push, deployment or cluster action. No commit made. Next dependency: separately approved deploy review and console routes/jobs/caller migration before change deletion; live acceptance remains operator-gated."
+  - at: 2026-11-30T22:55:16.106Z
+    commit: f23df98ae2f8
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q9W17EDG9JX8AFM3RB98AG/task-141","branch":"dsa/01M8Q9W17EDG9JX8AFM3RB98AG/task-141","base":"main","onto":"f23df98ae2f84dabb3674048bddf2bc0e614f74b","start":"f23df98ae2f84dabb3674048bddf2bc0e614f74b","tree":"1417da9a02e9229696000ed3b01d991c145ed07d"}'

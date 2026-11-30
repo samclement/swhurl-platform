@@ -272,21 +272,25 @@ resolution and the allocation record. It never touches the cluster, and DIR must
 nothing at all: it compares every file it renders with the one under --out, names each that differs, and exits 1 if
 any do; the revision the resolution and the allocation record is provenance, not content, so it is not compared.
 
-edit applies one named change to one v2-owned instance's record, compiles the edited record, and writes the
-record and the files it renders under --out in one effect: the settings are replicas, memoryMiB, exposure,
-calls, allows, subscriptions and egress, each the whole new value (an empty list clears it), and team, which is the
-app record's fact and so names no environment and re-renders every one of the app's. A change the record or its
-release does not permit is refused by name, and so is one that leaves the record as it was. alerts is a named
-setting v2 does not model yet: it is refused rather than accepted as another fact. A change to calls,
-allows or subscriptions writes the record the resolution predates: the report says so (resolutionStale) and the
-operator regenerates v2-records/calls.json from the edited tree. A change to egress writes the record the
-allocation predates: the proxy's port and configuration are the whole tree's render, so the report says so
-(allocationStale) and the operator renders the tree before committing.
+app scale, app memory, app expose, app connect, app disconnect, app subscribe, app unsubscribe, app allow, app
+disallow, app egress and app move each state one fact of one v2-owned instance's record, compile the edited record, and
+write the record and the files it renders under --out in one effect. scale's replicas and memory's memoryMiB are the
+whole value, expose's exposure is how the instance is reached, and move's team is the app record's fact and so names
+no environment and re-renders every one of the app's. connect, disconnect, subscribe, unsubscribe, allow and disallow
+are additions and removals (--call, --event, --name) merged into the record the tree holds, and so are egress's
+--grant and --drop-grant, each host read by the record's own parser: a port, a trailing dot and a letter's case name
+the same authority, an addition wins an overlap, and dropping the last declared grant leaves the empty declaration
+(the host the profile grants every instance is not the record's to drop). A value the record or its release does not
+permit is refused by name, and so is a change that leaves the record as it was (nothing_changed, or already_set for a
+whole value). A change to calls, allows or subscriptions writes the record the resolution predates: the report says so
+(resolutionStale) and the operator regenerates v2-records/calls.json from the edited tree. A change to egress writes
+the record the allocation predates: the proxy's port and configuration are the whole tree's render, so the report says
+so (allocationStale) and the operator renders the tree before committing.
 
 create states a new app's first instance from the image its repository published: the image resolves through the
 registry, states its own declaration and the commit it was built from, and its records are written under --records.
 The instance is staging's, with one replica, the memory the image says it runs in, a volume the image states when it
-keeps a database, the exposure --exposure names (private by default: that grant is what edit changes), what the image
+keeps a database, the exposure --exposure names (private by default: app expose states that grant), what the image
 says about itself and the documents it offers, and a freshly minted broker identity whose encrypted seed is written
 before the record that states its public key. The documents are written into the instance's offers folder under their
 roles' fixed names, byte for byte: no index file names them. It writes records only: the compiled files, the unit and
@@ -300,10 +304,11 @@ console's character for character. A kind states the environments its branch may
 so a pull request can carry nothing the console did not ask for. A connection, an allow or a new app's settings are
 asked for as additions and removals (--call, --subscribe, --allow, ...) and merged into the record at the commit
 being changed, never stated as a whole list; a new app's new kind states its image with --image, the settings it
-starts with with --set (team and exposure included) and what its pull request says first with --preface. The token
-comes from CONSOLE_TOKEN and the repository from CONSOLE_REPO or --repository, neither ever on the command line; every
-line of progress goes to standard output and the pull request's URL is the last one, so the console records the job's
-log and takes its link from that line. --dry-run applies and reports the change and writes nothing to GitHub.
+starts with (--replicas, --limit, --exposure, --call, --subscribe, --allow and --grant) and what its pull request says
+first with --preface. The token comes from CONSOLE_TOKEN and the repository from CONSOLE_REPO or --repository, neither
+ever on the command line; every line of progress goes to standard output and the pull request's URL is the last one, so
+the console records the job's log and takes its link from that line. --dry-run applies and reports the change and
+writes nothing to GitHub.
 
 app-repo creates a new app's public GitHub repository: it reads the stack's copier.yml for the questions its type
 answers, renders the pinned template with one Copier run into a folder of its own, creates the repository with the
@@ -353,8 +358,8 @@ carries what each step did, the job's log as evidence, and the app's own state; 
 team changes the team registry, DIR/teams.json, and writes it with what is rendered from it: the notification
 routes (platform/notify/routes.json) and the kustomization listing each channel's Secret. The actions are add and
 describe (with --description, one line; describe without it clears it), rename (--rename), remove, channel and
-drop-channel. Renaming or removing a team is refused while an app record names it or an instance allows it: edit
-moves them. A team is removed only once its channel has gone. channel gives the team its notification channel,
+drop-channel. Renaming or removing a team is refused while an app record names it or an instance allows it: app move
+--team moves them. A team is removed only once its channel has gone. channel gives the team its notification channel,
 named after the team, or a new address for the one it has: the address is the first line of standard input, never
 an argument, and is encrypted with sops to the profile's recipient into platform/notify/channels/channel-NAME.sops.yaml
 before anything else is written; it is never printed. drop-channel removes the channel and deletes its Secret once

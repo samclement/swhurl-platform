@@ -256,7 +256,7 @@ func renamed(teams map[string]Team, change TeamChange, apps []AppSpec, instances
 		return nil
 	}
 	if _, taken := teams[change.Rename]; taken {
-		return refuse(TeamExists, "rename", "a rename cannot merge two teams: move the apps with edit --set team=")
+		return refuse(TeamExists, "rename", "a rename cannot merge two teams: move the apps with swhurl-v2 app move --team <team>")
 	}
 	if err := unused(change.Team, apps, instances); err != nil {
 		return err
@@ -282,12 +282,12 @@ func removable(team Team, name string, apps []AppSpec, instances []InstanceSpec)
 func unused(name string, apps []AppSpec, instances []InstanceSpec) error {
 	for _, app := range apps {
 		if app.Team == name {
-			return refuse(TeamInUse, "team", "an app record names the team: move it first with edit --set team=")
+			return refuse(TeamInUse, "team", "an app record names the team: move it first with swhurl-v2 app move --team <team>")
 		}
 	}
 	for _, spec := range instances {
 		if slices.Contains(spec.Allows, "team:"+name) {
-			return refuse(TeamInUse, "team", "an instance allows the team: remove the grant first with edit --set allows=")
+			return refuse(TeamInUse, "team", "an instance allows the team: remove the grant first with swhurl-v2 app disallow --name team:<team>")
 		}
 	}
 	return nil

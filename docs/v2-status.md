@@ -178,6 +178,8 @@ Rules that constrain the next change, one line each. The reasoning stays in Git 
 - Navigate by capability, depend by kind: pure imports need `PureDependencies`, no new shared type goes into `kernel`, and [workflow imports](iteration-2-plan.md#workflow-dependency-policy-approved-22-november-2026) need `WorkflowDependencies` (`orchestration` → `provisioning`; `delivery` → `provisioning`; `apps` → `provisioning`; `console` → `orchestration`, `health`, `apps`; restore takes apps’ status as a port, not an edge); [deferred violations](#deferred-features) are not permission for copied business verdicts or command-owned sequencing (22 November 2026).
 - One writer per fact, no compatibility layers, records are v2 JSON only, unused features stay on the
   backlog, promotion is one-way, and one `app …` operation per setting is the settings primitive (31 October 2026; spelled `edit --set` until task 127).
+- A refusal names the operation that changes the fact, and no user-facing text quotes a deleted spelling:
+  `app move --team`, `app disallow --name`, `app egress`, `app connect --call`, `app subscribe --event` (task 128).
 - A rollback is a promotion of an older release. A release from before declaration label version 2 is
   converted once as data, never read by a new decoder (2 November 2026).
 - A team grant is the callee's rule, matched against the caller's own record: no member list, no registry

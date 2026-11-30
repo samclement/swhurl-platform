@@ -68,7 +68,7 @@ func TestConsoleFormChange(t *testing.T) {
 		{name: "a publication is not a connection", kind: "disconnect", fields: form(map[string]string{"role": "publishes"}),
 			problem: "publications come from the release: v2 does not remove one on the platform"},
 		{name: "nor is an egress grant", kind: "disconnect", fields: form(map[string]string{"role": "reaches"}),
-			problem: "an egress grant is set with swhurl-v2 edit --set egress=, so this cannot be removed here"},
+			problem: "an egress grant is added and dropped with swhurl-v2 app egress, so this cannot be removed here"},
 		{name: "allow and disallow", kind: "allow", fields: form(map[string]string{"add": "other", "remove": "team:shop"}),
 			want: pages.ConsoleFormFlags{Allows: []string{"other"}, Disallows: []string{"team:shop"}}},
 		{name: "nothing allowed", kind: "allow", fields: form(map[string]string{}),

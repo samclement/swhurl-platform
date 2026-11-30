@@ -69,7 +69,7 @@ func Choose(environment string, apps map[string]App) (Chain, error) {
 		}
 	}
 	return Chain{}, &Preflight{Reason: fmt.Sprintf("no %s instances form a chain: an app calling an app that publishes "+
-		"an event another app subscribes to (swhurl-v2 edit --set calls=… and --set subscriptions=…)", environment)}
+		"an event another app subscribes to (swhurl-v2 app connect --call … and app subscribe --event …)", environment)}
 }
 
 func (c Chain) valid() error {

@@ -215,7 +215,7 @@ func (c StackContract) typeNames() string {
 // says which it still offers.
 func appAnswers(ctx context.Context, inputs AppRepoInputs, appType AppType, stack Stack) (map[string]string, []copier.Question, error) {
 	if strings.TrimSpace(inputs.Team) == "" {
-		return nil, nil, &Refusal{"app-repo", "a new app needs its team: --set team=<team>"}
+		return nil, nil, &Refusal{"app-repo", "a new app needs its team: --team <team>"}
 	}
 	answers := map[string]string{"app_name": strings.TrimSpace(inputs.Name)}
 	if description := strings.TrimSpace(inputs.Description); description != "" {

@@ -1,0 +1,53 @@
+id: 131
+title: Correct post-edit vocabulary and obsolete app-repo claims
+state: done
+scope:
+  - v2/console/change.go
+  - v2/console/steps_test.go
+  - docs/apps.md
+  - docs/current-state.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+checks:
+  - make check check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T17:25:27.259Z
+    commit: dcec9c81f4cb
+    text: "Reviewer approved one combined comments/docs-only task. Correct the named team refusal and console comments and obsolete app-repo --set claims against current typed flags. Minimally refresh v2 progress row and registry with one dated offline evidence entry; states/gates unchanged. No optional kernel or adjacent cleanup. Preserve unrelated .tasks/122.yaml. No live actions: no deploy, cluster read, repository creation or push. Base for this run: main."
+  - at: 2026-11-30T17:34:52.780Z
+    commit: dcec9c81f4cb
+    text: "released: Worker run 01M8PQV7XDMT0RD51WBE6EDS9Y reached workflow budget; first failure, retry once in existing worktree"
+  - at: 2026-11-30T17:34:52.983Z
+    commit: dcec9c81f4cb
+    text: Retry 1 reuses /home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PQV7XDMT0RD51WBE6EDS9Y/task-131 on dsa/01M8PQV7XDMT0RD51WBE6EDS9Y/task-131; base remains main. First run ended at workflow budget.
+  - at: 2026-11-30T17:35:59.827Z
+    commit: dcec9c81f4cb
+    text: "The six approved files are edited (comments/docs only). Focused existing tests passed before editing: console TestSteps*/TestDeclarationStepsAreTheRecordsDelta and cmd TestAppRepoCLIKeepsEveryBootstrapSetting. make check-docs now confirms v2/console comment changes also require docs/api-surface-review.md by workstreams.changedProblems; that page is outside task 131 scope. Need approval to add one text-only evidence sentence there, then add the planned current-state evidence heading and run the full gates. No live actions or commits; .tasks/122.yaml is absent in this worktree and untouched."
+  - at: 2026-11-30T17:36:35.776Z
+    commit: dcec9c81f4cb
+    text: Retry ownership question -> Original worker 01M8PQV7XDMT0RD51WBE6EDS9Y/task-131 explicitly stopped and completion notice confirms stopped; retry is sole writer. Preserve existing edits and validate. Extra docs/api-surface-review.md scope decision awaits reviewer approval.
+  - at: 2026-11-30T17:37:44.988Z
+    commit: dcec9c81f4cb
+    text: 'scope: added ["docs/api-surface-review.md"]; reason: Operator delegated approvals to reviewer; reviewer 01M8PREQ101TB33ZXTFYYVXEJ8 approved one text-only sentence linking vocabulary-cleanup evidence required by workstream checks. States/gates/runtime unchanged.'
+  - at: 2026-11-30T17:37:45.721Z
+    commit: dcec9c81f4cb
+    text: Scope question -> reviewer approved docs/api-surface-review.md solely for one text-only sentence linking vocabulary evidence; keep required checks unchanged.
+  - at: 2026-11-30T17:39:56.671Z
+    commit: dcec9c81f4cb
+    text: "done: Corrected stale console step/file comments, documented team refusal remedies and app-repo's typed flags; refreshed v2 status/registry and linked one offline evidence entry from the approved API-review scope addition. make check check-v2 and git diff --check pass. No runtime changes or live actions; changes left uncommitted."
+  - at: 2026-11-30T17:39:56.671Z
+    commit: dcec9c81f4cb
+    text: "followup: report: Preserved the interrupted worker's six-file diff; completed its missing dated current-state evidence entry and approved minimal API-review sentence. Removed obsolete references to console_change.go and edit/--set as current vocabulary; no runtime code, test assertions or files deleted."
+  - at: 2026-11-30T17:39:56.671Z
+    commit: dcec9c81f4cb
+    text: "followup: report: Focused tests passed: cd v2 && go test ./console/ -run 'TestSteps|TestDeclarationStepsAreTheRecordsDelta' -count=1; go test ./cmd/swhurl-v2/ -run TestAppRepoCLIKeepsEveryBootstrapSetting -count=1. make check check-v2 passed, including documentation checks, Go formatting/vet/full tests and rendered comparisons (172 platform files, 27 fixture files, zero differences). git diff --check passed; an assert-based diff check confirms both Go files changed comments only."
+  - at: 2026-11-30T17:39:56.671Z
+    commit: dcec9c81f4cb
+    text: "followup: report: Console/apps/connectivity documentation now matches current operations. docs/v2-status.md's console row and Uncommitted field were minimally refreshed; status and next gate unchanged. No deploy, cluster read, repository creation, push or live console/browser verification. .tasks/122.yaml is absent here and untouched. Next dependency is review/integration of the uncommitted diff; existing operator capability-selection gate remains unchanged."
+  - at: 2026-11-30T17:41:42.070Z
+    commit: dcec9c81f4cb
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PQV7XDMT0RD51WBE6EDS9Y/task-131","branch":"dsa/01M8PQV7XDMT0RD51WBE6EDS9Y/task-131","base":"main","onto":"dcec9c81f4cb898b9d605165937e570f951a06db","start":"dcec9c81f4cb898b9d605165937e570f951a06db","tree":"4d3fe1f20db163b4fe3407d85c904a2bc2c06ad9"}'

@@ -38,12 +38,32 @@ func TestStepsQuoteTheirLines(t *testing.T) {
 		{TeamStep{kernel.TeamChange{Action: kernel.RemoveTeam, Team: "payments"}}, Team,
 			"swhurl-v2 team --records v2-records --team payments --action remove --profile v2/testdata/profile.json" +
 				" --out ."},
-		{SettingStep{App: "web", Env: "staging", Setting: apps.Replicas(3), Value: "3"}, Edit,
-			"swhurl-v2 edit --records v2-records --app web --env=staging --set replicas=3 --profile v2/testdata/profile.json" +
+		{SettingStep{App: "web", Env: "staging", Setting: apps.Replicas(3), Value: "3"}, Configure,
+			"swhurl-v2 app scale --records v2-records --app web --env=staging --replicas 3" +
+				" --profile v2/testdata/profile.json --out . --calls v2-records/calls.json" +
+				" --egress platform/egress/allocation.json"},
+		{SettingStep{App: "web", Env: "staging", Setting: apps.Memory(256), Value: "256"}, Configure,
+			"swhurl-v2 app memory --records v2-records --app web --env=staging --limit 256" +
+				" --profile v2/testdata/profile.json --out . --calls v2-records/calls.json" +
+				" --egress platform/egress/allocation.json"},
+		{SettingStep{App: "web", Env: "prod", Setting: apps.Exposure("authenticated-web"), Value: "authenticated-web"},
+			Configure, "swhurl-v2 app expose --records v2-records --app web --env=prod --exposure authenticated-web" +
+				" --profile v2/testdata/profile.json --out . --calls v2-records/calls.json" +
+				" --egress platform/egress/allocation.json"},
+		{SettingStep{App: "web", Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"}, Configure,
+			"swhurl-v2 app move --records v2-records --app web --team payments --profile v2/testdata/profile.json" +
 				" --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
-		{SettingStep{App: "web", Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"}, Edit,
-			"swhurl-v2 edit --records v2-records --app web --set team=payments --profile v2/testdata/profile.json" +
-				" --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
+		{CallsStep{App: "web", Env: "staging", Add: []string{"orders"}, Drop: []string{"billing"}}, Connect,
+			"swhurl-v2 app disconnect --records v2-records --app web --env=staging --call billing --profile " +
+				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json" +
+				" && swhurl-v2 app connect --records v2-records --app web --env=staging --call orders --profile " +
+				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
+		{SubscriptionsStep{App: "web", Env: "staging", Add: []string{"orders.shipped"}}, Subscribe,
+			"swhurl-v2 app subscribe --records v2-records --app web --env=staging --event orders.shipped --profile " +
+				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
+		{AllowsStep{App: "web", Env: "staging", Drop: []string{"team:ops"}}, Allow,
+			"swhurl-v2 app disallow --records v2-records --app web --env=staging --name team:ops --profile " +
+				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{RemoveStep{App: "web", Env: "staging"}, Remove,
 			"swhurl-v2 remove --records v2-records --app web --env=staging --profile v2/testdata/profile.json" +
 				" --calls v2-records/calls.json --out ."},
@@ -137,8 +157,8 @@ func TestStepsRefuse(t *testing.T) {
 	}{
 		{"new", Request{App: "web", Env: "staging", Image: "i:1", Settings: []SettingChange{
 			{Setting: apps.Replicas(2), Value: "2"}}},
-			"refused: change: nothing_requested: a new app needs --set team=<team>"},
-		{"v2-scale", Request{App: "web", Env: "staging"}, "refused: change: nothing_requested: give at least one --set"},
+			"refused: change: nothing_requested: a new app needs a team"},
+		{"v2-scale", Request{App: "web", Env: "staging"}, "refused: change: nothing_requested: give at least one setting"},
 		{"v2-connect", Request{App: "web", Env: "staging", Calls: []string{"orders"}},
 			"io: instance: cannot read the record of web/staging"},
 		{"v2-allow", Request{App: "web", Env: "prod", Allows: []string{"orders"}},
@@ -239,9 +259,14 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 	if _, err := instanceRecord(tree, "demo-orders", "staging"); err != nil {
 		t.Fatalf("the fixture record does not decode: %v", err)
 	}
-	declaration := func(name string, values ...string) Step {
-		return SettingStep{App: "demo-orders", Env: "staging", Setting: apps.Setting{Name: name},
-			Value: strings.Join(values, ",")}
+	calls := func(add []string, drop ...string) Step {
+		return CallsStep{App: "demo-orders", Env: "staging", Add: add, Drop: drop}
+	}
+	subscriptions := func(add []string, drop ...string) Step {
+		return SubscriptionsStep{App: "demo-orders", Env: "staging", Add: add, Drop: drop}
+	}
+	allows := func(add []string, drop ...string) Step {
+		return AllowsStep{App: "demo-orders", Env: "staging", Add: add, Drop: drop}
 	}
 	for _, test := range []struct {
 		kind    string
@@ -250,20 +275,19 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 		refused string
 	}{
 		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"billing.charged"}},
-			want: []Step{declaration("calls", "demo-shop", "billing"),
-				declaration("subscriptions", "demo-shop.order", "billing.charged"), RenderStep{}}},
+			want: []Step{calls([]string{"billing"}), subscriptions([]string{"billing.charged"}), RenderStep{}}},
 		{kind: "v2-connect", request: Request{Subscriptions: []string{"billing.charged"}},
-			want: []Step{declaration("subscriptions", "demo-shop.order", "billing.charged"), RenderStep{}}},
+			want: []Step{subscriptions([]string{"billing.charged"}), RenderStep{}}},
 		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"demo-shop.order"}},
-			want: []Step{declaration("calls", "demo-shop", "billing"), RenderStep{}}},
+			want: []Step{calls([]string{"billing"}), RenderStep{}}},
 		{kind: "v2-disconnect", request: Request{DropCalls: []string{"demo-shop"}, DropSubscriptions: []string{"demo-shop.order"}},
-			want: []Step{declaration("calls"), declaration("subscriptions"), RenderStep{}}},
+			want: []Step{calls(nil, "demo-shop"), subscriptions(nil, "demo-shop.order"), RenderStep{}}},
 		{kind: "v2-disconnect", request: Request{DropCalls: []string{"absent"}},
 			refused: "refused: change: nothing_changed: calls already states exactly that"},
 		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"web"}},
-			want: []Step{declaration("allows", "billing"), RenderStep{}}},
+			want: []Step{allows([]string{"billing"}, "web"), RenderStep{}}},
 		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"absent"}},
-			want: []Step{declaration("allows", "web", "billing"), RenderStep{}}},
+			want: []Step{allows([]string{"billing"}), RenderStep{}}},
 		{kind: "v2-allow", request: Request{Allows: []string{"web"}},
 			refused: "refused: change: nothing_changed: allows already states exactly that"},
 	} {

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,8 +12,8 @@ import (
 	"github.com/samclement/swhurl-platform/v2/apps"
 )
 
-// editDocument is the versioned report `edit` writes: the named change, the instance's revision before and after it,
-// the files it wrote, and whether the committed resolution is now older than the record.
+// editDocument is the versioned report an app operation writes: the named change, the instance's revision before and
+// after it, the files it wrote, and whether the committed resolution is now older than the record.
 type editDocument struct {
 	Kind            string          `json:"kind"`
 	Version         int             `json:"version"`
@@ -39,50 +38,6 @@ const resolutionStaleNote = "the resolution is older than this change: regenerat
 // and copies its grants into the proxy's configuration, and it is the whole tree's render that decides both.
 const allocationStaleNote = "the egress allocation is older than this change: run `make v2-render` to give the instance " +
 	"its port and render the proxy's configuration and the instance's annotation before committing"
-
-// edit applies one named change to one v2-owned instance and writes the record it changed with the files it renders.
-func (c cli) edit(r request) int {
-	setting, err := apps.ParseSetting(r.change)
-	if err != nil {
-		return fail(c.diagnostic, err)
-	}
-	if c.appTreeRefused(r.out) {
-		return 2
-	}
-	if setting.AppLevel() {
-		return c.setTeam(r, setting)
-	}
-	result, err := apps.EditIn(r.checkout(), r.app, r.env, setting, c.writer)
-	if err != nil {
-		return c.wrote(result.Written, err)
-	}
-	document, err := encodeEdit(result)
-	if err != nil {
-		return fail(c.diagnostic, err)
-	}
-	fmt.Fprintln(c.diagnostic, result.Summary())
-	if result.ResolutionStale {
-		fmt.Fprintln(c.diagnostic, resolutionStaleNote)
-	}
-	if result.AllocationStale {
-		fmt.Fprintln(c.diagnostic, allocationStaleNote)
-	}
-	return emit(c.out, c.diagnostic, document)
-}
-
-// setTeam applies the app-level change: the app record's team, and every environment's files with the label it renders.
-func (c cli) setTeam(r request, setting apps.Setting) int {
-	result, err := apps.SetTeamIn(r.checkout(), r.app, setting.Team, c.writer)
-	if err != nil {
-		return c.wrote(result.Written, err)
-	}
-	document, err := encodeTeam(result)
-	if err != nil {
-		return fail(c.diagnostic, err)
-	}
-	fmt.Fprintln(c.diagnostic, result.Summary())
-	return emit(c.out, c.diagnostic, document)
-}
 
 // checkout is where a command over the records tree finds its files: --out, --records and the documents it names.
 func (r request) checkout() files.Checkout {

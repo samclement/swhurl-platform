@@ -2,6 +2,7 @@ package console
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
@@ -70,27 +71,129 @@ func (s TeamStep) Quote() string {
 	return line + " --profile " + profilePath + " --out ."
 }
 
-// SettingStep sets one setting of one instance's records: the typed setting it runs and the value it states, from
-// which the line a person could type is rendered. The line is presentation; the step runs the setting. An app-level
-// setting, the team, names no environment.
+// SettingStep sets one of an instance's settings whole — its replicas, its memory, its exposure — or the app's team,
+// which is its own fact and names no environment. The line states the same value under the command that makes it; the
+// step runs the setting.
 type SettingStep struct {
 	App, Env string
 	Setting  apps.Setting
 	Value    string
 }
 
-func (SettingStep) Operation() Operation { return Edit }
+func (SettingStep) Operation() Operation { return Configure }
 
-func (s SettingStep) Quote() string { return editCommand(s.App, s.Env, s.Setting.Name+"="+s.Value) }
+func (s SettingStep) Quote() string { return settingCommand(s.App, s.Env, s.Setting.Name, s.Value) }
 
-// editCommand is an edit's line from the name=value text its setting states.
-func editCommand(app, env, setting string) string {
-	line := "swhurl-v2 edit --records " + pages.ConsoleRecordsRoot + " --app " + app
+// settingCommand is the line that states one setting's value: the command whose fact that setting is, and the flag the
+// record's value is read as.
+func settingCommand(app, env, setting, value string) string {
+	switch setting {
+	case "replicas":
+		return appLine("app scale", "--replicas", app, env, []string{value})
+	case "memoryMiB":
+		return appLine("app memory", "--limit", app, env, []string{value})
+	case "exposure":
+		return appLine("app expose", "--exposure", app, env, []string{value})
+	case "team":
+		return appLine("app move", "--team", app, "", []string{value})
+	case "egress":
+		// A console change states no egress but a new app's starting hosts: the whole list is what it grants.
+		return appLine("app egress", "--grant", app, env, listOf(value))
+	}
+	return ""
+}
+
+// CallsStep adds the apps an instance calls and ends calls to others: the delta the request stated, which app connect
+// and app disconnect state one side each. The step runs the declaration change the two make together.
+type CallsStep struct {
+	App, Env  string
+	Add, Drop []string
+}
+
+func (CallsStep) Operation() Operation { return Connect }
+
+func (s CallsStep) Quote() string {
+	return sides(appLine("app disconnect", "--call", s.App, s.Env, s.Drop),
+		appLine("app connect", "--call", s.App, s.Env, s.Add))
+}
+
+// SubscriptionsStep adds the events an instance receives and ends subscriptions to others.
+type SubscriptionsStep struct {
+	App, Env  string
+	Add, Drop []string
+}
+
+func (SubscriptionsStep) Operation() Operation { return Subscribe }
+
+func (s SubscriptionsStep) Quote() string {
+	return sides(appLine("app unsubscribe", "--event", s.App, s.Env, s.Drop),
+		appLine("app subscribe", "--event", s.App, s.Env, s.Add))
+}
+
+// AllowsStep grants the apps and teams whose calls an instance accepts and revokes others.
+type AllowsStep struct {
+	App, Env  string
+	Add, Drop []string
+}
+
+func (AllowsStep) Operation() Operation { return Allow }
+
+func (s AllowsStep) Quote() string {
+	return sides(appLine("app disallow", "--name", s.App, s.Env, s.Drop),
+		appLine("app allow", "--name", s.App, s.Env, s.Add))
+}
+
+// sides is a declaration change's line: the command that drops first and the one that adds after it, as the change
+// applies them, because an addition wins an overlap. Half a change — the side that moves nothing — is empty.
+func sides(drops, adds string) string {
+	switch {
+	case drops == "":
+		return adds
+	case adds == "":
+		return drops
+	}
+	return drops + " && " + adds
+}
+
+// appLine is one app operation's line in a checkout: the values it states under the one flag that takes them.
+func appLine(command, flag, app, env string, values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	line := "swhurl-v2 " + command + " --records " + pages.ConsoleRecordsRoot + " --app " + app
 	if env != "" {
 		line += " --env=" + env
 	}
-	return line + " --set " + setting + " --profile " + profilePath + " --out . --calls " + pages.ConsoleCallsFile +
+	for _, value := range values {
+		line += " " + flag + " " + value
+	}
+	return line + " --profile " + profilePath + " --out . --calls " + pages.ConsoleCallsFile +
 		" --egress " + pages.ConsoleEgressFile
+}
+
+// declared is a list's difference from the one the record states: the names the change adds and the ones it drops, in
+// the order the resulting and the current list state them. A step carries its own delta, so the line a person could
+// type states the same change as the step wherever the record already is.
+func declared(current, values []string) (add, drop []string) {
+	for _, name := range values {
+		if !slices.Contains(current, name) {
+			add = append(add, name)
+		}
+	}
+	for _, name := range current {
+		if !slices.Contains(values, name) {
+			drop = append(drop, name)
+		}
+	}
+	return add, drop
+}
+
+// listOf is a declaration list as the names it states.
+func listOf(value string) []string {
+	if value == "" {
+		return nil
+	}
+	return strings.Split(value, ",")
 }
 
 // RemoveStep deletes one instance and everything v2 rendered for it.
@@ -173,9 +276,20 @@ func newSteps(request Request, _ files.Checkout) ([]Step, error) {
 		}
 	}
 	if create.Team == "" {
-		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: a new app needs --set team=<team>"}
+		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: a new app needs a team"}
 	}
-	steps := append([]Step{create}, edits(request.App, "staging", rest)...)
+	steps := append([]Step{create}, edits(request.App, kernel.StagingEnvironment, rest)...)
+	// The connections a new app starts with are additions on a record that has none.
+	if len(request.Calls) > 0 {
+		steps = append(steps, CallsStep{App: request.App, Env: kernel.StagingEnvironment, Add: request.Calls})
+	}
+	if len(request.Subscriptions) > 0 {
+		steps = append(steps, SubscriptionsStep{App: request.App, Env: kernel.StagingEnvironment,
+			Add: request.Subscriptions})
+	}
+	if len(request.Allows) > 0 {
+		steps = append(steps, AllowsStep{App: request.App, Env: kernel.StagingEnvironment, Add: request.Allows})
+	}
 	return append(steps, RenderStep{}), nil
 }
 
@@ -194,13 +308,14 @@ func appSettingSteps(request Request, _ files.Checkout) ([]Step, error) {
 // settingSteps is one edit per setting, then the render.
 func settingSteps(app, env string, settings []SettingChange) ([]Step, error) {
 	if len(settings) == 0 {
-		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: give at least one --set"}
+		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: give at least one setting"}
 	}
 	return append(edits(app, env, settings), RenderStep{}), nil
 }
 
 // connectionSteps is a connect or a disconnect, which asks for a delta on the record's own declarations rather than
-// for a whole list: the editor shows what the cluster holds, and a change merged but not yet applied is not in it.
+// for a whole list: the editor shows what the cluster holds, and a change merged but not yet applied is not in it. A
+// list the change leaves as it is is left out, so no step writes it.
 func connectionSteps(request Request, tree files.Checkout) ([]Step, error) {
 	current, err := instanceRecord(tree, request.App, request.Env)
 	if err != nil {
@@ -213,12 +328,12 @@ func connectionSteps(request Request, tree files.Checkout) ([]Step, error) {
 	}
 	steps := make([]Step, 0, 2)
 	if change.Calls.Changed {
-		steps = append(steps, SettingStep{App: request.App, Env: request.Env,
-			Setting: apps.Calls(change.Calls.Values), Value: strings.Join(change.Calls.Values, ",")})
+		add, drop := declared(current.Calls, change.Calls.Values)
+		steps = append(steps, CallsStep{App: request.App, Env: request.Env, Add: add, Drop: drop})
 	}
 	if change.Subscriptions.Changed {
-		steps = append(steps, SettingStep{App: request.App, Env: request.Env,
-			Setting: apps.Subscriptions(change.Subscriptions.Values), Value: strings.Join(change.Subscriptions.Values, ",")})
+		add, drop := declared(current.Events.Subscriptions, change.Subscriptions.Values)
+		steps = append(steps, SubscriptionsStep{App: request.App, Env: request.Env, Add: add, Drop: drop})
 	}
 	return append(steps, RenderStep{}), nil
 }
@@ -233,8 +348,8 @@ func allowSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Step{SettingStep{App: request.App, Env: request.Env, Setting: apps.Allows(change.Values),
-		Value: strings.Join(change.Values, ",")}, RenderStep{}}, nil
+	add, drop := declared(current.Allows, change.Values)
+	return []Step{AllowsStep{App: request.App, Env: request.Env, Add: add, Drop: drop}, RenderStep{}}, nil
 }
 
 // removeSteps deletes the instance, then renders what the records left derive.

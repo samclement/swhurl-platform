@@ -9,12 +9,12 @@ An app's life, and where each step is described. Every app comes from a stack te
 | Start a new app: code, repository and staging | **New app**, which opens the pull request | `make app-repo`, then the `swhurl-v2 create` line it prints, then `make v2-render` | [Start a new app](#start-a-new-app) |
 | Ship a new version | — | push to the app's repository | [Deploy a new image](#deploy-a-new-image) |
 | Promote to production | **Promote to production** | `swhurl-v2 promote` (the console runs it) | [Promote to production](#promote-to-production) |
-| Choose who can reach it | **Change access** | `swhurl-v2 edit --set exposure=…` | [Who can reach it](#who-can-reach-it) |
-| Let it reach a host outside | — (shown on **Connect**) | `swhurl-v2 edit --set egress=…`, then `make v2-render` | [Reaching outside the cluster](#reaching-outside-the-cluster) |
-| Move it to another team | **Change team** | `swhurl-v2 edit --set team=…` | [Teams and isolation](#teams-and-isolation) |
+| Choose who can reach it | **Change access** | `swhurl-v2 app expose --exposure …` | [Who can reach it](#who-can-reach-it) |
+| Let it reach a host outside | — (shown on **Connect**) | `swhurl-v2 app egress --grant …`, then `make v2-render` | [Reaching outside the cluster](#reaching-outside-the-cluster) |
+| Move it to another team | **Change team** | `swhurl-v2 app move --team …` | [Teams and isolation](#teams-and-isolation) |
 | Give it secrets | — | not modelled by v2 ([secrets](#secrets)) | [Secrets](#secrets) |
 | Keep dependencies current | — | Renovate pull requests in the app's repository | [Dependency updates](#dependency-updates-in-app-repositories) |
-| Watch, resize, fix | the app page, **Scale**, **Reconcile** | `make app-status`, `app-logs`, `app-reconcile`; `swhurl-v2 edit --set replicas=…` | [Operate an instance](#operate-an-instance) |
+| Watch, resize, fix | the app page, **Scale**, **Reconcile** | `make app-status`, `app-logs`, `app-reconcile`; `swhurl-v2 app scale --replicas …` | [Operate an instance](#operate-an-instance) |
 | Remove | **Uninstall** | `swhurl-v2 remove` | [Remove an app](#remove-an-app) |
 
 ## The demo apps
@@ -52,7 +52,7 @@ All web addresses require sign-in: `https://staging-demo-shop.homelab.swhurl.com
 | A team notification | On the shop's page, buy 12 of something: ten or more makes `demo-notifier` tell the team's channel |
 | A promotion | Console → `demo-shop/staging` → **Review promotion** (it needs `demo-orders` in production, which it has) |
 
-**The traffic.** `demo-shopper` visits the shop every half minute (`POST /api/buy`, then `GET /api/shop`): about four requests a minute through `demo-shop` and `demo-orders` and two events, with quantities of one to three so nobody is notified. `demo-orders` keeps the latest 1000 orders. To pause it, Scale `demo-shopper/staging` to zero in the console (or `swhurl-v2 edit --records v2-records --app demo-shopper --env staging --set replicas=0 --profile v2/testdata/profile.json --out .`), commit and push.
+**The traffic.** `demo-shopper` visits the shop every half minute (`POST /api/buy`, then `GET /api/shop`): about four requests a minute through `demo-shop` and `demo-orders` and two events, with quantities of one to three so nobody is notified. `demo-orders` keeps the latest 1000 orders. To pause it, Scale `demo-shopper/staging` to zero in the console (or `swhurl-v2 app scale --records v2-records --app demo-shopper --env staging --replicas 0 --profile v2/testdata/profile.json --out .`), commit and push.
 
 **Use them as a pattern.** To call `demo-orders` or receive its event from your own app, use the Catalogue's **Add an app**; to start an app like one of them, choose the same type and stack with `make app-repo` and copy what its README points at.
 
@@ -60,7 +60,7 @@ All web addresses require sign-in: `https://staging-demo-shop.homelab.swhurl.com
 
 From nothing to a running staging app in a few minutes (about two for TypeScript; a little longer for Kotlin, whose build also compiles and tests): `make app-repo` runs `swhurl-v2 app-repo`, which creates the app's GitHub repository from a template, waits for its first image and opens one pull request carrying the app's staging records and what they render. Merge it and Flux deploys the instance; every push to the app's `main` then deploys to staging on its own.
 
-**In the console:** **New app** runs the same command and holds the same pull request for your review — `create`, an `edit` for each call or subscription chosen under **Connects to**, then `records render` — so nothing reaches the cluster until you merge it ([console](console.md#new-apps)). A new app has no production path today: v2 promotes into an environment that already exists and does not create one, so a first production waits for that capability ([not yet modelled](v2-status.md#deferred-features)).
+**In the console:** **New app** runs the same command and holds the same pull request for your review — `create`, an `app connect` or `app subscribe` for each call or subscription chosen under **Connects to**, then `records render` — so nothing reaches the cluster until you merge it ([console](console.md#new-apps)). A new app has no production path today: v2 promotes into an environment that already exists and does not create one, so a first production waits for that capability ([not yet modelled](v2-status.md#deferred-features)).
 
 ### What happens, and when
 
@@ -112,7 +112,7 @@ make app-repo NAME=weather-api TYPE=api TEAM=payments STACK=kotlin   # DRY_RUN=t
 make app-status APP=weather-api ENV=staging    # after Flux fetches the merge
 ```
 
-`make app-repo` refuses a name that already exists on GitHub. For a free name, it creates the repository **public** (the cluster pulls images without credentials), adds the [image webhook](services.md#image-webhook), waits for its first build and opens the pull request that admits the app; `TEAM=` is the team that owns it, a name in `v2-records/teams.json`. If that build fails it stops with the run's link and opens no pull request: the repository stays; fix the app, push, and run `make app-repo ... RESUME=true` to finish from the image that run publishes. The command itself takes `--set NAME=VALUE` beyond the team the recipe passes — a memory override, an `allows` grant, an `egress` host — and the pull request applies each as its own `edit`; the console's New app form offers the type's choices, access and connections instead.
+`make app-repo` refuses a name that already exists on GitHub. For a free name, it creates the repository **public** (the cluster pulls images without credentials), adds the [image webhook](services.md#image-webhook), waits for its first build and opens the pull request that admits the app; `TEAM=` is the team that owns it, a name in `v2-records/teams.json`. If that build fails it stops with the run's link and opens no pull request: the repository stays; fix the app, push, and run `make app-repo ... RESUME=true` to finish from the image that run publishes. The command itself takes more than the team the recipe passes — a memory limit (`--limit`), an `allows` grant (`--allow`), an `egress` host (`--grant`) — and the pull request applies each as its own `app …` operation; the console's New app form offers the type's choices, access and connections instead.
 
 **Only apps made this way are supported.** `make app-repo` only creates `samclement/<name>` from a stack's template, and the image it prints is what that repository's workflow publishes, so the line it prints always names such an app; staging follows its new images. There is no route for an image built elsewhere or a public image such as nginx: the app policy refuses an instance committed by hand under `apps/` that is not such an app ([the app policy](#the-app-policy)), and for a v2 record the repository and image are the review's to refuse, since v2 states them and renders whatever they say. Tests are the one exception: the throwaway live tests (`make live-test-*`) deploy nginx and BusyBox images from fixture manifests into labelled test namespaces and remove them afterwards.
 
@@ -128,7 +128,7 @@ A new app is created by **type**: what a team is building. The type sets every a
 
 Every type also has an events document and an example feature flag ([below](#stacks-and-features)). Only a web app or an API keeps a database: an image's declaration and a `swhurl.yaml` refuse one for a worker or a job, which keep what they need in an API they call. A web app without a database (made before the types) still runs.
 
-Data shared between apps belongs in an API; a web app's own SQLite keeps what only it uses. A browser reaches an API through a web app, which calls it for the signed-in person ([a browser calling an API](#calling-another-app)). Access changes later with **Change access** (`swhurl-v2 edit --set exposure=…`), and calls, events and scale as for any app. A type is not recorded on the app: its `.copier-answers.yml` keeps the answers it was made with. Changing a type adds its new answers to `types` in [`v2/contract/stacks.json`](../v2/contract/stacks.json) and to each template's validator, and keeps the old answers in the validator until no app records them; an app whose answers are no type's cannot take a template update. A web app's page is served at `/` and its own API under `/api/*`, which the Catalogue does not list (`frontend`, below) ([plan](plan.md#23-app-types-for-new-apps--decided-17-october-2026)). No type is a scheduled job: v2 refuses the job kind, so the fourth type waits for it ([scheduled jobs](#scheduled-jobs)).
+Data shared between apps belongs in an API; a web app's own SQLite keeps what only it uses. A browser reaches an API through a web app, which calls it for the signed-in person ([a browser calling an API](#calling-another-app)). Access changes later with **Change access** (`swhurl-v2 app expose --exposure …`), and calls, events and scale as for any app. A type is not recorded on the app: its `.copier-answers.yml` keeps the answers it was made with. Changing a type adds its new answers to `types` in [`v2/contract/stacks.json`](../v2/contract/stacks.json) and to each template's validator, and keeps the old answers in the validator until no app records them; an app whose answers are no type's cannot take a template update. A web app's page is served at `/` and its own API under `/api/*`, which the Catalogue does not list (`frontend`, below) ([plan](plan.md#23-app-types-for-new-apps--decided-17-october-2026)). No type is a scheduled job: v2 refuses the job kind, so the fourth type waits for it ([scheduled jobs](#scheduled-jobs)).
 
 ### Stacks and features
 
@@ -183,7 +183,7 @@ Production is created by the first [promotion](#promote-to-production) from revi
 | `--exposure` | `private` (the default) or `authenticated-web` ([who can reach it](#who-can-reach-it)); a worker or a job is private |
 | `--records`, `--profile`, `--out` | Where the records go (`v2-records`), the platform profile every render shares (`v2/testdata/profile.json`), and the repository root |
 
-What the app needs is the image's to state, so no flag adds a database, a secret name or a schedule: v2 refuses an image whose declaration names something it does not model ([not yet modelled](v2-status.md#deferred-features)). The choices a person makes are the grant — the team and who may reach it. `create` takes no [connection](#calling-another-app): `swhurl-v2 edit` adds calls and subscriptions after it, which is what the console's New app does in the same pull request, so its app arrives connected. Who may call the new app (`allows`) is always an edit after creation.
+What the app needs is the image's to state, so no flag adds a database, a secret name or a schedule: v2 refuses an image whose declaration names something it does not model ([not yet modelled](v2-status.md#deferred-features)). The choices a person makes are the grant — the team and who may reach it. `create` takes no [connection](#calling-another-app): `swhurl-v2 app connect` and `app subscribe` add calls and subscriptions after it, which is what the console's New app does in the same pull request, so its app arrives connected. Who may call the new app (`allows`) is always a later `app allow`.
 
 Every instance runs non-root with no service-account token, all capabilities dropped and a read-only root filesystem with a writable `/tmp`. Every web app gets the same start-up allowance: a startup probe gives it up to 120 s to first answer its health path before liveness checks begin. A fast app is Ready as soon as it answers; a JVM on a busy node needs most of it. The allowance is fixed rather than per app so that it stays a minute inside Helm's 3-minute wait (time to pull the image), and the templates' smoke tests wait just as long. `create` refuses an app that already has records.
 
@@ -253,7 +253,7 @@ Each field is one of four kinds ([glossary](../GLOSSARY.md)), and the templates 
 - **Identity**: what the app is. `version`, `stack`, `kind`, `description`.
 - **Need**: what the image needs to run. `port`, `healthPath`, `uid`, `telemetry`, `resources` (the image's minimum), `database`, `databaseSize`, `secrets` (variable names, never values).
 - **Offer**: what other apps can use. `provides`, `flags`. AsyncAPI send operations define the published events; there is no second publishing list.
-- **Grant**: what the platform allows the app: who owns it, who can reach it, what it may call and receive. `team`, `exposure`, `alerts`, `calls`, `events.subscribe`. A grant belongs to this repository and changes only through `swhurl-v2 edit` or the console; at creation `create` takes the team and the exposure, and the console's New app adds calls and subscriptions as edits in the same pull request. The file may not hold one: wherever it is read (the v2 Deploy workflow, the console), a grant field is refused with the setting that changes it, so a push to the app's repository cannot widen what the app may do.
+- **Grant**: what the platform allows the app: who owns it, who can reach it, what it may call and receive. `team`, `exposure`, `alerts`, `calls`, `events.subscribe`. A grant belongs to this repository and changes only through a `swhurl-v2 app …` operation or the console; at creation `create` takes the team and the exposure, and the console's New app adds calls and subscriptions as their own operations in the same pull request. The file may not hold one: wherever it is read (the v2 Deploy workflow, the console), a grant field is refused with the setting that changes it, so a push to the app's repository cannot widen what the app may do.
 
 **The rule.** Supported fields are read again: every new staging image brings the declaration and documents from the commit it was built from, written into its release in the same commit as the image ([deploy a new image](#deploy-a-new-image)). A removed field clears the value or restores its documented default; it never means "keep the previous image's value". Required fields cannot be removed. A change that would lose database data or break another app's declared subscription is held with a reason; nothing is written. A declared document that is missing, invalid or cannot be fetched is a failure, not an empty declaration.
 
@@ -280,7 +280,7 @@ provides: {api: /openapi.json}   # optional, web only: where its API description
 flags:                  # optional: feature flags, typed, with a value per environment (see Feature flags)
   new-checkout: {type: boolean, default: false, staging: true}
 # Grants (team, exposure, egress, calls, events.subscribe) are refused here. Set them on the platform: create states
-# flags, then the app page or swhurl-v2 edit --set (team, exposure, egress, calls, allows, subscriptions).
+# flags, then the app page or swhurl-v2 app (move, expose, egress, connect, allow, subscribe).
 ```
 
 | Field | Kind | Read | After creation |
@@ -299,12 +299,12 @@ flags:                  # optional: feature flags, typed, with a value per envir
 | `secrets` | need | read again | With every new staging image: a new name deploys without its value, shown as **value missing** until it is set; a dropped name keeps its value, shown as unused ([secrets](#secrets)) |
 | `provides` | offer | read again | The v2 Deploy workflow reads it at the commit of every new staging image, and a promotion carries the result to production ([what an app offers](#what-an-app-offers)). `apiFile` offers the API to other apps (the Catalogue lists it); `api` only gives the console a link to the served description. Removing either removes what it gave |
 | `flags` | offer | read again | Built into every image: the app's build generates a typed accessor for each flag ([feature flags](#feature-flags)) |
-| `team` | grant | refused | the app page's **Change team** or `swhurl-v2 edit --set team=…` (one change for every environment), or `--team` at creation |
-| `exposure` | grant | refused | `swhurl-v2 edit --set exposure=…`, or `--exposure` at creation (default: web apps signed-in, workers private) |
-| `egress` | grant | refused | `swhurl-v2 edit --set egress=<host>[,<host>…]`, then the render ([reaching outside the cluster](#reaching-outside-the-cluster)) |
-| `alerts` | grant | refused | Nothing: v2 has no alert setting, and `edit --set alerts` refuses it by name |
-| `calls` | grant | refused | `swhurl-v2 edit --set calls=…` |
-| `events.subscribe` | grant | refused | `swhurl-v2 edit --set subscriptions=…` |
+| `team` | grant | refused | the app page's **Change team** or `swhurl-v2 app move --team …` (one change for every environment), or `--team` at creation |
+| `exposure` | grant | refused | `swhurl-v2 app expose --exposure …`, or `--exposure` at creation (default: web apps signed-in, workers private) |
+| `egress` | grant | refused | `swhurl-v2 app egress --grant <host>`, then the render ([reaching outside the cluster](#reaching-outside-the-cluster)) |
+| `alerts` | grant | refused | Nothing: v2 has no alert setting, and an operation for it is not spelled |
+| `calls` | grant | refused | `swhurl-v2 app connect --call …`, `app disconnect --call …` |
+| `events.subscribe` | grant | refused | `swhurl-v2 app subscribe --event …`, `app unsubscribe --event …` |
 | `autoDeploy` | dropped | ignored | Nothing: staging always follows new images; the templates no longer write it |
 
 | Configuration | If removed | Who reads the generated result |
@@ -356,11 +356,11 @@ A job keeps no database (`database` is refused in its `swhurl.yaml` and by its t
 | `authenticated-web` (the default for a web app made from a stack) | Behind Google sign-in (the shared oauth2-proxy middleware) | Under `homelab.swhurl.com`; derived as `staging-<name>.homelab.swhurl.com` (`<name>.homelab.swhurl.com` in prod) unless given |
 | `public` | No sign-in | A host **outside** `homelab.swhurl.com`, so the shared sign-in cookie never reaches it. v2 does not model it yet: `create` refuses it, and no v2 instance has one |
 
-Set it with `--exposure` at creation, and change it later with the app page's **Change access** form or `swhurl-v2 edit --records v2-records --app demo-shop --env staging --set exposure=public --profile v2/testdata/profile.json --out .`. The change rewrites the route, the namespace's exposure label and the unit's dependencies together, derives the host from the app and environment, and refuses a route on a worker. Staging and production may differ, for example a signed-in staging preview of a public app. `make app-status` reports route evidence. The app page labels the exposure from its pinned desired record and shows observed routes and certificate evidence separately.
+Set it with `--exposure` at creation, and change it later with the app page's **Change access** form or `swhurl-v2 app expose --records v2-records --app demo-shop --env staging --exposure public --profile v2/testdata/profile.json --out .`. The change rewrites the route, the namespace's exposure label and the unit's dependencies together, derives the host from the app and environment, and refuses a route on a worker. Staging and production may differ, for example a signed-in staging preview of a public app. `make app-status` reports route evidence. The app page labels the exposure from its pinned desired record and shows observed routes and certificate evidence separately.
 
 ## Teams and isolation
 
-Every app belongs to one **team**: a name registered in v2's team registry, [`v2-records/teams.json`](../v2-records/teams.json), written as the `platform.swhurl.com/team` label on each of the app's namespaces. There is no default team: name one at creation (`--team`, or the console's team choice, where none is preselected), or `create` refuses; change it for every environment at once with the app page's **Change team** (a held pull request, offering only the registered teams) or `swhurl-v2 edit --set team=<team>` (it names no environment). A team is a name, not a set of people: it says who owns an app and lets you filter by owner; it grants nobody access.
+Every app belongs to one **team**: a name registered in v2's team registry, [`v2-records/teams.json`](../v2-records/teams.json), written as the `platform.swhurl.com/team` label on each of the app's namespaces. There is no default team: name one at creation (`--team`, or the console's team choice, where none is preselected), or `create` refuses; change it for every environment at once with the app page's **Change team** (a held pull request, offering only the registered teams) or `swhurl-v2 app move --team <team>` (it names no environment). A team is a name, not a set of people: it says who owns an app and lets you filter by owner; it grants nobody access.
 
 Manage teams on the console's **Teams** page or with `make team-add`, `make team-edit` and `make team-remove`; both run `swhurl-v2 team`. The registry and the apps that name a team must agree (`swhurl-v2 records render`, and so `make check-v2`, refuses an app record or a `team:` grant naming a team that is not registered), and a team change does not move an app or rewrite a grant: it refuses while one names the team, and the refusal names the v2 edit that does it.
 
@@ -368,7 +368,7 @@ Manage teams on the console's **Teams** page or with `make team-add`, `make team
 | --- | --- |
 | Rename a team | Refused while a v2 app record names it or an `allows` grants `team:<name>`: a rename relabels nothing, so move them first with each app's **Change team** (or remove those grants) |
 | Remove a team that owns apps | Refused while a v2 app record names it: move them first with each app's **Change team** |
-| Remove a team an `allows` names | Refused; remove those grants first (`swhurl-v2 edit --set allows=…`) |
+| Remove a team an `allows` names | Refused; remove those grants first (`swhurl-v2 app disallow --name …`) |
 | Remove a team that has a channel | Refused; remove its channel first (`make team-channel NAME=<team> REMOVE=true`), which deletes the channel's Secret |
 | An app already naming an unregistered team | Listed first on the Teams page; register the team or move the app with its **Change team** |
 
@@ -393,10 +393,10 @@ A call needs both sides: the caller says which apps it calls (`calls`), and the 
 
 ```
 # the callee's grant: any demo app in staging may call it (the console's Allow card, or)
-swhurl-v2 edit --records v2-records --app demo-orders --env staging --set allows=team:demo \
+swhurl-v2 app allow --records v2-records --app demo-orders --env staging --name team:demo \
   --profile v2/testdata/profile.json --out .
 # the caller's declaration (the console's Connect to an app, or)
-swhurl-v2 edit --records v2-records --app demo-shop --env staging --set calls=demo-orders \
+swhurl-v2 app connect --records v2-records --app demo-shop --env staging --call demo-orders \
   --profile v2/testdata/profile.json --out .
 ```
 
@@ -418,7 +418,7 @@ An app's own team is never implicit; a `team:` entry must name a team registered
 | A grant without a call | Nothing; the grant is unused |
 | A call to an app with no instance in that environment | Pending: nothing for the pair; it waits for that instance to exist |
 
-None of these is an error. A call to a present worker or job, a self-call or a malformed declaration is an error, even without consent. A team grant follows the caller's current team: moving an app to another team (`swhurl-v2 edit --set team=…`) connects or disconnects it accordingly.
+None of these is an error. A call to a present worker or job, a self-call or a malformed declaration is an error, even without consent. A team grant follows the caller's current team: moving an app to another team (`swhurl-v2 app move --team …`) connects or disconnects it accordingly.
 
 ```mermaid
 flowchart LR
@@ -469,8 +469,8 @@ An app can publish events and receive other apps' events without knowing who is 
 
 ```
 # the Catalogue's Add an app, or:
-swhurl-v2 edit --records v2-records --app demo-notifier --env staging \
-  --set subscriptions=demo-orders.created --profile v2/testdata/profile.json --out .
+swhurl-v2 app subscribe --records v2-records --app demo-notifier --env staging \
+  --event demo-orders.created --profile v2/testdata/profile.json --out .
 ```
 
 or, when the subscriber is created, `--subscribe demo-orders.created`. Receiving an event is a [grant](#swhurlyaml): it is set on the platform, not in the app's repository.
@@ -536,8 +536,8 @@ Rotation is **one-step replacement**, not a dual-key handover: the old user leav
 
 Every instance reaches the internet through the [egress proxy](services.md#egress-proxy), on a port of its own. Which hosts it may reach is a grant in that environment's record (`grants.egress`), never in the app's repository: an app that needs Stripe is granted `api.stripe.com` here, and its own code only reads the proxy port the platform gives it.
 
-**Setting a grant.** `swhurl-v2 edit --records v2-records --app <app> --env <env> --set egress=<host>[,<host>…]`, an
-empty value clearing it, then `make v2-render` and a commit. The edit writes the record and says `allocationStale`,
+**Setting a grant.** `swhurl-v2 app egress --records v2-records --app <app> --env <env> --grant <host>` (once per
+host), `--drop-grant <host>` to clear one, then `make v2-render` and a commit. The edit writes the record and says `allocationStale`,
 because the proxy's port and its configuration belong to the whole tree's render rather than to one record's change:
 until that render the instance's release carries neither. A new instance that needs a way out gets the lowest free port,
 and a re-render never moves it. The proxy reads its configuration from a ConfigMap whose checksum the chart rolls the
@@ -550,7 +550,7 @@ are per environment, so staging may reach a sandbox host production may not, and
 
 **What a grant does.** The proxy refuses a request whose host and port no grant of that instance names: the client gets `403`, the line is logged `granted=-`, and the app's log shows the failed request. A grant is therefore required before an app depends on a host. In ClickStack, search service `egress` for `granted=-` to find traffic nothing covers; the platform's own backup jobs reach the backup bucket through their instance's grant ([services](services.md#egress-proxy)).
 
-**Rules.** A grant is a host name with a port (443 when none is given); `*.stripe.com` is any name under `stripe.com` and `stripe.com` itself. IP addresses are refused: only HTTP(S) through the proxy is planned, and only host names are checked, never the path inside HTTPS. A host granted twice, or one a wildcard grant on the same port already covers, is refused rather than reduced, so a record states each authority once; an edit writes them lowercase and sorted. `v2/kernel/proxy.go` is the one reader of that form, and `make check-v2` fails when the proxy's committed configuration is not what the records and the allocation render (CI regenerates it and fails on a diff). `make verify-platform` reports every instance's port. The console's **Egress** page (from **Platform**) and each app page's connections show the grants the rendered release carries; they do not change them, and the `edit` above is the one way to.
+**Rules.** A grant is a host name with a port (443 when none is given); `*.stripe.com` is any name under `stripe.com` and `stripe.com` itself. IP addresses are refused: only HTTP(S) through the proxy is planned, and only host names are checked, never the path inside HTTPS. A host granted twice, or one a wildcard grant on the same port already covers, is refused rather than reduced, so a record states each authority once; an edit writes them lowercase and sorted. `v2/kernel/proxy.go` is the one reader of that form, and `make check-v2` fails when the proxy's committed configuration is not what the records and the allocation render (CI regenerates it and fails on a diff). `make verify-platform` reports every instance's port. The console's **Egress** page (from **Platform**) and each app page's connections show the grants the rendered release carries; they do not change them, and `swhurl-v2 app egress` is the one way to.
 
 ## What an app offers
 
@@ -941,7 +941,7 @@ make app-status APP=demo-orders ENV=prod     # state against the records at HEAD
 make app-logs APP=demo-orders ENV=prod       # FOLLOW=true, TAIL=N, PREVIOUS=true (last crashed container)
 make app-reconcile APP=demo-orders ENV=prod  # fetch Git and reconcile this instance's unit now
 make check-apps                              # render equality and Go policy for all v2 instances
-swhurl-v2 edit --records v2-records --app demo-shopper --env staging --set replicas=2 \
+swhurl-v2 app scale --records v2-records --app demo-shopper --env staging --replicas 2 \
   --profile v2/testdata/profile.json --out .   # a Git edit: commit and push
 ```
 
@@ -949,12 +949,12 @@ Every instance is rendered from three records and one compiled folder, which onl
 
 | File | Holds | Written by |
 | --- | --- | --- |
-| `v2-records/<app>/app.json` | the app's identity hash and its team, the same in every environment | `create`, then `edit --set team=…` |
+| `v2-records/<app>/app.json` | the app's identity hash and its team, the same in every environment | `create`, then `app move --team …` |
 | `v2-records/<app>/<env>/release.json` | the image and what it declares: kind, port, health path, uid, telemetry, resource minimum, database, description, API path, published events, the commit its offers were read at | the v2 Deploy workflow (`swhurl-v2 deploy`), promotion, creation |
-| `v2-records/<app>/<env>/instance.json` | grants (exposure, calls, allows, subscriptions), the settings the record owns (replicas, memory MiB) and allocations (NATS public key, database claim) | `swhurl-v2 edit` and `remove`, promotion, creation |
+| `v2-records/<app>/<env>/instance.json` | grants (exposure, calls, allows, subscriptions), the settings the record owns (replicas, memory MiB) and allocations (NATS public key, database claim) | `swhurl-v2 app scale`, `memory`, `expose`, `connect`, `disconnect`, `subscribe`, `unsubscribe`, `allow`, `disallow`, `egress`, `remove`, promotion, creation |
 | `v2-apps/instances/<app>/<env>/` | the compiled folder: HelmRelease, quota, NetworkPolicy, route, stream and consumers, the offered documents | v2's render, from those records; never by hand |
 
-The console's app page shows the instance's state (in the same vocabulary as `make app-status`) and offers **Reconcile** and **Scale**. Its forms run `swhurl-v2 edit` (one named change) or `swhurl-v2 remove`/`promote`, then `swhurl-v2 records render`, in a scratch checkout; the pull request carries the records and the files they render, and every v2 pull request is held for a person. An edit refuses, without writing, a change v2 does not model — `alerts` by name — an instance folder whose records name another instance than its path, and an instance whose committed files are not what its records render; `make check-apps` reports the same difference. Resources render as the larger of the record's value and the image's minimum (or the platform's default when the image states none), so a scale edit refuses a value below either, and the **Scale** form shows what the record states.
+The console's app page shows the instance's state (in the same vocabulary as `make app-status`) and offers **Reconcile** and **Scale**. Its forms run `swhurl-v2 app …` (one named operation per change) or `swhurl-v2 remove`/`promote`, then `swhurl-v2 records render`, in a scratch checkout; the pull request carries the records and the files they render, and every v2 pull request is held for a person. An edit refuses, without writing, a change v2 does not model — `alerts` by name — an instance folder whose records name another instance than its path, and an instance whose committed files are not what its records render; `make check-apps` reports the same difference. Resources render as the larger of the record's value and the image's minimum (or the platform's default when the image states none), so a scale edit refuses a value below either, and the **Scale** form shows what the record states.
 
 Each instance's egress port is kept in [`platform/egress/allocation.json`](../platform/egress/allocation.json), carried from the previous allocation, so a re-render never moves it and a new instance takes the lowest free one; the database claim's name is in the record, so an existing volume keeps its data. One render writes every instance's compiled folder and unit, the resolution, the allocation and the proxy's configuration, `platform/auth`, the broker's user list and Reloader's watch list ([v2 status](v2-status.md#where-it-stands)); there are no separate egress, auth, users or Reloader commands left to run.
 
@@ -1006,7 +1006,7 @@ A firing alert reaches the app's team's [notification channel](services.md#notif
 
 The rules are in [`alerts.go`](../v2/dashboards/alerts.go). Each alert is tagged `swhurl-app` and with its app's name, so the HyperDX alerts page filters to one app by that tag. Each run of the dashboard job creates the missing ones, updates in place any that differ (an edit made in the HyperDX UI is lost, as for dashboards) and deletes those of apps that are gone; alerts not named `swhurl:...` are never touched, so add your own beside them. The same job first creates or repairs the `swhurl notify` webhook ([platform-owned destinations](services.md#clickstack-and-otel)), then uses its resolved ID for alerts in that run; no separate webhook setup command is needed. This repairs the two reserved webhook definitions even when no app is discovered, while empty cluster discovery still does not prune dashboards or alerts. Failures make the scheduled run fail and retry next minute; `make clickstack-dashboards` runs the same reconciliation by hand.
 
-**An app's own settings are v1's.** They were written with `make app-alerts` (a command phase 3 deleted) as the `platform.swhurl.com/alerts` annotation on the app's namespaces, or at creation with `app-new --alerts` (`--alerts error-logs=20,errors=none`, or `--alerts none`; the word is `none`, not `off`, which YAML would read as false). v2 models no alert setting — `edit --set alerts` refuses it by name — so a v2 instance's namespaces carry no such annotation and the platform's defaults above apply. The dashboard job still reads the annotation wherever one exists.
+**An app's own settings are v1's.** They were written with `make app-alerts` (a command phase 3 deleted) as the `platform.swhurl.com/alerts` annotation on the app's namespaces, or at creation with `app-new --alerts` (`--alerts error-logs=20,errors=none`, or `--alerts none`; the word is `none`, not `off`, which YAML would read as false). v2 models no alert setting — no `app …` operation states one — so a v2 instance's namespaces carry no such annotation and the platform's defaults above apply. The dashboard job still reads the annotation wherever one exists.
 
 ## Remove an app
 

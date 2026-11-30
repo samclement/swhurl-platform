@@ -36,7 +36,7 @@ func (c cli) appRepo(r request) int {
 
 // openAppRepo is appRepo, answering the staging pull request's address: empty for a dry run, which opens none.
 func (c cli) openAppRepo(r request) (string, int) {
-	found, repository, status := c.createAppRepo(r, appTeam(r.spec.settings))
+	found, repository, status := c.createAppRepo(r)
 	if status != 0 {
 		return "", status
 	}
@@ -45,13 +45,15 @@ func (c cli) openAppRepo(r request) (string, int) {
 			found.Repository)
 		return "", 0
 	}
-	return c.openChange(&changeSpec{kind: "new", app: r.spec.app, env: "staging", settings: r.spec.settings,
+	return c.openChange(&changeSpec{kind: "new", app: r.spec.app, env: "staging", team: r.spec.team,
+		replicas: r.spec.replicas, limit: r.spec.limit, exposure: r.spec.exposure, grants: r.spec.grants,
+		calls: r.spec.calls, subscriptions: r.spec.subscriptions, allows: r.spec.allows,
 		image: found.Image, preface: appPreface(found), requestedBy: r.spec.requestedBy, repository: repository})
 }
 
 // createAppRepo renders and creates the repository, or finds the one an earlier job created, and waits for its first
 // image. It publishes no pull request: each surface runs the staging change the image starts from.
-func (c cli) createAppRepo(r request, team string) (orchestration.AppRepository, string, int) {
+func (c cli) createAppRepo(r request) (orchestration.AppRepository, string, int) {
 	spec := r.spec
 	if spec == nil || spec.app == "" || r.appType == "" || spec.requestedBy == "" {
 		return orchestration.AppRepository{}, "", fail(c.diagnostic,
@@ -65,7 +67,7 @@ func (c cli) createAppRepo(r request, team string) (orchestration.AppRepository,
 	if status != 0 {
 		return orchestration.AppRepository{}, "", status
 	}
-	inputs, status := c.appRepoInputs(r, contract, repository, team)
+	inputs, status := c.appRepoInputs(r, contract, repository, r.spec.team)
 	if status != 0 {
 		return orchestration.AppRepository{}, "", status
 	}
@@ -77,17 +79,6 @@ func (c cli) createAppRepo(r request, team string) (orchestration.AppRepository,
 		return orchestration.AppRepository{}, "", fail(c.diagnostic, err)
 	}
 	return found, repository, 0
-}
-
-// appTeam is the team app-repo's --set text states, decoded at this flag edge: the repository needs it before its
-// staging change runs, and the change itself reads the text again as the settings it edits.
-func appTeam(settings []string) string {
-	for _, setting := range settings {
-		if name, value, found := strings.Cut(setting, "="); found && name == "team" && value != "" {
-			return value
-		}
-	}
-	return ""
 }
 
 // appRepoInputs is what the use case needs: the contract, the tokens, the work folder, and the effects it uses.
@@ -184,7 +175,14 @@ func (r *request) registerAppRepoFlags(flags *flag.FlagSet) {
 	flags.Var(&once{value: &r.appType}, "type", "the app type: web-app, api or worker")
 	flags.Var(&once{value: &r.stack}, "stack", "the stack (default: the type's first)")
 	flags.Var(&once{value: &spec.description}, "description", "the repository's description")
-	flags.Var(repeated{&spec.settings}, "set", "one setting for staging, name=value; team is required")
+	flags.Var(&once{value: &spec.team}, "team", "the team the app belongs to")
+	flags.Var(&once{value: &spec.replicas}, "replicas", "how many pods its staging instance runs")
+	flags.Var(&once{value: &spec.limit}, "limit", "the memory one pod is given, in MiB")
+	flags.Var(&once{value: &spec.exposure}, "exposure", "private, authenticated-web or public")
+	flags.Var(repeated{&spec.calls}, "call", "an app its staging instance calls")
+	flags.Var(repeated{&spec.subscriptions}, "subscribe", "an event its staging instance receives, <app>.<event>")
+	flags.Var(repeated{&spec.allows}, "allow", "an app or team:<team> whose calls its staging instance accepts")
+	flags.Var(repeated{&spec.grants}, "grant", "a host its staging instance may reach outside the cluster")
 	flags.Var(&once{value: &spec.requestedBy}, "requested-by", "who asked for it, as the commit states them")
 	flags.Var(&once{value: &spec.repository}, "repository", "owner/repository for the pull request (default: $CONSOLE_REPO)")
 	flags.Var(&once{value: &r.owner}, "owner", "the account the repository is created under (default: the repository's owner)")

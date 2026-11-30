@@ -15,48 +15,11 @@ func editWith(t *testing.T, setting Setting) (Edition, *filestest.Fake, error) {
 	return result, writer, err
 }
 
-// A typed binding and the `name=value` text that names it change the record the same way: one implementation, two
-// readers, so the typed operation cannot say something the parser's spelling does not.
-func TestTypedSettingsMatchTheParsedOnes(t *testing.T) {
+// Every binding refuses what its kernel rule refuses, in the rule's words and without a write.
+func TestTypedSettingsRefuseThroughTheKernel(t *testing.T) {
 	for _, test := range []struct {
-		text  string
-		typed Setting
-	}{
-		{"replicas=3", Replicas(3)},
-		{"memoryMiB=512", Memory(512)},
-		{"exposure=authenticated-web", Exposure("authenticated-web")},
-		{"calls=demo-shop,demo-shopper", Calls([]string{"demo-shop", "demo-shopper"})},
-		{"allows=team:demo,demo-shop", Allows([]string{"team:demo", "demo-shop"})},
-		{"egress=api.example.com,*.github.com", Egress([]string{"api.example.com", "*.github.com"})},
-	} {
-		parsed, err := ParseSetting(test.text)
-		if err != nil {
-			t.Fatalf("%s: %v", test.text, err)
-		}
-		want, wantFiles, err := editWith(t, test.typed)
-		if err != nil {
-			t.Fatalf("%s typed: %v", test.text, err)
-		}
-		got, gotFiles, err := editWith(t, parsed)
-		if err != nil {
-			t.Fatalf("%s parsed: %v", test.text, err)
-		}
-		if got.Change != want.Change || !reflect.DeepEqual(got.After, want.After) ||
-			!reflect.DeepEqual(got.Compilation, want.Compilation) {
-			t.Errorf("%s: parsed and typed edit differently: after %+v / %+v", test.text, got.After, want.After)
-		}
-		if !reflect.DeepEqual(gotFiles.Contents, wantFiles.Contents) {
-			t.Errorf("%s: parsed and typed wrote different files", test.text)
-		}
-	}
-}
-
-// A typed binding refuses exactly what its `name=value` text refuses, in the same words and without a write: the
-// kernel rule is the only decision either of them makes.
-func TestTypedSettingsRefuseAsTheParsedOnesDo(t *testing.T) {
-	for _, test := range []struct {
-		text  string
-		typed Setting
+		name    string
+		setting Setting
 	}{
 		{"replicas=-1", Replicas(-1)},
 		{"exposure=public", Exposure("public")},
@@ -66,21 +29,12 @@ func TestTypedSettingsRefuseAsTheParsedOnesDo(t *testing.T) {
 		{"egress=", Egress(nil)},
 		{"egress=not a host", Egress([]string{"not a host"})},
 	} {
-		parsed, err := ParseSetting(test.text)
-		if err != nil {
-			t.Fatalf("%s: %v", test.text, err)
+		_, writer, err := editWith(t, test.setting)
+		if err == nil {
+			t.Fatalf("%s: the binding accepted it", test.name)
 		}
-		_, typedFiles, typedErr := editWith(t, test.typed)
-		_, parsedFiles, parsedErr := editWith(t, parsed)
-		switch {
-		case typedErr == nil || parsedErr == nil:
-			t.Fatalf("%s: typed refused %v, parsed refused %v", test.text, typedErr, parsedErr)
-		case typedErr.Error() != parsedErr.Error():
-			t.Errorf("%s: typed refuses %q, parsed %q", test.text, typedErr, parsedErr)
-		}
-		if typedFiles.Writes != 0 || parsedFiles.Writes != 0 ||
-			len(typedFiles.Contents) != 0 || len(parsedFiles.Contents) != 0 {
-			t.Errorf("%s: a refused edit wrote something", test.text)
+		if writer.Writes != 0 || len(writer.Contents) != 0 {
+			t.Errorf("%s: a refused edit wrote something", test.name)
 		}
 	}
 }

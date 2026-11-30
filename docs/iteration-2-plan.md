@@ -768,7 +768,7 @@ diff -u v2/testdata/prod.json "$selected"
 
 The diff changes only `release`; `diff` exits `1` to report that expected difference. Staging remains R42 with two replicas/128 MiB; production selects R42 with one replica/256 MiB. Both retain private grants and empty bindings. The built-binary test proves that no input file changed. Do not redirect stdout over an input filename: the shell would truncate it before the CLI starts.
 
-`swhurl-v2 --help` lists the commands: identity and selection (`release id`, `instance id`, `select-release`), the compiler and renderers, the use cases (`create`, `deploy`, `edit`, `promote`, `remove`, `restore`), observation and `declaration`. Only explicitly named files are read; a command writes only where its own contract says. Valid results go to stdout, diagnostics to stderr. Exit `0` means success/no-op, `2` means usage/validation/refusal (including an input file larger than 1 MiB, which is not read past that), and `1` means file/output I/O failure. A flag given twice is a usage error, not the last one winning; flags may also be written `-instance=FILE`, and `--` ends them; `--help` or `-h` prints the usage to stdout and exits `0`. Refusal stdout is empty. If stdout is a pipe whose reader has gone, the process ends by `SIGPIPE`, as Unix tools do, rather than exiting `1` (catching it would need `syscall`, which the `no-subprocess` rule keeps out of v2). Output failures cannot retract bytes already accepted by the destination; they must return nonzero rather than claim success.
+`swhurl-v2 --help` lists the commands: identity and selection (`release id`, `instance id`, `select-release`), the compiler and renderers, the use cases (`create`, `deploy`, the `app …` operations, `promote`, `remove`, `restore`), observation and `declaration`. Only explicitly named files are read; a command writes only where its own contract says. Valid results go to stdout, diagnostics to stderr. Exit `0` means success/no-op, `2` means usage/validation/refusal (including an input file larger than 1 MiB, which is not read past that), and `1` means file/output I/O failure. A flag given twice is a usage error, not the last one winning; flags may also be written `-instance=FILE`, and `--` ends them; `--help` or `-h` prints the usage to stdout and exits `0`. Refusal stdout is empty. If stdout is a pipe whose reader has gone, the process ends by `SIGPIPE`, as Unix tools do, rather than exiting `1` (catching it would need `syscall`, which the `no-subprocess` rule keeps out of v2). Output failures cannot retract bytes already accepted by the destination; they must return nonzero rather than claim success.
 
 To repeat selection, calculate `instance id "$selected"` and select R42 against that revision: output is identical. Selecting it against the **old** revision exits `2` with `stale_instance` and no stdout. Wrong-app and unsupported-candidate cases are exercised by `go test` using temporary synthetic inputs, with all files compared afterwards.
 
@@ -781,14 +781,14 @@ deleted rather than adapted. There is no mixed-ownership rule and no compatibili
 written only by v2, and a fact it does not model is refused by name until a slice models it. Records are v2
 JSON only. Unused features stay on the backlog as future work, not struck from the roadmap. Promotion is
 one-way: a rollback is a promotion of an older release, and creating production will be a compile of
-staging's release into a fresh production record. `edit` is the one settings primitive: a named change to
-one instance's record, compiled and written once.
+staging's release into a fresh production record. One named operation per setting is the settings primitive: a change
+to one instance's record, compiled and written once (one `edit --set name=value` until task 127 split it).
 
 **The write primitives.**
 
 | Primitive | Contract |
 | --- | --- |
-| `edit` | One named setting (`--set name=value`) with its whole new value; a setting v2 does not model (`egress`, `alerts`) is refused by name; two changes in one call are a usage error. |
+| `app scale`, `app memory`, `app expose`, `app connect`, `app disconnect`, `app subscribe`, `app unsubscribe`, `app allow`, `app disallow`, `app egress`, `app move` | One setting each, stated whole (`--replicas`, `--limit`, `--exposure`, `--team`) or as a delta (`--call`, `--event`, `--name`, `--grant`, `--drop-grant`); a setting v2 does not model (`alerts`) has no operation; two settings in one call are a usage error. |
 | `remove` | Deletes an instance's records, compiled files, unit and auth object, and edits both registrations. It refuses one the committed resolution still connects as a caller or a subscriber. It reports the platform documents to regenerate, and `make check-v2` fails until they are run. |
 | a writer that prunes | A write of a compiled folder removes only a file the renderer's own vocabulary names. A declared input (a seed, the offered documents) is never touched. `compile --out` into a fresh directory is the truth-teller. |
 
@@ -974,7 +974,7 @@ step after the [ownership milestone](current-state.md#the-ownership-milestone-ev
   `records.py`). What it does not reach is 28 modules, 5,869 lines: `apps/policy`, `apps/teams`, the docs,
   secrets and template checks, `backup_job`, `sqlite_restore`, the notify service, `commands` and the live tests.
 - The console already wrote only through the binary: `console/v2.py` (deleted with the port) ran
-  `swhurl-v2 edit`, `remove`, `promote` and `render`, and the image carries `swhurl-v2`. Its reads are 16
+  `swhurl-v2 app …` operations, `remove`, `promote` and `render`, and the image carries `swhurl-v2`. Its reads are 16
   `kubectl` calls, and its pull requests and merge gate are 10 `gh` and 8 `git` calls.
 - v2 has no Git or GitHub adapter. [`adapters/kube`](../v2/adapters/kube/kube.go) already accepts a bearer token,
   and status now resolves either the host's JSON kubeconfig or the pod's mounted token through the
@@ -1823,7 +1823,7 @@ annotation and proxy variables, are rendered from it. So the three writes are se
 
 | Step | Writes | What it decides |
 | --- | --- | --- |
-| `swhurl-v2 edit --set egress=…` | the instance record, and the files it compiles from the committed allocation | the hosts, and only the hosts |
+| `swhurl-v2 app egress --grant …` | the instance record, and the files it compiles from the committed allocation | the hosts, and only the hosts |
 | `make v2-render` | the allocation, the proxy's two documents, the instance's folder and unit | the port, the proxy's ACLs, the annotation and the variables |
 | `git commit` and Flux | nothing of its own | the cluster, through the proxy's ConfigMap |
 
@@ -2289,14 +2289,14 @@ them — a value `edit` can carry is passed as one:
 
 | Kind | Target | Values | What v2 runs |
 | --- | --- | --- | --- |
-| `v2-scale` | app, env | `--set replicas=3`, `--set memoryMiB=256` | `edit`, `render` |
-| `v2-expose` | app, env | `--set exposure=private` | `edit`, `render` |
-| `v2-team` | app, env (branch only) | `--set team=payments` | `edit` naming no environment, `render` |
+| `v2-scale` | app, env | `--replicas 3`, `--limit 256` | `app scale`, `app memory`, `render` |
+| `v2-expose` | app, env | `--exposure private` | `app expose`, `render` |
+| `v2-team` | app, env (branch only) | `--team payments` | `app move`, which names no environment, and `render` |
 | `v2-remove` | app, env | — | `remove`, `render` |
 | `v2-promote` | app, env `staging` | — | `promote --expect <the pinned staging record's revision>`, `render` |
-| `v2-connect` | app, env | `--call b`, `--subscribe b.orders` | `edit` with the record's lists plus the choice, `render` |
-| `v2-disconnect` | app, env | `--drop-call b`, `--drop-subscription b.orders` | `edit` with them less the choice, `render` |
-| `v2-allow` | app, env | `--allow b`, `--disallow team:payments` | `edit` with `allows` so merged, `render` |
+| `v2-connect` | app, env | `--call b`, `--subscribe b.orders` | `app connect` and `app subscribe` with the choices as their delta, `render` |
+| `v2-disconnect` | app, env | `--drop-call b`, `--drop-subscription b.orders` | `app disconnect` and `app unsubscribe` with the choices as their delta, `render` |
+| `v2-allow` | app, env | `--allow b`, `--disallow team:payments` | `app allow` and `app disallow`, `render` |
 | `team-add`, `team-edit`, `team-remove` | team | `--description`, `--rename` | `team` |
 | `team-channel-set`, `team-channel-remove` | team | `--transport`, the address on standard input | `team` |
 

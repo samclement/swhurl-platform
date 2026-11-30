@@ -40,12 +40,12 @@ it. The writer functions are in `tools/swhurl/apps/cli.py`, `new.py`, `offers.py
 
 | Command | Fact it writes | v2 replacement | Disposition |
 | --- | --- | --- | --- |
-| `app-scale` | replicas, memory | `swhurl-v2 edit --set` | **delete** |
-| `app-expose` | exposure, host | `edit --set` | **delete** |
-| `app-calls` | calls | `edit --set calls=...` | **delete** |
-| `app-allows` | allows | `edit --set allows=...` | **delete** |
-| `app-events` | subscriptions | `edit --set events=...` | **delete** |
-| `app-team` | app team, quota, policy | `edit --set team=...` (quota/policy are rendered) | **delete** |
+| `app-scale` | replicas, memory | `swhurl-v2 app scale`, `app memory` | **delete** |
+| `app-expose` | exposure, host | `swhurl-v2 app expose` | **delete** |
+| `app-calls` | calls | `swhurl-v2 app connect --call` | **delete** |
+| `app-allows` | allows | `swhurl-v2 app allow --name` | **delete** |
+| `app-events` | subscriptions | `swhurl-v2 app subscribe --event` | **delete** |
+| `app-team` | app team, quota, policy | `swhurl-v2 app move --team` (quota/policy are rendered) | **delete** |
 | `app-remove` | an instance | `swhurl-v2 remove` | **delete** |
 | `app-deploy` | staging release | `swhurl-v2 deploy` | **delete** |
 | `app-promote` | production | `swhurl-v2 promote` | **delete** |
@@ -53,7 +53,7 @@ it. The writer functions are in `tools/swhurl/apps/cli.py`, `new.py`, `offers.py
 | `app-check` | v1 render + policy | `compile` and `status` | **delete** |
 | `platform-signing-keys` | `apps/signing-keys.json` | `auth` (profile-owned) | **delete** |
 | `app-offers` | offered documents | v2 records/offers and `deploy` | **delete** |
-| `app-egress` | egress grants | `swhurl-v2 edit --set egress=` (v2's field landed 8 November 2026) | **deleted** |
+| `app-egress` | egress grants | `swhurl-v2 app egress --grant` (v2's field landed 8 November 2026) | **deleted** |
 | `app-alerts` | alert settings | none (v2 renders no alert) | **delete** (inert, below) |
 | `app-schedule` | job schedule | none (no `job` kind) | **delete** (inert, below) |
 | `app-secret` | secret names/values | none (secrets are not modelled) | **delete** (inert, below) |
@@ -130,7 +130,7 @@ The console image (`images/console/Dockerfile`) is Python. The cleanest write ad
 `swhurl-v2` binary in that image and have a thin Python `V2` module call it (through the existing `Runner`
 conventions) for `edit`, `remove` and `promote`. That keeps one compiler and one model. The alternative — a
 Python port of v2's edit — duplicates the contract and is not recommended. A read-only console (change/new
-buttons disabled with "use `swhurl-v2 edit`") is the fallback if the binary cannot be shipped in the image.
+buttons disabled with "use `swhurl-v2 app …`") is the fallback if the binary cannot be shipped in the image.
 
 ### 2.3 The surface, frozen (phase 0, 31 October 2026)
 
@@ -201,8 +201,8 @@ console's own cluster lists are deleted; every page reads `status --all`'s `inve
   `demo-shop/staging` is called by `demo-shopper`, `demo-orders` by `demo-shop`). That keeps `platform/console/rbac.yaml`
   as it is — the console still reads no ConfigMap outside its own namespace. The API annotation, the exposure
   annotation, the offer commit and the digest are rendered, so they needed nothing.
-- **The page's write forms are gone for a v2 instance**, replaced by one line naming `swhurl-v2 edit <app>/<env>
-  --set <field>=<value>`, `swhurl-v2 promote <app>` and `swhurl-v2 remove <app>/<env>`; the promotion row and the
+- **The page's write forms are gone for a v2 instance**, replaced by one line naming the `swhurl-v2 app …` operation
+  that states the fact, `swhurl-v2 promote` and `swhurl-v2 remove`; the promotion row and the
   Uninstall card say the same, and `change_app` and `review_promotion` refuse with the same words (409) rather than
   relying on a hidden form. `routes/new_app.py` is untouched: it creates a v1 record, which phase 2 replaces.
 - **Two facts v2 does not model lose their forms now, not in phase 3**: **Reach a host outside** (no grant field in

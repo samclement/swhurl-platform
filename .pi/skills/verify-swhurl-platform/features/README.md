@@ -23,8 +23,8 @@ Every entry below lists its user entry points. Report each separately as proved,
 | --- | --- | --- |
 | [Platform health](platform-health.md) | Console Overview, Platform and unit pages; `make verify-platform` | Live preconditions; not part of the offline proof |
 | [Deployments](deployments.md) | Console Deployments list/map and app pages; `make app-status` | Live preconditions; not part of the offline proof |
-| [Instance configuration](instance-configuration.md) | Console Scale; `swhurl-v2 edit`; `make v2-render` | Executable offline scale + repeat-refusal recipe; console remains separate |
-| [Connections](connections.md) | App Connect/Remove; Catalogue Add an app; `swhurl-v2 edit`; render | Executable offline removal of the seeded demo call; live enforcement remains separate |
+| [Instance configuration](instance-configuration.md) | Console Scale; `swhurl-v2 app scale`; `make v2-render` | Executable offline scale + repeat-refusal recipe; console remains separate |
+| [Connections](connections.md) | App Connect/Remove; Catalogue Add an app; `swhurl-v2 app connect`; render | Executable offline removal of the seeded demo call; live enforcement remains separate |
 | [Promotion](promotion.md) | Review promotion from list/app; Promote to production; `swhurl-v2 promote` | Conditional offline record promotion; live review/PR/rollout remains separate |
 
 These are the initial five journeys, not an exhaustive catalogue. New app creation, teams/channels, flags, recovery, notifications and Activity need their own recipes before claiming coverage. Product entry points: [console](../../../../docs/console.md#use-it), [apps](../../../../docs/apps.md), [commands](../../../../docs/commands.md).

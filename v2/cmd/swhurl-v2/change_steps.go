@@ -7,6 +7,7 @@ import (
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/apps"
+	"github.com/samclement/swhurl-platform/v2/connectivity/rules"
 	"github.com/samclement/swhurl-platform/v2/console"
 	"github.com/samclement/swhurl-platform/v2/delivery"
 	"github.com/samclement/swhurl-platform/v2/kernel"
@@ -18,16 +19,17 @@ import (
 // each one runs here as one call to the capability that owns it, with the effects only the command holds.
 
 // input is this change as the flags state it: its kind, the typed request its values name, and what publishing it
-// says. The --set text is decoded here, once, at the flag boundary; every step below runs the setting it named.
+// says. Each flag is a value the command that makes the same change takes; nothing is decoded from text on the way to
+// a step.
 func (s *changeSpec) input() (changeAsked, error) {
 	change, found := console.ChangeNamed(s.kind)
 	if !found {
 		return changeAsked{}, fmt.Errorf("invalid: kind: %q is not a change the console opens", s.kind)
 	}
-	if err := change.CheckFlags(s.given()); err != nil {
+	if err := change.CheckFlags(s.given(change)); err != nil {
 		return changeAsked{}, err
 	}
-	request, err := s.request()
+	request, err := s.request(change)
 	if err != nil {
 		return changeAsked{}, err
 	}
@@ -35,21 +37,51 @@ func (s *changeSpec) input() (changeAsked, error) {
 		preface: s.preface, revision: s.revision, dryRun: s.dryRun}, nil
 }
 
-// request is what the change's flags ask for, as console's steps read it: each --set becomes the typed setting it names.
-func (s *changeSpec) request() (console.Request, error) {
-	request := console.Request{App: s.app, Env: s.env, Team: s.team, Calls: s.calls,
+// request is what the change's flags ask for, as console's steps read it: the target, and an app's settings as the
+// typed changes the same commands would make.
+func (s *changeSpec) request(change console.Change) (console.Request, error) {
+	request := console.Request{App: s.app, Env: s.env, Calls: s.calls,
 		Subscriptions: s.subscriptions, DropCalls: s.dropCalls, DropSubscriptions: s.dropSubscriptions,
 		Allows: s.allows, Disallows: s.disallows, Description: s.description, Rename: s.rename,
 		Transport: s.transport, Image: s.image}
-	for _, text := range s.settings {
-		setting, err := apps.ParseSetting(text)
-		if err != nil {
-			return console.Request{}, err
-		}
-		_, value, _ := strings.Cut(text, "=")
-		request.Settings = append(request.Settings, console.SettingChange{Setting: setting, Value: value})
+	if change.Team() {
+		request.Team = s.team
+		return request, nil
 	}
-	return request, nil
+	settings, err := s.settings()
+	request.Settings = settings
+	return request, err
+}
+
+// settings are an app's settings as the flags state them, in the order the change applies them: its team and exposure,
+// its size, and the hosts it may reach.
+func (s *changeSpec) settings() ([]console.SettingChange, error) {
+	settings := make([]console.SettingChange, 0, 5)
+	if s.team != "" {
+		settings = append(settings, console.SettingChange{Setting: apps.Setting{Name: "team", Team: s.team}, Value: s.team})
+	}
+	if s.exposure != "" {
+		settings = append(settings, console.SettingChange{Setting: apps.Exposure(s.exposure), Value: s.exposure})
+	}
+	if s.replicas != "" {
+		count, err := whole("replicas", s.replicas)
+		if err != nil {
+			return nil, err
+		}
+		settings = append(settings, console.SettingChange{Setting: apps.Replicas(count), Value: s.replicas})
+	}
+	if s.limit != "" {
+		limit, err := whole("memoryMiB", s.limit)
+		if err != nil {
+			return nil, err
+		}
+		settings = append(settings, console.SettingChange{Setting: apps.Memory(limit), Value: s.limit})
+	}
+	if len(s.grants) > 0 {
+		settings = append(settings, console.SettingChange{Setting: apps.Egress(s.grants),
+			Value: strings.Join(s.grants, ",")})
+	}
+	return settings, nil
 }
 
 // typedChange is one change whose kind and request are already decided, as the console's forms state them: nothing
@@ -82,19 +114,10 @@ func (c cli) runChangeStep(step console.Step, tree files.Checkout, revision stri
 
 // runStep is one step as the call its capability owns, and the line it reports.
 func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (string, error) {
+	if summary, err, done := c.runRecordStep(step, tree); done {
+		return summary, err
+	}
 	switch step := step.(type) {
-	case console.CreateStep:
-		return c.runCreate(step, tree)
-	case console.SettingStep:
-		if step.Setting.AppLevel() {
-			result, err := apps.SetTeamIn(tree, step.App, step.Setting.Team, c.writer)
-			return result.Summary(), err
-		}
-		result, err := apps.EditIn(tree, step.App, step.Env, step.Setting, c.writer)
-		return result.Summary(), err
-	case console.RemoveStep:
-		result, err := apps.RemoveIn(tree, step.App, step.Env, c.writer)
-		return result.Summary(), err
 	case console.PromoteStep:
 		result, err := delivery.PromoteIn(tree, step.App, step.Env, kernel.InstanceRevision(step.Expected), c.writer)
 		return result.Summary(), err
@@ -105,6 +128,78 @@ func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (s
 		return c.runTeam(step, tree)
 	}
 	return "", fmt.Errorf("invalid: step: %s has no call", step.Operation())
+}
+
+// runRecordStep runs the steps that write an app's records, and says whether the step was one of them: a create, a
+// setting, a declaration, or a removal.
+func (c cli) runRecordStep(step console.Step, tree files.Checkout) (string, error, bool) {
+	switch step := step.(type) {
+	case console.CreateStep:
+		summary, err := c.runCreate(step, tree)
+		return summary, err, true
+	case console.SettingStep:
+		if step.Setting.AppLevel() {
+			result, err := apps.SetTeamIn(tree, step.App, step.Setting.Team, c.writer)
+			return result.Summary(), err, true
+		}
+		result, err := apps.EditIn(tree, step.App, step.Env, step.Setting, c.writer)
+		return result.Summary(), err, true
+	case console.CallsStep:
+		summary, err := c.runCalls(step, tree)
+		return summary, err, true
+	case console.SubscriptionsStep:
+		summary, err := c.runSubscriptions(step, tree)
+		return summary, err, true
+	case console.AllowsStep:
+		summary, err := c.runAllows(step, tree)
+		return summary, err, true
+	case console.RemoveStep:
+		result, err := apps.RemoveIn(tree, step.App, step.Env, c.writer)
+		return result.Summary(), err, true
+	}
+	return "", nil, false
+}
+
+// runCalls applies a calls delta in the working copy, as app connect and app disconnect state it.
+func (c cli) runCalls(step console.CallsStep, tree files.Checkout) (string, error) {
+	current, err := c.instanceIn(tree, step.App, step.Env)
+	if err != nil {
+		return "", err
+	}
+	change, err := rules.Connect(current, step.Add, nil, step.Drop, nil)
+	if err != nil {
+		return "", err
+	}
+	result, err := apps.EditIn(tree, step.App, step.Env, apps.Calls(change.Calls.Values), c.writer)
+	return result.Summary(), err
+}
+
+// runSubscriptions applies a subscriptions delta in the working copy, as app subscribe and app unsubscribe state it.
+func (c cli) runSubscriptions(step console.SubscriptionsStep, tree files.Checkout) (string, error) {
+	current, err := c.instanceIn(tree, step.App, step.Env)
+	if err != nil {
+		return "", err
+	}
+	change, err := rules.Connect(current, nil, step.Add, nil, step.Drop)
+	if err != nil {
+		return "", err
+	}
+	result, err := apps.EditIn(tree, step.App, step.Env, apps.Subscriptions(change.Subscriptions.Values), c.writer)
+	return result.Summary(), err
+}
+
+// runAllows applies a grant and revocation delta in the working copy, as app allow and app disallow state it.
+func (c cli) runAllows(step console.AllowsStep, tree files.Checkout) (string, error) {
+	current, err := c.instanceIn(tree, step.App, step.Env)
+	if err != nil {
+		return "", err
+	}
+	change, err := rules.Allow(current, step.Add, step.Drop)
+	if err != nil {
+		return "", err
+	}
+	result, err := apps.EditIn(tree, step.App, step.Env, apps.Allows(change.Values), c.writer)
+	return result.Summary(), err
 }
 
 // runCreate states a new app's records with a seed drawn for its broker identity.

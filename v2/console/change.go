@@ -21,15 +21,23 @@ import (
 // Activity reads exactly the kinds the command publishes; each kind's flags and scope are its owning capability's
 // declaration.
 
-// Operation is one of v2's own operations a change runs on its working copy, named as the command that runs it.
+// Operation is one of v2's own operations a change runs on its working copy. Most name the command that runs them;
+// Configure covers the settings whose commands are one each.
 type Operation string
 
 // The operations a change may run.
 const (
 	// Create states a new app's records from the image its repository published.
 	Create Operation = "create"
-	// Edit changes one setting of an instance's records.
-	Edit Operation = "edit"
+	// Configure states one of an instance's settings whole; the step's own line names the command that makes the
+	// setting's change, as app scale, app memory, app expose or app move does.
+	Configure Operation = "configure"
+	// Connect adds the apps an instance calls and ends calls to others.
+	Connect Operation = "connect"
+	// Subscribe adds the events an instance receives and ends subscriptions to others.
+	Subscribe Operation = "subscribe"
+	// Allow grants the apps and teams whose calls an instance accepts, and revokes others.
+	Allow Operation = "allow"
 	// Remove deletes one instance and everything v2 rendered for it.
 	Remove Operation = "remove"
 	// Promote selects production's release from staging's record.
@@ -65,7 +73,7 @@ type Change struct {
 // changes are every kind the console opens.
 var changes = []Change{
 	declaredChange(appsrules.NewDeclaration(), Change{Title: "v2-records: add {name}/staging",
-		Operations: []Operation{Create, Edit, Render}, steps: newSteps}),
+		Operations: []Operation{Create, Configure, Connect, Subscribe, Allow, Render}, steps: newSteps}),
 	declaredChange(orchestration.TeamAddDeclaration(), Change{Title: "teams: add {name}", Operations: []Operation{Team},
 		steps: teamSteps(kernel.AddTeam)}),
 	declaredChange(orchestration.TeamEditDeclaration(), Change{Title: "teams: change {name}", Operations: []Operation{Team},
@@ -77,17 +85,17 @@ var changes = []Change{
 	declaredChange(orchestration.ChannelRemoveDeclaration(), Change{Title: "teams: remove the notification channel of {name}",
 		Operations: []Operation{Team}, steps: teamSteps(kernel.DropChannel)}),
 	declaredChange(appsrules.ScaleDeclaration(), Change{Title: "apps: scale {name}/{env}",
-		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps}),
+		Operations: []Operation{Configure, Render}, steps: instanceSettingSteps}),
 	declaredChange(appsrules.ExposeDeclaration(), Change{Title: "apps: change access to {name}/{env}",
-		Operations: []Operation{Edit, Render}, steps: instanceSettingSteps}),
+		Operations: []Operation{Configure, Render}, steps: instanceSettingSteps}),
 	declaredChange(connectivityrules.ConnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
-		Operations: []Operation{Edit, Render}, steps: connectionSteps}),
+		Operations: []Operation{Connect, Subscribe, Render}, steps: connectionSteps}),
 	declaredChange(connectivityrules.DisconnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
-		Operations: []Operation{Edit, Render}, steps: connectionSteps}),
+		Operations: []Operation{Connect, Subscribe, Render}, steps: connectionSteps}),
 	declaredChange(connectivityrules.AllowDeclaration(), Change{Title: "apps: change who may call {name}/{env}",
-		Operations: []Operation{Edit, Render}, steps: allowSteps}),
+		Operations: []Operation{Allow, Render}, steps: allowSteps}),
 	declaredChange(appsrules.TeamDeclaration(), Change{Title: "apps: change the team of {name}",
-		Operations: []Operation{Edit, Render}, steps: appSettingSteps}),
+		Operations: []Operation{Configure, Render}, steps: appSettingSteps}),
 	declaredChange(appsrules.RemoveDeclaration(), Change{Title: "apps: remove {name}/{env}",
 		Operations: []Operation{Remove, Render}, steps: removeSteps}),
 	declaredChange(deliveryrules.PromoteDeclaration(), Change{Title: "apps: promote {name}/staging to {name}/prod",

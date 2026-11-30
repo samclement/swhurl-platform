@@ -12,7 +12,7 @@ A user scales an eligible instance, sees the desired setting saved in its record
 
 ## How to get to it (user POV)
 
-- Terminal: `swhurl-v2 edit --set replicas=2`, followed by whole-tree rendering when necessary (`make v2-render` in the normal working tree).
+- Terminal: `swhurl-v2 app scale --replicas 2`, followed by whole-tree rendering when necessary (`make v2-render` in the normal working tree).
 - Console: Deployments → demo-notifier → Staging → Operate → **Scale**; demo-orders reaches the database refusal case.
 
 ## Driving it with Pi bash and the real CLI
@@ -26,12 +26,12 @@ Preconditions: complete the skill's fresh Launch and Doctor. Both instances must
 - **Render and re-read.** Run the complete-tree render, then a fresh `records render --check` to establish that all generated files agree. Save the assertions, then run the skill's Cleanup.
 
 ```bash
-printf 'feature=scale-database-refusal,scale-cli,scale-repeat,scale-render\nentry=CLI edit + render --check\n' > "$EVIDENCE/feature.txt"
+printf 'feature=scale-database-refusal,scale-cli,scale-repeat,scale-render\nentry=CLI scale + render --check\n' > "$EVIDENCE/feature.txt"
 jq -e '.configuration.replicas == 1' "$RECORDS/demo-orders/staging/instance.json" > "$EVIDENCE/database.instance.precondition.txt"
 jq -e '.database == "sqlite"' "$RECORDS/demo-orders/staging/release.json" > "$EVIDENCE/database.release.precondition.txt"
 (cd "$SCRATCH" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$EVIDENCE/database.before.sha256"
-if drive scale-database unshare -Urn "$BIN" edit --records "$RECORDS" --app demo-orders --env staging \
-  --set replicas=2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
+if drive scale-database unshare -Urn "$BIN" app scale --records "$RECORDS" --app demo-orders --env staging \
+  --replicas 2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
   --egress "$SCRATCH/platform/egress/allocation.json" --out "$SCRATCH"; then
   echo 'FAIL: second database writer accepted' >&2; exit 1
 fi
@@ -43,8 +43,8 @@ cmp "$EVIDENCE/database.before.sha256" "$EVIDENCE/database.after.sha256"
 jq -e '.configuration.replicas == 1' "$RECORDS/demo-notifier/staging/instance.json" > "$EVIDENCE/scale.precondition.txt"
 jq -e '.database == null' "$RECORDS/demo-notifier/staging/release.json" > "$EVIDENCE/scale.release.precondition.txt"
 jq '{replicas: .configuration.replicas}' "$RECORDS/demo-notifier/staging/instance.json" > "$EVIDENCE/scale.before.json"
-drive scale unshare -Urn "$BIN" edit --records "$RECORDS" --app demo-notifier --env staging \
-  --set replicas=2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
+drive scale unshare -Urn "$BIN" app scale --records "$RECORDS" --app demo-notifier --env staging \
+  --replicas 2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
   --egress "$SCRATCH/platform/egress/allocation.json" --out "$SCRATCH"
 jq -e '.kind == "v2-edit" and .change == "replicas" and .application == "demo-notifier" and .environment == "staging" and .before != .after' \
   "$EVIDENCE/scale.stdout" > "$EVIDENCE/scale.report.assertion.txt"
@@ -53,8 +53,8 @@ jq -e '.replicas == 2' "$EVIDENCE/scale.after.json" > "$EVIDENCE/scale.record.as
 jq '{replicas: .spec.values.controllers.main.replicas}' "$SCRATCH/v2-apps/instances/demo-notifier/staging/helmrelease.json" > "$EVIDENCE/scale.rendered.json"
 jq -e '.replicas == 2' "$EVIDENCE/scale.rendered.json" > "$EVIDENCE/scale.rendered.assertion.txt"
 (cd "$SCRATCH" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$EVIDENCE/repeat.before.sha256"
-if drive scale-repeat unshare -Urn "$BIN" edit --records "$RECORDS" --app demo-notifier --env staging \
-  --set replicas=2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
+if drive scale-repeat unshare -Urn "$BIN" app scale --records "$RECORDS" --app demo-notifier --env staging \
+  --replicas 2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
   --egress "$SCRATCH/platform/egress/allocation.json" --out "$SCRATCH"; then
   echo 'FAIL: repeated edit succeeded' >&2; exit 1
 fi

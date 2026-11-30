@@ -2,6 +2,31 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## The `app` operations replace `edit`, offline (30 November 2026)
+
+- **Capabilities: apps and connectivity** (Top-level API T4, the replan's fifth and last slice, task 127, from
+  `06a85d74`). One named setting is one operation, and the `--set name=value` bag, `edit` and `apps.ParseSetting` are
+  deleted with no alias: `app scale --replicas N`, `app memory --limit MiB`, `app expose --exposure …`,
+  `app connect|disconnect --call APP`, `app subscribe|unsubscribe --event APP.EVENT`,
+  `app allow|disallow --name NAME`, `app egress --grant HOST|--drop-grant HOST` and `app move --team TEAM` (the one
+  app-level operation, which names no environment). A whole value — replicas, memory, exposure, the team — is the value
+  its flag states; a declaration is a delta on the record the tree holds, so a call or grant merged but not yet applied
+  is not undone by the next change, and a change that alters nothing refuses `nothing_changed` before writing.
+  `connectivity/rules` gained `Egress` (drops first, then grants, both through the record's own host parser) beside
+  `Connect` and `Allow`; the console plans typed `CallsStep`, `SubscriptionsStep` and `AllowsStep` steps whose quotes
+  are these commands, and a new app's calls, subscriptions and allows are its own steps in the same pull request. Every
+  operation reports the unchanged `v2-edit` document. `api` classifies 51 verbs, `allocation.go` binds each operation
+  to its own handler, and `make app-repo` passes `--team`.
+- **Verification performed:** `make check` and `make check-v2` (the gates `tk done 127` runs), the `bash -n` loop over
+  `host/*.sh` and `tests/fixtures/*.sh`, and `git diff --check`; while changing, `cd v2 && go test ./...` and
+  `go test ./archtest -run TestPublicAPI -update` for the intended API change. New cases cover each operation's written
+  fact and report, its refusals (the record's, the kernel's, a no-op, an absent instance, a flag it does not take, a
+  scalar stated twice), the egress delta and its `allocationStale`, the team operation's two environments, and every
+  console kind's steps quoting exactly the request they run. The change-parity goldens moved only where a quoted
+  command changed; the files every kind carries are byte-identical.
+- **Not exercised:** offline only; no live command ran and no pull request was opened, so the deployed console keeps the
+  previous binary until Validate deploys the image this commit builds.
+
 ## New-app choices are typed and versioned, offline (30 November 2026)
 
 - **Capabilities: apps, the console and the orchestration it runs** (Top-level API T4, the replan's fourth slice, task

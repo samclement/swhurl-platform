@@ -80,7 +80,7 @@ func appRepoRun(t *testing.T, repos *githubtest.RepositoryFake, images *registry
 
 func appRepoArgs(args ...string) []string {
 	return append([]string{"app-repo", "--app", "notes", "--type", "web-app", "--stack", "typescript",
-		"--description", "Notes", "--set", "team=demo", "--set", "exposure=authenticated-web",
+		"--description", "Notes", "--team", "demo", "--exposure", "authenticated-web",
 		"--requested-by", "operator@example.test", "--repository", "owner/repo", "--owner", "samclement",
 		"--hook-host", "flux-webhook.example.test", "--contract", "../../contract/stacks.json"}, args...)
 }
@@ -192,7 +192,7 @@ func TestAppRepoCLIKeepsEveryBootstrapSetting(t *testing.T) {
 			Labels: map[string]string{"platform.swhurl.com/declaration": label,
 				"org.opencontainers.image.revision": createCommit}}}})
 	status, stdout, diagnostic, publisher := appRepoRun(t, repos, images, appRepoTokens(),
-		appRepoArgs("--set", "memoryMiB=512", "--set", "allows=team:demo", "--set", "egress=example.com")...)
+		appRepoArgs("--limit", "512", "--allow", "team:demo", "--grant", "example.com")...)
 	if status != 0 {
 		t.Fatalf("app-repo exited %d: %s%s", status, diagnostic, stdout)
 	}
@@ -200,7 +200,7 @@ func TestAppRepoCLIKeepsEveryBootstrapSetting(t *testing.T) {
 		t.Fatalf("pull requests = %#v", publisher.Pulls)
 	}
 	body := publisher.Pulls[0].Body
-	for _, quoted := range []string{"--set memoryMiB=512", "--set allows=team:demo", "--set egress=example.com"} {
+	for _, quoted := range []string{"--limit 512", "--name team:demo", "--grant example.com"} {
 		if !strings.Contains(body, quoted) {
 			t.Errorf("the staging change does not carry %q:\n%s", quoted, body)
 		}

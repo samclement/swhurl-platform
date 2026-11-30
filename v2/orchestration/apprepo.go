@@ -109,11 +109,11 @@ func (c StackContract) Type(key string) (AppType, bool) {
 }
 
 // AppRepoInputs is one new app repository: what to make, where, with which credentials, and the effects it uses.
+// Team is the one setting creating the repository needs; the rest of the app's settings are the change that follows.
 // Work is a scratch directory the command creates and removes; nothing outside it is written.
 type AppRepoInputs struct {
-	Name, Type, Stack, Description         string
+	Name, Type, Stack, Description, Team   string
 	Owner, Identity, PlatformRepository    string
-	Settings                               []string
 	Resume, DryRun                         bool
 	Contract                               []byte
 	Work                                   string
@@ -214,7 +214,7 @@ func (c StackContract) typeNames() string {
 // appAnswers is the render's answers and the questions the template asks: the type sets every answer, the template
 // says which it still offers.
 func appAnswers(ctx context.Context, inputs AppRepoInputs, appType AppType, stack Stack) (map[string]string, []copier.Question, error) {
-	if !hasTeam(inputs.Settings) {
+	if strings.TrimSpace(inputs.Team) == "" {
 		return nil, nil, &Refusal{"app-repo", "a new app needs its team: --set team=<team>"}
 	}
 	answers := map[string]string{"app_name": strings.TrimSpace(inputs.Name)}
@@ -237,13 +237,6 @@ func appAnswers(ctx context.Context, inputs AppRepoInputs, appType AppType, stac
 		return nil, nil, &Refusal{"app-repo", "could not read the " + stack.Name + " template's questions: " + err.Error()}
 	}
 	return answers, questions, nil
-}
-
-// hasTeam is whether the change's settings name the app's team.
-func hasTeam(settings []string) bool {
-	return slices.ContainsFunc(settings, func(setting string) bool {
-		return strings.HasPrefix(setting, "team=") && len(strings.TrimPrefix(setting, "team=")) > 0
-	})
 }
 
 // offeredAnswers refuses a type answer the template no longer offers, before a repository exists for it.

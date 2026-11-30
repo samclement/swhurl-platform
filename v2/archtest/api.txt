@@ -778,6 +778,7 @@ console: func FlagView(environment string, card orchestration.FlagCard) pages.Fl
 console: func JobPageOf(ctx context.Context, jobs []pages.Job, id int, reads ChangeReads, canCreate bool) (JobPage, bool)
 console: func MergePlanFor(kind string, changed []string) string
 console: func MergeTarget(ctx context.Context, bundle *Bundle, commit, unit string) (pages.Render, error)
+console: func NewAppChange(chosen pages.NewAppChoices, image string) Request
 console: func NewAppWork(chosen pages.NewAppChoices, finishing bool, identity string, read NewAppRead, open func(context.Context, NewAppRequest, func(string)) (string, error)) JobWork
 console: func NewJobs(ctx context.Context, inputs JobsInputs) *Jobs
 console: func Offers(tree map[string][]byte, rows []pages.AppRow, env string) map[string]connectivityrules.Offers
@@ -1687,7 +1688,7 @@ orchestration: func TeamScenario(ctx context.Context, inputs TeamScenarioInputs)
 orchestration: func UnreachableFlags(environment string, flags []producer.Flag, declarationProblem string, reason error, now time.Time) FlagCard
 orchestration: type AppHookOutcome struct {Application, Repository string State kernel.ImageHookState Problem string}
 orchestration: type AppHooksInputs struct {Staging map[string][]byte Owner, HookHost string GitHubToken, HookToken string DryRun bool Repos github.RepositoryWriter}
-orchestration: type AppRepoInputs struct {Name, Type, Stack, Description string Owner, Identity, PlatformRepository string Settings []string Resume, DryRun bool Contract []byte Work string Token, ReposToken, HookToken, HookHost string Source github.Console Renderer copier.Renderer Repos github.RepositoryWriter Images func(image string) (registry.Reader, error) Now func() time.Time Sleep func(time.Duration) Note func(string)}
+orchestration: type AppRepoInputs struct {Name, Type, Stack, Description, Team string Owner, Identity, PlatformRepository string Resume, DryRun bool Contract []byte Work string Token, ReposToken, HookToken, HookHost string Source github.Console Renderer copier.Renderer Repos github.RepositoryWriter Images func(image string) (registry.Reader, error) Now func() time.Time Sleep func(time.Duration) Note func(string)}
 orchestration: type AppRepository struct {Image, Digest, Repository, Commit, URL string Stack, Template string Created bool}
 orchestration: type AppTemplateTestInputs struct {Cluster Cluster Route route.Prober Rendered apptemplatetest.Rendered Now func() time.Time Sleep func(time.Duration) Say func(apptemplatetest.Line)}
 orchestration: type AppType struct {Key string Stacks []string Answers []Named Exposure string}
@@ -1737,6 +1738,7 @@ pages: const FinishAppJob = "finish new app"
 pages: const FluxSection = "Flux Kustomizations"
 pages: const NewAppJob = "new app and repository"
 pages: const NewAppRecordKind = "new-app"
+pages: const NewAppRecordVersion = 1
 pages: const OtherLayer = "Other"
 pages: const StateFailing = "failing"
 pages: const StateHealthy = "healthy"
@@ -1775,7 +1777,6 @@ pages: func (Site) UngrantedURL(instance Instance) string
 pages: func (StackCatalogue) Keys() []string
 pages: func (StackCatalogue) Names() []string
 pages: func (StackCatalogue) Type(key string) (AppType, bool)
-pages: func (StackCatalogue) TypeOf(stack string, answers []NamedValue) (string, error)
 pages: func (StackInfo) Named() string
 pages: func (Stage) Mark() string
 pages: func (Stage) Settled() bool
@@ -1892,7 +1893,7 @@ pages: type Live struct {Unit Evidence `json:"unit"` Release Evidence `json:"rel
 pages: type MapEdge struct {Kind, Path, From, To string}
 pages: type MapNode struct {Row *AppRow X, Y int TextX, NameY, SubY int Label string}
 pages: type NamedValue struct {Name, Value string}
-pages: type NewAppChoices struct {Name, Stack, Description, Type string Answers []NamedValue Flags []string Record map[string]any}
+pages: type NewAppChoices struct {Name, Stack, Description, Type string Answers []NamedValue Team, Exposure string Calls, Subscriptions []string Record map[string]any}
 pages: type NewAppForm struct {Name, Type, Stack, Description, Team, Exposure string}
 pages: type NewAppInput struct {Catalogue StackCatalogue Site Site Teams map[string]TeamInfo TeamsError string Connectable Connectable Form NewAppForm Error string Github bool AppRepos bool}
 pages: type NewAppPage struct {Types []AppType ChosenType string StackTypes map[string]string Stacks []StackInfo Owner string Domain string Teams []TeamChoice TeamsError string CallableApps []ConnectableApp OfferedEvents []ConnectableEvent ConnectionsError string Exposures []Choice ChosenExposure string ChosenStack string IncludedAll []IncludedAnswer Form NewAppForm Error string Github bool AppRepos bool ChosenCalls, ChosenEvents []string}

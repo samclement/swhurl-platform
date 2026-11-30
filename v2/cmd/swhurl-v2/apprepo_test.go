@@ -177,3 +177,32 @@ func TestAppRepoCLIDryRunWritesNothing(t *testing.T) {
 		t.Fatal("a dry run wrote to GitHub")
 	}
 }
+
+// The CLI's `--set` input keeps every setting a checkout may state, not only the New app form's smaller set: a memory
+// override, an allows grant and an egress grant each reach the staging change as its own edit.
+func TestAppRepoCLIKeepsEveryBootstrapSetting(t *testing.T) {
+	_, _, repos, _ := appRepoSources(t)
+	// The image states no database, so the extra edits compile before the render that gives the app its proxy port.
+	label := `{"schemaVersion":2,"runtime":{"kind":"web","port":8080,"healthPath":"/healthz","uid":65532},` +
+		`"memoryMiB":128,"description":"An example","apiPath":"/openapi.json",` +
+		`"documents":{"api":"e30=","events":"e30="}}`
+	images := registrytest.New(registrytest.Scenario{Tags: []string{appRepoTag},
+		Images: map[string]registry.Image{appRepoTag: {Digest: createDigest,
+			MediaType: "application/vnd.oci.image.manifest.v1+json",
+			Labels: map[string]string{"platform.swhurl.com/declaration": label,
+				"org.opencontainers.image.revision": createCommit}}}})
+	status, stdout, diagnostic, publisher := appRepoRun(t, repos, images, appRepoTokens(),
+		appRepoArgs("--set", "memoryMiB=512", "--set", "allows=team:demo", "--set", "egress=example.com")...)
+	if status != 0 {
+		t.Fatalf("app-repo exited %d: %s%s", status, diagnostic, stdout)
+	}
+	if len(publisher.Pulls) != 1 {
+		t.Fatalf("pull requests = %#v", publisher.Pulls)
+	}
+	body := publisher.Pulls[0].Body
+	for _, quoted := range []string{"--set memoryMiB=512", "--set allows=team:demo", "--set egress=example.com"} {
+		if !strings.Contains(body, quoted) {
+			t.Errorf("the staging change does not carry %q:\n%s", quoted, body)
+		}
+	}
+}

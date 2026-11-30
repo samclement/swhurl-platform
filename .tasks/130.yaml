@@ -1,0 +1,57 @@
+id: 130
+title: Version-aware Finish for new-app jobs, deciding what old records get
+state: done
+scope:
+  - v2/console/activity.go
+  - v2/cmd/swhurl-v2/console_activity_test.go
+  - v2/cmd/swhurl-v2/console/templates/job.html
+  - v2/cmd/swhurl-v2/console_new.go
+  - v2/archtest/api.txt
+  - docs/console.md
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check-v2
+  - make check
+after:
+  - 129
+reason: null
+notes:
+  - at: 2026-11-30T16:49:07.292Z
+    commit: 678d85bfad74
+    text: 'scope: added ["v2/archtest/api.txt","docs/console.md","docs/v2-status.md","docs/api-surface-review.md","docs/workstreams.md","docs/current-state.md"]; reason: Option A approved by reviewer decide-130: the version-aware Finish behaviour as implemented (console.Finishable needs kind and schemaVersion 1; an old record gets no Finish form, a page sentence and a 409 before any choice is read), plus the api.txt baseline it changes and the docs its own checks demand, including the workstreams page and a dated current-state entry that AGENTS.md requires for a v2 change.'
+  - at: 2026-11-30T16:49:07.655Z
+    commit: 678d85bfad74
+    text: "Behavior/scope question -> option A approved by reviewer decide-130 (api.txt baseline, docs/console.md, v2-status, api-surface-review, workstreams and a dated current-state entry). Reviewer's block was only the work still outstanding, not a defect: api.txt has not been updated yet."
+  - at: 2026-11-30T16:52:24.113Z
+    commit: f19cf60943ff
+    text: "done: Version-aware Finish: console.Finishable (new-app, schemaVersion 1 as int or float64) gates the button; an old record shows JobPage.ResumeNote and its resume POST is 409 behind jobToFinish; Resumable unchanged. Tests cover both types, the page and the refusal. api.txt, console/v2-status/workstreams/api-surface docs and a dated current-state entry. make check and make check-v2 pass; offline."
+  - at: 2026-11-30T16:52:24.113Z
+    commit: f19cf60943ff
+    text: "followup: report: behaviour and files — console/activity.go adds Finishable (kind new-app + schemaVersion 1, int for this console's own record and float64 as the store decodes it), OldRecordProblem and JobPage.ResumeNote, and JobPageOf's switch decides which of Finish, the note or nothing applies; job.html renders the note where the form would be; console_new.go moves the two guards into jobToFinish so an old record is a 409 with the same sentence before NewAppFromRecord reads it, and resumeJob stays inside the complexity budget. Nothing deleted; console.Resumable and the 404 for a gone or superseded job are unchanged, so console_change_test.go's TestJobResumeIsGuarded still expects 409."
+  - at: 2026-11-30T16:52:24.113Z
+    commit: f19cf60943ff
+    text: "followup: report: tests — TestFinishableNeedsThisVersion (both number types; no version, version 2, a string version and another kind refused), TestAnOldRecordOffersNoFinish (no form, the sentence) and TestAnOldRecordIsNotFinished (409 and the sentence); the fixture's job 5 now states schemaVersion 1, so job-resumable.html and every other golden are byte-identical. Gaps: that test file may only go away because it is the fixture's."
+  - at: 2026-11-30T16:52:24.113Z
+    commit: f19cf60943ff
+    text: "followup: report: docs and checks — v2/archtest/api.txt regenerated with go test ./archtest -run TestPublicAPI -update for the three intended exports; docs/console.md line 110 now says an old record's page offers no Finish and a stale POST is refused before any choice is read, and line 151 says the button needs a version-1 record; the api-surface status paragraph records the contract; workstreams rows 11 and 12 and a new dated current-state entry (f19cf609) carry the evidence. Run: make check-v2 exit 0, make check exit 0 (check-docs 0 errors, 0 warnings), go test ./console/ ./cmd/swhurl-v2/ pass, git diff --check clean."
+  - at: 2026-11-30T16:52:24.113Z
+    commit: f19cf60943ff
+    text: "followup: report: v2-status.md's Uncommitted line names the five dirty v2 paths so make check-docs passes while this is uncommitted; it returns to none once the change is committed, the same step tasks 125-129 used."
+  - at: 2026-11-30T16:52:24.113Z
+    commit: f19cf60943ff
+    text: "followup: report: not exercised — offline only. No console pod carried a stored pre-version new-app job, so the job page and the 409 were proven by tests, not by a browser; nothing was deployed and no live check ran."
+  - at: 2026-11-30T16:53:42.338Z
+    commit: f19cf60943ff
+    text: "Correction to the tests followup: the trailing sentence 'Gaps: that test file may only go away because it is the fixture's.' is wrong and meant nothing. The real gap is that the golden job-resumable.html is unchanged only because the fixture's job 5 now states schemaVersion 1, and no golden covers an old record's page; TestAnOldRecordOffersNoFinish asserts on rendered output instead of a golden."
+  - at: 2026-11-30T16:56:09.266Z
+    commit: 8430887d1f7b
+    text: "Committed 8430887d (task 130: the Finish knows the record's version), ten files, docs excluded .tasks/: v2/console/activity.go, v2/cmd/swhurl-v2/console_new.go, v2/cmd/swhurl-v2/console/templates/job.html, v2/cmd/swhurl-v2/console_activity_test.go, v2/archtest/api.txt, docs/console.md, docs/v2-status.md (Uncommitted: none on the committed tree), docs/api-surface-review.md, docs/workstreams.md, docs/current-state.md. On the clean tree after the commit: make check-v2 exit 0 (0 FAIL lines) and make check exit 0 (0 errors, 0 warnings). Not pushed; nothing committed under .tasks/."
+  - at: 2026-11-30T17:01:20.234Z
+    commit: d872e41d81ed
+    text: "Rebased 8430887d onto main 678d85bf as d872e41d81ed40bfe95a296c82d08cc9812680b5 (parent 678d85bf, same ten files, docs/v2-status.md's Uncommitted: none committed). Collisions: only docs/api-surface-review.md's single status line conflicted; resolved by keeping task 128's clause ('the refusals that name an operation quote it (task 128)') and appending task 130's Finish sentence before the closing bold, so both survive. docs/v2-status.md merged cleanly with both 128's refusal rule (line 181) and 130's Uncommitted line and console row. Nothing of 130 was dropped: git diff 8430887d d872e41d is exactly task 128's changes (its five code files, two doc lines, .tasks/128.yaml), and 128's code fixes (v2/kernel/teams.go, orchestration/apprepo.go, pages/console_form.go, teamscenario/teamscenario.go, publish_test.go) are at 989a0457 on this base. On the clean tree after the rebase: make check-v2 exit 0 (0 FAIL lines) and make check exit 0 (0 errors, 0 warnings). Not pushed."
+  - at: 2026-11-30T17:03:16.287Z
+    commit: 678d85bfad74
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PMV2KB1T61HXMPXR6685K9/task-130","branch":"dsa/01M8PMV2KB1T61HXMPXR6685K9/task-130","base":"main","onto":"678d85bfad7486c824be78de1c008c397c402efc","start":"d872e41d81ed40bfe95a296c82d08cc9812680b5","tree":"1902a5589a28ad70444137ff2f4bc2ea1b30aa02"}'

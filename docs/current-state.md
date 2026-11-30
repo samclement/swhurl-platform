@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Finishing a new app needs its record's version, offline (30 November 2026)
+
+- **Capability: the console.** Task 130, from `f19cf609`. A job page offers **Finish creating this app** only for a
+  new-app job that ended without its pull request and kept a record this console reads back: `console.Finishable` asks
+  for kind `new-app` and `schemaVersion` 1, holding the version as this console wrote it (an `int`) and as the store
+  decodes it (a `float64`). A job stored before the versioned record, or by a console that wrote another version, keeps
+  its history and its page, but `console.JobPageOf` offers it no form: `JobPage.ResumeNote` carries
+  `console.OldRecordProblem` there instead, and `POST /jobs/{id}/resume` is refused 409 with that same sentence behind
+  `jobToFinish`, before the record is read back, so no choice of an earlier shape reaches the work. `console.Resumable`
+  keeps its meaning — the job ended without its pull request and nothing later took its place — so a job that is gone
+  or superseded is still 404, and `pages.NewAppFromRecord` stays the full guard once the record is read against the
+  catalogue (a missing field, an unknown field, a type or exposure the catalogue no longer holds). The job page's
+  goldens did not move, because the fixture's interrupted new-app job states version 1.
+- **Verification performed:** `cd v2 && go test ./console/ ./cmd/swhurl-v2/ -count=1` while changing, then the gates
+  (`make check-v2`, `make check`), `go test ./archtest -run TestPublicAPI -update` for the intended
+  `console.Finishable`, `console.OldRecordProblem` and `JobPage.ResumeNote`, and `make check-docs`. New cases cover
+  `Finishable` for this console's own record and the store's decoded one, and its refusals (no version, version 2, a
+  version that is a string, another kind); an old record's page (no form, the sentence); and a finish asked for from a
+  page left open (409 and the same sentence).
+- **Not exercised:** offline only; no console pod held a stored pre-version new-app job, so the page and the refusal
+  are proven by tests, not by a live browser.
+
 ## The `app` operations replace `edit`, offline (30 November 2026)
 
 - **Capabilities: apps and connectivity** (Top-level API T4, the replan's fifth and last slice, task 127, from

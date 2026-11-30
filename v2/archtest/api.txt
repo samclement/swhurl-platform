@@ -697,6 +697,7 @@ console: const Configure Operation = "configure"
 console: const Connect Operation = "connect"
 console: const Create Operation = "create"
 console: const NoJobsProblem = "This console runs no jobs: it has no cluster record, so nothing would remember them. Start it " + "with --in-cluster or --kubeconfig."
+console: const OldRecordProblem = "The record of this job is of another version, which this console cannot finish: create the " + "app again from New app."
 console: const Promote Operation = "promote"
 console: const Remove Operation = "remove"
 console: const Render Operation = "render"
@@ -782,6 +783,7 @@ console: func ConsoleRenders(tree map[string][]byte) (map[string]pages.Render, e
 console: func ConsoleTeamInput(file string) bool
 console: func DesiredVariables(tree map[string][]byte, app, env string) ([]pages.NamedValue, bool)
 console: func FilterTarball(content []byte, prefixed bool) (map[string][]byte, error)
+console: func Finishable(job pages.Job) bool
 console: func FlagDocument(instance pages.Instance) string
 console: func FlagView(environment string, card orchestration.FlagCard) pages.FlagView
 console: func JobPageOf(ctx context.Context, jobs []pages.Job, id int, reads ChangeReads, canCreate bool) (JobPage, bool)
@@ -823,7 +825,7 @@ console: type FlagCards func(ctx context.Context, instance pages.Instance, decla
 console: type FlagChange struct {Name string Set bool Value string Identity string}
 console: type FlagStore struct {Seed string URL string Open func(ctx context.Context, url, seed, inbox string) (nats.KV, error) Now func() time.Time Audit func(line string)}
 console: type JobEvent struct {ID int Action string Target string Identity string State string Link string Duration time.Duration}
-console: type JobPage struct {Job ChangeJobView Track pages.Track Stage pages.Stage PR *OpenPullView CanResume bool}
+console: type JobPage struct {Job ChangeJobView Track pages.Track Stage pages.Stage PR *OpenPullView CanResume bool ResumeNote string}
 console: type JobStore interface {// Load is every record the store holds, as written; anything malformed is not a job. Load(ctx context.Context) ([]string, error) // Save writes each record, and deletes the records whose value is nil, in one change: two pods writing at once // cannot drop each other's keys. Save(ctx context.Context, records map[int]*string) error // Alive is whether the pod that ran a job still exists. An unreadable answer counts as alive. Alive(ctx context.Context, owner string) (bool, error)}
 console: type JobWork func(ctx context.Context, line func(string)) (link string, err error)
 console: type Jobs struct {}

@@ -47,6 +47,8 @@ const usage = `usage:
   swhurl-v2 app deploy --instance INSTANCE.json --current-release RELEASE.json --app APP.json --profile PROFILE.json \
       --expect REVISION --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 app deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 promote --app APPLICATION --env staging --image REPOSITORY@sha256:DIGEST --open-pr \
+      --requested-by IDENTITY [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
   swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json --expect REVISION \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
@@ -144,6 +146,11 @@ records compile refuses. Its --egress document is given whole, and production ta
 records a grant for it, exactly as a delivery does, so what a promotion writes equals what the whole-tree render
 writes. A release already selected is a no-op that writes nothing. A promotion's direction is not decided from the
 records — a release states no build order — so a person reads a rollback from the two releases it states.
+promote --open-pr instead names --env staging and requires --image REPOSITORY@sha256:DIGEST and --requested-by.
+It uses the existing promotion declaration/steps to target production in a temporary Git base, refuses if staging
+no longer selects the reviewed image, then renders the tree and opens a pull request. Review --expect pins that
+Git base (default main HEAD), not production's instance revision or freshness; --dry-run writes nothing to GitHub.
+Local record context refuses in review mode; review-only inputs refuse in record mode. This checks no live readiness.
 
 records compile reads the instance, its release, the app record (one per app: its team) and the platform profile;
 the app record is required for delivery, because the namespace team label is the app's fact. Input files are
@@ -303,7 +310,7 @@ existing declaration's typed steps, renders the tree, and opens a pull request. 
 the token is $CONSOLE_TOKEN. --expect pins the review's Git base commit (default: main HEAD), not an instance
 revision or a current-HEAD assertion. --dry-run uses the same temporary copy but writes nothing to GitHub. app move
 requires --env only for review branch context; both environments change. remove also offers this review context
-(without setting value flags). Other commands refuse --open-pr before I/O as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
+(without setting value flags); promote offers it with the reviewed --image and --env staging, targeting prod. Other commands refuse --open-pr before I/O as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
 
 create states a new app's first instance from the image its repository published: the image resolves through the
 registry, states its own declaration and the commit it was built from, and its records are written under --records.
@@ -899,12 +906,12 @@ func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string)
 	r.registerOut(flags)
 }
 
-// registerReviewFlags adds the review context shared by app settings and removal.
+// registerReviewFlags adds the review context shared by app settings, removal and promotion.
 func (r *request) registerReviewFlags(flags *flag.FlagSet) {
 	r.review = &changeSpec{}
 	flags.Var(&once{value: &r.review.requestedBy}, "requested-by", "who requested the review")
 	flags.Var(&once{value: &r.review.repository}, "repository", "review owner/repository (default: $CONSOLE_REPO)")
-	flags.Var(&once{value: &r.review.revision}, "expect", "pin the review Git base commit (default: main HEAD; not a freshness assertion)")
+	flags.Var(&once{value: &r.expected}, "expect", "review: pin Git base (default: main HEAD, not freshness); record promotion: reviewed production instance revision")
 	flags.Var(&onceBool{value: &r.review.dryRun}, "dry-run", "apply the review in a temporary copy; write nothing to GitHub")
 }
 
@@ -994,11 +1001,12 @@ func (r *request) registerDeliveryFlags(flags *flag.FlagSet, command string) boo
 		flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
 		r.registerOut(flags)
 	case "promote":
+		r.registerReviewFlags(flags)
+		flags.Var(&once{value: &r.review.image}, "image", "the digest-pinned image reviewed in staging (review only)")
 		flags.Var(&once{value: &r.records}, "records", "the tree both instances keep their records in")
 		flags.Var(&once{value: &r.app}, "app", "application")
-		flags.Var(&once{value: &r.env}, "env", "the environment promoted into (production)")
+		flags.Var(&once{value: &r.env}, "env", "record: prod; review: staging (targets prod)")
 		flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
-		flags.Var(&once{value: &r.expected}, "expect", "the production instance revision the caller reviewed")
 		flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
 		flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
 		r.registerOut(flags)

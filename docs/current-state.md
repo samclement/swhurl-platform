@@ -2,6 +2,32 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Promote offers a review effect offline (30 November 2026)
+
+- **Owning capability: delivery.** Task 139 implements reviewer-approved T6.5 on base `main`
+  (`d7753b85dbce`): `promote --open-pr` reuses `PromoteDeclaration`, the promotion/render steps and
+  publisher. Review names staging and targets prod; default record mode keeps `--env prod`, its
+  instance-revision guard and versioned report. Shared review flag binding keeps `--expect` as
+  the review's Git base without adding another parser or changing its instance meaning in record mode.
+- The [canonical contract](api-surface-review.md#t65-promote-review-effect) preserves the required
+  reviewed image and `stale_review` refusal. Required single-line identity and mixed-context checks
+  refuse before I/O; the Git base becomes the archive revision, render provenance and commit parent,
+  not a freshness assertion. No aliases/registry, route/job changes or deletion of `change`.
+- New tests failed before implementation because promotion did not offer review inputs: on base
+  `d7753b85` plus only this test file, `TestPromoteReviewEffects`,
+  `TestPromoteReviewFailuresWriteNothing` and `TestPromoteReviewBase` fail (the guards test passes
+  there because the effect is unoffered). After the binding,
+  `(cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Promote|AppReview|RemoveReview|Change)' -count=1)`
+  passed: fake-GitHub dry runs/publication and `change` parity, record/compiled production parity,
+  unchanged staging, record promotion regressions, explicit/default base propagation, pre-I/O
+  context/identity/target refusals and stale-image/invalid-image/source/pin failures. This is the exact
+  offline [Test it yourself](apps.md#test-it-yourself-promotion-offline-fixtures-only) command.
+- `make check`, `make check-v2`, `make check-apps`, `make check-docs` and `git diff --check` passed.
+- **No live effects:** only fake GitHub and temporary fixture trees; no real promotion, PR, credential,
+  cluster, push or deployment. T6 remains partial; remaining review effects, console routes/jobs and
+  deletion of `change` need separate approval. The v2 capability row and both workstream summaries
+  include promotion; live promotion still needs an operator-named target and cleanup.
+
 ## Remove offers a review effect offline (30 November 2026)
 
 - **Owning capability: apps.** Task 138 implements reviewer-approved T6.4 on base `main`

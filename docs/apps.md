@@ -918,6 +918,33 @@ It takes the release staging selects into production's record pair and files, an
 
 In the console, **Review promotion** shows the exact image destination and, for a later promotion, what `main` renders differently; **Promote to production** then opens a pull request that carries production's records and the files they rendered, held for you to merge. Existing promotion PRs are recovered from GitHub after a restart and reused (the PR's first line names its image); a replacement image requires explicitly closing the old PR. See [promotions](console.md#promotions).
 
+### Propose a promotion from the CLI
+
+`promote --open-pr` proposes production's selection without changing local records. For example,
+the review effect names staging and the digest-pinned image the operator reviewed:
+
+```bash
+swhurl-v2 promote --app weather-api --env staging --image ghcr.io/owner/weather-api@sha256:<digest> \
+  --open-pr --requested-by operator@example.test --dry-run
+```
+
+This is an invocation shape, **not** an offline test: even `--dry-run` reads GitHub with the existing
+credential. A real invocation needs operator approval. The
+[canonical promotion review contract](api-surface-review.md#t65-promote-review-effect) defines
+identity, repository/token defaults and context refusals. Review `--expect COMMIT` pins the Git base;
+default record mode still names `--env prod` and requires `--expect INSTANCE_REVISION`. Review
+refuses if staging in that base no longer selects `--image`, then uses the existing steps to promote,
+render and publish. Neither CLI effect checks live readiness. Console routing/jobs are unchanged.
+
+#### Test it yourself (promotion, offline fixtures only)
+
+Run with `!` from the repository root; this exact command was run and passed. It uses fake GitHub
+and temporary fixture trees only: no credentials, real promotion, PR, cluster, push or deployment.
+
+```bash
+(cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Promote|AppReview|RemoveReview|Change)' -count=1)
+```
+
 ### A commit elsewhere does not hold a promotion
 
 Every commit to `main` can leave a Flux unit behind for a few seconds. Go judges the unapplied revision for both the console's displayed state and promotion readiness; Python supplies comparison facts, not a path rule.

@@ -2,6 +2,30 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## The derivation commands run live, and T4's edit baseline is pinned (30 November 2026)
+
+- **Capability: the console** (Top-level API T3, deployed). Validate run `46383801105` for the pushed merge
+  `9ebe695b` built console image `src-3c091ae1edbeb85e`
+  (`sha256:84d85ee5735f348030074dea7b145081a3e927d4511e7c63f45d9f8616ffbb11`) and pinned it in bot commit `49c999d0`
+  (`platform/console/helmrelease.yaml` and `platform/notify/helmrelease.yaml`). After the reconcile the console rolled
+  out, `make verify-platform` passed with no stale-image warning, `demo-orders/staging` was Healthy, and a scheduled
+  notification checker job succeeded on the image. These live outcomes were reported by the deploying session and not
+  rerun by task 121; task 121 checked only the two committed pins.
+- **Capability: apps and connectivity** (Top-level API T4 baseline, task 121, tests only, from `49c999d0`). Before the
+  typed cutover (task 122) removes `edit --set`, the current behaviour is pinned: `connectivity/rules` — a request that
+  names calls and subscriptions writes calls first; a list the request names but leaves as it is refuses the whole
+  request even beside a list it changes (`nothing_changed: <list> already states exactly that`); an absent removal
+  beside a real change is nothing, not a refusal. `console` (`TestDeclarationStepsAreTheRecordsDelta`) — a connect,
+  disconnect or allow planned from a working-copy record gives one edit per changed list in that order, then the
+  render; a refusal returns no steps; planning leaves the record's bytes unchanged. `apps` — `Edit` reports
+  `ResolutionStale` for calls and allows, `AllocationStale` for egress and neither for memory, keeps the record it read
+  as `Before` and leaves the caller's document unchanged; a rule refusal (calling itself, subscribing without a broker
+  key, an invalid egress host) writes and prunes nothing; `SetTeam` to the same team is `team: already_set` with no
+  write. No production code changed.
+- **Verification performed:** `make check check-v2` and `git diff --check`, as `tk done 121` runs them; each new case
+  was run before the docs changed (`go test ./apps/ ./console/ ./connectivity/...`).
+- **Not exercised:** the T4 baseline is offline only; the typed `app …` operations are not delivered.
+
 ## Derivation commands are spelled under records, release and instance, offline (30 November 2026)
 
 - **Capability: the command** (Top-level API T3, task 120, from `ea5edc3c`). `swhurl-v2 records render|compile|policy|proxy|chart`,
@@ -18,8 +42,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   old spelling and a lone noun parse as unknown commands and each new one parses to its key; `TestUsageNamesEveryCommand`
   fails on a dispatched command without a usage line or a usage line in an old spelling. The 9 parity and 4 page
   goldens changed only in the quoted command's spelling.
-- **Not exercised:** offline only; nothing deployed. The console image built from this change has not run; its
-  pull request bodies quote `swhurl-v2 records render`.
+- **Not exercised:** offline only in this entry; the console image built from it was deployed later
+  ([live](#the-derivation-commands-run-live-and-t4s-edit-baseline-is-pinned-30-november-2026)).
 
 ## A memory-only scale is allocated to app memory, offline (29 November 2026)
 

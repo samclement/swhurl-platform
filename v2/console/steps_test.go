@@ -204,3 +204,65 @@ func TestReviewedImage(t *testing.T) {
 		t.Fatalf("a stale form gave %v", err)
 	}
 }
+
+// A connect, a disconnect or an allow is planned from the working copy's record: one edit per list the request
+// changes, calls before subscriptions, then the render; a request naming a list it would leave as it is refuses
+// whole, before any step runs, and planning never rewrites the record it read.
+func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "v2-records", "demo-orders", "staging", "instance.json")
+	record, err := os.ReadFile(filepath.Join("..", "testdata", "staging.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	record = []byte(strings.Replace(string(record), `"events": {}`, `"calls": ["demo-shop"], "allows": ["web"],
+  "events": {"key": "UA7ZLBBXHVDXOTNNDGOPVWCXCH4OBVFBR7TQFRDUKWJ3NAZVV64DXEV4", "subscriptions": ["demo-shop.order"]}`, 1))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, record, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tree := WorkingCopy(dir)
+	if _, err := instanceRecord(tree, "demo-orders", "staging"); err != nil {
+		t.Fatalf("the fixture record does not decode: %v", err)
+	}
+	edit := func(setting string) Step { return EditStep{App: "demo-orders", Env: "staging", Setting: setting} }
+	for _, test := range []struct {
+		kind    string
+		request Request
+		want    []Step
+		refused string
+	}{
+		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"billing.charged"}},
+			want: []Step{edit("calls=demo-shop,billing"), edit("subscriptions=demo-shop.order,billing.charged"), RenderStep{}}},
+		{kind: "v2-connect", request: Request{Subscriptions: []string{"billing.charged"}},
+			want: []Step{edit("subscriptions=demo-shop.order,billing.charged"), RenderStep{}}},
+		{kind: "v2-disconnect", request: Request{DropCalls: []string{"demo-shop"}, DropSubscriptions: []string{"demo-shop.order"}},
+			want: []Step{edit("calls="), edit("subscriptions="), RenderStep{}}},
+		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"demo-shop.order"}},
+			refused: "refused: change: nothing_changed: subscriptions already states exactly that"},
+		{kind: "v2-disconnect", request: Request{DropCalls: []string{"absent"}},
+			refused: "refused: change: nothing_changed: calls already states exactly that"},
+		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"web"}},
+			want: []Step{edit("allows=billing"), RenderStep{}}},
+		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"absent"}},
+			want: []Step{edit("allows=web,billing"), RenderStep{}}},
+		{kind: "v2-allow", request: Request{Allows: []string{"web"}},
+			refused: "refused: change: nothing_changed: allows already states exactly that"},
+	} {
+		test.request.App, test.request.Env = "demo-orders", "staging"
+		change, _ := ChangeNamed(test.kind)
+		steps, err := change.Steps(test.request, tree)
+		if test.refused != "" {
+			if err == nil || err.Error() != test.refused || steps != nil {
+				t.Errorf("%s %+v runs %+v, %v; want %s", test.kind, test.request, steps, err, test.refused)
+			}
+		} else if err != nil || !reflect.DeepEqual(steps, test.want) {
+			t.Errorf("%s %+v runs %+v, %v; want %+v", test.kind, test.request, steps, err, test.want)
+		}
+		if now, err := os.ReadFile(path); err != nil || string(now) != string(record) {
+			t.Fatalf("planning %s rewrote the record: %v", test.kind, err)
+		}
+	}
+}

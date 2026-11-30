@@ -3,6 +3,7 @@ package apps
 import (
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -110,23 +111,79 @@ func TestEditRefusesAChangeThatChangesNothing(t *testing.T) {
 	}
 }
 
-// A relationship change leaves the committed resolution older than the record, and the report says so.
-func TestEditSaysTheResolutionIsStale(t *testing.T) {
-	writer := filestest.New()
+// change is a named edit bound to its value, as a command binds it.
+func change(t *testing.T, name string, apply func(kernel.InstanceSpec) (kernel.InstanceSpec, error)) Editable {
+	t.Helper()
 	one := editable(t, kernel.WithReplicas, 3)
-	one.Change = "calls"
+	one.Change = name
 	one.Apply = func(spec kernel.InstanceSpec, _ kernel.ReleaseBundle) (kernel.InstanceSpec, error) {
-		return kernel.WithCalls(spec, []string{"demo-shop"})
+		return apply(spec)
 	}
-	result, err := Edit(one, t.TempDir(), writer)
-	if err != nil {
-		t.Fatal(err)
+	return one
+}
+
+// A relationship change leaves the committed resolution older than the record, and an egress change the allocation;
+// the report says which, keeps the record it read as Before, and leaves the caller's documents as they were.
+func TestEditSaysWhatIsStale(t *testing.T) {
+	for _, test := range []struct {
+		edit                   Editable
+		resolution, allocation bool
+	}{
+		{edit: change(t, "memoryMiB", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithMemory(spec, 256)
+		})},
+		{edit: change(t, "calls", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithCalls(spec, []string{"demo-shop"})
+		}), resolution: true},
+		{edit: change(t, "allows", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithAllows(spec, []string{"team:payments"})
+		}), resolution: true},
+		{edit: change(t, "egress", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithEgress(spec, []string{"api.example.com"})
+		}), allocation: true},
+	} {
+		document := string(test.edit.Instance)
+		result, err := Edit(test.edit, t.TempDir(), filestest.New())
+		if err != nil {
+			t.Fatalf("%s: %v", test.edit.Change, err)
+		}
+		if result.Change != test.edit.Change || result.ResolutionStale != test.resolution ||
+			result.AllocationStale != test.allocation {
+			t.Errorf("%s reports change %q, resolution stale %v, allocation stale %v", test.edit.Change, result.Change,
+				result.ResolutionStale, result.AllocationStale)
+		}
+		if before, err := kernel.DecodeInstance(test.edit.Instance); err != nil || !reflect.DeepEqual(result.Before, before) {
+			t.Errorf("%s reports Before %+v, not the record it read (%v)", test.edit.Change, result.Before, err)
+		}
+		if string(test.edit.Instance) != document {
+			t.Errorf("%s rewrote the caller's document", test.edit.Change)
+		}
 	}
-	if !result.ResolutionStale {
-		t.Fatal("a calls change did not mark the resolution stale")
-	}
-	if len(result.After.Calls) != 1 {
-		t.Errorf("the record states %v", result.After.Calls)
+}
+
+// A change its rule refuses returns the rule's refusal, naming the setting, and writes and prunes nothing.
+func TestEditRefusesWhatTheRuleRefuses(t *testing.T) {
+	for _, test := range []struct {
+		edit Editable
+		want string
+	}{
+		{change(t, "calls", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithCalls(spec, []string{"demo-orders"})
+		}), "calls"},
+		{change(t, "subscriptions", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithSubscriptions(spec, []string{"demo-shop.order"})
+		}), "subscriptions"},
+		{change(t, "egress", func(spec kernel.InstanceSpec) (kernel.InstanceSpec, error) {
+			return kernel.WithEgress(spec, []string{"not a host"})
+		}), "egress"},
+	} {
+		writer := filestest.New()
+		if _, err := Edit(test.edit, t.TempDir(), writer); err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Errorf("%s gave %v, want a refusal naming %s", test.edit.Change, err, test.want)
+		}
+		if writer.Writes != 0 || writer.Prunes != 0 {
+			t.Errorf("a refused %s wrote %d times and pruned %d times", test.edit.Change, writer.Writes, writer.Prunes)
+		}
 	}
 }
 
@@ -168,9 +225,15 @@ func TestSetTeamReachesEveryEnvironment(t *testing.T) {
 		t.Errorf("%d prunes, want one per environment", writer.Prunes)
 	}
 	// The fixture's app record already names the team "demo", so asking for it is a change that changes nothing.
-	if _, err := SetTeam(TeamInputs{App: testdata(t, "app.json"), Team: "demo",
-		AppPath: "v2-records/demo-orders/app.json", Instances: inputs.Instances}, t.TempDir(), writer); err == nil {
-		t.Error("the same team again was accepted")
+	again := filestest.New()
+	_, err = SetTeam(TeamInputs{App: testdata(t, "app.json"), Team: "demo",
+		AppPath: "v2-records/demo-orders/app.json", Instances: inputs.Instances}, t.TempDir(), again)
+	var refusal *Refusal
+	if !errors.As(err, &refusal) || refusal.Subject != "team" || refusal.Reason != "already_set" {
+		t.Errorf("the same team again gave %v", err)
+	}
+	if again.Writes != 0 || again.Prunes != 0 {
+		t.Errorf("the same team again wrote %d times and pruned %d times", again.Writes, again.Prunes)
 	}
 }
 

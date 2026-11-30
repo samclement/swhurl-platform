@@ -1,0 +1,37 @@
+id: 139
+title: T6.5 Promote review effect
+state: done
+scope:
+  - v2/cmd/swhurl-v2/**
+  - docs/apps.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T22:02:05.827Z
+    commit: d7753b85dbce
+    text: "Reviewer 01M8Q7J1XXWSC7527GRDJW7GVY approved T6.5 delivery capability: promote --open-pr via existing declaration/steps/publisher. Review names staging and targets prod; record env stays prod. Single-line identity required; review --expect pins Git base while record --expect stays instance revision. Preserve reviewed-image guard; mixed contexts rejected before I/O. Fake GitHub dry-run/publication/change parity, record regression, base propagation, stale-image/source refusal tests required. No aliases/registry, batch/stdout changes, routes/jobs or change deletion. Mandatory progress docs/evidence T6 partial. Base main at d7753b85; no real promotion, PR, credentials, live/cluster/push/deploy. Later live target/cleanup operator-gated; approvals to reviewer."
+  - at: 2026-11-30T22:19:00.009Z
+    commit: d7753b85dbce
+    text: "released: Worker 01M8Q7NV02HPYMED3VFJYN7RQ1 failed: claude-bridge reports Claude subscription disabled by org; gemini and openai pools exhausted. First failure, one relaunch authorised on a non-OpenAI model."
+  - at: 2026-11-30T22:19:00.373Z
+    commit: d7753b85dbce
+    text: "Retry1 reuses .dsa/01M8Q7NV02HPYMED3VFJYN7RQ1/task-139 branch dsa/01M8Q7NV02HPYMED3VFJYN7RQ1/task-139; base main d7753b85. Prior writer failed on provider errors before producing changes. Operator directed: continue without OpenAI models. Model availability: openai exhausted, gemini-app quota exhausted, claude-bridge disabled. Retry uses deepseek/deepseek-flash (only provider answering)."
+  - at: 2026-11-30T22:24:10.721Z
+    commit: d7753b85dbce
+    text: "done: promote --open-pr (T6.5) reuses PromoteDeclaration, promotion/render steps and publisher: review names staging and --image, targets prod; record mode keeps --env prod, --expect instance revision and report. Reviewed-image guard (stale_review) preserved. Fake-GitHub dry-run/publication/change parity, record regression, base pins and pre-I/O context refusals tested. Offline only. T6 partial."
+  - at: 2026-11-30T22:24:10.721Z
+    commit: d7753b85dbce
+    text: "followup: report: make check, make check-v2, make check-apps, make check-docs and git diff --check passed. On base d7753b85 with only the new test file, TestPromoteReviewEffects, TestPromoteReviewFailuresWriteNothing and TestPromoteReviewBase fail; all pass after the binding. No real promotion, PR, credential, cluster, push or deploy; console routes/jobs, other review effects and deletion of change unchanged and deferred. Changed v2/cmd/swhurl-v2/{app_review.go,main.go} plus new promote_review_test.go, and the five in-scope docs."
+  - at: 2026-11-30T22:25:34.301Z
+    commit: d7753b85dbce
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q7NV02HPYMED3VFJYN7RQ1/task-139","branch":"dsa/01M8Q7NV02HPYMED3VFJYN7RQ1/task-139","base":"main","onto":"d7753b85dbce9f8ae024f33ed3fd6ae8a60a31f6","start":"d7753b85dbce9f8ae024f33ed3fd6ae8a60a31f6","tree":"7527ba2c298cf9ae69bb74e06a26d08c98f6019a"}'

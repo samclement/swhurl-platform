@@ -12,6 +12,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/github"
 	"github.com/samclement/swhurl-platform/v2/console"
+	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
 // A change is the console's one way to open a pull request. It downloads main at one commit, applies its kind's
@@ -47,6 +48,7 @@ type changeSpec struct {
 	image, preface                                     string
 	requestedBy, repository, revision                  string
 	dryRun                                             bool
+	registryAction                                     kernel.TeamAction
 }
 
 // given is the optional flags this change states, by the names it was given them under. A team is a registry

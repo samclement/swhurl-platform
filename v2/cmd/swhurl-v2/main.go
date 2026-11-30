@@ -397,6 +397,10 @@ named after the team, or a new address for the one it has: the address is the fi
 an argument, and is encrypted with sops to the profile's recipient into platform/notify/channels/channel-NAME.sops.yaml
 before anything else is written; it is never printed. drop-channel removes the channel and deletes its Secret once
 nothing lists it. A change that leaves the registry as it was writes nothing new.
+team --open-pr offers the same six actions through the existing review declarations and typed steps; rename
+preserves the description and channel, and channel still reads its address only from stdin. Review uses a temporary
+Git copy instead of --records/--profile/--out, with --requested-by, optional --expect base pin, --repository and
+--dry-run as on app-setting review. The record JSON and console/change entry points are unchanged.
 
 workstreams compares the workstream registry, DIR/docs/workstreams.md, and its progress pages with the checkout at
 DIR, which must be the top of a Git working tree: each row's shape and page, one workstream in progress, each status
@@ -912,7 +916,7 @@ func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string)
 	r.registerOut(flags)
 }
 
-// registerReviewFlags adds the review context shared by app settings, creation, removal and promotion.
+// registerReviewFlags adds the review context shared by app settings, creation, removal, promotion and team actions.
 func (r *request) registerReviewFlags(flags *flag.FlagSet) {
 	r.review = &changeSpec{}
 	flags.Var(&once{value: &r.review.requestedBy}, "requested-by", "who requested the review")

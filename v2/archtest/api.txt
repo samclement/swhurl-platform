@@ -849,7 +849,7 @@ console: type Redactor struct {}
 console: type Refusal struct {Subject, Reason string}
 console: type RemoveStep struct {App, Env string}
 console: type RenderStep struct {}
-console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string}
+console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string RegistryAction kernel.TeamAction}
 console: type Server struct {Bundle *Bundle Reader kube.Reader Collector kube.Collector Data kube.Data Compare func(from, to string) ([]string, bool, error) Now func() time.Time Repository string GitHub bool Stacks func(ctx context.Context, apps []string) map[string]string Jobs func(ctx context.Context) []pages.Job Flags FlagCards}
 console: type SettingChange struct {Setting apps.Setting Value string}
 console: type SettingStep struct {App, Env string Setting apps.Setting Value string}

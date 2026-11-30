@@ -391,6 +391,25 @@ Manage teams on the console's **Teams** page or with `make team-add`, `make team
 
 A team change decides the registry and the [notification routes](services.md#notification-channels) rendered from it before writing. Console PRs carry the registry, what v2 renders from it and a channel's encrypted Secret, and nothing else ([PR contents](console.md#removals-teams-and-channels)).
 
+The CLI also offers review on all six existing team actions: for example,
+`swhurl-v2 team --team payments --action describe --description "Payments" --open-pr --requested-by operator@example.test`.
+It edits a temporary Git copy, not local records. Record mode keeps its JSON report; rename preserves the
+team's description and channel. Channel addresses stay stdin-only and are never logged.
+See the [team review contract](api-surface-review.md#t67-team-review-effect) for identity, Git-base pins,
+dry runs and context refusals. Console routes/jobs and `change` remain unchanged.
+
+### Test it yourself: team review (offline fixtures only)
+
+Run in your own terminal from the repository root:
+
+```sh
+(cd v2 && go test ./cmd/swhurl-v2 ./console -run 'Test(TeamReview|ATeam|ChangeKinds|StepsOfARequest|RenderRefusesTeams)' -count=1)
+```
+
+This uses temporary fixture trees, fake encryption and fake GitHub: no real registry change,
+credential, PR, push, deployment or cluster action. It checks all six actions, record JSON/file
+parity, rename-only descriptions, stdin-only channels, base pins and refusal paths.
+
 Logs and traces already stored keep the team name they were written with; only new data carries a new name.
 
 A team can have one [notification channel](services.md#notification-channels) (`make team-channel NAME=payments`): it gets a copy of the deployment and health messages of every app the team owns. Choosing a team for a new app is therefore also choosing where its messages go; the chosen team's channel receives them.

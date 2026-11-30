@@ -120,6 +120,8 @@ func TestStepsOfARequest(t *testing.T) {
 		{"team-edit", Request{Team: "payments", Description: "Orders", Rename: "billing"},
 			[]Step{TeamStep{kernel.TeamChange{Action: kernel.DescribeTeam, Team: "payments", Description: "Orders"}},
 				TeamStep{kernel.TeamChange{Action: kernel.RenameTeam, Team: "payments", Rename: "billing"}}}},
+		{"team-edit", Request{Team: "payments", Rename: "billing", RegistryAction: kernel.RenameTeam},
+			[]Step{TeamStep{kernel.TeamChange{Action: kernel.RenameTeam, Team: "payments", Rename: "billing"}}}},
 		{"team-remove", Request{Team: "payments", Description: "ignored"},
 			[]Step{TeamStep{kernel.TeamChange{Action: kernel.RemoveTeam, Team: "payments"}}}},
 		{"team-channel-set", Request{Team: "payments"},

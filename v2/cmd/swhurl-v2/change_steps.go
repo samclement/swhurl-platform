@@ -43,7 +43,7 @@ func (s *changeSpec) request(change console.Change) (console.Request, error) {
 	request := console.Request{App: s.app, Env: s.env, Calls: s.calls,
 		Subscriptions: s.subscriptions, DropCalls: s.dropCalls, DropSubscriptions: s.dropSubscriptions,
 		Allows: s.allows, Disallows: s.disallows, Grants: s.grants, DropGrants: s.dropGrants, Description: s.description, Rename: s.rename,
-		Transport: s.transport, Image: s.image}
+		Transport: s.transport, Image: s.image, RegistryAction: s.registryAction}
 	if change.Team() {
 		request.Team = s.team
 		return request, nil

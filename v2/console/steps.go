@@ -261,6 +261,8 @@ type Request struct {
 	Allows, Disallows                                  []string
 	Grants, DropGrants                                 []string
 	Description, Rename, Transport, Image              string
+	// RegistryAction selects a single CLI action; the console keeps its combined edit.
+	RegistryAction kernel.TeamAction
 }
 
 // Name is the app or the team the change is to.
@@ -460,6 +462,9 @@ func teamSteps(action kernel.TeamAction) stepsOf {
 // editTeamSteps is a team's new description and, when it names another, its new name; a team the platform still
 // names is not renamed, which v2 judges.
 func editTeamSteps(request Request, _ files.Checkout) ([]Step, error) {
+	if request.RegistryAction == kernel.RenameTeam {
+		return []Step{teamStep(request, kernel.RenameTeam)}, nil
+	}
 	steps := []Step{teamStep(request, kernel.DescribeTeam)}
 	if request.Rename != "" && request.Rename != request.Team {
 		steps = append(steps, teamStep(request, kernel.RenameTeam))

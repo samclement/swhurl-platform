@@ -55,16 +55,22 @@ func (r *request) registerTeamFlags(flags *flag.FlagSet) {
 	flags.Var(&once{value: &r.transport}, "transport", "the channel's transport (default ntfy)")
 	flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
 	r.registerOut(flags)
+	r.registerReviewFlags(flags)
 }
 
 // teamNamed is what a team change requires, and refuses a flag its action does not take.
 func (r *request) teamNamed() []string {
-	takes, known := teamActions[kernel.TeamAction(r.action)]
-	if !known || (r.descriptionFlag.set && !takes.description) || (r.rename != "" && !takes.rename) ||
-		(r.transport != "" && !takes.transport) || (takes.rename && r.rename == "") {
+	if !r.teamActionValid() {
 		return []string{""}
 	}
 	return []string{r.records, r.team, r.action, r.profile, r.out}
+}
+
+// teamActionValid keeps the action/value grammar identical for record and review effects.
+func (r request) teamActionValid() bool {
+	takes, known := teamActions[kernel.TeamAction(r.action)]
+	return known && (!r.descriptionFlag.set || takes.description) &&
+		(r.rename == "" || takes.rename) && (r.transport == "" || takes.transport) && (!takes.rename || r.rename != "")
 }
 
 // team applies one change to the registry. A channel's address is read from standard input, never from an argument,

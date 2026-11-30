@@ -2,6 +2,37 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Team offers review effects offline (30 November 2026)
+
+- **Owner: the team registry workflow in orchestration.** Task 141 implements only reviewer-approved
+  T6.7 on base `main` (`f23df98ae2f8`): `team --open-pr` on add, describe, rename, remove, channel and
+  drop-channel through the existing five declarations and typed registry steps. No verb/kind registry,
+  alias, route/job migration or deployment change. The minimal reshape selects a rename-only typed
+  step; the retained console/change edit still combines description and rename.
+- The [canonical contract](api-surface-review.md#t67-team-review-effect) keeps action grammar,
+  record JSON, rename-only descriptions, registry/admission guards and channel-before-team removal.
+  Identity and mixed contexts refuse before I/O; `--expect` selects the archive and commit parent,
+  not freshness. Channel addresses reach encryption from stdin only, never quotes, logs or PR content.
+- Baseline `(cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Team|ATeam|ChangeKinds)' -count=1)` passed.
+  New review effect, source-failure and base tests failed before binding because review inputs were
+  not offered. After binding, the exact **Test it yourself** command passed:
+  `(cd v2 && go test ./cmd/swhurl-v2 ./console -run 'Test(TeamReview|ATeam|ChangeKinds|StepsOfARequest|RenderRefusesTeams)' -count=1)`.
+  All six actions' fake-GitHub dry runs/publication match record files/deletions and legacy review
+  output files; describe clears, rename preserves description, and JSON is retained. Default/explicit
+  base propagation, pre-I/O identity/target/context/action refusals, app/admission/name/channel guards,
+  unchanged edits, missing/invalid/oversized stdin, first-line-only encryption, encryption failure and
+  failed-source/pin guards pass. Canonically encoded fixtures verify unchanged-edit refusals; formatting
+  a noncanonical registry remains an existing real file change, not a semantic-noop promise.
+- `make check`, `make check-v2`, `make check-apps`, `make check-docs` and `git diff --check`
+  passed. The initial full v2 run failed only the exported-API snapshot for the new typed
+  `console.Request.RegistryAction` selector. The reviewer approved adding only `v2/archtest/api.txt`;
+  `(cd v2 && go test ./archtest -run '^TestPublicAPI$' -update)` changed only that Request entry,
+  then all five checks passed again. No guardrail, budget or other API snapshot was changed.
+- **No live effects:** fake encryption/GitHub and temporary trees only; no real team change,
+  credential, PR, push, deployment or cluster action. The v2 capability row and both workstream rows
+  now include T6.7 offline evidence; T6 remains partial. Next gate: separately approved deploy review,
+  console routes/jobs migration and caller migration before `change` deletion; live acceptance deferred.
+
 ## Create offers a review effect offline (30 November 2026)
 
 - **Owning capability: apps.** Task 140 implements only reviewer-approved T6.6 on base `main`

@@ -1,0 +1,48 @@
+id: 124
+title: T4 typed connectivity planning through existing console callers
+state: done
+scope:
+  - v2/connectivity/rules/declarations.go
+  - v2/connectivity/rules/declarations_test.go
+  - v2/connectivity/rules/operations.go
+  - v2/connectivity/rules/operations_test.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/change_test.go
+  - v2/cmd/swhurl-v2/change_parity_test.go
+  - v2/cmd/swhurl-v2/testdata/change-parity/*.txt
+  - v2/archtest/api.txt
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check check-v2
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - git diff --check
+after:
+  - 123
+reason: null
+notes:
+  - at: 2026-11-30T12:10:41.654Z
+    commit: db9e8ef1f5d2
+    text: "Operator approved replan after task122 exhausted twice;122 cancelled, no third retry. Reviewer01M8P5CT1TCBJPN6MYNTSEMAC9 approves replacement task block1 in full canonical approval JSON.result.output /tmp/pi-tool-output-d17afd20-4740-496c-b22f-7e1d9c5028fd.txt. Read that block and global contracts completely; original contracts /tmp/pi-tool-output-b0443504-f4ac-467a-afd4-85845d1af9ed.txt still apply except explicit replan changes. Each task passes independently, no generic registry/framework/kernel types/aliases/new deps/T5/T6/live. Existing parsers may call concrete typed functions (reuse, no duplicate implementation). Public commands/quotes stay unchanged UNTIL final block4. Current progress docs updated each task, T4 delivered only block4. No worker pushes/main commits. Reviewer-approved metadata flow: truthful Uncommitted:v2/ while dirty; all gates pass; ONE scoped isolated checkpoint EXCLUDING ALL .tasks/; restore none; tkdone reruns all gates. Final independent review of full committed+pending range, tkland and merged-main validation by conductor. Do not delegate implementation. Retained task122 worktree untouched; do not reuse/reset/delete it."
+  - at: 2026-11-30T12:43:09.061Z
+    commit: db9e8ef1f5d2
+    text: "Operator explicitly overrides /conduct model to deepseek-flash: use concrete deepseek/deepseek-flash for ALL roles (worker/planner/reviewer) and retries going forward, replacing role pools. No silent fallback or global config changes. Task123 has one retry left after Claude access failure; resume existing worktree, preserve any edits."
+  - at: 2026-11-30T13:52:47.707Z
+    commit: 51ab9bdc977f
+    text: "done: Connectivity plans are typed (Connect/Allow return Declaration/Connections): mixed changes omit unchanged lists, net no-ops refuse nothing_changed before writes; merge/order/dedup/overlap stay. Console DeclarationStep runs task 123's typed settings; cmd no longer re-parses text. Spellings, quotes, reports, 14 kinds unchanged. Offline only; app cutover, ParseSetting removal, live checks not done."
+  - at: 2026-11-30T13:52:47.707Z
+    commit: 51ab9bdc977f
+    text: "followup: report: Checks run: make check and make check-v2 passed, the bash -n loop passed, git diff --check passed; focused go tests ./connectivity/... ./console/ ./cmd/swhurl-v2 and TestPublicAPI -update for the intended api.txt change."
+  - at: 2026-11-30T13:52:47.707Z
+    commit: 51ab9bdc977f
+    text: "followup: report: Deleted ConnectionSettings, AllowSettings, declarationSetting and joinList. api.txt drops both string producers and adds Connect, Allow, Declaration, Connections and console DeclarationStep."
+  - at: 2026-11-30T13:52:47.707Z
+    commit: 51ab9bdc977f
+    text: "followup: report: Checkpoint commits 5eb94379 and 51ab9bdc. Not verified: live cluster or deploy; this is an offline change. docs/iteration-2-plan.md still names ConnectionSettings/AllowSettings in its capability map and is outside this task's scope."
+  - at: 2026-11-30T13:58:39.999Z
+    commit: 1c2681f3d0c2
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PARHFFXQRD694K9MZBCD41/task-124","branch":"dsa/01M8PARHFFXQRD694K9MZBCD41/task-124","base":"main","onto":"1c2681f3d0c25439e8e945bb0ad4f5834fd790c3","start":"51ab9bdc977f5154cea778d90d7f6770e3ba5701","tree":"44cd324f84056a6b8d8df47d80898c954c177181"}'

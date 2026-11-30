@@ -1,0 +1,39 @@
+id: 134
+title: Complete T5 with bounded live browser flag acceptance
+state: done
+scope:
+  - docs/current-state.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/api-surface-review.md
+checks:
+  - (cd v2 && go test ./cmd/swhurl-v2 ./console ./orchestration ./adapters/nats)
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T19:31:52.441Z
+    commit: 70350016cde0
+    text: "Reviewer 01M8PYZHSXKD2BSPYZADMN1VA9 approved local real-browser dev console with real NATS as satisfying canonical T5 runtime gate; OAuth/deployed image remain explicitly unverified. Scope four docs only; no push/deploy. Actual browser Set false/Clear on ONLY swhurl-try-10/staging/shout, exact audit lines, rendered stored/effective values, independent store reads, browser evidence and exact snapshot restoration independently verified required before marking T5 complete. Existing CLI proof applicable: reviewer verified no v2/verification-skill changes 9c40b712..70350016. Fresh operator exclusive window required before live writes, pending confirmation. Memory-only seed; no credential logs/persistence; private kubeconfig scratch deleted; owned process cleanup only; EXIT/INT/TERM restoration installed before writes, fail closed unknown/unrestorable snapshots. Existing cached browser tooling only, no installs. Base main."
+  - at: 2026-11-30T20:32:00.965Z
+    commit: 70350016cde0
+    text: "Fresh exclusive window question -> operator confirmed yes: no other changes to swhurl-try-10/staging/shout during headless-browser test and verified restoration. Operator agrees automated headless browser/local console with localhost NATS port-forward (kubectl proxy cannot carry NATS TCP). Proceed under reviewer conditions."
+  - at: 2026-11-30T20:39:16.079Z
+    commit: 70350016cde0
+    text: "done: T5 complete: real cached headless browser drove local dev console Set false/Clear on only approved swhurl-try-10/staging/shout. Rendered state, exact audit and independent live NATS reads passed; original absence independently restored. Four scoped docs updated, no code changes. No push/deploy; OAuth and deployed image remain unverified."
+  - at: 2026-11-30T20:39:16.079Z
+    commit: 70350016cde0
+    text: "followup: report: Evidence .pi/tmp/verification/task134.bsDnlH/ (source 70350016cde0; binary e400b6ba4e09f6c9b9bc1e48fd997e6f0279f4d18765e94e35fe3936aff708fd). Successful run.exit=0. Initial absence sequence 29; Set false sequence 30, Clear DEL sequence 31, restored absence independently read at sequence 32. Restoration preserves value-or-absence, not stream history/timestamps. EXIT/INT/TERM handlers installed before mutation. Seed memory-only, private kubeconfig removed, owned browser/console/localhost NATS port-forward stopped; ports 18080/14222 not listening and no private scratch remained."
+  - at: 2026-11-30T20:39:16.079Z
+    commit: 70350016cde0
+    text: "followup: report: Browser selected false with New value of shout and clicked actual Set, then Clear, each POST 303. Rendered Declared true, Override false/Now false after Set and Override none/Now true after Clear. Independent direct JetStream client subprocesses confirmed false bytes then DEL. Exactly two audit lines: [AUDIT] operator@localhost (dev) flag swhurl-try-10/staging shout = false ; [AUDIT] operator@localhost (dev) flag swhurl-try-10/staging shout cleared. Screenshots, accessible trees, cells, action history and audit comparison retained. Two preliminary attempts failed before browser writes (cached default revision missing; textContent assertion); each independently verified restoration/cleanup, retained separately."
+  - at: 2026-11-30T20:39:16.079Z
+    commit: 70350016cde0
+    text: 'followup: report: Test it yourself, run with ! from this worktree: E=$(cat /tmp/task134-evidence-path); bash "$E/run.sh" . This exact bounded live command was run successfully, using existing cached Playwright and explicit cached Chromium 1248. Re-execution requires fresh exclusive-window approval for the same target; no installs/fallback target. Local ignored evidence/driver is not portable. (cd v2 && go test ./cmd/swhurl-v2 ./console ./orchestration ./adapters/nats), make check and git diff --check passed. First make check rejected 251-line status page; corrected to 250 and passed. No application code changed/deleted; obsolete incomplete/deferred gate wording removed from current status, API plan and registry.'
+  - at: 2026-11-30T20:39:16.079Z
+    commit: 70350016cde0
+    text: "followup: report: Console capability advanced: docs/v2-status.md flag row now done, dated current-state evidence added, API T5 and both workstream gates updated. Reviewer-approved local dev browser plus existing task133 CLI proof completes T5. No push, deployment, OAuth session, deployed-image proof, external HTTP/HTTPS or app-visible effect verified; unrelated local revision comparison remained unavailable. Next dependency is T6 review-as-effect scope; no T6 work started. Changes left uncommitted for review."
+  - at: 2026-11-30T20:40:52.986Z
+    commit: 70350016cde0
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q2GWXTSW7QSC6R2ACW4ASY/task-134","branch":"dsa/01M8Q2GWXTSW7QSC6R2ACW4ASY/task-134","base":"main","onto":"70350016cde01df4870d3e128f06494dee9ef472","start":"70350016cde01df4870d3e128f06494dee9ef472","tree":"5a8fd9c43304c8d5c171388fda2614e2dab7fcec"}'

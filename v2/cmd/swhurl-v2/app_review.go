@@ -12,6 +12,8 @@ func (r request) appReview() *changeSpec {
 	s := *r.review
 	s.app, s.env, s.revision = r.app, r.env, r.expected
 	switch r.command {
+	case "create":
+		s.kind, s.env, s.team, s.image, s.exposure = "new", "staging", r.team, r.image, r.exposure
 	case "remove", "promote":
 		s.kind = r.command
 	case "app scale":
@@ -65,6 +67,9 @@ func (r request) appReviewTargetValid() bool {
 	if r.app == "" {
 		return false
 	}
+	if r.command == "create" {
+		return r.team != "" && r.image != ""
+	}
 	if r.command == "promote" {
 		return r.env == "staging" && r.review.image != ""
 	}
@@ -79,7 +84,13 @@ func (r request) appEffectFlagAllowed(name string) bool {
 		}
 		return !(name == "expect" && r.expected == "" || name == "repository" && r.review.repository == "")
 	}
-	return !slices.Contains([]string{"requested-by", "repository", "image", "dry-run"}, name) &&
-		(name != "expect" || r.command == "promote") &&
-		(name != "env" || r.command != "app move")
+	switch name {
+	case "image":
+		return r.command == "create"
+	case "expect":
+		return r.command == "promote"
+	case "env":
+		return r.command != "app move"
+	}
+	return !slices.Contains([]string{"requested-by", "repository", "dry-run"}, name)
 }

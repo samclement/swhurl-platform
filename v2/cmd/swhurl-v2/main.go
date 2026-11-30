@@ -321,6 +321,11 @@ before the record that states its public key. The documents are written into the
 roles' fixed names, byte for byte: no index file names them. It writes records only: the compiled files, the unit and
 the instance's proxy port and the unit's line in clusters/home/kustomization.yaml are the whole tree's, so the next
 render decides them. It refuses an app that already has records.
+With --open-pr, the same --app, --team, --image and optional --exposure inputs open a review of staging instead:
+--requested-by is required and single-line; --repository defaults to $CONSOLE_REPO; --expect pins the Git base
+(default: main HEAD), not freshness. The existing new-app declaration runs create then whole-tree render in a
+scratch copy; --dry-run does the same reads and steps without GitHub writes. Local --records/--profile/--out and
+review context cannot be mixed, even explicitly empty flags. Neither effect creates an app repository.
 
 change opens the pull request one kind of console change asks for, in the one process: it resolves main, downloads the
 tarball at that commit, applies the kind's commands to a scratch copy of it, keeps only the files the kind derives,
@@ -857,6 +862,7 @@ func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool 
 		r.registerAppOperationFlags(flags, command)
 	case "create":
 		r.registerCreateFlags(flags)
+		r.registerReviewFlags(flags)
 		r.registerOut(flags)
 	case "image-declaration":
 		r.appDir = "."
@@ -906,7 +912,7 @@ func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string)
 	r.registerOut(flags)
 }
 
-// registerReviewFlags adds the review context shared by app settings, removal and promotion.
+// registerReviewFlags adds the review context shared by app settings, creation, removal and promotion.
 func (r *request) registerReviewFlags(flags *flag.FlagSet) {
 	r.review = &changeSpec{}
 	flags.Var(&once{value: &r.review.requestedBy}, "requested-by", "who requested the review")

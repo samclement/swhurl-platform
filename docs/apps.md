@@ -173,7 +173,7 @@ Production is created by the first [promotion](#promote-to-production) from revi
 
 ### What create writes
 
-`swhurl-v2 create` reads the published image's own declaration — its runtime and memory, whether it uses a database, what it publishes and the documents it offers — and writes the app's staging records: `v2-records/<app>/app.json` (its team) and `v2-records/<app>/staging/` (its release, its instance and its encrypted events seed). It writes records only: `make v2-render` then writes the compiled release, the unit, its line in `clusters/home/kustomization.yaml` and the instance's place on the proxy. Commit the records and what the render wrote together.
+By default, `swhurl-v2 create` reads the published image's own declaration — its runtime and memory, whether it uses a database, what it publishes and the documents it offers — and writes the app's staging records: `v2-records/<app>/app.json` (its team) and `v2-records/<app>/staging/` (its release, its instance and its encrypted events seed). It writes records only: `make v2-render` then writes the compiled release, the unit, its line in `clusters/home/kustomization.yaml` and the instance's place on the proxy. Commit the records and what the render wrote together.
 
 | Option | Rules |
 | --- | --- |
@@ -182,6 +182,23 @@ Production is created by the first [promotion](#promote-to-production) from revi
 | `--team <team>` | Required: the owning team, a name in `v2-records/teams.json` ([teams and isolation](#teams-and-isolation)) |
 | `--exposure` | `private` (the default) or `authenticated-web` ([who can reach it](#who-can-reach-it)); a worker or a job is private |
 | `--records`, `--profile`, `--out` | Where the records go (`v2-records`), the platform profile every render shares (`v2/testdata/profile.json`), and the repository root |
+
+To propose the same creation instead, add `--open-pr --requested-by <identity>` to the app, team,
+image and optional exposure inputs, **without** local `--records`, `--profile` or `--out` context.
+The [create review contract](api-surface-review.md#t66-create-review-effect) uses staging implicitly,
+creates records and renders the whole tree in a temporary Git checkout before publishing the PR;
+`--dry-run` keeps those reads and steps but writes nothing to GitHub. `--expect` pins that Git base,
+not freshness. This does not create an app repository or deploy it. Record mode's JSON report and
+separate render step are unchanged.
+
+#### Test it yourself: create (offline fixtures only)
+
+Run with `!` from the repository root; GitHub, image registry and encryption are fakes, with no
+credentials or live effects:
+
+```bash
+(cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Create|AppReview|Unoffered|ChangeKinds)' -count=1)
+```
 
 What the app needs is the image's to state, so no flag adds a database, a secret name or a schedule: v2 refuses an image whose declaration names something it does not model ([not yet modelled](v2-status.md#deferred-features)). The choices a person makes are the grant — the team and who may reach it. `create` takes no [connection](#calling-another-app): `swhurl-v2 app connect` and `app subscribe` add calls and subscriptions after it, which is what the console's New app does in the same pull request, so its app arrives connected. Who may call the new app (`allows`) is always a later `app allow`.
 

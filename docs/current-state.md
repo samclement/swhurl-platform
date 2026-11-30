@@ -2,6 +2,35 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Create offers a review effect offline (30 November 2026)
+
+- **Owning capability: apps.** Task 140 implements only reviewer-approved T6.6 on base `main`
+  (`6d225c6f0a40`): `create --open-pr` binds existing app/team/image/exposure inputs to
+  `apps/rules.NewDeclaration` and the existing create/render review steps and publisher. Staging
+  remains implicit, with no environment flag, rename, alias, registry or repository creation.
+- The [canonical contract](api-surface-review.md#t66-create-review-effect) requires a nonblank
+  single-line identity and rejects mixed contexts before I/O, including explicitly empty local
+  flags. `--expect` pins the Git base, render provenance and commit parent, not freshness.
+  Record mode retains its versioned JSON report, identities, six record files and next-render note.
+- Baseline `(cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Create|ChangeKinds)' -count=1)` passed.
+  With the new tests alone, `TestCreateReviewEffects`, `TestCreateReviewFailuresWriteNothing`
+  and `TestCreateReviewBase` failed because creation did not offer review inputs. After binding,
+  `(cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Create|AppReview|Unoffered|ChangeKinds)' -count=1)`
+  passed: fake-GitHub dry runs/publication match `change --kind new`; default/private and
+  authenticated-web creation match record mode plus render, including encrypted seed and offers.
+  Default/explicit base propagation, identity/target/context pre-I/O refusals, existing-app,
+  invalid-image/team/exposure and failed-source/pin publication guards pass. Existing record
+  declaration failures and all change-kind parity fixtures remain green. This is the exact
+  [Test it yourself](apps.md#test-it-yourself-create-offline-fixtures-only) command.
+- `make check`, `make check-v2`, `make check-apps`, `make check-docs` and `git diff --check`
+  passed. The first full v2 check caught the shared flag guard's complexity budget; replacing its
+  record-mode boolean chain with a switch restored the budget without changing the rules or baseline.
+  The focused tests and `go test ./archtest -run TestBudgets -count=1` then passed before the full rerun.
+- **No live effects:** only fake GitHub/registry/encryption and temporary fixture trees; no real
+  repository, credential, PR, push, deployment or cluster action. The v2 capability row and both
+  workstream summaries include creation; T6 remains partial. Team/deploy review, console
+  routes/jobs and deletion of `change` need separate approval; live promotion remains operator-gated.
+
 ## Promote offers a review effect offline (30 November 2026)
 
 - **Owning capability: delivery.** Task 139 implements reviewer-approved T6.5 on base `main`

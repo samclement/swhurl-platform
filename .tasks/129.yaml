@@ -1,0 +1,45 @@
+id: 129
+title: Plan prose and console comments name typed steps, not deleted types
+state: done
+scope:
+  - docs/iteration-2-plan.md
+  - v2/console/steps.go
+  - v2/cmd/swhurl-v2/console_new.go
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+checks:
+  - make check-v2
+  - make check-docs
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T16:17:25.984Z
+    commit: 86111f600f73
+    text: "scope: added [\"docs/v2-status.md\",\"docs/api-surface-review.md\"]; reason: Task 129's own check make check-docs refuses an uncommitted v2/console or v2/cmd/swhurl-v2 change without the two status pages (v2/workstreams/history.go changedProblems and v2-status.md's Uncommitted line), so the required status record lands with the change rather than after it. Text only, same as the task."
+  - at: 2026-11-30T16:17:26.493Z
+    commit: 86111f600f73
+    text: "Scope question (two status pages) -> approved: docs/v2-status.md and docs/api-surface-review.md added, because make check-docs requires them with any v2/console or v2/cmd/swhurl-v2 change; no extra behaviour."
+  - at: 2026-11-30T16:20:57.009Z
+    commit: 86111f600f73
+    text: "done: Plan prose, steps.go comments and console_new.go header name typed steps and the current connectivity rules, not deleted EditStep, Change.Steps, ConnectionSettings/AllowSettings or the edit verb (helper edits->settingsOf); v2-status and api-surface-review record it. make check-v2 and make check-docs pass. Comments and docs only: no behaviour changed or verified beyond those checks; nothing live."
+  - at: 2026-11-30T16:20:57.009Z
+    commit: 86111f600f73
+    text: "followup: report: v2-status.md's Uncommitted line now names v2/console/steps.go and v2/cmd/swhurl-v2/console_new.go because check-docs requires it; it returns to 'none' once this change is committed, the same clean-worktree step tasks 125-127 used."
+  - at: 2026-11-30T16:20:57.009Z
+    commit: 86111f600f73
+    text: "followup: report: files changed are docs/iteration-2-plan.md (capability map connectivity row, slice-5 code block, slice-6 change-kind bullet), v2/console/steps.go (comments; private helper edits renamed settingsOf), v2/cmd/swhurl-v2/console_new.go (header comment), docs/v2-status.md (Uncommitted line, typed-call list in Capability migration, the stale 'the public cutover next' clause now says task 127 landed it) and docs/api-surface-review.md (status block records the prose fix, no surface moved). No deletions."
+  - at: 2026-11-30T16:20:57.009Z
+    commit: 86111f600f73
+    text: "followup: report: make check-v2 passed in full (one earlier run failed the unrelated adapters/kube TestExecCancellationWhileWaitingForUpgrade, 'withheld upgrade not cancelled'; the full re-run passed), and make check-docs passed with 0 errors and 0 warnings."
+  - at: 2026-11-30T16:20:57.009Z
+    commit: 86111f600f73
+    text: "followup: propose: v2/console/change.go's Operations field comment still says 'as an edit runs once per setting', and v2/console/steps_test.go's TestDeclarationStepsAreTheRecordsDelta names the deleted declaration steps; both are outside task 129's scope."
+  - at: 2026-11-30T16:20:57.009Z
+    commit: 86111f600f73
+    text: "followup: propose: docs/current-state.md still says the CLI's app-repo --set decodes at its flag edge, which task 127 deleted; the current-state entry for T4 needs that sentence corrected."
+  - at: 2026-11-30T16:30:23.766Z
+    commit: 182d9972be8c
+    text: "Committed 182d9972 (task 129: the plan and console comments name the steps that exist), five files: docs/iteration-2-plan.md, v2/console/steps.go, v2/cmd/swhurl-v2/console_new.go, docs/v2-status.md (Uncommitted: none on the committed tree), docs/api-surface-review.md. On the clean tree after the commit: make check-v2 exit 0 (74 packages ok, no FAIL) and make check-docs 0 errors, 0 warnings. Not pushed; not committed: .tasks/."
+  - at: 2026-11-30T16:32:14.757Z
+    commit: 86111f600f73
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PKEJS0RTAT9QH86SBGFG5X/task-129","branch":"dsa/01M8PKEJS0RTAT9QH86SBGFG5X/task-129","base":"main","onto":"86111f600f7366fb83c2066297513e8ccf1b1336","start":"182d9972be8cce40d59391a63c137617bfd72b73","tree":"0310dc17da2aa0d5ec7daeb3fcef7bea0bf25f55"}'

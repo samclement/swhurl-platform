@@ -2,6 +2,41 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Runtime flags CLI read-back verified live; console deferred (30 November 2026)
+
+- **Owning capability: console**, using orchestration's runtime flag operations. Task 133 built the unchanged
+  task-132 implementation at recorded base `main`, `9c40b71267b8`; CLI SHA-256
+  `108abcf6de08fddedd376a3ec828e979c6fdad262b274d6bee7e306d6916dc9c`.
+- **Boundary and approval:** reviewer-approved reversible acceptance, with an operator-confirmed exclusive
+  window for **only `swhurl-try-10/staging/shout`**. No fallback key, console interaction, push, deployment,
+  repository creation or T6 work. The console NATS seed was read into process memory only; no credential was
+  printed or persisted. A localhost-only port-forward belonged to the verification process.
+- **Before writing:** an independent store read found logical absence: an empty `KV-Operation: DEL`
+  tombstone. The first attempt rejected its server metadata and stopped without mutation. The next attempt
+  validated the known stream, subject, timestamp and sequence metadata before accepting absence as restorable.
+  EXIT/INT/TERM cleanup was installed before mutation; restoration ran before stopping/waiting on the owned
+  port-forward PID. Unknown state still aborted rather than selecting another key.
+- **Live CLI proof:** `app flag set --app swhurl-try-10 --env staging --name shout --value false
+  --requested-by task-133-operator-approved --json` exited 0. Its `v2-flags` version-1 JSON reported a readable
+  boolean override `false` and effective `false`; stderr was exactly
+  `[AUDIT] task-133-operator-approved flag swhurl-try-10/staging shout = false`.
+  `app flag clear` with the same identity and target exited 0, reported `overridden: false`, effective `true`
+  from the staging declaration, and exactly the corresponding `shout cleared` audit line. Separate store
+  connections independently observed stored bytes `false` after set and a DEL tombstone after clear.
+- **Restoration:** cleanup restored the original logical absence and independently verified it before closing
+  the owned transport. This restores the value-or-absence contract, not JetStream history: the original
+  tombstone sequence 24 became 27 and the server timestamp advanced. No restoration remains outstanding.
+- **Evidence and checks:** local, ignored evidence is `.pi/tmp/verification/task133.auMeyx/`: source identity,
+  binary hash, commands, stdout/stderr and exit codes, non-secret before/set/clear/restored store snapshots,
+  restoration receipt and port-forward cleanup. The final bounded run exited 0. Both offline builds used
+  cached dependencies (`GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go build`); afterwards,
+  an isolated `unshare -Urn` records-render Doctor on a disposable archive of HEAD passed with no differences.
+  `make check` and `git diff --check` passed after correcting the progress page's gate, uncommitted marker
+  and size; only the four scoped documentation pages changed.
+- **Next gate:** CLI live read-back is proved for this boolean flag only. **T5 remains incomplete:** live
+  console interaction and its audit/read-back proof are deferred. No signed-in browser or deployed console
+  version was verified. T6 has not started.
+
 ## Runtime flags have one spelling and one audit format, offline (30 November 2026)
 
 - **Owning capability: console**, with shared flag operations and the pure audit formatter in orchestration.

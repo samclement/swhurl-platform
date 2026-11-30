@@ -1,0 +1,40 @@
+id: 140
+title: T6.6 Create review effect
+state: done
+scope:
+  - v2/cmd/swhurl-v2/*.go
+  - docs/api-surface-review.md
+  - docs/apps.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T22:27:20.074Z
+    commit: 6d225c6f0a40
+    text: "Reviewer 01M8Q90NMNSDV6D2EYHW4RC86E (openai/gpt-6.1-sol) approves T6.6 offline: create --open-pr using existing create inputs, apps NewDeclaration and existing create/render steps. Staging only; single-line identity required; mixed contexts rejected before I/O; --expect pins Git base not freshness. Preserve record-mode behaviour; no aliases/registry/renames. Tests: fake-GitHub dry-run/publication, change --kind new parity, record parity and refusals. NO real repository creation, credentials, PR, push, deploy or live/cluster action. Mandatory progress docs/evidence, T6 partial. Defer team review, deploy review, console routes/jobs and change deletion. Base main, latest landing 6d225c6f. Approvals route to reviewer."
+  - at: 2026-11-30T22:36:44.604Z
+    commit: 6d225c6f0a40
+    text: "done: Implemented only T6.6 create --open-pr via the existing new-app declaration and create/render steps. Staging-only review, single-line identity and pre-I/O context guards; record behavior preserved. Fake-GitHub dry-run/publication and change/record/render parity pass. Required checks pass; T6 remains partial, no live actions."
+  - at: 2026-11-30T22:36:44.604Z
+    commit: 6d225c6f0a40
+    text: "followup: report: Test it yourself (run with ! from repository root): (cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Create|AppReview|Unoffered|ChangeKinds)' -count=1). Ran and passed; exercises fake GitHub, registry and encryption only, creation and all change-kind parity, context/identity/source/domain refusals and default/explicit base propagation."
+  - at: 2026-11-30T22:36:44.604Z
+    commit: 6d225c6f0a40
+    text: "followup: report: make check, make check-v2, make check-apps, make check-docs and git diff --check passed. Baseline creation/change tests passed; new create-review effects/base/failure tests failed before wiring, then passed. First check-v2 caught shared flag-guard complexity; replaced the record-mode boolean chain with a switch, with no budget/baseline changes; focused tests and TestBudgets then passed before full rerun."
+  - at: 2026-11-30T22:36:44.604Z
+    commit: 6d225c6f0a40
+    text: "followup: report: Updated canonical docs/api-surface-review.md T6 row and T6.6 contract, docs/apps.md with the executed offline recipe, docs/v2-status.md capability row/next gate, both docs/workstreams.md summaries and dated docs/current-state.md evidence. Removed stale create-review deferral wording; no commands, aliases or routes deleted. Working-tree changes remain uncommitted."
+  - at: 2026-11-30T22:36:44.604Z
+    commit: 6d225c6f0a40
+    text: "followup: report: Skipped/unverified: real repositories, credentials, PRs, push, deployment and all cluster/live actions, as prohibited. No external adapters, dependencies, console routes/jobs, registry, aliases or renames added. T6 remains partial; next dependency is reviewer approval for team/deploy review or console caller migration before deleting change; live promotion remains operator-gated."
+  - at: 2026-11-30T22:38:32.599Z
+    commit: 6d225c6f0a40
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q93VZ7C3CEWRYQ30G9HCX7/task-140","branch":"dsa/01M8Q93VZ7C3CEWRYQ30G9HCX7/task-140","base":"main","onto":"6d225c6f0a40bcf592c26cdd96e50d97fb019a39","start":"6d225c6f0a40bcf592c26cdd96e50d97fb019a39","tree":"cd133d066d1acb9d22737d7ef7237a639d11582b"}'

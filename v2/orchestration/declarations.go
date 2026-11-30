@@ -4,7 +4,7 @@ import "github.com/samclement/swhurl-platform/v2/operations"
 
 // The team registry's requests the console opens (docs/api-surface-review.md#5-the-top-level-api-this-exercise-defines):
 // orchestration changes the registry (ChangeRegistryIn), so it declares them; an app's membership of a team is apps'
-// v2-team. A registry request names a team and no environment. Each call answers a fresh value.
+// team. A registry request names a team and no environment. Each call answers a fresh value.
 
 // registryRequest is one registry request: its flags, what it needs beyond the review, the refusals its change has,
 // and what it leaves.

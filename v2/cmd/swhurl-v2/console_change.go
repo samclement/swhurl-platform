@@ -36,8 +36,7 @@ func (s *consoleServer) changeApp(w http.ResponseWriter, r *http.Request) {
 // startAppChange is one app change from a form already read: its request's body is spent, so the fields come with it.
 func (s *consoleServer) startAppChange(w http.ResponseWriter, r *http.Request, app, env, change string,
 	fields map[string][]string) {
-	kind := "v2-" + change
-	one, _ := console.ChangeNamed(kind)
+	one, _ := console.ChangeNamed(change)
 	instance, instanceKnown := pages.Named(app, env)
 	if !instanceKnown || !oneOf(change, appChanges) {
 		s.failure(w, r, http.StatusNotFound, "No such app instance or change.")

@@ -130,8 +130,8 @@ func TestTheCatalogueUseStartsTheConnection(t *testing.T) {
 	for {
 		job, found := server.jobs.Get(context.Background(), 1)
 		if found && !job.Running() {
-			if job.Action != "v2-connect" || job.Unit != "demo-notifier/staging" {
-				t.Fatalf("the job is %s on %s, want v2-connect on demo-notifier/staging", job.Action, job.Unit)
+			if job.Action != "connect" || job.Unit != "demo-notifier/staging" {
+				t.Fatalf("the job is %s on %s, want connect on demo-notifier/staging", job.Action, job.Unit)
 			}
 			return
 		}
@@ -173,7 +173,7 @@ func TestConsoleProposalRunsItsTypedSettings(t *testing.T) {
 		getenv: func(name string) string {
 			return map[string]string{consoleTokenEnv: "fixture-token", consoleRepositoryEnv: "owner/repo"}[name]
 		}}
-	proposal := console.ChangeProposal{Kind: "v2-scale", Identity: "sam@example.test", Repository: "owner/repo",
+	proposal := console.ChangeProposal{Kind: "scale", Identity: "sam@example.test", Repository: "owner/repo",
 		Request: console.Request{App: "demo-orders", Env: "staging", Settings: []console.SettingChange{
 			{Setting: apps.Replicas(3), Value: "3"}, {Setting: apps.Memory(256), Value: "256"}}}}
 	opened, status := c.openChange(proposalSpec(proposal))

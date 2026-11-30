@@ -105,14 +105,14 @@ func TestStepsOfARequest(t *testing.T) {
 			{Setting: apps.Exposure("public-web"), Value: "public-web"}}},
 			[]Step{CreateStep{App: "web", Team: "demo", Image: "i:1", Exposure: "public-web"},
 				SettingStep{App: "web", Env: "staging", Setting: apps.Replicas(2), Value: "2"}, RenderStep{}}},
-		{"v2-team", Request{App: "web", Env: "prod", Settings: []SettingChange{
+		{"team", Request{App: "web", Env: "prod", Settings: []SettingChange{
 			{Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"}}},
 			[]Step{SettingStep{App: "web", Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"},
 				RenderStep{}}},
-		{"v2-scale", Request{App: "web", Env: "prod", Settings: []SettingChange{
+		{"scale", Request{App: "web", Env: "prod", Settings: []SettingChange{
 			{Setting: apps.Replicas(0), Value: "0"}}},
 			[]Step{SettingStep{App: "web", Env: "prod", Setting: apps.Replicas(0), Value: "0"}, RenderStep{}}},
-		{"v2-remove", Request{App: "web", Env: "prod"}, []Step{RemoveStep{App: "web", Env: "prod"}, RenderStep{}}},
+		{"remove", Request{App: "web", Env: "prod"}, []Step{RemoveStep{App: "web", Env: "prod"}, RenderStep{}}},
 		{"team-add", Request{Team: "payments", Description: "Orders"},
 			[]Step{TeamStep{kernel.TeamChange{Action: kernel.AddTeam, Team: "payments", Description: "Orders"}}}},
 		{"team-edit", Request{Team: "payments", Description: "Orders", Rename: "payments"},
@@ -158,12 +158,12 @@ func TestStepsRefuse(t *testing.T) {
 		{"new", Request{App: "web", Env: "staging", Image: "i:1", Settings: []SettingChange{
 			{Setting: apps.Replicas(2), Value: "2"}}},
 			"refused: change: nothing_requested: a new app needs a team"},
-		{"v2-scale", Request{App: "web", Env: "staging"}, "refused: change: nothing_requested: give at least one setting"},
-		{"v2-connect", Request{App: "web", Env: "staging", Calls: []string{"orders"}},
+		{"scale", Request{App: "web", Env: "staging"}, "refused: change: nothing_requested: give at least one setting"},
+		{"connect", Request{App: "web", Env: "staging", Calls: []string{"orders"}},
 			"io: instance: cannot read the record of web/staging"},
-		{"v2-allow", Request{App: "web", Env: "prod", Allows: []string{"orders"}},
+		{"allow", Request{App: "web", Env: "prod", Allows: []string{"orders"}},
 			"io: instance: cannot read the record of web/prod"},
-		{"v2-promote", Request{App: "web", Env: "staging"}, "io: instance: cannot read the record of web/prod"},
+		{"promote", Request{App: "web", Env: "staging"}, "io: instance: cannot read the record of web/prod"},
 	} {
 		change, _ := ChangeNamed(test.kind)
 		if _, err := change.Steps(test.request, tree); err == nil || err.Error() != test.want {
@@ -194,7 +194,7 @@ func TestPromoteStepsRefuseAStagingThatMoved(t *testing.T) {
 	place("prod/instance.json", "prod.json")
 	place("staging/release.json", "r41.json")
 	tree := WorkingCopy(dir)
-	change, _ := ChangeNamed("v2-promote")
+	change, _ := ChangeNamed("promote")
 	reviewed := "ghcr.io/samclement/demo-orders@sha256:" + strings.Repeat("a", 64)
 	for _, request := range []Request{{App: "demo-orders", Env: "staging", Image: reviewed},
 		{App: "demo-orders", Env: "staging"}} {
@@ -274,21 +274,21 @@ func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 		want    []Step
 		refused string
 	}{
-		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"billing.charged"}},
+		{kind: "connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"billing.charged"}},
 			want: []Step{calls([]string{"billing"}), subscriptions([]string{"billing.charged"}), RenderStep{}}},
-		{kind: "v2-connect", request: Request{Subscriptions: []string{"billing.charged"}},
+		{kind: "connect", request: Request{Subscriptions: []string{"billing.charged"}},
 			want: []Step{subscriptions([]string{"billing.charged"}), RenderStep{}}},
-		{kind: "v2-connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"demo-shop.order"}},
+		{kind: "connect", request: Request{Calls: []string{"billing"}, Subscriptions: []string{"demo-shop.order"}},
 			want: []Step{calls([]string{"billing"}), RenderStep{}}},
-		{kind: "v2-disconnect", request: Request{DropCalls: []string{"demo-shop"}, DropSubscriptions: []string{"demo-shop.order"}},
+		{kind: "disconnect", request: Request{DropCalls: []string{"demo-shop"}, DropSubscriptions: []string{"demo-shop.order"}},
 			want: []Step{calls(nil, "demo-shop"), subscriptions(nil, "demo-shop.order"), RenderStep{}}},
-		{kind: "v2-disconnect", request: Request{DropCalls: []string{"absent"}},
+		{kind: "disconnect", request: Request{DropCalls: []string{"absent"}},
 			refused: "refused: change: nothing_changed: calls already states exactly that"},
-		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"web"}},
+		{kind: "allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"web"}},
 			want: []Step{allows([]string{"billing"}, "web"), RenderStep{}}},
-		{kind: "v2-allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"absent"}},
+		{kind: "allow", request: Request{Allows: []string{"billing"}, Disallows: []string{"absent"}},
 			want: []Step{allows([]string{"billing"}), RenderStep{}}},
-		{kind: "v2-allow", request: Request{Allows: []string{"web"}},
+		{kind: "allow", request: Request{Allows: []string{"web"}},
 			refused: "refused: change: nothing_changed: allows already states exactly that"},
 	} {
 		test.request.App, test.request.Env = "demo-orders", "staging"

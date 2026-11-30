@@ -136,8 +136,8 @@ func TestANewerReleaseWithTheSameSettingsCarriesTheChange(t *testing.T) {
 		{"a tree without settings is never followed", "scale", render("records-1", "", "sha256:a"), render("records-2", "", "sha256:a"),
 			healthy, "", "superseded", ""},
 		{"a v2 render is its records", "promote", mine, mine, healthy, "", "live", ""},
-		{"a newer image carries a scale", "v2-scale", mine, deployed, healthy, "", "live", "sha256:b"},
-		{"another app's render change carries it", "v2-scale", mine, render("records-4", "settings-1", "sha256:a"), healthy, "", "live", "-"},
+		{"a newer image carries a scale", "scale", mine, deployed, healthy, "", "live", "sha256:b"},
+		{"another app's render change carries it", "scale", mine, render("records-4", "settings-1", "sha256:a"), healthy, "", "live", "-"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -166,10 +166,10 @@ func TestAFailedReadKeepsAChangeThatWasSeenAtItsEnd(t *testing.T) {
 		"the cluster":             {mine, mine, Observed{}},
 	}
 	for name, c := range cases {
-		if got := progress("v2-scale", c.merged, c.main, c.live, reached); got.State != "unchecked" || got.Detail != reached {
+		if got := progress("scale", c.merged, c.main, c.live, reached); got.State != "unchecked" || got.Detail != reached {
 			t.Errorf("%s: progress = %+v", name, got)
 		}
-		if got := progress("v2-scale", c.merged, c.main, c.live, ""); got.State != "unread" {
+		if got := progress("scale", c.merged, c.main, c.live, ""); got.State != "unread" {
 			t.Errorf("%s, never seen: progress = %+v", name, got)
 		}
 	}
@@ -321,7 +321,7 @@ func TestMergedChangesShowAppliedAndRunningApart(t *testing.T) {
 
 func TestAClosedNewAppKeepsItsRepository(t *testing.T) {
 	closed := Pull{State: "closed", When: "1 h ago"}
-	if got := pullTrack(nil, "v2-scale", "web/staging", closed); !strings.Contains(got.Outcome, "nothing changed") {
+	if got := pullTrack(nil, "scale", "web/staging", closed); !strings.Contains(got.Outcome, "nothing changed") {
 		t.Fatalf("scale = %q", got.Outcome)
 	}
 	for _, action := range []string{NewAppJob, FinishAppJob} {
@@ -329,7 +329,7 @@ func TestAClosedNewAppKeepsItsRepository(t *testing.T) {
 			t.Fatalf("%s = %q", action, got.Outcome)
 		}
 	}
-	track := PullTrack(Pull{Number: 9, URL: pullURL, State: "open", Checks: "passed"}, "v2-promote", "web/prod")
+	track := PullTrack(Pull{Number: 9, URL: pullURL, State: "open", Checks: "passed"}, "promote", "web/prod")
 	if last := track.Stages[len(track.Stages)-1].Label; last != "Live in prod" {
 		t.Fatalf("a promotion's branch ends in production: %s", last)
 	}

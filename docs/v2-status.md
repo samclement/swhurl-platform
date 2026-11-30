@@ -1,8 +1,8 @@
 # Go replacement (v2): progress, deferred work and the next gate
 
 Status: approved
-Gate: T6 review as an effect
-Uncommitted: none
+Gate: T6.2 deploy/release selection
+Uncommitted: `v2/`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions; the Go chart tests also call upstream PyYAML. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -97,13 +97,16 @@ added: `tests/host/dns-updater.sh` runs the DNS updater against a fake `curl` an
 
 ## Remaining work
 
-**Next gate:** T6 review as an effect ([API plan](api-surface-review.md#8-plan)). T5 is complete:
-CLI and reviewer-approved local dev browser Set false/Clear passed on the sole approved throwaway flag,
-with exact audit, independent reads and original absence restored ([evidence](current-state.md#runtime-flags-browser-set-and-clear-verified-against-live-nats-30-november-2026)).
-OAuth and the deployed console image remain unverified. Nothing was pushed or deployed. Each remaining slice is independently verifiable. The order follows app needs, not Python feature parity;
-the deferred list names capability boundaries, not a second migration backlog.
+**Next gate:** T6.2 deploy/release selection ([API plan](api-surface-review.md#8-plan)).
+T6 is partial: T6.1 unversions eight review IDs and their callers/branches/parity fixtures, without aliases or a registry.
+Composites and historical job pages remain intact ([evidence](current-state.md#unversioned-review-operation-ids-offline-30-november-2026)).
+Next: `app deploy --release` selects, `--current-release` names the prior document, batch stays intact.
+Then add declared review effects, migrate callers before deleting `change`, and move console routes/jobs to declarations.
+Live promotion remains separately gated on an operator-named target and cleanup.
+T5's CLI and local dev browser flag checks passed with original absence restored ([evidence](current-state.md#runtime-flags-browser-set-and-clear-verified-against-live-nats-30-november-2026)); OAuth/deployed image remain unverified.
+T6.1 made no live change; nothing was pushed or deployed.
 
-**Capability migration:** slice 5 and its ownership follow-ups are complete offline ([evidence](current-state.md#ownership-follow-ups-and-job-test-synchronization-offline-22-november-2026)); [contracts](iteration-2-plan.md#ownership-follow-up-contracts-approved-22-november-2026) keep mechanical refusal helpers local, share provisioning’s encrypted seed construction and retain Mint in orchestration. Status has one composed state: a healthy rollback is `rolled back`, stuck/retrying requests are `stalled`, active rollouts are `updating`, and unreadable facts are `unknown`; incident still treats a healthy rollback as healthy. Observation documents are Version 6. [Slice 6](iteration-2-plan.md#36-capabilities-as-the-main-navigation-approved-22-november-2026) (the console) has moved offline ([first moves](current-state.md#slice-6-begins-the-consoles-change-kinds-and-one-records-reader-offline-27-november-2026), [the rest](current-state.md#the-consoles-code-leaves-orchestration-offline-27-november-2026)): the change-kind table, the one records reader, and a console promotion that expects production’s revision instead of staging’s (with staging’s, `promote` refused every console promotion as stale). Every kind’s steps run as typed calls (`create`, `configure`, `connect`, `subscribe`, `allow` and `remove` to apps, `promote` to delivery, `render` to provisioning, team changes to orchestration’s registry use case), each quoted line derived from its step, and a change returns its pull request’s address; `console.Change` is the one kind list, so neither the command nor `pages` holds one. The composition root, every page's reads, Activity, the change and new-app jobs, publishing, merge evidence, the flag store using orchestration’s shared audit formatter, the job registry and the jobs' redactor are in `v2/console`, and `orchestration` holds no console file. Offers is `connectivity/rules`', and only `console` and the command import `pages` (rule `layers`), so the `pages` boundary is complete offline. Activity's merged targets and first-seen outcomes now survive a new job-registry load; records from before outcome recording show historical without a render-history backfill ([offline evidence, 28 November 2026](current-state.md#activity-keeps-merged-targets-and-outcomes-in-job-records-offline-28-november-2026)). The CLI live read-back and restoration are verified; the next gate is deferred console live proof to finish T5, then T6. Only the approved throwaway flag changed transiently; nothing was deployed.
+**Capability migration:** slice 5 and its ownership follow-ups are complete offline ([evidence](current-state.md#ownership-follow-ups-and-job-test-synchronization-offline-22-november-2026)); [contracts](iteration-2-plan.md#ownership-follow-up-contracts-approved-22-november-2026) keep mechanical refusal helpers local, share provisioning’s encrypted seed construction and retain Mint in orchestration. Status has one composed state: a healthy rollback is `rolled back`, stuck/retrying requests are `stalled`, active rollouts are `updating`, and unreadable facts are `unknown`; incident still treats a healthy rollback as healthy. Observation documents are Version 6. [Slice 6](iteration-2-plan.md#36-capabilities-as-the-main-navigation-approved-22-november-2026) (the console) has moved offline ([first moves](current-state.md#slice-6-begins-the-consoles-change-kinds-and-one-records-reader-offline-27-november-2026), [the rest](current-state.md#the-consoles-code-leaves-orchestration-offline-27-november-2026)): the change-kind table, the one records reader, and a console promotion that expects production’s revision instead of staging’s (with staging’s, `promote` refused every console promotion as stale). Every kind’s steps run as typed calls (`create`, `configure`, `connect`, `subscribe`, `allow` and `remove` to apps, `promote` to delivery, `render` to provisioning, team changes to orchestration’s registry use case), each quoted line derived from its step, and a change returns its pull request’s address; `console.Change` is the one kind list, so neither the command nor `pages` holds one. The composition root, every page's reads, Activity, the change and new-app jobs, publishing, merge evidence, the flag store using orchestration’s shared audit formatter, the job registry and the jobs' redactor are in `v2/console`, and `orchestration` holds no console file. Offers is `connectivity/rules`', and only `console` and the command import `pages` (rule `layers`), so the `pages` boundary is complete offline. Activity's merged targets and first-seen outcomes now survive a new job-registry load; records from before outcome recording show historical without a render-history backfill ([offline evidence, 28 November 2026](current-state.md#activity-keeps-merged-targets-and-outcomes-in-job-records-offline-28-november-2026)). The CLI and reviewer-approved local dev browser flag read-back and restoration are verified; T5 is complete on that surface, and the next gate is T6.2 deploy/release selection. Only the approved throwaway flag changed transiently; nothing was deployed.
 
 **A. The record.** One open item, and it changes no behaviour: **Renovate's app-template bumps take a shorter
 hand step** — one Renovate PR bumps the profile and the three platform releases together, and the v2 tests read the
@@ -201,9 +204,7 @@ Rules that constrain the next change, one line each. The reasoning stays in Git 
   (1 November 2026).
 - Each backup location is stated once, where its job reads it (MongoDB's in `platform/backup/mongodb.yaml`,
   the apps' in the profile), and no environment variable overrides it (3 November 2026).
-- The console leaves by strangling: one `swhurl-v2` subcommand per slice, called through `console/v2.py` and
-  deleting that Python; its server and templates go last (3 November 2026). That last part is two slices, the
-  feature-flag card and its NATS key-value adapter first, so the server adds no external effect (8 November 2026).
+- The console port is complete; its [approved boundary](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026) remains Go with Copier at the edge.
 - The console's server keeps the markup, the URLs and its two auth rules, computes every page's facts in Go and
   carries no trusted HTML in page data; Copier stays as one pinned subprocess for a new app's repository, the fourth
   after SOPS, Helm and Git (9 November 2026).
@@ -246,5 +247,4 @@ Rules that constrain the next change, one line each. The reasoning stays in Git 
   [iteration 2](iteration-2-plan.md).
 - **Dated evidence:** [current state](current-state.md).
 - **Workstream registry:** [workstreams](workstreams.md).
-- **Removal inventory:** [deleting v1](v2-deletion-plan.md).
-- **Commands and app lifecycle:** [commands](commands.md), [apps](apps.md).
+- **Removal inventory:** [deleting v1](v2-deletion-plan.md); **commands and app lifecycle:** [commands](commands.md), [apps](apps.md).

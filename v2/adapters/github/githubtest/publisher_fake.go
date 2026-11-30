@@ -24,7 +24,7 @@ func PublisherScenario() PublisherFixture {
 		Tree:       "2222222222222222222222222222222222222222",
 		Commit:     "3333333333333333333333333333333333333333",
 		Base:       "4444444444444444444444444444444444444444",
-		Branch:     "console/v2-scale-web-staging-0123456",
+		Branch:     "console/scale-web-staging-0123456",
 		PullNumber: 12,
 		PullURL:    "https://github.com/owner/repo/pull/12",
 	}

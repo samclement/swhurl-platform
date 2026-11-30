@@ -9,21 +9,21 @@ import (
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// The declaration is whole, and states the grammar and scope the console's v2-promote has always had.
+// The declaration is whole, and states the grammar and scope the console's promote has always had.
 func TestPromoteDeclarationIsWhole(t *testing.T) {
 	declared := PromoteDeclaration()
 	if err := declared.Check(); err != nil {
 		t.Error(err)
 	}
-	if declared.ID != "v2-promote" || !slices.Equal(declared.Takes, []string{"image"}) || len(declared.Needs) != 0 ||
+	if declared.ID != "promote" || !slices.Equal(declared.Takes, []string{"image"}) || len(declared.Needs) != 0 ||
 		len(declared.Any) != 0 || !slices.Equal(declared.Envs, []string{"staging"}) || declared.TargetEnv != "prod" ||
 		!declared.BothEnvs || !slices.Equal(declared.Effects, []string{"review"}) ||
 		!slices.Equal(declared.Surfaces, []string{"cli", "console"}) {
-		t.Errorf("v2-promote declares %+v", declared)
+		t.Errorf("promote declares %+v", declared)
 	}
 	for _, one := range declared.Refusals {
 		if strings.HasPrefix(one, "invalid:") || strings.HasPrefix(one, "refused:") {
-			t.Errorf("v2-promote repeats a producer's sentence: %q", one)
+			t.Errorf("promote repeats a producer's sentence: %q", one)
 		}
 	}
 }
@@ -78,7 +78,7 @@ func TestPromoteDeclarationNamesItsRefusals(t *testing.T) {
 			codes, _, _ := strings.Cut(one, ":")
 			return slices.Contains(strings.Split(codes, " or "), code)
 		}) {
-			t.Errorf("%s is refused with %s, which v2-promote does not declare: %q", test.name, code, declared.Refusals)
+			t.Errorf("%s is refused with %s, which promote does not declare: %q", test.name, code, declared.Refusals)
 		}
 	}
 }

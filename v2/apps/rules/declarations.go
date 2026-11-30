@@ -40,7 +40,7 @@ func NewDeclaration() operations.Declaration {
 // at least.
 func ScaleDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-scale",
+		ID:            "scale",
 		Takes:         []string{"replicas", "limit"},
 		Any:           []string{"replicas", "limit"},
 		Envs:          []string{"staging", "prod"},
@@ -61,7 +61,7 @@ func ScaleDeclaration() operations.Declaration {
 // ExposeDeclaration is who can reach the instance, as the access form asks for it.
 func ExposeDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-expose",
+		ID:            "expose",
 		Takes:         []string{"exposure"},
 		Needs:         []string{"exposure"},
 		Envs:          []string{"staging", "prod"},
@@ -82,7 +82,7 @@ func ExposeDeclaration() operations.Declaration {
 // TeamDeclaration is the app's team: an app-level setting, so whichever environment asked, both are rewritten.
 func TeamDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-team",
+		ID:            "team",
 		Takes:         []string{"team"},
 		Needs:         []string{"team"},
 		Envs:          []string{"staging", "prod"},
@@ -104,7 +104,7 @@ func TeamDeclaration() operations.Declaration {
 // RemoveDeclaration is one instance deleted with everything v2 rendered for it.
 func RemoveDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-remove",
+		ID:            "remove",
 		Envs:          []string{"staging", "prod"},
 		Preconditions: reviewed(),
 		Refusals: []string{

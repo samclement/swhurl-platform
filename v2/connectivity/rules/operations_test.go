@@ -18,9 +18,9 @@ func TestDeclarationsAreWhole(t *testing.T) {
 		id       string
 		flags    []string
 	}{
-		{rules.ConnectDeclaration(), "v2-connect", []string{"call", "subscribe"}},
-		{rules.DisconnectDeclaration(), "v2-disconnect", []string{"drop-call", "drop-subscription"}},
-		{rules.AllowDeclaration(), "v2-allow", []string{"allow", "disallow"}},
+		{rules.ConnectDeclaration(), "connect", []string{"call", "subscribe"}},
+		{rules.DisconnectDeclaration(), "disconnect", []string{"drop-call", "drop-subscription"}},
+		{rules.AllowDeclaration(), "allow", []string{"allow", "disallow"}},
 	} {
 		declared := test.declared
 		if err := declared.Check(); err != nil {

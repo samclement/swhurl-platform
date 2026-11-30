@@ -2,6 +2,27 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Unversioned review operation IDs offline (30 November 2026)
+
+- **Owning capabilities:** apps, connectivity and delivery declare the review operations; console owns
+  their review branches, lookups and job presentation. Task 135 implements only T6.1 on base `main`.
+- The eight `v2-` review IDs are now `scale`, `expose`, `connect`, `disconnect`, `allow`, `team`,
+  `remove` and `promote`. Existing versionless forms dispatch those exact IDs; new review branches
+  and parity fixtures use them too. No aliases or registry were added. JSON document kinds are unchanged.
+- Scale still composes replicas and memory, connect still composes calls and subscriptions, and allow
+  retains grant/revoke semantics. Existing step, refusal, form and publication parity tests pass with
+  only identifier/branch expectations changed.
+- Regression coverage loads all eight old action strings from stored job JSON and checks Activity and
+  the rendered job page: identity, original output, pull request link and `Merged (historical)` survive.
+  No historical target, current render or cluster read is allowed; no job is rewritten or resumable.
+  Separate tests reject old IDs as lookup aliases and as new review branches.
+- Verification: baseline owning-capability/console/page/command Go tests passed before edits; the
+  updated console and command tests, `make check`, `make check-v2`, `make check-docs` and
+  `git diff --check` passed after edits. No cluster, credentials, push, deployment or live mutation was used.
+- **T6 remains partial.** Next is deploy/release selection, then declared review effects and
+  declaration-driven console routing/jobs. Live promotion is separately gated on an operator-named
+  target and cleanup. [v2 status](v2-status.md#remaining-work) owns the handoff.
+
 ## Runtime flags browser set and clear verified against live NATS (30 November 2026)
 
 - **Owning capability: console**, using orchestration's runtime flag operations. Task 134 verified unchanged

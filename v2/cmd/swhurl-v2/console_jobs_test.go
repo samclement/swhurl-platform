@@ -108,3 +108,59 @@ func TestAStoredNewAppJobResumesOnlyItsVersionedRecord(t *testing.T) {
 		t.Fatalf("a legacy record resumed: %v", err)
 	}
 }
+
+// Persisted actions are history, not requests to execute a renamed kind. Reading their pages must not
+// rewrite them, infer a rollout, or backfill targets from Git or the cluster.
+func TestHistoricalVersionedJobsKeepTheirPages(t *testing.T) {
+	for _, action := range []string{"v2-scale", "v2-expose", "v2-connect", "v2-disconnect", "v2-allow", "v2-team", "v2-remove", "v2-promote"} {
+		t.Run(action, func(t *testing.T) {
+			fake := jobsFake(map[string]string{"job-7": `{"id":7,"action":"` + action + `","unit":"web/staging",` +
+				`"identity":"operator@example.test","started":"2026-11-09T10:00:00Z",` +
+				`"finished":"2026-11-09T10:00:20Z","state":"succeeded",` +
+				`"link":"https://github.com/owner/repo/pull/7","owner":"console-old","lines":["Original job output"]}`})
+			jobs := console.NewJobs(t.Context(), console.JobsInputs{
+				Store: kube.JobRecords{Data: fake, Pods: fake, Name: "console-jobs-dev"},
+				Owner: "console-new", Now: func() time.Time { return activityNow },
+			}).Recent(t.Context())
+			if len(jobs) != 1 || jobs[0].Action != action || jobs[0].Identity != "operator@example.test" ||
+				jobs[0].Lines[0] != "Original job output" || jobs[0].Outcomes || jobs[0].Target != nil {
+				t.Fatalf("stored job was lost or rewritten: %+v", jobs)
+			}
+			server, reads := activityServer(t)
+			reads.OpenPulls = func(context.Context) ([]pages.OpenPull, string) { return nil, "" }
+			reads.Pull = func(context.Context, int) (pages.Pull, error) {
+				return pages.Pull{State: "merged", Commit: mergedCommit}, nil
+			}
+			reads.Target = func(context.Context, string, string) (pages.Render, error) {
+				t.Fatal("historical target must not be backfilled")
+				return pages.Render{}, nil
+			}
+			reads.Main = func(context.Context) (map[string]pages.Render, error) {
+				t.Fatal("historical job must not be compared with main")
+				return nil, nil
+			}
+			reads.Rows = func(context.Context) (map[string]*pages.AppRow, error) {
+				t.Fatal("historical job must not be compared with the cluster")
+				return nil, nil
+			}
+			activity := server.readActivity(t.Context(), jobs, reads)
+			if len(activity.Moving) != 0 || len(activity.Ended) != 1 || activity.Ended[0].Track.Label() != "Merged (historical)" {
+				t.Fatalf("historical activity lost: %+v", activity)
+			}
+			data, found := server.readJob(t.Context(), jobs, 7, reads)
+			if !found || data.Track.Label() != "Merged (historical)" || data.CanResume {
+				t.Fatalf("historical job page lost or resumable: %+v", data)
+			}
+			data.shell = activityShell("/jobs/7", false, jobs)
+			var rendered strings.Builder
+			if err := server.templates["job.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{"V" + action[1:], "operator@example.test", "Original job output", "Merged (historical)", "https://github.com/owner/repo/pull/7"} {
+				if !strings.Contains(rendered.String(), want) {
+					t.Errorf("job page lost %q", want)
+				}
+			}
+		})
+	}
+}

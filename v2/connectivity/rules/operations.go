@@ -2,9 +2,9 @@ package rules
 
 import "github.com/samclement/swhurl-platform/v2/operations"
 
-// Connectivity declares the console's three connectivity kinds. v2-connect is transitional: it states calls and event
+// Connectivity declares the console's three connectivity kinds. connect is transitional: it states calls and event
 // subscriptions in one request, is not the future app connect and app subscribe, and offers no record effect the
-// command does not already have; v2-disconnect is its reverse, and v2-allow states who may call the instance. Each
+// command does not already have; disconnect is its reverse, and allow states who may call the instance. Each
 // edits the instance's record as a delta, and each call answers a fresh value, so no caller can change another's.
 
 // reviewed are the preconditions of every connectivity request: who asked, and where the pull request goes.
@@ -15,10 +15,10 @@ func reviewed() []string {
 	}
 }
 
-// ConnectDeclaration is the transitional v2-connect: calls to add and events to subscribe to.
+// ConnectDeclaration is the transitional connect: calls to add and events to subscribe to.
 func ConnectDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-connect",
+		ID:            "connect",
 		Takes:         []string{"call", "subscribe"},
 		Any:           []string{"call", "subscribe"},
 		Envs:          []string{"staging", "prod"},
@@ -38,7 +38,7 @@ func ConnectDeclaration() operations.Declaration {
 // DisconnectDeclaration is calls to drop and event subscriptions to end.
 func DisconnectDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-disconnect",
+		ID:            "disconnect",
 		Takes:         []string{"drop-call", "drop-subscription"},
 		Any:           []string{"drop-call", "drop-subscription"},
 		Envs:          []string{"staging", "prod"},
@@ -58,7 +58,7 @@ func DisconnectDeclaration() operations.Declaration {
 // AllowDeclaration is who may call the instance: grants to add and to revoke.
 func AllowDeclaration() operations.Declaration {
 	return operations.Declaration{
-		ID:            "v2-allow",
+		ID:            "allow",
 		Takes:         []string{"allow", "disallow"},
 		Any:           []string{"allow", "disallow"},
 		Envs:          []string{"staging", "prod"},

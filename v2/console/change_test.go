@@ -37,9 +37,9 @@ func TestChangesAreWhole(t *testing.T) {
 }
 
 func TestChangeNamed(t *testing.T) {
-	if one, found := ChangeNamed("v2-promote"); !found || one.TargetEnv != "prod" ||
+	if one, found := ChangeNamed("promote"); !found || one.TargetEnv != "prod" ||
 		!slices.Equal(one.Operations, []Operation{Promote, Render}) {
-		t.Errorf("v2-promote reads as %+v, %v", one, found)
+		t.Errorf("promote reads as %+v, %v", one, found)
 	}
 	if one, found := ChangeNamed("v2-nowhere"); found || one.Name != "" {
 		t.Errorf("a kind the console does not open reads as %+v", one)
@@ -54,22 +54,22 @@ func TestCheckFlags(t *testing.T) {
 		stated map[string]bool
 		want   string
 	}{
-		{"v2-scale", map[string]bool{"replicas": true}, ""},
-		{"v2-scale", map[string]bool{"limit": true}, ""},
-		{"v2-scale", map[string]bool{"replicas": false}, "invalid: v2-scale needs one of --replicas, --limit"},
-		{"v2-scale", map[string]bool{"replicas": true, "image": true}, "invalid: --image: v2-scale does not take it"},
-		{"v2-remove", map[string]bool{"set": true, "allow": true}, "invalid: --allow: v2-remove does not take it"},
-		{"v2-remove", map[string]bool{"set": false, "allow": false}, ""},
+		{"scale", map[string]bool{"replicas": true}, ""},
+		{"scale", map[string]bool{"limit": true}, ""},
+		{"scale", map[string]bool{"replicas": false}, "invalid: scale needs one of --replicas, --limit"},
+		{"scale", map[string]bool{"replicas": true, "image": true}, "invalid: --image: scale does not take it"},
+		{"remove", map[string]bool{"set": true, "allow": true}, "invalid: --allow: remove does not take it"},
+		{"remove", map[string]bool{"set": false, "allow": false}, ""},
 		{"new", map[string]bool{"team": true}, "invalid: --image: new needs it"},
 		{"new", map[string]bool{"team": true, "image": true, "preface": true}, ""},
 		{"new", map[string]bool{"team": false, "image": true}, "invalid: --team: new needs it"},
-		{"v2-connect", map[string]bool{}, "invalid: v2-connect needs one of --call, --subscribe"},
-		{"v2-connect", map[string]bool{"subscribe": true}, ""},
-		{"v2-connect", map[string]bool{"call": true, "subscribe": false, "image": false}, ""},
-		{"v2-connect", map[string]bool{"call": false, "subscribe": false}, "invalid: v2-connect needs one of --call, --subscribe"},
-		{"v2-connect", map[string]bool{"set": true}, "invalid: --set: v2-connect does not take it"},
-		{"v2-connect", map[string]bool{"set": true, "call": true, "drop-call": true}, "invalid: --drop-call: v2-connect does not take it"},
-		{"v2-allow", map[string]bool{"disallow": true}, ""},
+		{"connect", map[string]bool{}, "invalid: connect needs one of --call, --subscribe"},
+		{"connect", map[string]bool{"subscribe": true}, ""},
+		{"connect", map[string]bool{"call": true, "subscribe": false, "image": false}, ""},
+		{"connect", map[string]bool{"call": false, "subscribe": false}, "invalid: connect needs one of --call, --subscribe"},
+		{"connect", map[string]bool{"set": true}, "invalid: --set: connect does not take it"},
+		{"connect", map[string]bool{"set": true, "call": true, "drop-call": true}, "invalid: --drop-call: connect does not take it"},
+		{"allow", map[string]bool{"disallow": true}, ""},
 		{"team-edit", map[string]bool{"rename": true}, ""},
 		{"team-remove", map[string]bool{"description": true}, "invalid: --description: team-remove does not take it"},
 	} {
@@ -145,6 +145,21 @@ func TestDeclaredRefusalsName(t *testing.T) {
 		code, _, _ := strings.Cut(refusal.Reason, ":")
 		if !slices.ContainsFunc(test.declared.Refusals, func(one string) bool { return strings.HasPrefix(one, code+":") }) {
 			t.Errorf("%s refuses with %q, which its declaration does not name: %q", test.declared.ID, code, test.declared.Refusals)
+		}
+	}
+}
+
+// Renamed kinds have one spelling for lookup and new branches; stored jobs are not lookup aliases.
+func TestChangeIDsAreUnversioned(t *testing.T) {
+	for _, id := range []string{"scale", "expose", "connect", "disconnect", "allow", "team", "remove", "promote"} {
+		if change, ok := ChangeNamed(id); !ok || change.Name != id {
+			t.Fatalf("%s is not declared: %+v", id, change)
+		}
+		if _, ok := ChangeNamed("v2-" + id); ok {
+			t.Errorf("v2-%s is still a lookup alias", id)
+		}
+		if _, _, _, ok := ParseConsoleBranch("console/v2-" + id + "-web-staging-0123456"); ok {
+			t.Errorf("v2-%s still parses as a new branch", id)
 		}
 	}
 }

@@ -313,7 +313,7 @@ func PullsFor(pulls []pages.OpenPull, instance pages.Instance) []pages.PendingPu
 	found := []pages.PendingPull{}
 	for _, pull := range pulls {
 		action, target := BranchTarget(pull.Branch)
-		if (action == "new" || action == "v2-promote") && target == instance.Name() {
+		if (action == "new" || action == "promote") && target == instance.Name() {
 			found = append(found, pages.PendingPullOf(pull))
 		}
 	}

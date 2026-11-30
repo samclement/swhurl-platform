@@ -43,7 +43,7 @@ type kindOperation struct {
 	owner, spelling string
 }
 
-// kindOperations are the console's 14 kinds. v2-scale, v2-connect, v2-disconnect and v2-allow each state two of T4's
+// kindOperations are the console's 14 kinds. scale, connect, disconnect and allow each state two of T4's
 // operations in one request.
 var kindOperations = map[string]kindOperation{
 	"new":                 {"apps", "app create"},
@@ -52,14 +52,14 @@ var kindOperations = map[string]kindOperation{
 	"team-remove":         {"orchestration", "team remove"},
 	"team-channel-set":    {"orchestration", "team channel set"},
 	"team-channel-remove": {"orchestration", "team channel remove"},
-	"v2-scale":            {"apps", "app scale, app memory"},
-	"v2-expose":           {"apps", "app expose"},
-	"v2-connect":          {"connectivity", "app connect, app subscribe"},
-	"v2-disconnect":       {"connectivity", "app disconnect, app unsubscribe"},
-	"v2-allow":            {"connectivity", "app allow, app disallow"},
-	"v2-team":             {"apps", "app move"},
-	"v2-remove":           {"apps", "app remove"},
-	"v2-promote":          {"delivery", "app promote"},
+	"scale":               {"apps", "app scale, app memory"},
+	"expose":              {"apps", "app expose"},
+	"connect":             {"connectivity", "app connect, app subscribe"},
+	"disconnect":          {"connectivity", "app disconnect, app unsubscribe"},
+	"allow":               {"connectivity", "app allow, app disallow"},
+	"team":                {"apps", "app move"},
+	"remove":              {"apps", "app remove"},
+	"promote":             {"delivery", "app promote"},
 }
 
 // byKind selects every console kind by its own name, as change --kind does.
@@ -126,8 +126,8 @@ var commandAllocation = []allocated{
 	{binding: "console", step: "cli.console", spelling: "serve console", excluded: excludedServer},
 	// change becomes --open-pr on its kind's operation.
 	{binding: "change", step: "cli.change", selectors: byKind("new", "team-add", "team-edit", "team-remove",
-		"team-channel-set", "team-channel-remove", "v2-scale", "v2-expose", "v2-connect", "v2-disconnect", "v2-allow",
-		"v2-team", "v2-remove", "v2-promote")},
+		"team-channel-set", "team-channel-remove", "scale", "expose", "connect", "disconnect", "allow",
+		"team", "remove", "promote")},
 	{binding: "app-repo", step: "cli.appRepo", spelling: "repo create"},
 	{binding: "app-hooks", step: "cli.appHooks", spelling: "repo hooks"},
 	{binding: "unit", step: "cli.unit", selectors: unitSelectors},
@@ -157,16 +157,16 @@ var routeAllocation = []allocated{
 	{binding: "GET /new", step: "s.newApp", excluded: excludedPage},
 	{binding: "GET /apps/{app}/{env}", step: "s.app", spelling: "app status", commands: []string{"status"}},
 	{binding: "POST /apps/{app}/{env}/{change}", step: "s.changeApp", commands: []string{"change"}, selectors: []dispatched{
-		{value: "scale", kind: "v2-scale"}, {value: "expose", kind: "v2-expose"},
-		{value: "connect", kind: "v2-connect"}, {value: "disconnect", kind: "v2-disconnect"},
-		{value: "allow", kind: "v2-allow"}, {value: "team", kind: "v2-team"}, {value: "promote", kind: "v2-promote"},
-		{value: "remove", kind: "v2-remove"},
+		{value: "scale", kind: "scale"}, {value: "expose", kind: "expose"},
+		{value: "connect", kind: "connect"}, {value: "disconnect", kind: "disconnect"},
+		{value: "allow", kind: "allow"}, {value: "team", kind: "team"}, {value: "promote", kind: "promote"},
+		{value: "remove", kind: "remove"},
 		{value: "egress", refused: "the console offers no egress form"},
 		{value: "schedule", refused: "v2 does not model a schedule"}}},
 	{binding: "POST /apps/{app}/{env}/flags/{flag}", step: "s.changeFlag", spelling: "app flag set, app flag clear",
 		commands: []string{"app flag set", "app flag clear"}},
 	{binding: "POST /catalogue/{env}/use", step: "s.useOffer", commands: []string{"change"},
-		selectors: []dispatched{{value: "connect", kind: "v2-connect"}}},
+		selectors: []dispatched{{value: "connect", kind: "connect"}}},
 	{binding: "POST /new/repo", step: "s.newRepo", spelling: "repo create", commands: []string{"app-repo"}},
 	{binding: "POST /jobs/{id}/resume", step: "s.resumeJob", excluded: excludedJobs},
 	{binding: "GET /apps/{app}/staging/promotion", step: "s.promotion", excluded: excludedPage},

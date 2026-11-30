@@ -17,9 +17,9 @@ const publishRevision = "0123456789abcdef0123456789abcdef01234567"
 // one file of another app that must not travel.
 func published(t *testing.T) (console.PublishInputs, *githubtest.PublisherFake, *[]string) {
 	t.Helper()
-	change, found := console.ChangeNamed("v2-scale")
+	change, found := console.ChangeNamed("scale")
 	if !found {
-		t.Fatal("v2-scale is not a kind")
+		t.Fatal("scale is not a kind")
 	}
 	before := []files.TreeFile{
 		{Path: "v2-records/web/staging/instance.json", Body: []byte(`{"replicas":1}`)},
@@ -66,7 +66,7 @@ func TestPublishCarriesOnlyItsOwnPaths(t *testing.T) {
 			t.Errorf("%s = %q, want %q", path, got.Status[path], letter)
 		}
 	}
-	if got.Branch != "console/v2-scale-web-staging-3333333" {
+	if got.Branch != "console/scale-web-staging-3333333" {
 		t.Errorf("branch = %q", got.Branch)
 	}
 	if got.URL != githubtest.PublisherScenario().PullURL {
@@ -79,7 +79,7 @@ func TestPublishCarriesOnlyItsOwnPaths(t *testing.T) {
 		"D v2-records/web/staging/old.json",
 		"Merge plan: you merge it on GitHub",
 		"Committed 3333333 [console] apps: scale web/staging",
-		"Creating branch console/v2-scale-web-staging-3333333",
+		"Creating branch console/scale-web-staging-3333333",
 		"Opened " + githubtest.PublisherScenario().PullURL,
 	}
 	if strings.Join(*lines, "\n") != strings.Join(wantLines, "\n") {
@@ -113,10 +113,10 @@ func TestPublishCommitAndPullRequestBody(t *testing.T) {
 		t.Errorf("pull body:\n%s\nwant:\n%s", publisher.Pulls[0].Body, wantPull)
 	}
 	if publisher.Pulls[0].Title != "[console] apps: scale web/staging" || publisher.Pulls[0].Base != "main" ||
-		publisher.Pulls[0].Head != "console/v2-scale-web-staging-3333333" {
+		publisher.Pulls[0].Head != "console/scale-web-staging-3333333" {
 		t.Errorf("pull = %#v", publisher.Pulls[0])
 	}
-	if publisher.Refs[0].Name != "console/v2-scale-web-staging-3333333" ||
+	if publisher.Refs[0].Name != "console/scale-web-staging-3333333" ||
 		publisher.Refs[0].Commit != githubtest.PublisherScenario().Commit {
 		t.Errorf("ref = %#v", publisher.Refs[0])
 	}
@@ -138,7 +138,7 @@ func TestPublishCommitAndPullRequestBody(t *testing.T) {
 // An executable's mode travels with it, and a change that only changes a mode is still a change.
 func TestPublishKeepsModes(t *testing.T) {
 	inputs, publisher, lines := published(t)
-	inputs.Change, _ = console.ChangeNamed("v2-team")
+	inputs.Change, _ = console.ChangeNamed("team")
 	inputs.Before = append(inputs.Before, files.TreeFile{Path: "v2-records/web/prod/run.sh", Executable: true,
 		Body: []byte("#!/bin/sh\n")})
 	inputs.After = append(inputs.After, files.TreeFile{Path: "v2-records/web/prod/run.sh", Body: []byte("#!/bin/sh\n")})
@@ -176,7 +176,7 @@ func TestPublishNamesTheBranchByItsCommit(t *testing.T) {
 		}
 		branches = append(branches, got.Branch)
 	}
-	if want := []string{"console/v2-scale-web-staging-aaaaaaa", "console/v2-scale-web-staging-bbbbbbb"}; strings.Join(branches, ",") != strings.Join(want, ",") {
+	if want := []string{"console/scale-web-staging-aaaaaaa", "console/scale-web-staging-bbbbbbb"}; strings.Join(branches, ",") != strings.Join(want, ",") {
 		t.Errorf("branches = %v, want %v", branches, want)
 	}
 }
@@ -204,7 +204,7 @@ func TestPublishWritesNothingWhenItShouldNot(t *testing.T) {
 		t.Error("a dry run wrote to GitHub")
 	}
 	last := (*lines)[len(*lines)-1]
-	if last != "Dry run: would commit 4 file(s) to console/v2-scale-web-staging-<commit>; no PR opened" {
+	if last != "Dry run: would commit 4 file(s) to console/scale-web-staging-<commit>; no PR opened" {
 		t.Errorf("last line = %q", last)
 	}
 }
@@ -268,7 +268,7 @@ func TestPublishRefusesAnImpossibleBranch(t *testing.T) {
 // the commit it carries.
 func TestPublishPreface(t *testing.T) {
 	inputs, publisher, _ := published(t)
-	change, _ := console.ChangeNamed("v2-scale")
+	change, _ := console.ChangeNamed("scale")
 	inputs.Change = change
 	inputs.Preface = "The console created https://github.com/owner/web from [the template](https://github.com/owner/t) " +
 		"and waited for its first image.\n\n"

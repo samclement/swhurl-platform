@@ -62,10 +62,10 @@ func activityGitHub() *githubtest.ConsoleFake {
 	return &githubtest.ConsoleFake{
 		Pulls: []github.Pull{
 			{Number: 43, Title: "[console] apps: change access to web/prod", URL: activityRepo + "/pull/43",
-				Branch: "console/v2-expose-web-prod-abc1234", Opened: "2026-11-08", Checks: "failed",
+				Branch: "console/expose-web-prod-abc1234", Opened: "2026-11-08", Checks: "failed",
 				ChecksURL: activityRepo + "/actions/runs/eeee"},
 			{Number: 42, Title: "[console] apps: scale web/staging", URL: activityRepo + "/pull/42",
-				Branch: "console/v2-scale-web-staging-abc1234", Opened: "2026-11-09", Checks: "passed",
+				Branch: "console/scale-web-staging-abc1234", Opened: "2026-11-09", Checks: "passed",
 				Body: "Scale it.\n\n**Merge plan:** it needs Secret values to be set.\n", ChecksURL: activityRepo + "/actions/runs/dddd"},
 		},
 		ByNumber: map[int]github.Pull{

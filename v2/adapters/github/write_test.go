@@ -159,7 +159,7 @@ func TestPublisherRefusal(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	publisher := github.NewPublisher(&http.Client{Transport: consoleTransport(t, server)})
-	err := publisher.Branch(t.Context(), "owner/repo", "secret-token", "console/v2-scale-web-staging-0123456",
+	err := publisher.Branch(t.Context(), "owner/repo", "secret-token", "console/scale-web-staging-0123456",
 		"3333333333333333333333333333333333333333")
 	if err == nil || !strings.Contains(err.Error(), "POST /git/refs: HTTP 422: Reference already exists") {
 		t.Fatalf("refusal = %v", err)

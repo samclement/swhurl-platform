@@ -13,8 +13,8 @@ func TestConsoleChanges(t *testing.T) {
 		foreign         []string
 	}{
 		{
-			kind: "v2-scale", name: "web", env: "staging",
-			branch: "console/v2-scale-web-staging-0123456", target: "web/staging", heading: "apps: scale web/staging",
+			kind: "scale", name: "web", env: "staging",
+			branch: "console/scale-web-staging-0123456", target: "web/staging", heading: "apps: scale web/staging",
 			owns: []string{"v2-records/web/app.json", "v2-records/web/staging/instance.json",
 				"v2-apps/instances/web/staging/helmrelease.json", "clusters/home/app-web-staging.json",
 				"v2-records/calls.json", "platform/egress/allocation.json", "platform/nats/users.json",
@@ -24,16 +24,16 @@ func TestConsoleChanges(t *testing.T) {
 				"platform/egress/helmrelease.yaml", "v2-extra/web/staging/instance.json"},
 		},
 		{
-			kind: "v2-team", name: "web", env: "staging",
-			branch: "console/v2-team-web-staging-0123456", target: "web/staging",
+			kind: "team", name: "web", env: "staging",
+			branch: "console/team-web-staging-0123456", target: "web/staging",
 			heading: "apps: change the team of web",
 			// the app-level change rewrites both environments, whichever page asked for it
 			owns: []string{"v2-records/web/app.json", "v2-records/web/staging/instance.json",
 				"v2-records/web/prod/instance.json"},
 		},
 		{
-			kind: "v2-promote", name: "web", env: "staging",
-			branch: "console/v2-promote-web-staging-0123456", target: "web/prod",
+			kind: "promote", name: "web", env: "staging",
+			branch: "console/promote-web-staging-0123456", target: "web/prod",
 			heading: "apps: promote web/staging to web/prod",
 			owns:    []string{"v2-records/web/staging/release.json", "v2-records/web/prod/release.json"},
 		},
@@ -87,14 +87,14 @@ func TestConsoleChanges(t *testing.T) {
 
 // A promotion's branch names staging, but the change it makes is production's.
 func TestConsolePromotionTargetsProduction(t *testing.T) {
-	promote, _ := ChangeNamed("v2-promote")
+	promote, _ := ChangeNamed("promote")
 	if promote.Allows("prod") {
 		t.Error("a promotion's branch may not name production")
 	}
 	if got := promote.Target("web", "staging"); got != "web/prod" {
 		t.Errorf("target = %q", got)
 	}
-	scale, _ := ChangeNamed("v2-scale")
+	scale, _ := ChangeNamed("scale")
 	if !scale.Allows("prod") || !scale.Allows("staging") || scale.Allows("") {
 		t.Error("a scale's branch names one of the two instances")
 	}
@@ -104,10 +104,10 @@ func TestConsolePromotionTargetsProduction(t *testing.T) {
 // is not a DNS label, or no commit.
 func TestParseConsoleBranchRefusals(t *testing.T) {
 	for _, branch := range []string{
-		"main", "console/merge-gate-web-0123456", "console/v2-scale-web-0123456",
-		"console/v2-scale-web-test-0123456", "console/v2-scale-Web-staging-0123456",
-		"console/v2-scale-web-staging-0123", "console/v2-scale-web-staging-0123456-extra",
-		"console/v2-promote-web-prod-0123456", "console/v2-team--staging-0123456", "console/-web-staging-0123456",
+		"main", "console/merge-gate-web-0123456", "console/scale-web-0123456",
+		"console/scale-web-test-0123456", "console/scale-Web-staging-0123456",
+		"console/scale-web-staging-0123", "console/scale-web-staging-0123456-extra",
+		"console/promote-web-prod-0123456", "console/team--staging-0123456", "console/-web-staging-0123456",
 	} {
 		if change, name, env, ok := ParseConsoleBranch(branch); ok {
 			t.Errorf("%q read as %q %q %q", branch, change.Name, name, env)
@@ -120,7 +120,7 @@ func TestParseConsoleBranchRefusals(t *testing.T) {
 
 // Branch refuses to build a name it cannot read back, so the console cannot push a branch it would not recognise.
 func TestConsoleBranchRefusesWhatItCannotReadBack(t *testing.T) {
-	scale, _ := ChangeNamed("v2-scale")
+	scale, _ := ChangeNamed("scale")
 	for _, test := range []struct{ name, env string }{
 		{"Web", "staging"}, // not a DNS label
 		{"", "staging"},    // no name at all
@@ -131,7 +131,7 @@ func TestConsoleBranchRefusesWhatItCannotReadBack(t *testing.T) {
 			t.Errorf("%q/%q made %q", test.name, test.env, made)
 		}
 	}
-	// A name that ends in an environment's word is still one name: console/v2-scale-web-staging-staging-0123456.
+	// A name that ends in an environment's word is still one name: console/scale-web-staging-staging-0123456.
 	if made, err := scale.Branch("web-staging", "staging", "0123456"); err != nil {
 		t.Errorf("web-staging refused: %v", err)
 	} else if _, name, env, _ := ParseConsoleBranch(made); name != "web-staging" || env != "staging" {
@@ -173,13 +173,13 @@ func TestMergePlanFor(t *testing.T) {
 		changed []string
 		plan    string
 	}{
-		{"v2-scale", []string{"v2-records/web/staging/instance.json"}, ""},
-		{"v2-scale", nil, ""},
+		{"scale", []string{"v2-records/web/staging/instance.json"}, ""},
+		{"scale", nil, ""},
 		{"team-channel-set", []string{"platform/notify/channels/channel-payments.sops.yaml"},
 			"needs Secret values to be set on the pull request branch"},
-		{"v2-connect", []string{"v2-records/web/staging/events.sops.yaml"},
+		{"connect", []string{"v2-records/web/staging/events.sops.yaml"},
 			"adds or changes the app's generated encrypted events key"},
-		{"v2-connect", []string{"v2-records/web/staging/events.sops.yaml", "v2-records/web/staging/secret.sops.yaml"},
+		{"connect", []string{"v2-records/web/staging/events.sops.yaml", "v2-records/web/staging/secret.sops.yaml"},
 			"needs Secret values to be set on the pull request branch"},
 		{"new", []string{"v2-records/web/staging/secret.sops.yaml"}, ""},
 	}
@@ -192,14 +192,14 @@ func TestMergePlanFor(t *testing.T) {
 
 func TestBranchTarget(t *testing.T) {
 	cases := map[string][2]string{
-		"console/new-my-app-staging-abc1234":         {"new", "my-app/staging"},
-		"console/v2-promote-web-staging-abc1234":     {"v2-promote", "web/prod"},
-		"console/v2-scale-my-api-prod-0123456789abc": {"v2-scale", "my-api/prod"},
-		"console/team-channel-set-payments-abc1234":  {"team-channel-set", "team:payments"},
-		"console/team-add-payments-abc1234":          {"team-add", "team:payments"},
-		"console/v2-scale-web-dev-abc1234":           {"", ""},
-		"console/v2-scale-Web-prod-abc1234":          {"", ""},
-		"renovate/flux-2.x":                          {"", ""},
+		"console/new-my-app-staging-abc1234":        {"new", "my-app/staging"},
+		"console/promote-web-staging-abc1234":       {"promote", "web/prod"},
+		"console/scale-my-api-prod-0123456789abc":   {"scale", "my-api/prod"},
+		"console/team-channel-set-payments-abc1234": {"team-channel-set", "team:payments"},
+		"console/team-add-payments-abc1234":         {"team-add", "team:payments"},
+		"console/scale-web-dev-abc1234":             {"", ""},
+		"console/scale-Web-prod-abc1234":            {"", ""},
+		"renovate/flux-2.x":                         {"", ""},
 	}
 	for branch, want := range cases {
 		if action, target := BranchTarget(branch); [2]string{action, target} != want {

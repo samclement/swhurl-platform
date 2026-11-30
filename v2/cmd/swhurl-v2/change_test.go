@@ -96,7 +96,7 @@ func changeRun(t *testing.T, source *githubtest.ConsoleFake, publisher *githubte
 // A scale is one edit and a render, and the pull request carries exactly what v2 derived from them.
 func TestChangeCLIScale(t *testing.T) {
 	source, publisher := changeSources(t)
-	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-scale",
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "scale",
 		"--app", "demo-orders", "--env", "staging", "--replicas", "3", "--requested-by", "operator@example.test")
 	if status != 0 {
 		t.Fatalf("change exited %d: %s%s", status, diagnostic, stdout)
@@ -107,7 +107,7 @@ func TestChangeCLIScale(t *testing.T) {
 		"M v2-records/demo-orders/staging/instance.json",
 		"Merge plan: you merge it on GitHub",
 		"Committed 3333333 [console] apps: scale demo-orders/staging",
-		"Creating branch console/v2-scale-demo-orders-staging-3333333",
+		"Creating branch console/scale-demo-orders-staging-3333333",
 		"Opened " + githubtest.PublisherScenario().PullURL,
 	}
 	if len(lines) < len(want) {
@@ -142,7 +142,7 @@ func TestChangeCLIScale(t *testing.T) {
 		t.Errorf("the author is %#v", commit.Author)
 	}
 	// every path the tree states is one the change owns, and an unchanged input is not carried
-	change, _ := console.ChangeNamed("v2-scale")
+	change, _ := console.ChangeNamed("scale")
 	paths := make([]string, 0, len(publisher.Trees[0].Entries))
 	for _, entry := range publisher.Trees[0].Entries {
 		paths = append(paths, entry.Path)
@@ -206,7 +206,7 @@ func connectSource(t *testing.T, calls, subscriptions []string) (*githubtest.Con
 // published record states both.
 func TestChangeCLIConnectChangesCallsAndSubscriptions(t *testing.T) {
 	source, publisher := connectSource(t, []string{"demo-shop"}, []string{"demo-shop.order"})
-	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-connect",
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "connect",
 		"--app", "demo-orders", "--env", "staging", "--call", "billing", "--subscribe", "billing.charged",
 		"--requested-by", "operator@example.test")
 	if status != 0 {
@@ -250,7 +250,7 @@ func TestChangeCLIConnectChangesCallsAndSubscriptions(t *testing.T) {
 // and nothing is written.
 func TestChangeCLIConnectRefusesANoOp(t *testing.T) {
 	source, publisher := connectSource(t, []string{"demo-caller"}, nil)
-	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-connect",
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "connect",
 		"--app", "demo-orders", "--env", "staging", "--call", "demo-caller", "--requested-by", "operator@example.test")
 	if status != 2 || !strings.Contains(diagnostic, "refused: change: nothing_changed: calls already states exactly that") {
 		t.Fatalf("change exited %d: %s%s", status, diagnostic, stdout)
@@ -267,7 +267,7 @@ func TestChangeCLIConnectRefusesANoOp(t *testing.T) {
 // A dry run applies the change and says what it would carry, and writes nothing to GitHub.
 func TestChangeCLIDryRun(t *testing.T) {
 	source, publisher := changeSources(t)
-	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-scale",
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "scale",
 		"--app", "demo-orders", "--env", "staging", "--replicas", "3", "--requested-by", "operator@example.test",
 		"--dry-run")
 	if status != 0 {
@@ -276,7 +276,7 @@ func TestChangeCLIDryRun(t *testing.T) {
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	last := lines[len(lines)-1]
 	if !strings.HasPrefix(last, "Dry run: would commit ") ||
-		!strings.HasSuffix(last, " file(s) to console/v2-scale-demo-orders-staging-<commit>; no PR opened") {
+		!strings.HasSuffix(last, " file(s) to console/scale-demo-orders-staging-<commit>; no PR opened") {
 		t.Errorf("the dry run ended %q", last)
 	}
 	if len(publisher.Blobs)+len(publisher.Commits)+len(publisher.Pulls)+len(publisher.Refs) != 0 {
@@ -290,17 +290,17 @@ func TestChangeCLIDryRun(t *testing.T) {
 // A change refuses a flag its kind does not take before it reads anything, and a kind the console does not open.
 func TestChangeCLIRefusesWhatItCannotDo(t *testing.T) {
 	source, publisher := changeSources(t)
-	status, _, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-remove", "--app", "demo-orders",
+	status, _, diagnostic := changeRun(t, source, publisher, "change", "--kind", "remove", "--app", "demo-orders",
 		"--env", "staging", "--replicas", "3", "--requested-by", "operator@example.test")
-	if status != 2 || !strings.Contains(diagnostic, "invalid: --replicas: v2-remove does not take it") {
+	if status != 2 || !strings.Contains(diagnostic, "invalid: --replicas: remove does not take it") {
 		t.Errorf("a flag the kind does not take: %d %q", status, diagnostic)
 	}
 	if len(source.Reads) != 0 {
 		t.Error("the change read from GitHub before refusing")
 	}
-	status, _, diagnostic = changeRun(t, source, publisher, "change", "--kind", "v2-scale", "--app", "demo-orders",
+	status, _, diagnostic = changeRun(t, source, publisher, "change", "--kind", "scale", "--app", "demo-orders",
 		"--env", "staging", "--requested-by", "operator@example.test")
-	if status != 2 || !strings.Contains(diagnostic, "invalid: v2-scale needs one of --replicas, --limit") {
+	if status != 2 || !strings.Contains(diagnostic, "invalid: scale needs one of --replicas, --limit") {
 		t.Errorf("a missing setting: %d %q", status, diagnostic)
 	}
 	status, _, diagnostic = changeRun(t, source, publisher, "change", "--kind", "v2-nowhere", "--app", "demo-orders",
@@ -308,9 +308,9 @@ func TestChangeCLIRefusesWhatItCannotDo(t *testing.T) {
 	if status != 2 || !strings.Contains(diagnostic, `invalid: kind: "v2-nowhere" is not a change the console opens`) {
 		t.Errorf("an unknown kind: %d %q", status, diagnostic)
 	}
-	status, _, diagnostic = changeRun(t, source, publisher, "change", "--kind", "v2-scale", "--app", "demo-orders",
+	status, _, diagnostic = changeRun(t, source, publisher, "change", "--kind", "scale", "--app", "demo-orders",
 		"--env", "production", "--replicas", "3", "--requested-by", "operator@example.test")
-	if status != 2 || !strings.Contains(diagnostic, `invalid: env: v2-scale does not name "production"`) {
+	if status != 2 || !strings.Contains(diagnostic, `invalid: env: scale does not name "production"`) {
 		t.Errorf("an environment the kind does not name: %d %q", status, diagnostic)
 	}
 	if len(publisher.Blobs) != 0 {
@@ -324,7 +324,7 @@ func TestChangeStepsPromote(t *testing.T) {
 	writeChangeRecord(t, dir, "demo-orders/staging/instance.json", "staging.json")
 	writeChangeRecord(t, dir, "demo-orders/prod/instance.json", "prod.json")
 	tree := console.WorkingCopy(dir)
-	change, _ := console.ChangeNamed("v2-promote")
+	change, _ := console.ChangeNamed("promote")
 	request := console.Request{App: "demo-orders", Env: "staging"}
 	steps, err := change.Steps(request, tree)
 	if err != nil {
@@ -364,7 +364,7 @@ func TestChangeCLIPromote(t *testing.T) {
 	}
 	source := &githubtest.ConsoleFake{Commit: changeRevision, Archive: changeTarball(t, tree)}
 	publisher := githubtest.NewPublisher(githubtest.PublisherScenario())
-	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-promote",
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "promote",
 		"--app", "demo-orders", "--env", "staging", "--requested-by", "operator@example.test")
 	if status != 0 {
 		t.Fatalf("change exited %d: %s%s", status, diagnostic, stdout)
@@ -400,15 +400,15 @@ func TestChangeStepsQuoteTheirRequests(t *testing.T) {
 			exposure: "authenticated-web", replicas: "2", limit: "256", grants: []string{"example.com"},
 			allows: []string{"team:ops"}},
 		{kind: "new", app: "example", env: "staging", image: "ghcr.io/owner/example:1", team: "demo"},
-		{kind: "v2-scale", app: "demo-orders", env: "staging", replicas: "2", limit: "256"},
-		{kind: "v2-expose", app: "demo-orders", env: "prod", exposure: "public-web"},
-		{kind: "v2-team", app: "demo-orders", env: "staging", team: "payments"},
-		{kind: "v2-connect", app: "demo-orders", env: "staging", calls: []string{"demo-shop"}},
-		{kind: "v2-disconnect", app: "demo-caller", env: "staging", dropCalls: []string{"demo-orders"}},
-		{kind: "v2-allow", app: "demo-orders", env: "staging", allows: []string{"demo-shop"},
+		{kind: "scale", app: "demo-orders", env: "staging", replicas: "2", limit: "256"},
+		{kind: "expose", app: "demo-orders", env: "prod", exposure: "public-web"},
+		{kind: "team", app: "demo-orders", env: "staging", team: "payments"},
+		{kind: "connect", app: "demo-orders", env: "staging", calls: []string{"demo-shop"}},
+		{kind: "disconnect", app: "demo-caller", env: "staging", dropCalls: []string{"demo-orders"}},
+		{kind: "allow", app: "demo-orders", env: "staging", allows: []string{"demo-shop"},
 			disallows: []string{"team:ops"}},
-		{kind: "v2-remove", app: "demo-orders", env: "staging"},
-		{kind: "v2-promote", app: "demo-orders", env: "staging"},
+		{kind: "remove", app: "demo-orders", env: "staging"},
+		{kind: "promote", app: "demo-orders", env: "staging"},
 		{kind: "team-add", team: "payments", description: "Payments"},
 		{kind: "team-edit", team: "payments", description: "Payments", rename: "billing"},
 		{kind: "team-remove", team: "payments"},
@@ -752,7 +752,7 @@ func TestOpenChangeAnswersThePullRequest(t *testing.T) {
 			getenv: func(name string) string {
 				return map[string]string{consoleTokenEnv: "fixture-token", consoleRepositoryEnv: "owner/repo"}[name]
 			}}
-		opened, status := c.openChange(&changeSpec{kind: "v2-scale", app: "demo-orders", env: "staging",
+		opened, status := c.openChange(&changeSpec{kind: "scale", app: "demo-orders", env: "staging",
 			replicas: "3", requestedBy: "operator@example.test", dryRun: dryRun})
 		want := githubtest.PublisherScenario().PullURL
 		if dryRun {

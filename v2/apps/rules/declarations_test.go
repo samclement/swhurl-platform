@@ -20,10 +20,10 @@ func TestDeclarationsAreWhole(t *testing.T) {
 	}{
 		{rules.NewDeclaration(), "new", []string{"team", "exposure", "call", "subscribe", "allow", "grant", "replicas", "limit", "image", "preface"},
 			[]string{"team", "image"}, nil, []string{"staging"}, false},
-		{rules.ScaleDeclaration(), "v2-scale", []string{"replicas", "limit"}, nil, []string{"replicas", "limit"}, both, false},
-		{rules.ExposeDeclaration(), "v2-expose", []string{"exposure"}, []string{"exposure"}, nil, both, false},
-		{rules.TeamDeclaration(), "v2-team", []string{"team"}, []string{"team"}, nil, both, true},
-		{rules.RemoveDeclaration(), "v2-remove", nil, nil, nil, both, false},
+		{rules.ScaleDeclaration(), "scale", []string{"replicas", "limit"}, nil, []string{"replicas", "limit"}, both, false},
+		{rules.ExposeDeclaration(), "expose", []string{"exposure"}, []string{"exposure"}, nil, both, false},
+		{rules.TeamDeclaration(), "team", []string{"team"}, []string{"team"}, nil, both, true},
+		{rules.RemoveDeclaration(), "remove", nil, nil, nil, both, false},
 	} {
 		declared := test.declared
 		if err := declared.Check(); err != nil {

@@ -60,7 +60,7 @@ All web addresses require sign-in: `https://staging-demo-shop.homelab.swhurl.com
 
 From nothing to a running staging app in a few minutes (about two for TypeScript; a little longer for Kotlin, whose build also compiles and tests): `make app-repo` runs `swhurl-v2 app-repo`, which creates the app's GitHub repository from a template, waits for its first image and opens one pull request carrying the app's staging records and what they render. Merge it and Flux deploys the instance; every push to the app's `main` then deploys to staging on its own.
 
-**In the console:** **New app** runs the same command and holds the same pull request for your review — `create`, an `edit` for each call or subscription chosen under **Connects to**, then `render` — so nothing reaches the cluster until you merge it ([console](console.md#new-apps)). A new app has no production path today: v2 promotes into an environment that already exists and does not create one, so a first production waits for that capability ([not yet modelled](v2-status.md#deferred-features)).
+**In the console:** **New app** runs the same command and holds the same pull request for your review — `create`, an `edit` for each call or subscription chosen under **Connects to**, then `records render` — so nothing reaches the cluster until you merge it ([console](console.md#new-apps)). A new app has no production path today: v2 promotes into an environment that already exists and does not create one, so a first production waits for that capability ([not yet modelled](v2-status.md#deferred-features)).
 
 ### What happens, and when
 
@@ -92,7 +92,7 @@ sequenceDiagram
 
 The command creates a **public** app repository because the cluster pulls its image without registry credentials. Its first commit starts the app repository's normal push workflow; this is a GitHub Actions push trigger, not a platform webhook. `make app-repo` waits for the image that run builds (the template's `0-<sha>` seed is a copied template build, so it is not a release v2 creates from), then opens the staging pull request. If the first build fails it stops with the run's link: the repository stays; fix the app, push, and run `make app-repo RESUME=true` to finish from the image the new commit publishes.
 
-`swhurl-v2 create` reads the image's own declaration label — its runtime, whether it uses a database, what it publishes and offers, its memory — and writes `v2-records/<name>/staging/`, the app's records, including an encrypted seed for its events identity. It needs the image published, never the repository. `swhurl-v2 render` writes the compiled release, the unit, its line in `clusters/home/kustomization.yaml` and the instance's place on the proxy, and the pull request carries what the render wrote. Flux deploys the instance once you merge it. From then on the console's app page writes v2's records (every v2 pull request is held for you) and `make v2-deploy` follows the app's images. Production is not created by this flow: v2 promotes into an environment that already exists, and creating one is not modelled yet ([promote to production](#promote-to-production)). An app that declares secret names cannot be created: v2 records no secret names yet and refuses such an image, so leave `--secret-keys` off until it does ([secrets](#secrets)). Platform PR branch pushes are filtered out by the Flux Receiver; the push to `main` is what invokes it. Without a successful webhook delivery, Flux's `GitRepository` still polls `main` every minute.
+`swhurl-v2 create` reads the image's own declaration label — its runtime, whether it uses a database, what it publishes and offers, its memory — and writes `v2-records/<name>/staging/`, the app's records, including an encrypted seed for its events identity. It needs the image published, never the repository. `swhurl-v2 records render` writes the compiled release, the unit, its line in `clusters/home/kustomization.yaml` and the instance's place on the proxy, and the pull request carries what the render wrote. Flux deploys the instance once you merge it. From then on the console's app page writes v2's records (every v2 pull request is held for you) and `make v2-deploy` follows the app's images. Production is not created by this flow: v2 promotes into an environment that already exists, and creating one is not modelled yet ([promote to production](#promote-to-production)). An app that declares secret names cannot be created: v2 records no secret names yet and refuses such an image, so leave `--secret-keys` off until it does ([secrets](#secrets)). Platform PR branch pushes are filtered out by the Flux Receiver; the push to `main` is what invokes it. Without a successful webhook delivery, Flux's `GitRepository` still polls `main` every minute.
 
 After the commit, Flux creates the app's dedicated `app-<name>-staging` unit from the newly registered unit file. It waits for `infra-base`, and also `platform-oauth2-proxy` for authenticated web exposure. The unit applies the namespace, HelmRelease and optional encrypted Secret. The chart creates the Deployment and Service for a web app; authenticated or public web exposure also creates an Ingress. Worker apps have no Service or Ingress. SQLite/database answers add a retained PVC and mount; secret answers add the SOPS Secret, and a namespace that reads one is watched by Reloader ([whose list v2 renders](services.md#reloader)). With automatic deploy enabled, the staging unit also creates this app's Flux `ImageRepository` and `ImagePolicy` in `flux-system`, whose report starts the Deploy workflow, so later published images can update the staging image pin in platform Git. These resources are app-scoped; the shared cluster services already exist.
 
@@ -362,7 +362,7 @@ Set it with `--exposure` at creation, and change it later with the app page's **
 
 Every app belongs to one **team**: a name registered in v2's team registry, [`v2-records/teams.json`](../v2-records/teams.json), written as the `platform.swhurl.com/team` label on each of the app's namespaces. There is no default team: name one at creation (`--team`, or the console's team choice, where none is preselected), or `create` refuses; change it for every environment at once with the app page's **Change team** (a held pull request, offering only the registered teams) or `swhurl-v2 edit --set team=<team>` (it names no environment). A team is a name, not a set of people: it says who owns an app and lets you filter by owner; it grants nobody access.
 
-Manage teams on the console's **Teams** page or with `make team-add`, `make team-edit` and `make team-remove`; both run `swhurl-v2 team`. The registry and the apps that name a team must agree (`swhurl-v2 render`, and so `make check-v2`, refuses an app record or a `team:` grant naming a team that is not registered), and a team change does not move an app or rewrite a grant: it refuses while one names the team, and the refusal names the v2 edit that does it.
+Manage teams on the console's **Teams** page or with `make team-add`, `make team-edit` and `make team-remove`; both run `swhurl-v2 team`. The registry and the apps that name a team must agree (`swhurl-v2 records render`, and so `make check-v2`, refuses an app record or a `team:` grant naming a team that is not registered), and a team change does not move an app or rewrite a grant: it refuses while one names the team, and the refusal names the v2 edit that does it.
 
 | Change | What keeps apps from being orphaned |
 | --- | --- |
@@ -440,7 +440,7 @@ For a connected pair, rendering writes both instances:
 | Callee | `SWHURL_ALLOWED_CALLERS=demo-shop` | Who it accepts |
 | Callee | Its NetworkPolicy admits `demo-shop`' pods | Anything undeclared is blocked before it reaches the app |
 
-The keys are one platform object, `swhurl-auth`, rendered for every managed namespace by `swhurl-v2 render` (a ConfigMap cannot cross namespaces, so it is one identical object per namespace); the allow-list is the instance's own (`<app>-callers`). A v2-rendered callee gets both **only as files**, under `/var/run/swhurl/auth` and `/var/run/swhurl/callers`, which the kubelet refreshes in place, so a rotated key or a new caller takes effect in about a minute **without a restart** and changes no pod template. Its image must read the file variables (templates TypeScript `v0.2.19`, Kotlin `v0.2.18` on, through a [template update](#template-updates)); an older image finds no keys and refuses every token. The declarations themselves are fields of the instances' own records (`calls`, `allows`), and both sides of a call are rendered from them; no instance gets the values as environment variables, so no pod restarts when a caller or a key changes.
+The keys are one platform object, `swhurl-auth`, rendered for every managed namespace by `swhurl-v2 records render` (a ConfigMap cannot cross namespaces, so it is one identical object per namespace); the allow-list is the instance's own (`<app>-callers`). A v2-rendered callee gets both **only as files**, under `/var/run/swhurl/auth` and `/var/run/swhurl/callers`, which the kubelet refreshes in place, so a rotated key or a new caller takes effect in about a minute **without a restart** and changes no pod template. Its image must read the file variables (templates TypeScript `v0.2.19`, Kotlin `v0.2.18` on, through a [template update](#template-updates)); an older image finds no keys and refuses every token. The declarations themselves are fields of the instances' own records (`calls`, `allows`), and both sides of a call are rendered from them; no instance gets the values as environment variables, so no pod restarts when a caller or a key changes.
 
 Every instance is also told who it is (`SWHURL_APP`, `SWHURL_ENV`), and every web app gets what it needs to check a token: `SWHURL_AUTH_ISSUER` and `SWHURL_AUTH_KEYS`, the cluster's public signing keys. Apps cannot fetch those keys themselves (the API server refuses anonymous requests and apps carry no API token), so they live in the profile's `auth` block, from which v2 renders `platform/auth` into every managed namespace; `make verify-platform` fails if the profile differs from the cluster's key set ([operations](operations.md#signing-keys)).
 
@@ -828,7 +828,7 @@ Try staging, then run **in your own terminal**:
 ```bash
 swhurl-v2 promote --records v2-records --app <app> --env prod \
   --profile v2/testdata/profile.json --egress platform/egress/allocation.json \
-  --expect "$(swhurl-v2 instance-revision v2-records/<app>/prod/instance.json)" --out .
+  --expect "$(swhurl-v2 instance id v2-records/<app>/prod/instance.json)" --out .
 make check
 git add v2-records v2-apps clusters/home && git commit -m "apps: promote <app> to prod" && git push
 make flux-reconcile
@@ -841,7 +841,7 @@ v2 copies nothing but the release: production's replicas, exposure, calls, subsc
 
 Production gets independent, initially empty storage. Startup applies database migrations normally. Staging data, PV bindings and credential values are never copied. A public app needs a distinct production host; signed-in apps use the generated production address (`<app>.homelab.swhurl.com`). Runtime configuration changes are edits on production's own records, and the render writes what they decide.
 
-To guard the exact production you reviewed, pass production's own instance revision (`swhurl-v2 instance-revision v2-records/<app>/prod/instance.json`): a record that moved since is refused rather than overwritten. `--expect` is an instance revision, not a commit.
+To guard the exact production you reviewed, pass production's own instance revision (`swhurl-v2 instance id v2-records/<app>/prod/instance.json`): a record that moved since is refused rather than overwritten. `--expect` is an instance revision, not a commit.
 
 ### Roll back to an older release
 
@@ -854,11 +854,11 @@ old=<the commit whose release you are restoring>; folder=v2-records/<app>/<env>
 git checkout "$old" -- "$folder/offers" && rm -f "$folder/offers/source.yaml"
 git show "$old:$folder/release.json" \
   | jq 'del(.offers, .releaseId) | .documents = ["events", "flags"]' > "$folder/release.json"
-id=$(swhurl-v2 release-id "$folder/release.json")   # refuses what the record cannot carry, and computes its identity
+id=$(swhurl-v2 release id "$folder/release.json")   # refuses what the record cannot carry, and computes its identity
 jq --arg id "$id" '.releaseId = $id' "$folder/release.json" > /tmp/release.json
 mv /tmp/release.json "$folder/release.json"
 swhurl-v2 select-release --instance "$folder/instance.json" --release "$folder/release.json" \
-  --expect "$(swhurl-v2 instance-revision "$folder/instance.json")" > /tmp/instance.json
+  --expect "$(swhurl-v2 instance id "$folder/instance.json")" > /tmp/instance.json
 mv /tmp/instance.json "$folder/instance.json"
 make v2-render
 ```
@@ -884,7 +884,7 @@ The console fetches each distinct applied→pinned-main comparison once per requ
 
 ### Console promotion: what happens, and when
 
-For example, promoting `weather-api/staging` selects its current healthy, digest-pinned image and proposes that image for `weather-api/prod`. The console's **Review promotion** page shows the selected image, production's image and Go's readiness warning; it does not pre-render a diff. Submitting **Promote to production** pins fresh main and asks Go again, this time with the submitted reviewed digest. Go requires currentness (applied or proved unaffected), healthy staging, the reviewed digest still selected and only that digest proved running. A refusal or unavailable evidence cannot start a proposal job. An accepted submission starts a job running `swhurl-v2 promote` and `render` in a fresh scratch copy, preserving the clone's `--expect` check and opening a held PR with records and rendered files. This is a submission-time observation, not a guarantee of staging health at a later manual merge. The job finishing means the PR exists; it does not mean production has deployed.
+For example, promoting `weather-api/staging` selects its current healthy, digest-pinned image and proposes that image for `weather-api/prod`. The console's **Review promotion** page shows the selected image, production's image and Go's readiness warning; it does not pre-render a diff. Submitting **Promote to production** pins fresh main and asks Go again, this time with the submitted reviewed digest. Go requires currentness (applied or proved unaffected), healthy staging, the reviewed digest still selected and only that digest proved running. A refusal or unavailable evidence cannot start a proposal job. An accepted submission starts a job running `swhurl-v2 promote` and `records render` in a fresh scratch copy, preserving the clone's `--expect` check and opening a held PR with records and rendered files. This is a submission-time observation, not a guarantee of staging health at a later manual merge. The job finishing means the PR exists; it does not mean production has deployed.
 
 ```mermaid
 sequenceDiagram
@@ -954,7 +954,7 @@ Every instance is rendered from three records and one compiled folder, which onl
 | `v2-records/<app>/<env>/instance.json` | grants (exposure, calls, allows, subscriptions), the settings the record owns (replicas, memory MiB) and allocations (NATS public key, database claim) | `swhurl-v2 edit` and `remove`, promotion, creation |
 | `v2-apps/instances/<app>/<env>/` | the compiled folder: HelmRelease, quota, NetworkPolicy, route, stream and consumers, the offered documents | v2's render, from those records; never by hand |
 
-The console's app page shows the instance's state (in the same vocabulary as `make app-status`) and offers **Reconcile** and **Scale**. Its forms run `swhurl-v2 edit` (one named change) or `swhurl-v2 remove`/`promote`, then `swhurl-v2 render`, in a scratch checkout; the pull request carries the records and the files they render, and every v2 pull request is held for a person. An edit refuses, without writing, a change v2 does not model — `alerts` by name — an instance folder whose records name another instance than its path, and an instance whose committed files are not what its records render; `make check-apps` reports the same difference. Resources render as the larger of the record's value and the image's minimum (or the platform's default when the image states none), so a scale edit refuses a value below either, and the **Scale** form shows what the record states.
+The console's app page shows the instance's state (in the same vocabulary as `make app-status`) and offers **Reconcile** and **Scale**. Its forms run `swhurl-v2 edit` (one named change) or `swhurl-v2 remove`/`promote`, then `swhurl-v2 records render`, in a scratch checkout; the pull request carries the records and the files they render, and every v2 pull request is held for a person. An edit refuses, without writing, a change v2 does not model — `alerts` by name — an instance folder whose records name another instance than its path, and an instance whose committed files are not what its records render; `make check-apps` reports the same difference. Resources render as the larger of the record's value and the image's minimum (or the platform's default when the image states none), so a scale edit refuses a value below either, and the **Scale** form shows what the record states.
 
 Each instance's egress port is kept in [`platform/egress/allocation.json`](../platform/egress/allocation.json), carried from the previous allocation, so a re-render never moves it and a new instance takes the lowest free one; the database claim's name is in the record, so an existing volume keeps its data. One render writes every instance's compiled folder and unit, the resolution, the allocation and the proxy's configuration, `platform/auth`, the broker's user list and Reloader's watch list ([v2 status](v2-status.md#where-it-stands)); there are no separate egress, auth, users or Reloader commands left to run.
 
@@ -1019,12 +1019,12 @@ Removal refuses, before writing anything, while **any other instance in the same
 `make check-apps` checks **every compiled v2 instance, staging and production** without Python.
 Its script, [`v2/check-apps.sh`](../v2/check-apps.sh), accepts no arguments: an explicit legacy path or
 any flag is refused with exit 2 before reading files, acquiring charts or running commands. There is no
-selected-instance mode. It resolves/acquires the profile-pinned chart with the explicit Go `chart`
-command, then runs Go's `render --check` and `policy`. Only chart acquisition writes its local cache;
+selected-instance mode. It resolves/acquires the profile-pinned chart with the explicit Go `records chart`
+command, then runs Go's `records render --check` and `records policy`. Only chart acquisition writes its local cache;
 the equality and policy checks acquire nothing and write nothing. Validate and Deploy-v2 populate
 the same cache through [`v2/chart.sh`](../v2/chart.sh).
 
-`render --check` requires every instance folder and unit, the resolution, egress allocation and proxy
+`records render --check` requires every instance folder and unit, the resolution, egress allocation and proxy
 objects, auth folder, NATS users and Reloader watch list to be exactly what the working-tree records render.
 It also refuses unregistered teams/grants and notification channels without their encrypted file. The
 separate Go policy then templates the **unmodified local chart**, checks its metadata against the compiled

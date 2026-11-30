@@ -35,21 +35,22 @@ import (
 )
 
 const usage = `usage:
-  swhurl-v2 release-id RELEASE.json
-  swhurl-v2 instance-revision INSTANCE.json
+  swhurl-v2 release id RELEASE.json
+  swhurl-v2 instance id INSTANCE.json
   swhurl-v2 select-release --instance INSTANCE.json --release RELEASE.json --expect REVISION
   swhurl-v2 mint --instance INSTANCE.json --profile PROFILE.json --out DIR [--rotate]
-  swhurl-v2 render --records DIR --profile PROFILE.json --out DIR [--revision REVISION] [--previous EGRESS.json] \
-      [--check]
-  swhurl-v2 policy --records DIR --profile PROFILE.json --out ROOT --chart LOCAL_DIR
-  swhurl-v2 chart --profile PROFILE.json --repositories HELMREPOSITORIES.yaml --cache DIR
-  swhurl-v2 proxy --allocation EGRESS.json --profile PROFILE.json [--out DIR]
+  swhurl-v2 records render --records DIR --profile PROFILE.json --out DIR [--revision REVISION] \
+      [--previous EGRESS.json] [--check]
+  swhurl-v2 records policy --records DIR --profile PROFILE.json --out ROOT --chart LOCAL_DIR
+  swhurl-v2 records chart --profile PROFILE.json --repositories HELMREPOSITORIES.yaml --cache DIR
+  swhurl-v2 records proxy --allocation EGRESS.json --profile PROFILE.json [--out DIR]
   swhurl-v2 deploy --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
       --expect REVISION --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json --expect REVISION \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
-  swhurl-v2 compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json [--calls CALLS.json] [--out DIR]
+  swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
+      [--calls CALLS.json] [--out DIR]
   swhurl-v2 edit --records DIR --app APPLICATION [--env ENVIRONMENT] --set NAME=VALUE --profile PROFILE.json \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 create --records DIR --app APPLICATION --team TEAM --image REPO:<run>-<commit> --profile PROFILE.json \
@@ -112,12 +113,12 @@ promote moves one app's production to the release its staging selects, from the 
 DIR/<app>/staging is the source and DIR/<app>/<env> the target, whose own configuration, grants, calls, storage and
 broker identity stay unchanged. It refuses a candidate that is not the release staging selects, a target that is not
 production, another application, a user that changes on an instance with a volume, a stale --expect, and everything
-compile refuses. Its --egress document is given whole, and production takes it only when the allocation records a
-grant for it, exactly as a delivery does, so what a promotion writes equals what the whole-tree render writes. A
-release already selected is a no-op that writes nothing. A promotion's direction is not decided from the records — a
-release states no build order — so a person reads a rollback from the two releases it states.
+records compile refuses. Its --egress document is given whole, and production takes it only when the allocation
+records a grant for it, exactly as a delivery does, so what a promotion writes equals what the whole-tree render
+writes. A release already selected is a no-op that writes nothing. A promotion's direction is not decided from the
+records — a release states no build order — so a person reads a rollback from the two releases it states.
 
-compile reads the instance, its release, the app record (one per app: its team) and the platform profile;
+records compile reads the instance, its release, the app record (one per app: its team) and the platform profile;
 the app record is required for delivery, because the namespace team label is the app's fact. Input files are
 never overwritten. Without --out the compilation document goes to stdout and nothing
 is written. With --out every compiled file is written under DIR, one "written PATH" or
@@ -207,47 +208,47 @@ api lists every other command as one operation: its name, the effect class of wh
 runtime, cluster, derivation or read) and the surfaces that run it, cli and console. --json prints the v2-api
 document (version 1). It reads nothing.
 
-policy is read-only: it validates the complete records tree and team/channel availability under --out,
+records policy is read-only: it validates the complete records tree and team/channel availability under --out,
 then templates the explicit local --chart for every compiled instance, production included. Chart metadata
 must match the profile and compiled release. It reports sorted accumulated findings and separate redacted
 render failures, never environment/Secret values. Any instance failing makes the command nonzero; invalid
 inputs print no partial report. No chart acquisition, cluster access or file writes occur.
 
-chart resolves the profile's chart name/version and named HelmRepository from the explicit YAML stream,
+records chart resolves the profile's chart name/version and named HelmRepository from the explicit YAML stream,
 then returns its absolute local directory under --cache. A missing chart is pulled with Helm into a private
 temporary directory, checked against the pin and published by rename. Cached and concurrently published
 charts must have matching Chart.yaml metadata. Helm's repository config/index cache are isolated inside
 the private pull directory, so only --cache is written. No cluster access or installation occurs. Resolution
 or acquisition failures exit 1 with fixed diagnostics, not Helm output. The renderer still accepts only an explicit local chart.
 
-egress is render's allocation: one proxy port per instance, keeping every port the previous allocation gave and
-granting each database instance the profile's backup host, so its nightly upload passes the proxy. compile refuses a
-database instance without --egress: its backup job may reach only the proxy, so it could not upload. A database
-instance also renders its backup from the profile's backup facts.
+egress is records render's allocation: one proxy port per instance, keeping every port the previous allocation gave
+and granting each database instance the profile's backup host, so its nightly upload passes the proxy. records compile
+refuses a database instance without --egress: its backup job may reach only the proxy, so it could not upload. A
+database instance also renders its backup from the profile's backup facts.
 
-proxy renders the platform's egress proxy from one allocation: its configuration, with a port per
+records proxy renders the platform's egress proxy from one allocation: its configuration, with a port per
 instance and the hosts each instance's grants allow, and a policy admitting each port from that
 instance's namespace only. Grants are enforced, so an instance reaches what it declares and nothing
-else. The proxy's deployment stays the platform's hand-written HelmRelease, which reads what proxy
+else. The proxy's deployment stays the platform's hand-written HelmRelease, which reads what records proxy
 writes; --out writes the rendered files under DIR and nothing else.
 
 mint gives one v2-owned instance a broker identity: it draws a seed, derives the nkey pair, encrypts the
 Secret that holds the seed to the profile's SOPS recipient with sops, writes that file beside the instance's
 record, and then writes the record that states the public key. The seed is never printed. It refuses an
 instance that already has a key unless --rotate is given, and --rotate without a key. The encrypted file goes
-first, so a failure leaves a record that states no key rather than a key with no seed; compile still refuses
+first, so a failure leaves a record that states no key rather than a key with no seed; records compile still refuses
 that folder until the file and the record agree. sops must be on PATH and no private key is read.
 
-render renders every file v2 derives from its records in one run: the resolution at DIR/calls.json, every instance's
-compiled files and unit, the egress allocation (keeping the ports --previous gives, else the ones the allocation under
---out holds) with the proxy's configuration and policy, the auth folder, NATS's user list, Reloader's watch list, and
-each unit's line in clusters/home/kustomization.yaml (added after the entries there; the rest of that file is kept).
-Every DIR/<app>/<env> folder holding an instance record is read, production as well as staging, with its seed copied as
-bytes and its offers folder. Everything is decided before anything is written, so a record the compiler or a decoder
-refuses writes nothing. A write needs --revision, the commit the records are read at, which the resolution and the
-allocation record. It never touches the cluster, and DIR must be under --out. --check writes nothing at all: it compares
-every file it renders with the one under --out, names each that differs, and exits 1 if any do; the revision the
-resolution and the allocation record is provenance, not content, so it is not compared.
+records render renders every file v2 derives from its records in one run: the resolution at DIR/calls.json, every
+instance's compiled files and unit, the egress allocation (keeping the ports --previous gives, else the ones the
+allocation under --out holds) with the proxy's configuration and policy, the auth folder, NATS's user list, Reloader's
+watch list, and each unit's line in clusters/home/kustomization.yaml (added after the entries there; the rest of that
+file is kept). Every DIR/<app>/<env> folder holding an instance record is read, production as well as staging, with
+its seed copied as bytes and its offers folder. Everything is decided before anything is written, so a record the
+compiler or a decoder refuses writes nothing. A write needs --revision, the commit the records are read at, which the
+resolution and the allocation record. It never touches the cluster, and DIR must be under --out. --check writes
+nothing at all: it compares every file it renders with the one under --out, names each that differs, and exits 1 if
+any do; the revision the resolution and the allocation record is provenance, not content, so it is not compared.
 
 edit applies one named change to one v2-owned instance's record, compiles the edited record, and writes the
 record and the files it renders under --out in one effect: the settings are replicas, memoryMiB, exposure,
@@ -404,8 +405,8 @@ step exits 1 after the report.
 
 Exit 0: success/no-op (for status: a report was printed, whatever its state; for restore --confirm: the
 data was restored and the app is back); 2: usage/validation/refusal, nothing changed; 1: a restore that
-started but did not complete, a render --check that found a difference, a name the catalogue does not list, a
-policy render/rule failure, a workstream record that disagrees with its checkout, a check-repo finding, a check-secrets error, chart dependency
+started but did not complete, a records render --check that found a difference, a name the catalogue does not list, a
+records policy render/rule failure, a workstream record that disagrees with its checkout, a check-repo finding, a check-secrets error, chart dependency
 resolution/acquisition failure, or file and output I/O failure.
 `
 
@@ -509,17 +510,17 @@ func awsCredentials() (s3.Credentials, bool) {
 // own body refers to would otherwise depend on itself.
 func commands() map[string]func(cli, request) int {
 	return map[string]func(cli, request) int{
-		"release-id":              func(c cli, r request) int { return c.releaseID(r.release) },
-		"instance-revision":       func(c cli, r request) int { return c.instanceRevision(r.instance) },
+		"release id":              func(c cli, r request) int { return c.releaseID(r.release) },
+		"instance id":             func(c cli, r request) int { return c.instanceRevision(r.instance) },
 		"select-release":          cli.selectRelease,
 		"deploy":                  cli.deploy,
 		"promote":                 cli.promote,
-		"compile":                 cli.compile,
+		"records compile":         cli.compile,
 		"status":                  cli.status,
-		"render":                  cli.render,
-		"policy":                  cli.policy,
-		"chart":                   cli.acquireChart,
-		"proxy":                   cli.proxy,
+		"records render":          cli.render,
+		"records policy":          cli.policy,
+		"records chart":           cli.acquireChart,
+		"records proxy":           cli.proxy,
 		"mint":                    cli.mint,
 		"create":                  cli.create,
 		"declaration":             cli.declaration,
@@ -598,17 +599,15 @@ const (
 )
 
 func parse(args []string) (request, outcome) {
-	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+	if helpAsked(args) {
 		return request{}, help
 	}
-	if len(args) == 0 {
+	command, rest := commandOf(args)
+	if _, known := commands()[command]; !known {
 		return request{}, misuse
 	}
-	if _, known := commands()[args[0]]; !known {
-		return request{}, misuse
-	}
-	r := request{command: args[0]}
-	flags, err := r.parseFlags(args[1:])
+	r := request{command: command}
+	flags, err := r.parseFlags(rest)
 	if errors.Is(err, flag.ErrHelp) {
 		return r, help
 	}
@@ -616,6 +615,34 @@ func parse(args []string) (request, outcome) {
 		return r, misuse
 	}
 	return r, parsed
+}
+
+// helpAsked reports whether args ask for the usage alone, of the binary or of one noun.
+func helpAsked(args []string) bool {
+	isHelp := func(word string) bool { return word == "--help" || word == "-h" }
+	return len(args) == 1 && isHelp(args[0]) || len(args) == 2 && isNoun(args[0]) && isHelp(args[1])
+}
+
+// commandOf splits args into the command they name and the rest: a noun and the word after it are one command, so a
+// lone noun, or a noun and a word it does not take, names none that is known.
+func commandOf(args []string) (string, []string) {
+	switch {
+	case len(args) == 0:
+		return "", nil
+	case len(args) > 1 && isNoun(args[0]):
+		return args[0] + " " + args[1], args[2:]
+	}
+	return args[0], args[1:]
+}
+
+// isNoun reports whether word is the first of a command's two words, as records is of records render.
+func isNoun(word string) bool {
+	for command := range commands() {
+		if strings.HasPrefix(command, word+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // parseFlags parses the flags a command takes into r; the other commands take none.
@@ -644,7 +671,7 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 // registerInputs adds the file flags the v1-style commands share.
 func (r *request) registerInputs(flags *flag.FlagSet) {
 	switch r.command {
-	case "select-release", "deploy", "compile", "restore", "mint":
+	case "select-release", "deploy", "records compile", "restore", "mint":
 		flags.Var(&once{value: &r.instance}, "instance", "instance file")
 		flags.Var(&once{value: &r.release}, "release", "release file")
 	}
@@ -656,7 +683,7 @@ func (r *request) registerExtras(flags *flag.FlagSet, command string) {
 		r.registerTeamFlags(flags)
 		return
 	}
-	if command == "chart" {
+	if command == "records chart" {
 		flags.Var(&once{value: &r.profile}, "profile", "platform profile")
 		flags.Var(&once{value: &r.repositories}, "repositories", "HelmRepository YAML stream")
 		flags.Var(&once{value: &r.cache}, "cache", "local chart cache")
@@ -771,7 +798,7 @@ func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool 
 		flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
 		flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document")
 		r.registerOut(flags)
-	case "compile":
+	case "records compile":
 		r.registerRecords(flags)
 		flags.Var(&once{value: &r.app}, "app", "app record (its team)")
 		flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
@@ -912,19 +939,19 @@ func (r *request) registerInstanceFlags(flags *flag.FlagSet, command string) boo
 // registerBridgeFlags adds the flags of the commands that render the platform's own files.
 func (r *request) registerBridgeFlags(flags *flag.FlagSet, command string) {
 	switch command {
-	case "policy":
+	case "records policy":
 		flags.Var(&once{value: &r.records}, "records", "the complete v2 records tree")
 		flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
 		flags.Var(&once{value: &r.chart}, "chart", "explicit local chart directory, matching the profile name/version")
 		r.registerOut(flags)
-	case "render":
+	case "records render":
 		flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
 		flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
 		flags.Var(&once{value: &r.revision}, "revision", "the commit the records are read at (required to write)")
 		flags.Var(&once{value: &r.previous}, "previous", "a previous allocation to keep ports from (optional)")
 		flags.Var(&onceBool{value: &r.check}, "check", "compare with the files under --out and write nothing")
 		r.registerOut(flags)
-	case "proxy":
+	case "records proxy":
 		flags.Var(&once{value: &r.allocation}, "allocation", "egress allocation document")
 		flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
 		r.registerOut(flags)
@@ -979,7 +1006,7 @@ func (r *request) take(flags *flag.FlagSet) bool {
 	if flags.NArg() != 1 {
 		return false
 	}
-	if r.command == "release-id" {
+	if r.command == "release id" {
 		r.release = flags.Arg(0)
 	} else {
 		r.instance = flags.Arg(0)
@@ -1001,9 +1028,9 @@ func (r *request) named() []string {
 // requiredFlags is what each command that names its inputs requires. A command that is not listed takes one file
 // argument instead, which is why the table is also the list of the two commands that do.
 var requiredFlags = map[string]func(*request) []string{
-	"policy":                  func(r *request) []string { return []string{r.records, r.profile, r.out, r.chart} },
-	"chart":                   func(r *request) []string { return []string{r.profile, r.repositories, r.cache} },
-	"compile":                 func(r *request) []string { return []string{r.instance, r.release, r.app, r.profile} },
+	"records policy":          func(r *request) []string { return []string{r.records, r.profile, r.out, r.chart} },
+	"records chart":           func(r *request) []string { return []string{r.profile, r.repositories, r.cache} },
+	"records compile":         func(r *request) []string { return []string{r.instance, r.release, r.app, r.profile} },
 	"select-release":          func(r *request) []string { return []string{r.instance, r.release, r.expected} },
 	"mint":                    func(r *request) []string { return []string{r.instance, r.profile, r.out} },
 	"create":                  func(r *request) []string { return []string{r.records, r.app, r.team, r.image, r.profile, r.out} },
@@ -1157,9 +1184,9 @@ func (r *request) deployNamed() []string {
 // tree, or the allocation the proxy renders from.
 func (r *request) platformNamed() ([]string, bool) {
 	switch r.command {
-	case "render":
+	case "records render":
 		return []string{r.records, r.profile, r.out}, true
-	case "proxy":
+	case "records proxy":
 		return []string{r.allocation, r.profile}, true
 	}
 	return nil, false

@@ -49,37 +49,37 @@ func TestCLI(t *testing.T) {
 		status          int
 		out, diagnostic string
 	}{
-		{[]string{"release-id", "release"}, 0, "rel-sha256:", ""},
-		{[]string{"instance-revision", "prod"}, 0, string(revision), ""},
+		{[]string{"release", "id", "release"}, 0, "rel-sha256:", ""},
+		{[]string{"instance", "id", "prod"}, 0, string(revision), ""},
 		{[]string{"select-release", "--instance", "prod", "--release", "release", "--expect", string(revision)}, 0, `"release":`, ""},
 		{[]string{"select-release", "--instance", "prod", "--release", "release", "--expect", "inst-sha256:" + strings.Repeat("0", 64)}, 2, "", "stale_instance"},
 		{[]string{"select-release", "--instance", "prod", "--release", "release"}, 2, "", "usage"},
 		{[]string{"select-release", "--instance", "prod", "--instance", "prod", "--release", "release", "--expect", string(revision)}, 2, "", "usage"},
 		{[]string{"select-release", "--instance", "prod", "--release", "huge", "--expect", string(revision)}, 2, "", "invalid: release: input file is larger than 1 MiB"},
 		{[]string{"select-release", "--instance", "", "--release", "release", "--expect", string(revision)}, 2, "", "usage"},
-		{[]string{"instance-revision", ""}, 1, "", "io: instance: cannot read input file"},
-		{[]string{"instance-revision", "huge"}, 2, "", "invalid: instance: input file is larger than 1 MiB"},
+		{[]string{"instance", "id", ""}, 1, "", "io: instance: cannot read input file"},
+		{[]string{"instance", "id", "huge"}, 2, "", "invalid: instance: input file is larger than 1 MiB"},
 		{[]string{"select-release", "--instance", "prod", "--release", "release", "--expect", string(revision), "extra"}, 2, "", "usage"},
-		{[]string{"release-id", "unreadable"}, 1, "", "io"},
-		{[]string{"instance-revision", "unreadable"}, 1, "", "io"},
-		{[]string{"release-id", "bad"}, 2, "", "invalid"},
-		{[]string{"instance-revision", "bad"}, 2, "", "invalid"},
-		{[]string{"release-id", "unsupported"}, 2, "", "unsupported"},
-		{[]string{"release-id", "--unknown=do-not-echo"}, 2, "", "usage"},
-		{[]string{"release-id"}, 2, "", "usage"},
-		{[]string{"release-id", "release", "extra"}, 2, "", "usage"},
+		{[]string{"release", "id", "unreadable"}, 1, "", "io"},
+		{[]string{"instance", "id", "unreadable"}, 1, "", "io"},
+		{[]string{"release", "id", "bad"}, 2, "", "invalid"},
+		{[]string{"instance", "id", "bad"}, 2, "", "invalid"},
+		{[]string{"release", "id", "unsupported"}, 2, "", "unsupported"},
+		{[]string{"release", "id", "--unknown=do-not-echo"}, 2, "", "usage"},
+		{[]string{"release", "id"}, 2, "", "usage"},
+		{[]string{"release", "id", "release", "extra"}, 2, "", "usage"},
 		{[]string{"promote"}, 2, "", "usage"},
 		{nil, 2, "", "usage"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile"}, 0, `"kind": "v2-compilation"`, ""},
-		{[]string{"compile", "--instance", "prod", "--release", "release", "--app", "app", "--profile", "profile"}, 2, "", "wrong_release: release:"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile"}, 0, `"kind": "v2-compilation"`, ""},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "release", "--app", "app", "--profile", "profile"}, 2, "", "wrong_release: release:"},
 		// A refusal is a refusal with --out too: the destination is only an effect, not a different answer.
-		{[]string{"compile", "--instance", "prod", "--release", "release", "--app", "app", "--profile", "profile", "--out", "destination"}, 2, "", "wrong_release: release:"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "bad"}, 2, "", "invalid: document:"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "huge"}, 2, "", "invalid: profile: input file is larger than 1 MiB"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "unreadable"}, 1, "", "io: profile: cannot read input file"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app"}, 2, "", "usage"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile", "--profile", "profile"}, 2, "", "usage"},
-		{[]string{"compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile", "--expect", "x"}, 2, "", "usage"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "release", "--app", "app", "--profile", "profile", "--out", "destination"}, 2, "", "wrong_release: release:"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "bad"}, 2, "", "invalid: document:"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "huge"}, 2, "", "invalid: profile: input file is larger than 1 MiB"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "unreadable"}, 1, "", "io: profile: cannot read input file"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app"}, 2, "", "usage"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile", "--profile", "profile"}, 2, "", "usage"},
+		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile", "--expect", "x"}, 2, "", "usage"},
 		{[]string{"--help"}, 0, "usage", ""},
 		{[]string{"select-release", "--help"}, 0, "usage", ""},
 	} {
@@ -130,6 +130,74 @@ func TestCLI(t *testing.T) {
 	}
 }
 
+// A noun and its operation are one command; the seven spellings they replaced are unknown commands, not known ones
+// given bad flags, and a noun asks for the usage, or names nothing on its own or with a word it does not take.
+func TestCommandWords(t *testing.T) {
+	for _, tt := range []struct {
+		args    []string
+		outcome outcome
+		command string
+	}{
+		{[]string{"render", "--records", "r", "--profile", "p", "--out", "o"}, misuse, ""},
+		{[]string{"compile", "--instance", "i", "--release", "r", "--app", "a", "--profile", "p"}, misuse, ""},
+		{[]string{"policy", "--records", "r", "--profile", "p", "--out", "o", "--chart", "c"}, misuse, ""},
+		{[]string{"proxy", "--allocation", "a", "--profile", "p"}, misuse, ""},
+		{[]string{"chart", "--profile", "p", "--repositories", "r", "--cache", "c"}, misuse, ""},
+		{[]string{"release-id", "r42.json"}, misuse, ""},
+		{[]string{"instance-revision", "prod.json"}, misuse, ""},
+		{[]string{"records", "release-id", "r42.json"}, misuse, ""},
+		{[]string{"records"}, misuse, ""},
+		{[]string{"release"}, misuse, ""},
+		{[]string{"instance"}, misuse, ""},
+		{[]string{"records", "deploy"}, misuse, ""},
+		{[]string{"instance", "--records", "r"}, misuse, ""},
+		{[]string{"records", "--help"}, help, ""},
+		{[]string{"release", "-h"}, help, ""},
+		{[]string{"records", "--help", "extra"}, misuse, ""},
+		{[]string{"records", "render", "--help"}, help, "records render"},
+		{[]string{"records", "render", "--records", "r"}, misuse, "records render"},
+		{[]string{"records", "render", "--records", "r", "--profile", "p", "--out", "o"}, parsed, "records render"},
+		{[]string{"records", "compile", "--instance", "i", "--release", "r", "--app", "a", "--profile", "p"}, parsed,
+			"records compile"},
+		{[]string{"records", "policy", "--records", "r", "--profile", "p", "--out", "o", "--chart", "c"}, parsed,
+			"records policy"},
+		{[]string{"records", "proxy", "--allocation", "a", "--profile", "p"}, parsed, "records proxy"},
+		{[]string{"records", "chart", "--profile", "p", "--repositories", "r", "--cache", "c"}, parsed, "records chart"},
+		{[]string{"release", "id", "r42.json"}, parsed, "release id"},
+		{[]string{"instance", "id", "prod.json"}, parsed, "instance id"},
+	} {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			r, got := parse(tt.args)
+			if got != tt.outcome || r.command != tt.command {
+				t.Fatalf("outcome %d command %q, want %d %q", got, r.command, tt.outcome, tt.command)
+			}
+			if _, known := commands()[tt.args[0]]; known {
+				t.Fatalf("%s is still a command", tt.args[0])
+			}
+		})
+	}
+	if r, _ := parse([]string{"release", "id", "r42.json"}); r.release != "r42.json" || r.instance != "" {
+		t.Errorf("release id read %+v", r)
+	}
+	if r, _ := parse([]string{"instance", "id", "prod.json"}); r.instance != "prod.json" || r.release != "" {
+		t.Errorf("instance id read %+v", r)
+	}
+}
+
+// The usage names every command the dispatcher runs as it is typed, and none of the spellings they replaced.
+func TestUsageNamesEveryCommand(t *testing.T) {
+	for command := range commands() {
+		if !strings.Contains(usage, "\n  swhurl-v2 "+command+" ") && !strings.Contains(usage, "\n  swhurl-v2 "+command+"\n") {
+			t.Errorf("usage has no line for %s", command)
+		}
+	}
+	for _, old := range []string{"render", "compile", "policy", "proxy", "chart", "release-id", "instance-revision"} {
+		if strings.Contains(usage, "swhurl-v2 "+old+" ") {
+			t.Errorf("usage still spells %s", old)
+		}
+	}
+}
+
 type failedWriter struct{ short bool }
 
 func (w failedWriter) Write(b []byte) (int, error) {
@@ -142,7 +210,7 @@ func (w failedWriter) Write(b []byte) (int, error) {
 func TestOutputFailure(t *testing.T) {
 	for _, writer := range []io.Writer{failedWriter{}, failedWriter{true}} {
 		var diagnostic bytes.Buffer
-		status := run([]string{"release-id", "r42"}, writer, &diagnostic, func(string) ([]byte, error) { return fixture(t, "r42.json"), nil }, filestest.New())
+		status := run([]string{"release", "id", "r42"}, writer, &diagnostic, func(string) ([]byte, error) { return fixture(t, "r42.json"), nil }, filestest.New())
 		if status != 1 || !strings.Contains(diagnostic.String(), "io") {
 			t.Fatalf("output failure: %d %s", status, &diagnostic)
 		}
@@ -222,8 +290,8 @@ func TestBinary(t *testing.T) {
 		}
 		return out.Bytes()
 	}
-	id := strings.TrimSpace(string(invoke(0, "", "release-id", "r42.json")))
-	revision := strings.TrimSpace(string(invoke(0, "", "instance-revision", "prod.json")))
+	id := strings.TrimSpace(string(invoke(0, "", "release", "id", "r42.json")))
+	revision := strings.TrimSpace(string(invoke(0, "", "instance", "id", "prod.json")))
 	out := invoke(0, "", "select-release", "--instance", "prod.json", "--release", "r42.json", "--expect", revision)
 	after, err := kernel.DecodeInstance(out)
 	if err != nil {
@@ -240,7 +308,7 @@ func TestBinary(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "selected.json"), out, 0600); err != nil {
 		t.Fatal(err)
 	}
-	newRevision := strings.TrimSpace(string(invoke(0, "", "instance-revision", "selected.json")))
+	newRevision := strings.TrimSpace(string(invoke(0, "", "instance", "id", "selected.json")))
 	again := invoke(0, "", "select-release", "--instance", "selected.json", "--release", "r42.json", "--expect", newRevision)
 	if !bytes.Equal(out, again) {
 		t.Fatal("binary no-op changed output")
@@ -263,16 +331,16 @@ func TestBinary(t *testing.T) {
 			t.Fatal("refusal changed candidate file")
 		}
 	}
-	compiled := invoke(0, "", "compile", "--instance", "prod.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json")
+	compiled := invoke(0, "", "records", "compile", "--instance", "prod.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json")
 	if !bytes.Equal(compiled, fixture(t, "compiled/prod.json")) {
 		t.Fatal("the binary's compilation differs from the golden document")
 	}
-	invoke(2, "wrong_release:", "compile", "--instance", "staging.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json")
-	invoke(1, "io: release:", "release-id", "missing.json")
+	invoke(2, "wrong_release:", "records", "compile", "--instance", "staging.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json")
+	invoke(1, "io: release:", "release", "id", "missing.json")
 	if err := os.WriteFile(filepath.Join(dir, "huge.json"), bytes.Repeat([]byte(" "), maxInput+1), 0600); err != nil {
 		t.Fatal(err)
 	}
-	invoke(2, "invalid: release: input file is larger than 1 MiB", "release-id", "huge.json")
+	invoke(2, "invalid: release: input file is larger than 1 MiB", "release", "id", "huge.json")
 	for file, before := range originals {
 		after, err := os.ReadFile(filepath.Join(dir, file))
 		if err != nil || !bytes.Equal(before, after) {
@@ -294,7 +362,7 @@ func inputs(t *testing.T) func(string) ([]byte, error) {
 }
 
 func compileArgs(dir string) []string {
-	return []string{"compile", "--instance", "prod.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json", "--out", dir}
+	return []string{"records", "compile", "--instance", "prod.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json", "--out", dir}
 }
 
 // --out writes the compiled files and prints one line per path, not the document.
@@ -382,7 +450,7 @@ func TestCompileOutRefusesTheAppTree(t *testing.T) {
 // An explicitly empty destination is a usage error, not a request to print the document.
 func TestCompileOutRejectsAnEmptyDestination(t *testing.T) {
 	var out, diagnostic bytes.Buffer
-	args := []string{"compile", "--instance", "prod.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json", "--out", ""}
+	args := []string{"records", "compile", "--instance", "prod.json", "--release", "r41.json", "--app", "app.json", "--profile", "profile.json", "--out", ""}
 	if status := run(args, &out, &diagnostic, inputs(t), files.New()); status != 2 {
 		t.Fatalf("status %d, want 2", status)
 	}
@@ -417,7 +485,7 @@ func TestCompileOutAdapterOutcomes(t *testing.T) {
 // A folder named on the line is read or the command fails: an absent one is an I/O error, never an instance that
 // silently publishes nothing. The documents themselves reach the compiled folder through the same flag.
 func TestCompileReadsTheOffersFolderItIsGiven(t *testing.T) {
-	args := []string{"compile", "--instance", "../../testdata/staging.json", "--release", "../../testdata/r42.json",
+	args := []string{"records", "compile", "--instance", "../../testdata/staging.json", "--release", "../../testdata/r42.json",
 		"--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json", "--out", t.TempDir()}
 	var out, diagnostic bytes.Buffer
 	absent := append(slices.Clone(args), "--offers", filepath.Join(t.TempDir(), "absent"))

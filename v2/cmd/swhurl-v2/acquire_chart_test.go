@@ -30,7 +30,7 @@ func TestChartCommandUsesNamedInputsAndReportsOnlyPath(t *testing.T) {
 		}
 		return nil, errors.New("unexpected read")
 	}}
-	args := []string{"chart", "--profile", "checkout/profile.json", "--repositories", "checkout/repositories.yaml", "--cache", t.TempDir()}
+	args := []string{"records", "chart", "--profile", "checkout/profile.json", "--repositories", "checkout/repositories.yaml", "--cache", t.TempDir()}
 	status := runWith(args, &out, &diagnostic, c)
 	if status != 0 || len(fake.Pins) != 1 || diagnostic.Len() != 0 {
 		t.Fatalf("chart: %d %s %s pins=%v reads=%v", status, &out, &diagnostic, fake.Pins, reads)
@@ -63,7 +63,7 @@ func TestChartCommandUsesNamedInputsAndReportsOnlyPath(t *testing.T) {
 func TestChartResolvesTheRealProfileAndRepositoryRegistry(t *testing.T) {
 	var out, diagnostic bytes.Buffer
 	fake := &helmtest.Acquisition{}
-	args := []string{"chart", "--profile", "../../testdata/profile.json", "--repositories",
+	args := []string{"records", "chart", "--profile", "../../testdata/profile.json", "--repositories",
 		"../../../clusters/home/flux-system/sources/helmrepositories.yaml", "--cache", t.TempDir()}
 	status := runWith(args, &out, &diagnostic, cli{acquirer: fake, readFile: readInput})
 	if status != 0 || len(fake.Pins) != 1 {
@@ -75,9 +75,9 @@ func TestChartResolvesTheRealProfileAndRepositoryRegistry(t *testing.T) {
 }
 
 func TestChartUsageFailsBeforeReadsOrAcquisition(t *testing.T) {
-	for _, args := range [][]string{{"chart"}, {"chart", "--profile", "p", "--repositories", "r"},
-		{"chart", "--profile", "p", "--repositories", "r", "--cache", "c", "extra"},
-		{"chart", "--profile", "p", "--profile", "p", "--repositories", "r", "--cache", "c"}} {
+	for _, args := range [][]string{{"records", "chart"}, {"records", "chart", "--profile", "p", "--repositories", "r"},
+		{"records", "chart", "--profile", "p", "--repositories", "r", "--cache", "c", "extra"},
+		{"records", "chart", "--profile", "p", "--profile", "p", "--repositories", "r", "--cache", "c"}} {
 		var out, diagnostic bytes.Buffer
 		fake := &helmtest.Acquisition{}
 		c := cli{acquirer: fake, readFile: func(string) ([]byte, error) { t.Fatal("usage read input"); return nil, nil }}

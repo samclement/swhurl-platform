@@ -12,11 +12,11 @@
 <dl class="promotion-review">
 <dt>Reviewed image</dt><dd class="mono">{{short .Review.Image}}</dd>
 <dt>Current production</dt><dd class="mono">{{short .Review.Previous}}</dd>
-<dt>The pull request</dt><dd>Carries production's v2 records and what <code>swhurl-v2 render</code> derives from them. This page does not pre-render that diff.</dd>
+<dt>The pull request</dt><dd>Carries production's v2 records and what <code>swhurl-v2 records render</code> derives from them. This page does not pre-render that diff.</dd>
 </dl>
 <form class="wizard promotion-form" method="post" action="/apps/{{.Review.App}}/staging/promote">
 <input type="hidden" name="image" value="{{.Review.Image}}">
-<p class="muted">You merge it on GitHub: no console pull request merges itself. It already carries what <code>swhurl-v2 render</code> derives, so Flux applies it when it is merged.</p>
+<p class="muted">You merge it on GitHub: no console pull request merges itself. It already carries what <code>swhurl-v2 records render</code> derives, so Flux applies it when it is merged.</p>
 {{if .Review.Problem}}<p class="warn" role="alert">{{.Review.Problem}}</p>{{end}}
 <button class="primary"{{if .Review.Problem}} disabled{{end}}>Promote to production</button>
 </form>

@@ -138,7 +138,7 @@ The artifact digest names an **OCI image manifest**, not an index/list or a conf
 | `team` | A team name; the same in every environment, so staging and production cannot disagree |
 | `appId` | Optional identity assertion; `app-sha256:` over `["swhurl.app.v1", schemaVersion, application, team]` |
 
-The record is required for delivery: `compile --app` renders the namespace's `platform.swhurl.com/team` label from it, and the compilation names its app ID. A preview or live read that does not deliver an instance may omit it and renders no team label. The record is the future home of app-level settings (custom alerts), not a second instance record.
+The record is required for delivery: `records compile --app` renders the namespace's `platform.swhurl.com/team` label from it, and the compilation names its app ID. A preview or live read that does not deliver an instance may omit it and renders no team label. The record is the future home of app-level settings (custom alerts), not a second instance record.
 
 ### Image automation: what an image states
 
@@ -398,7 +398,7 @@ An adapter owns one external dependency and speaks domain terms ("read workload 
 [`adapters/helm`](../v2/adapters/helm) implements `Renderer`: an explicit existing chart directory,
 expected chart metadata name/version, release name, namespace and JSON values in; every rendered object as owned JSON bytes in document order,
 or `refused_render` with a fixed reason and no objects out. It runs only `helm template` with
-`--include-crds`, no kind filter, chart patch, dependency acquisition or cluster read. Acquisition is a separate operation (`swhurl-v2 chart`); rendering never fetches a dependency.
+`--include-crds`, no kind filter, chart patch, dependency acquisition or cluster read. Acquisition is a separate operation (`swhurl-v2 records chart`); rendering never fetches a dependency.
 The adapter reads `Chart.yaml` (at most 64 KiB) and refuses a name/version mismatch, regardless of directory name. It writes values privately (0700 directory, 0600 file), removes them on
 success and failure, and never returns subprocess or parser diagnostics. Values are limited to 1 MiB,
 stdout to 16 MiB, stderr to 64 KiB (discarded), subprocess duration to 30 seconds and inherited-pipe waits
@@ -433,7 +433,7 @@ failure. Helm 3.19 and the built console image also exercise the real boundary (
 
 ### App policy: all compiled instances
 
-`swhurl-v2 policy --records DIR --profile PROFILE.json --out ROOT --chart LOCAL_DIR` is read-only.
+`swhurl-v2 records policy --records DIR --profile PROFILE.json --out ROOT --chart LOCAL_DIR` is read-only.
 `--out` is the checkout used for team/channel availability, not a write destination. The command reuses
 `renderTree`, `renderFolders`, `withNotify` and orchestration `Inputs`/`Compile`, not another records reader.
 It validates the entire input tree before invoking Helm, then checks every instance, including production,
@@ -452,7 +452,7 @@ no partial report. Empty input and a chart with no application Deployment cannot
 
 | Contract | Owner and check |
 | --- | --- |
-| Records, teams, channels, grants, connected calls and source intent | Existing decoder/resolver/compiler and `render --check`; no Python records compiler added |
+| Records, teams, channels, grants, connected calls and source intent | Existing decoder/resolver/compiler and `records render --check`; no Python records compiler added |
 | Actual workloads, including init containers and compiler-owned backup | Go policy checks effective non-root context, capabilities/escalation, image pins, resources, token/host access, exact runtime image/replicas/resources/UID/probes (HTTP defaults, scheme, connection host and headers) and Service ports |
 | Identity, calls and events | Actual main environment/ordering and seed references match compiled resolved facts; verification/token directories are read-only whole mounts (no subPath/subPathExpr), projected audiences/paths/lifetimes exact; backup is identified by compiled CronJob identity, never a label exemption; no additional streams/consumers |
 | Routes, storage and isolation | Known instance resources and main/backup relationships stay in the compiled namespace; omitted known namespaces use the Helm target without rewriting objects. Compiler-owned Flux automation may live in flux-system, and unknown kind scopes are not guessed. Chart output cannot name a foreign namespace. Services have no external IPs and their nonempty selector must select the intended main pods; profile-domain sign-in and TLS, compiled host/backend/class/issuer; profile storage and compiled claim size/mount; RWO replica/rollout rules; app labels match compiled selectors and chart-added policies cannot widen access or select all pods |
@@ -469,7 +469,7 @@ The ClickStack render test in `tests/test_manifest_policy.py` pulls its own char
 
 #### Chart acquisition (approved 5 November 2026)
 
-`swhurl-v2 chart --profile PROFILE.json --repositories HELMREPOSITORIES.yaml --cache DIR` resolves
+`swhurl-v2 records chart --profile PROFILE.json --repositories HELMREPOSITORIES.yaml --cache DIR` resolves
 one profile pin against exactly one named HelmRepository and prints only its absolute local directory.
 The command reads bounded explicit files; orchestration resolves the repository through the Helm
 adapter's existing YAML boundary, then calls the separate `Acquirer`. Neither the renderer nor policy
@@ -757,8 +757,8 @@ Build twice with the same toolchain, source and flags and compare hashes for a l
 **Test it yourself — run with `!`**, from the repository root after building:
 
 ```bash
-/tmp/swhurl-v2 release-id v2/testdata/r42.json
-revision=$(/tmp/swhurl-v2 instance-revision v2/testdata/prod.json)
+/tmp/swhurl-v2 release id v2/testdata/r42.json
+revision=$(/tmp/swhurl-v2 instance id v2/testdata/prod.json)
 selected=$(mktemp /tmp/swhurl-v2-selected.XXXXXX.json)
 /tmp/swhurl-v2 select-release \
   --instance v2/testdata/prod.json --release v2/testdata/r42.json \
@@ -768,9 +768,9 @@ diff -u v2/testdata/prod.json "$selected"
 
 The diff changes only `release`; `diff` exits `1` to report that expected difference. Staging remains R42 with two replicas/128 MiB; production selects R42 with one replica/256 MiB. Both retain private grants and empty bindings. The built-binary test proves that no input file changed. Do not redirect stdout over an input filename: the shell would truncate it before the CLI starts.
 
-`swhurl-v2 --help` lists the commands: identity and selection (`release-id`, `instance-revision`, `select-release`), the compiler and renderers, the use cases (`create`, `deploy`, `edit`, `promote`, `remove`, `restore`), observation and `declaration`. Only explicitly named files are read; a command writes only where its own contract says. Valid results go to stdout, diagnostics to stderr. Exit `0` means success/no-op, `2` means usage/validation/refusal (including an input file larger than 1 MiB, which is not read past that), and `1` means file/output I/O failure. A flag given twice is a usage error, not the last one winning; flags may also be written `-instance=FILE`, and `--` ends them; `--help` or `-h` prints the usage to stdout and exits `0`. Refusal stdout is empty. If stdout is a pipe whose reader has gone, the process ends by `SIGPIPE`, as Unix tools do, rather than exiting `1` (catching it would need `syscall`, which the `no-subprocess` rule keeps out of v2). Output failures cannot retract bytes already accepted by the destination; they must return nonzero rather than claim success.
+`swhurl-v2 --help` lists the commands: identity and selection (`release id`, `instance id`, `select-release`), the compiler and renderers, the use cases (`create`, `deploy`, `edit`, `promote`, `remove`, `restore`), observation and `declaration`. Only explicitly named files are read; a command writes only where its own contract says. Valid results go to stdout, diagnostics to stderr. Exit `0` means success/no-op, `2` means usage/validation/refusal (including an input file larger than 1 MiB, which is not read past that), and `1` means file/output I/O failure. A flag given twice is a usage error, not the last one winning; flags may also be written `-instance=FILE`, and `--` ends them; `--help` or `-h` prints the usage to stdout and exits `0`. Refusal stdout is empty. If stdout is a pipe whose reader has gone, the process ends by `SIGPIPE`, as Unix tools do, rather than exiting `1` (catching it would need `syscall`, which the `no-subprocess` rule keeps out of v2). Output failures cannot retract bytes already accepted by the destination; they must return nonzero rather than claim success.
 
-To repeat selection, calculate `instance-revision "$selected"` and select R42 against that revision: output is identical. Selecting it against the **old** revision exits `2` with `stale_instance` and no stdout. Wrong-app and unsupported-candidate cases are exercised by `go test` using temporary synthetic inputs, with all files compared afterwards.
+To repeat selection, calculate `instance id "$selected"` and select R42 against that revision: output is identical. Selecting it against the **old** revision exits `2` with `stale_instance` and no stdout. Wrong-app and unsupported-candidate cases are exercised by `go test` using temporary synthetic inputs, with all files compared afterwards.
 
 Also run `make check` from the repository root and `for f in host/*.sh tests/fixtures/*.sh; do bash -n "$f"; done`. Run `make check-templates` when a template pin, an app type or the producer changes. Do not run credential or live checks for an offline change.
 
@@ -1750,7 +1750,7 @@ The operator chose the larger of two options: retire `make v2-snapshot` and, wit
 its file and the migration tooling that has nothing left to act on. The Python exporter exists only to feed v2:
 `tools/swhurl/v2snapshot.py` (259 lines) wrote one pinned revision's records and object identities as JSON, and seven
 commands read it with `--snapshot`. Two facts made it removable. Everything it produced is already rendered by
-`swhurl-v2 render`, which builds the same value in memory from `v2-records/` and calls the same Go helpers to write
+`swhurl-v2 records render`, which builds the same value in memory from `v2-records/` and calls the same Go helpers to write
 the resolution, the egress allocation, `platform/auth`, NATS's users and Reloader's list; only `make v2-users` and
 `make v2-reloader` still took the Python route, and their caller was the Deploy v2 bot. And the migration tools have
 nothing left to convert: `apps/` holds only a README and every unit in `clusters/home/` is a v2 JSON unit, so

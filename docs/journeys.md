@@ -78,7 +78,7 @@ flowchart LR
 | 1a. Choose what to build | **New app**: type, stack, name, team | `make app-repo TYPE= STACK= TEAM=` | App type, stack, team registry | [app types](apps.md#app-types), [stacks](apps.md#stacks-and-features) |
 | 1b. Create the repository from a template | same form | `swhurl-v2 app-repo` | Copier template, image webhook | [start a new app](apps.md#start-a-new-app) |
 | 1c. Wait for the first image | the job's page | the command waits; `RESUME=true` after a failed build | Image declaration label | [what happens, and when](apps.md#what-happens-and-when) |
-| 1d. Admit it to staging | the held pull request: `create`, an `edit` per connection, `render` | `swhurl-v2 create`, `edit`, `make v2-render` | Records, render, Flux unit | [what create writes](apps.md#what-create-writes) |
+| 1d. Admit it to staging | the held pull request: `create`, an `edit` per connection, `records render` | `swhurl-v2 create`, `edit`, `make v2-render` | Records, render, Flux unit | [what create writes](apps.md#what-create-writes) |
 | 1e. Merge and watch it come up | **Activity**: Prepared → Reviewed → Merged → Applied → Running | `make app-status` | Stages of a change, instance state | [stages of a change](console.md#stages-of-a-change) |
 | 1f. Keep the template current | — | Copier update pull requests in the app repository | Template revision pin | [template updates](apps.md#template-updates) |
 
@@ -275,7 +275,7 @@ flowchart TB
   profile["v2/testdata/profile.json<br/>platform profile"]
   decl -- "image declaration label" --> rel
   docs -- "copied byte for byte" --> offers["APP/ENV/offers/"]
-  render{{"swhurl-v2 render"}}
+  render{{"swhurl-v2 records render"}}
   app --> render
   rel --> render
   inst --> render
@@ -323,11 +323,11 @@ Only v2 writes them, and Flux never applies one: Flux applies what they render. 
 | `v2-records/APP/ENV/offers/` | `openapi.json`, `asyncapi.yaml`, `flags.json` as the app's repository had them | `deploy`, `promote`, `create` |
 | `v2-records/APP/ENV/events.sops.yaml` | The NATS seed (encrypted); its public half is `instance.json`'s `events.key` | `create`, `mint` |
 | `v2-records/teams.json` | Teams, descriptions, one channel each | `swhurl-v2 team` |
-| `v2-records/calls.json` | Resolved call pairs and subscriptions, plus waiting and refused ones | `render` (derived) |
+| `v2-records/calls.json` | Resolved call pairs and subscriptions, plus waiting and refused ones | `records render` (derived) |
 | `v2/testdata/profile.json` | Platform facts: signing keys, chart, routing and DNS, telemetry endpoint, NATS, egress, quota, backup location | by hand (reviewed) |
-| `platform/egress/allocation.json` | Each instance's proxy port and granted hosts | `render` |
+| `platform/egress/allocation.json` | Each instance's proxy port and granted hosts | `records render` |
 
-Two identifiers guard concurrent writers. A **release ID** is the content hash of a release. An **instance revision** (`swhurl-v2 instance-revision`) is what `--expect` names, so `promote` and `select-release` refuse a record that moved since it was reviewed.
+Two identifiers guard concurrent writers. A **release ID** is the content hash of a release. An **instance revision** (`swhurl-v2 instance id`) is what `--expect` names, so `promote` and `select-release` refuse a record that moved since it was reviewed.
 
 ### 4.3 The runtime interface: what a running app gets
 
@@ -367,12 +367,12 @@ Names starting `SWHURL_`, `OTEL_` or `KUBERNETES_`, plus `HOST_IP` and `DATABASE
 | Group | Commands | Touches |
 | --- | --- | --- |
 | Write records | `create`, `edit --set`, `promote`, `select-release`, `remove`, `team`, `mint` | Files only; commit and push afterwards |
-| Render and deliver | `render [--check]`, `compile`, `deploy`, `proxy`, `release-id`, `instance-revision` | Files only |
+| Render and deliver | `records render [--check]`, `records compile`, `deploy`, `records proxy`, `release id`, `instance id` | Files only |
 | Read the cluster | `status [--all]`, `verify --scope cluster or platform`, `flags` (read) | API server, read only |
 | Act on the cluster | `unit --action reconcile, suspend or resume`, `flags --set or --clear`, `restore --confirm` | API server, NATS |
 | Console and GitHub | `console`, `change --kind …` (one pull request per change), `app-repo` | GitHub, cluster reads |
 | Platform services | `notify-serve`, `notifications-check`, `notifications-heartbeat`, `clickstack-dashboards`, `clickstack-bootstrap` | Run as jobs or services |
-| Checks | `check-repo`, `policy`, `names`, `declaration`, `image-declaration`, `workstreams`, `chart` | Offline |
+| Checks | `check-repo`, `records policy`, `names`, `declaration`, `image-declaration`, `workstreams`, `records chart` | Offline |
 
 **`make` targets** are named for what they touch: `check*` never touches the cluster, `verify-*` only reads it, and `live-test-*` acts on it with resources the test removes. Every target is listed once in [commands](commands.md), and a `##` line at the top of the [Makefile](../Makefile) declares each.
 
@@ -412,7 +412,7 @@ Each is enforced by code or a check, not by convention.
 
 | Contract | Enforced by |
 | --- | --- |
-| Rendered files are exactly what the records render | `make check-apps` / `make check-v2` (`render --check`) |
+| Rendered files are exactly what the records render | `make check-apps` / `make check-v2` (`records render --check`) |
 | A grant cannot come from an app repository: `swhurl.yaml` grant fields are refused | Declaration reader, Deploy workflow, console |
 | A call connects only when the caller calls and the callee allows | v2 resolver; pending is not an error |
 | A promotion copies the release only; production keeps its grants, settings, storage and key | `swhurl-v2 promote` |

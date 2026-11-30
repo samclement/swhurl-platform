@@ -21,7 +21,7 @@ Preconditions: fresh skill Launch and Doctor; both demo-orders/staging and demo-
 
 ```bash
 printf 'feature=promotion-records,promotion-preserve\nentry=CLI promote\n' > "$EVIDENCE/feature.txt"
-drive promotion-expect unshare -Urn "$BIN" instance-revision "$RECORDS/demo-orders/prod/instance.json"
+drive promotion-expect unshare -Urn "$BIN" instance id "$RECORDS/demo-orders/prod/instance.json"
 EXPECT=$(< "$EVIDENCE/promotion-expect.stdout")
 jq -e -s '.[0].releaseId != .[1].releaseId' "$RECORDS/demo-orders/staging/release.json" \
   "$RECORDS/demo-orders/prod/release.json" > "$EVIDENCE/promotion.precondition.txt"
@@ -44,8 +44,8 @@ jq -e --slurpfile target "$EVIDENCE/promotion.staging.json" \
   '.repository == $target[0].artifact.image and .digest == $target[0].artifact.digest' \
   "$EVIDENCE/promotion.rendered.json" > "$EVIDENCE/promotion.image.assertion.txt"
 # Refresh all shared documents from the changed tree before checking equality.
-drive promotion-render unshare -Urn "$BIN" render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --revision "$REVISION"
-drive promotion-check unshare -Urn "$BIN" render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --check
+drive promotion-render unshare -Urn "$BIN" records render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --revision "$REVISION"
+drive promotion-check unshare -Urn "$BIN" records render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --check
 ```
 
 For approved browser coverage, reach review once from the Deployments link and once from the app page, capturing the reviewed digest, readiness and destination before submitting. Require a real refusal to stay refused when staging is unready; never bypass it. Submit only with PR-creation approval; capture job output and inspect the opened PR's record/release diff. Merge/reconcile is a further gate, and rollout proof requires the live production status and running digest. Cancellation, already-open promotion reuse and stale-reviewed-digest refusal are additional browser cases, not proved by this offline path.

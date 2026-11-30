@@ -254,9 +254,9 @@ v2-render:
 	@$(V2_BUILD); \
 	for tree in .:v2-records tests/fixtures/app-template:tests/fixtures/app-template/records; do \
 		out=$${tree%%:*}; records=$${tree#*:}; \
-		if "$$work/swhurl-v2" render --records "$$records" --profile v2/testdata/profile.json --out "$$out" --check >/dev/null; then \
+		if "$$work/swhurl-v2" records render --records "$$records" --profile v2/testdata/profile.json --out "$$out" --check >/dev/null; then \
 			echo "$$out: the tree is what the records render; nothing written"; \
-		else "$$work/swhurl-v2" render --records "$$records" --profile v2/testdata/profile.json --out "$$out" --revision "$$(git rev-parse HEAD)"; fi; \
+		else "$$work/swhurl-v2" records render --records "$$records" --profile v2/testdata/profile.json --out "$$out" --revision "$$(git rev-parse HEAD)"; fi; \
 	done
 
 # Bring every v2-owned staging instance to the newest image its repository publishes, with v2's own records and

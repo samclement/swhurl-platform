@@ -50,7 +50,7 @@ func TestStepsQuoteTheirLines(t *testing.T) {
 			"swhurl-v2 promote --records v2-records --app web --env=prod --profile v2/testdata/profile.json" +
 				" --expect=abc --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{RenderStep{}, Render,
-			"swhurl-v2 render --records v2-records --profile v2/testdata/profile.json --out . --revision @base"},
+			"swhurl-v2 records render --records v2-records --profile v2/testdata/profile.json --out . --revision @base"},
 	} {
 		if got := test.step.Operation(); got != test.operation {
 			t.Errorf("%+v runs %s, want %s", test.step, got, test.operation)

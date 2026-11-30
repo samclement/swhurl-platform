@@ -38,7 +38,7 @@ func published(t *testing.T) (console.PublishInputs, *githubtest.PublisherFake, 
 	}
 	inputs := console.PublishInputs{Change: change, Name: "web", Env: "staging",
 		Identity: "operator@example.test", Revision: publishRevision, Before: before, After: after,
-		Commands:   []string{"swhurl-v2 edit --records v2-records --app web --env=staging --set replicas=3", "swhurl-v2 render --records v2-records --revision @base"},
+		Commands:   []string{"swhurl-v2 edit --records v2-records --app web --env=staging --set replicas=3", "swhurl-v2 records render --records v2-records --revision @base"},
 		Repository: "owner/repo", Token: "token"}
 	publisher := githubtest.NewPublisher(githubtest.PublisherScenario())
 	lines := &[]string{}

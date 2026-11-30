@@ -65,7 +65,7 @@ func TestAPICommand(t *testing.T) {
 		t.Fatalf("text status %d", status)
 	}
 	if lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n"); len(lines) != 41 ||
-		lines[0] != "release-id               read       cli" {
+		lines[0] != "release id               read       cli" {
 		t.Fatalf("text %q", out.String())
 	}
 }

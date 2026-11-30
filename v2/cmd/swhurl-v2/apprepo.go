@@ -17,8 +17,8 @@ import (
 
 // A new app repository is one command: render the stack's template, create the public repository with its first
 // commit, add the image webhook and wait for the first image, then the ordinary publication for `create`, each
-// `edit` and `render`. Every line of progress goes to standard output and only a refusal goes to standard error; the
-// console reads the lines as the job's log and takes the address openAppRepo answers.
+// `edit` and `records render`. Every line of progress goes to standard output and only a refusal goes to standard
+// error; the console reads the lines as the job's log and takes the address openAppRepo answers.
 //
 // The credentials are the environment's, never arguments: CONSOLE_TOKEN opens the staging pull request,
 // APP_REPOS_TOKEN creates the repository and writes its first commit, and IMAGE_WEBHOOK_TOKEN signs the webhook.

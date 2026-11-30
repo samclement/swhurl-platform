@@ -23,7 +23,7 @@ Preconditions: complete the skill's fresh Launch and Doctor. Both instances must
 - **Establish scalable baseline.** Capture demo-notifier's non-secret replica count; require the expected seed value.
 - **Scale.** Run the actual `edit` command inside the isolated network namespace. Require a successful `v2-edit` report, changed identity and record/release values of 2.
 - **Repeat.** Submit the same value again; require exit 2, the `already_set` refusal, empty stdout and an identical complete scratch-tree file manifest.
-- **Render and re-read.** Run the complete-tree render, then a fresh `render --check` to establish that all generated files agree. Save the assertions, then run the skill's Cleanup.
+- **Render and re-read.** Run the complete-tree render, then a fresh `records render --check` to establish that all generated files agree. Save the assertions, then run the skill's Cleanup.
 
 ```bash
 printf 'feature=scale-database-refusal,scale-cli,scale-repeat,scale-render\nentry=CLI edit + render --check\n' > "$EVIDENCE/feature.txt"
@@ -63,8 +63,8 @@ grep -Fx 'refused: replicas: already_set' "$EVIDENCE/scale-repeat.stderr"
 test ! -s "$EVIDENCE/scale-repeat.stdout"
 (cd "$SCRATCH" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$EVIDENCE/repeat.after.sha256"
 cmp "$EVIDENCE/repeat.before.sha256" "$EVIDENCE/repeat.after.sha256"
-drive scale-render unshare -Urn "$BIN" render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --revision "$REVISION"
-drive scale-check unshare -Urn "$BIN" render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --check
+drive scale-render unshare -Urn "$BIN" records render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --revision "$REVISION"
+drive scale-check unshare -Urn "$BIN" records render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --check
 jq -e '.check == true and (.differences | length) == 0' "$EVIDENCE/scale-check.stdout" > "$EVIDENCE/scale.check.assertion.txt"
 ```
 

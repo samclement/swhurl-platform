@@ -14,7 +14,7 @@ import (
 func runProxy(t *testing.T, extra ...string) (int, string, string) {
 	t.Helper()
 	var out, diagnostic strings.Builder
-	status := run(append([]string{"proxy"}, extra...), &out, &diagnostic, os.ReadFile, files.New())
+	status := run(append([]string{"records", "proxy"}, extra...), &out, &diagnostic, os.ReadFile, files.New())
 	return status, out.String(), diagnostic.String()
 }
 

@@ -132,7 +132,7 @@ func TestCompileWritesTheEventsSecret(t *testing.T) {
 		t.Fatal(err)
 	}
 	destination := t.TempDir()
-	args := []string{"compile", "--instance", filepath.Join(directory, "instance.json"),
+	args := []string{"records", "compile", "--instance", filepath.Join(directory, "instance.json"),
 		"--release", filepath.Join(directory, "release.json"), "--app", filepath.Join(directory, "app.json"),
 		"--profile", profilePath(t), "--calls", callsPath, "--events-secret", secret, "--out", destination}
 	var out, diagnostic bytes.Buffer

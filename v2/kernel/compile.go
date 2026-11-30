@@ -267,7 +267,7 @@ func compilationCanonical(c Compilation) []byte {
 	return canonical([]any{"swhurl.compilation.v1", files, claims, slices.Clone(c.Registrations)})
 }
 
-// EncodeCompilation is the document `swhurl-v2 compile` prints.
+// EncodeCompilation is the document `swhurl-v2 records compile` prints.
 func EncodeCompilation(c Compilation) []byte {
 	var out bytes.Buffer
 	encoder := json.NewEncoder(&out)

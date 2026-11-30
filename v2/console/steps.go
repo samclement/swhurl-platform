@@ -110,7 +110,7 @@ type RenderStep struct{}
 func (RenderStep) Operation() Operation { return Render }
 
 func (RenderStep) Quote() string {
-	return "swhurl-v2 render --records " + pages.ConsoleRecordsRoot + " --profile " + profilePath +
+	return "swhurl-v2 records render --records " + pages.ConsoleRecordsRoot + " --profile " + profilePath +
 		" --out . --revision @base"
 }
 

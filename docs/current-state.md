@@ -2,6 +2,25 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Derivation commands are spelled under records, release and instance, offline (30 November 2026)
+
+- **Capability: the command** (Top-level API T3, task 120, from `ea5edc3c`). `swhurl-v2 records render|compile|policy|proxy|chart`,
+  `release id` and `instance id` replace `render`, `compile`, `policy`, `proxy`, `chart`, `release-id` and
+  `instance-revision`, which are deleted with no alias. `commands()` keys are the two-word spellings; `parse` joins a
+  noun and the word after it, so a lone noun or an unknown second word is a usage refusal (exit 2) and
+  `records --help` prints the usage. JSON document kinds and versions (`v2-render`, `v2-compilation`, …) and every flag
+  are unchanged. The Makefile, `v2/check-rendered.sh`, `v2/chart.sh`, the console's quoted render command (in its
+  pull request bodies and pages), the verification skill and the docs follow; dated entries below keep the spellings
+  they ran.
+- **Verification performed:** the gates `tk done 120` runs: `make check check-v2`, `make check-repo check-docs
+  check-apps`, `go test ./...` in `v2/`, `bash -n` over every script, and the skill's doctor (`records render --check`
+  in a network-less namespace over the working tree's files: no differences). `TestCommandWords` proves each
+  old spelling and a lone noun parse as unknown commands and each new one parses to its key; `TestUsageNamesEveryCommand`
+  fails on a dispatched command without a usage line or a usage line in an old spelling. The 9 parity and 4 page
+  goldens changed only in the quoted command's spelling.
+- **Not exercised:** offline only; nothing deployed. The console image built from this change has not run; its
+  pull request bodies quote `swhurl-v2 records render`.
+
 ## A memory-only scale is allocated to app memory, offline (29 November 2026)
 
 - **Capabilities: the command and the console** (Top-level API T2, task 118, at `ca572a4bcc2e`). The final review of

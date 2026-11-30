@@ -1,0 +1,41 @@
+id: 121
+title: T4 behaviour baseline and T3 deployment evidence
+state: done
+scope:
+  - v2/apps/edit_test.go
+  - v2/connectivity/rules/declarations_test.go
+  - v2/console/steps_test.go
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T08:57:09.530Z
+    commit: 49c999d028fa
+    text: "Operator asks /conduct next T4 after confirmed T3 deployment; reviewer resolves approvals. Reviewer 01M8NTC76ZZRZ1VRQ6QBS6Q3FE approves corrected two-task sequence and contracts, NOT original scout implementation plan. Canonical approval final available as JSON result.output at /tmp/pi-tool-output-b0443504-f4ac-467a-afd4-85845d1af9ed.txt; read it fully. No implementation outside this task scope; no live effects/new deps/T5/T6. Keep apps.Edit, Editable.Apply, separate SetTeam; ordinary typed operation-specific functions, no generic framework/kernel types. All checks must pass. Task-specific exception APPROVED: truthful Uncommitted:v2/ while dirty, ALL gates pass, ONE isolated scoped checkpoint excluding .tasks/, restore none, tkdone reruns gates. No push/main commit. Conductor final independent review+tkland+postmerge checks. Task121 tests/docs ONLY, no production API/parser bridge; mark T4 baseline captured, not delivered. Task122 atomic cutover only AFTER121 merged and gates passed; final implementation review before land. Preserve historical evidence."
+  - at: 2026-11-30T09:03:22.992Z
+    commit: 1475989649ab
+    text: "done: T4 baseline tests only (no production code): connectivity/rules mixed/combined deltas, console TestDeclarationStepsAreTheRecordsDelta (order, refusal returns no steps, record bytes untouched), apps Edit stale flags/Before/input ownership/rule refusals no-write, SetTeam already_set no-write. Docs record T3 deployment (supplied, not rerun) and T4 baseline captured, cutover not delivered."
+  - at: 2026-11-30T09:03:22.992Z
+    commit: 1475989649ab
+    text: "followup: report: checkpoint commit 14759896 (7 scoped files, no .tasks/) made with Uncommitted: v2/ after make check check-v2 exit 0 and git diff --check clean; then v2-status Uncommitted: none left pending for tk done."
+  - at: 2026-11-30T09:03:22.992Z
+    commit: 1475989649ab
+    text: "followup: report: baseline pinned behaviour task 122 must preserve or deliberately change: a connect naming calls+subscriptions where one list is unchanged refuses the whole request (nothing_changed: <list> already states exactly that); absent removal beside a real change is accepted; calls edit precedes subscriptions edit."
+  - at: 2026-11-30T09:03:22.992Z
+    commit: 1475989649ab
+    text: "followup: report: T3 live evidence (Validate 46383801105, 9ebe695b, bot 49c999d0, src-3c091ae1edbeb85e sha256:84d85ee5…, reconcile/rollout/verify-platform/demo-orders staging/notify checker) recorded as supplied, not rerun; only the committed pins were checked. Old T3 entry's 'image has not run' line corrected."
+  - at: 2026-11-30T09:03:22.992Z
+    commit: 1475989649ab
+    text: "followup: report: gaps not filled because existing tests already cover them: CLI egress/resolution stale reports (cmd/swhurl-v2/edit_test.go), single connect/disconnect/allow quote parity (cmd/swhurl-v2/change_test.go), kernel With* per-setting rules (kernel/edit_test.go). Old TestEditSaysTheResolutionIsStale folded into TestEditSaysWhatIsStale."
+  - at: 2026-11-30T09:08:44.961Z
+    commit: 49c999d028fa
+    text: Independent reviewer 01M8NV7YGEFKQ76MMW2DZTVS4H APPROVES49c999d0..14759896 plus pending Uncommitted:none, no issues. Only seven approved paths; tests meaningful, docs baseline-only and T3 supplied evidence accurate. Reran go test -count=1 ./apps/ ./console/ ./connectivity/... ./kernel/ ./cmd/swhurl-v2/ and diffcheck49c999d0 passed. Full gates/live not rerun by reviewer. Proceed tkland and merged-main gates before122.
+  - at: 2026-11-30T09:08:45.239Z
+    commit: 49c999d028fa
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8NTRJY3F1Q67DW327SZ9M0G/task-121","branch":"dsa/01M8NTRJY3F1Q67DW327SZ9M0G/task-121","base":"main","onto":"49c999d028fab2796ac7e598106cd5596e99bb1e","start":"1475989649aba8b37db2cdeb5765f8d2ec532db7","tree":"152bc1086752aa0ff372b9a1c310d98e2038d1ad"}'

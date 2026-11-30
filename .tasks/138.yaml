@@ -1,0 +1,40 @@
+id: 138
+title: T6.4 Remove review effect
+state: done
+scope:
+  - v2/cmd/swhurl-v2/**
+  - docs/apps.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T21:50:22.832Z
+    commit: f0a3488b1ed4
+    text: "Reviewer 01M8Q6WQ0DZXX22K8AHBVH3MW7 approves remove-only T6.4 apps capability: reuse RemoveDeclaration/RemoveStep, add remove --open-pr no rename/aliases/registry. Require identity and env; --expect pins Git base as T6.3, not freshness. Reject mixed contexts. Preserve record modes/guards, batch and stdout-only selection; exact pre-I/O effect/unoffered remains for other operations. Required fake-GitHub dry runs both envs, change parity, record parity, dependency/source refusals and pre-I/O guards. Update canonical/progress docs, dated evidence, T6 partial. Defer all other effects, routes/jobs and change deletion. Base main, prior137 landed f0a3488b. Offline only: no actual removal, credentials, real PR, push/deploy/cluster. Approval questions route reviewer."
+  - at: 2026-11-30T21:57:55.322Z
+    commit: f0a3488b1ed4
+    text: "done: T6.4 adds remove --open-pr via existing RemoveDeclaration/RemoveStep, sharing review context flags. CLI fixture tests cover both envs, dry-run/change/record parity, base pins and refusals. Canonical/progress docs updated; T6 stays partial. No real removal, credentials, GitHub PR, push, deployment or cluster action; live behavior unverified."
+  - at: 2026-11-30T21:57:55.322Z
+    commit: f0a3488b1ed4
+    text: "followup: report: Changed only v2/cmd/swhurl-v2/{main.go,app_review.go,remove_review_test.go} and scoped docs. No operation rename, alias, registry, route/job migration or deletion of change. Record removal inputs/reports/guards, deploy batch and stdout-only release selection remain unchanged; exact unoffered-effect refusals remain tested."
+  - at: 2026-11-30T21:57:55.322Z
+    commit: f0a3488b1ed4
+    text: "followup: report: New entrypoint tests failed before implementation on absent remove review inputs; focused suite passed after implementation. Actually ran Test it yourself: (cd v2 && go test ./cmd/swhurl-v2 -run 'TestRemove|TestApp.*Review|TestUnofferedReviewBeforeIO' -count=1), PASS. Also ran make check, make check-v2, make check-apps, make check-docs and git diff --check, all PASS. Temporary fixture trees and fake GitHub only. Initial fixture inaccuracies and progress-page size check corrected without production guardrail changes."
+  - at: 2026-11-30T21:57:55.322Z
+    commit: f0a3488b1ed4
+    text: "followup: report: apps capability now offers removal review with required single-line identity and staging/prod target, mixed-context pre-I/O refusals and optional --expect Git-base pin (not freshness). Tests prove explicit/default base reads/provenance/parent, both-env fake publication/dry-run parity with change --kind remove, last-env app cleanup, retained-env preservation, record deletion/registration parity and dependency/missing-source/source/pin refusals without publication."
+  - at: 2026-11-30T21:57:55.322Z
+    commit: f0a3488b1ed4
+    text: "followup: report: docs/v2-status.md capability row and next-gate summary now include T6.4; docs/workstreams.md rows and dated docs/current-state.md evidence updated, canonical remove contract and offline Test it yourself added. T6 remains partial. Skipped/deferred: other effects, console routes/jobs, change deletion and all live acceptance. Next dependency: separately reviewer-approved next T6 slice; live promotion needs operator-named target/cleanup. Changes left uncommitted for review."
+  - at: 2026-11-30T22:00:02.823Z
+    commit: f0a3488b1ed4
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q708SQRMK64Q6AM97QBX8G/task-138","branch":"dsa/01M8Q708SQRMK64Q6AM97QBX8G/task-138","base":"main","onto":"f0a3488b1ed48b1455d844603ae91254f4ca67de","start":"f0a3488b1ed48b1455d844603ae91254f4ca67de","tree":"21b73b987e38cd9a6bf7fb04a378dba376239adf"}'

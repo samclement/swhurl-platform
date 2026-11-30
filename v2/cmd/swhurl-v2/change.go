@@ -125,20 +125,37 @@ func (c cli) change(r request) int {
 	return status
 }
 
+// changeInput is one change as it was asked for: the CLI states its flags, and the console the typed request its
+// form validated. Each decodes here into the same typed request, which is the only thing a step runs.
+type changeInput interface {
+	// input is the typed change and the facts publishing it states.
+	input() (changeAsked, error)
+}
+
+// changeAsked is one change to run: its kind, the typed request its steps read, and what publishing it says.
+type changeAsked struct {
+	change     console.Change
+	request    console.Request
+	repository string
+	identity   string
+	preface    string
+	revision   string
+	dryRun     bool
+}
+
 // openChange opens the pull request one kind of change asks for, and answers its address: empty for a dry run, which
 // opens none.
-func (c cli) openChange(spec *changeSpec) (string, int) {
-	change, found := console.ChangeNamed(spec.kind)
-	if !found {
-		return "", fail(c.diagnostic, fmt.Errorf("invalid: kind: %q is not a change the console opens", spec.kind))
-	}
-	if change.Team() != (spec.team != "") || (!change.Team() && !change.Allows(spec.env)) {
-		return "", fail(c.diagnostic, fmt.Errorf("invalid: env: %s does not name %q", spec.kind, spec.env))
-	}
-	if err := change.CheckFlags(spec.given()); err != nil {
+func (c cli) openChange(input changeInput) (string, int) {
+	asked, err := input.input()
+	if err != nil {
 		return "", fail(c.diagnostic, err)
 	}
-	repository, status := c.changeRepository(spec)
+	if asked.change.Team() != (asked.request.Team != "") ||
+		(!asked.change.Team() && !asked.change.Allows(asked.request.Env)) {
+		return "", fail(c.diagnostic,
+			fmt.Errorf("invalid: env: %s does not name %q", asked.change.Name, asked.request.Env))
+	}
+	repository, status := c.repositoryTo(asked.repository)
 	if status != 0 {
 		return "", status
 	}
@@ -146,17 +163,20 @@ func (c cli) openChange(spec *changeSpec) (string, int) {
 	if token == "" || len(token) > consoleTokenMaxLength {
 		return "", fail(c.diagnostic, errors.New("invalid: token: "+consoleTokenEnv+" is not set"))
 	}
-	revision, dir, status := c.changeCopy(spec, repository, token)
+	revision, dir, status := c.changeCopy(repository, token, asked.revision)
 	if status != 0 {
 		return "", status
 	}
 	defer os.RemoveAll(dir)
-	return c.changeApplied(change, spec, dir, revision, repository, token)
+	return c.changeApplied(asked, dir, revision, repository, token)
 }
 
-// changeRepository is the repository to open the pull request on: the flag, or the console's own environment.
-func (c cli) changeRepository(spec *changeSpec) (string, int) {
-	repository := spec.repository
+// changeRepository is the repository an app-repo change's pull request goes to: the flag, or the console's own
+// environment.
+func (c cli) changeRepository(spec *changeSpec) (string, int) { return c.repositoryTo(spec.repository) }
+
+// repositoryTo is a repository a change names, or the console's own environment.
+func (c cli) repositoryTo(repository string) (string, int) {
 	if repository == "" {
 		repository = c.environment(consoleRepositoryEnv)
 	}
@@ -167,13 +187,12 @@ func (c cli) changeRepository(spec *changeSpec) (string, int) {
 }
 
 // changeCopy is the repository at one commit, unpacked into a folder of its own, and that folder.
-func (c cli) changeCopy(spec *changeSpec, repository, token string) (string, string, int) {
+func (c cli) changeCopy(repository, token, revision string) (string, string, int) {
 	ctx := context.Background()
 	source, err := c.changeSource()
 	if err != nil {
 		return "", "", fail(c.diagnostic, err)
 	}
-	revision := spec.revision
 	if revision == "" {
 		if revision, err = source.Revision(ctx, repository, token); err != nil {
 			return "", "", fail(c.diagnostic, err)
@@ -202,13 +221,13 @@ func (c cli) changeCopy(spec *changeSpec, repository, token string) (string, str
 
 // changeApplied runs the kind's steps in the working copy and publishes what they wrote, in the order the operator
 // reads them: what each step did, what the change carries, and the pull request it opened.
-func (c cli) changeApplied(change console.Change, spec *changeSpec, dir, revision, repository, token string) (string, int) {
+func (c cli) changeApplied(asked changeAsked, dir, revision, repository, token string) (string, int) {
 	before, err := files.Snapshot(dir)
 	if err != nil {
 		return "", fail(c.diagnostic, err)
 	}
 	tree := console.WorkingCopy(dir)
-	steps, err := change.Steps(spec.request(), tree)
+	steps, err := asked.change.Steps(asked.request, tree)
 	if err != nil {
 		return "", fail(c.diagnostic, err)
 	}
@@ -230,9 +249,9 @@ func (c cli) changeApplied(change console.Change, spec *changeSpec, dir, revisio
 		commands = append(commands, step.Quote())
 	}
 	published, err := console.Publish(context.Background(), console.PublishInputs{
-		Change: change, Name: spec.name(), Env: spec.env, Identity: spec.requestedBy, Revision: revision,
-		Before: before, After: after, Commands: commands, Preface: spec.preface, Repository: repository,
-		Token: token, DryRun: spec.dryRun,
+		Change: asked.change, Name: asked.request.Name(), Env: asked.request.Env, Identity: asked.identity,
+		Revision: revision, Before: before, After: after, Commands: commands, Preface: asked.preface,
+		Repository: repository, Token: token, DryRun: asked.dryRun,
 	}, publisher, func(line string) { fmt.Fprintln(c.out, line) })
 	if err != nil {
 		return "", fail(c.diagnostic, err)

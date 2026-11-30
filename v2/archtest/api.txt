@@ -725,10 +725,6 @@ console: func (Change) Target(name, env string) string
 console: func (Change) Team() bool
 console: func (CreateStep) Operation() Operation
 console: func (CreateStep) Quote() string
-console: func (DeclarationStep) Operation() Operation
-console: func (DeclarationStep) Quote() string
-console: func (EditStep) Operation() Operation
-console: func (EditStep) Quote() string
 console: func (NewAppRead) Callable() map[string]bool
 console: func (NewAppRead) Offered() map[string]bool
 console: func (PromoteStep) Operation() Operation
@@ -756,6 +752,8 @@ console: func (Server) RowsByInstance(ctx context.Context) (map[string]*pages.Ap
 console: func (Server) Teams(ctx context.Context) (pages.TeamsPage, error)
 console: func (Server) UnitPage(ctx context.Context, name string) (UnitPage, bool, error)
 console: func (Server) Units(ctx context.Context) ([]pages.Unit, error)
+console: func (SettingStep) Operation() Operation
+console: func (SettingStep) Quote() string
 console: func (SourceOf) Files(ctx context.Context, revision string, paths []string) (map[string][]byte, error)
 console: func (SourceOf) Revision(ctx context.Context) (string, error)
 console: func (SourceOf) Tree(ctx context.Context, revision string) (map[string][]byte, error)
@@ -809,8 +807,6 @@ console: type ChangeProposal struct {Request Kind, Identity, Repository string A
 console: type ChangeReads struct {OpenPulls func(context.Context) ([]pages.OpenPull, string) Pull func(context.Context, int) (pages.Pull, error) Target func(ctx context.Context, commit, unit string) (pages.Render, error) Main func(context.Context) (map[string]pages.Render, error) Rows func(context.Context) (map[string]*pages.AppRow, error) Capture func(context.Context, pages.Job) Reach func(context.Context, pages.Job) Now time.Time}
 console: type ChangeView struct {ID string Track pages.Track Open bool Job *ChangeJobView PR *OpenPullView}
 console: type CreateStep struct {App, Team, Image, Exposure string}
-console: type DeclarationStep struct {App, Env string Setting apps.Setting Values []string}
-console: type EditStep struct {App, Env, Setting string}
 console: type FlagCards func(ctx context.Context, instance pages.Instance, declaration []producer.Flag, problem string) (orchestration.FlagCard, bool)
 console: type FlagChange struct {Name string Set bool Value string Identity string}
 console: type FlagStore struct {Seed string URL string Open func(ctx context.Context, url, seed, inbox string) (nats.KV, error) Now func() time.Time Audit func(line string)}
@@ -834,8 +830,10 @@ console: type Redactor struct {}
 console: type Refusal struct {Subject, Reason string}
 console: type RemoveStep struct {App, Env string}
 console: type RenderStep struct {}
-console: type Request struct {App, Env, Team string Settings []string Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Description, Rename, Transport, Image string}
+console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Description, Rename, Transport, Image string}
 console: type Server struct {Bundle *Bundle Reader kube.Reader Collector kube.Collector Data kube.Data Compare func(from, to string) ([]string, bool, error) Now func() time.Time Repository string GitHub bool Stacks func(ctx context.Context, apps []string) map[string]string Jobs func(ctx context.Context) []pages.Job Flags FlagCards}
+console: type SettingChange struct {Setting apps.Setting Value string}
+console: type SettingStep struct {App, Env string Setting apps.Setting Value string}
 console: type Source interface {Revision(ctx context.Context) (string, error) Tree(ctx context.Context, revision string) (map[string][]byte, error) // Files is the regular files among paths at one commit, without the rest of its tree. A path is missing from the // answer only when the commit's whole tree was known not to hold it; anything less is an error. Files(ctx context.Context, revision string, paths []string) (map[string][]byte, error)}
 console: type SourceOf struct {Console github.Console Repository string Token string}
 console: type Step interface {// Operation is the planned operation the step runs. Operation() Operation // Quote is the line a person could type in a checkout to run the same step. Quote() string}
@@ -1872,7 +1870,7 @@ pages: type ConnectableEvent struct {Name, App, Team, Says string}
 pages: type Connection struct {Role string `json:"role"` App string `json:"app,omitempty"` Event string `json:"event,omitempty"` Host string `json:"host,omitempty"` Outcome string `json:"outcome,omitempty"` Reason string `json:"reason,omitempty"`}
 pages: type ConnectionRow struct {Role, App, Event, Team, Status string}
 pages: type Connections struct {Address, API string Calls, Callers, Publishes, Subscribes, Egress []string Subscribers [][2]string Rows []ConnectionRow Offers string ProxyPort int32}
-pages: type ConsoleFormFlags struct {Settings []string Calls, Subscriptions []string DropCalls, DropSubscriptions []string Allows, Disallows []string Image string Description, Rename string Transport, Address string}
+pages: type ConsoleFormFlags struct {Settings []string Replicas, MemoryMiB *int32 Exposure, Team string Calls, Subscriptions []string DropCalls, DropSubscriptions []string Allows, Disallows []string Image string Description, Rename string Transport, Address string}
 pages: type Currentness struct {State string `json:"state"` Reason string `json:"reason"` AppliedRevision string `json:"appliedRevision"`}
 pages: type Database struct {Kind string `json:"kind"` Path string `json:"path"`}
 pages: type EgressEnvironment struct {Env string Rows []EgressRow}

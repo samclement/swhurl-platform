@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -10,8 +11,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
 	"github.com/samclement/swhurl-platform/v2/adapters/kube/kubetest"
+	"github.com/samclement/swhurl-platform/v2/apps"
+	"github.com/samclement/swhurl-platform/v2/console"
 	healthrules "github.com/samclement/swhurl-platform/v2/health/rules"
+	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/observe"
 )
 
@@ -155,4 +161,36 @@ func (emptyCluster) List(_ context.Context, ref observe.Ref, selector string) (o
 
 func (emptyCluster) ListAllNamespaces(_ context.Context, ref observe.Ref, selector string) (observe.List, error) {
 	return observe.List{Ref: ref, Selector: selector, Status: observe.Present}, nil
+}
+
+// A form's typed request runs through the same steps its quoted lines state, with no name=value text to parse: the
+// scale's replicas and memory reach the record the pull request carries, and the request quotes the two commands.
+func TestConsoleProposalRunsItsTypedSettings(t *testing.T) {
+	source, publisher := changeSources(t)
+	var stdout, diagnostic bytes.Buffer
+	c := cli{out: &stdout, diagnostic: &diagnostic, readFile: os.ReadFile, writer: files.Disk{},
+		consoleSource: source, publisher: publisher, stdin: strings.NewReader(""),
+		getenv: func(name string) string {
+			return map[string]string{consoleTokenEnv: "fixture-token", consoleRepositoryEnv: "owner/repo"}[name]
+		}}
+	proposal := console.ChangeProposal{Kind: "v2-scale", Identity: "sam@example.test", Repository: "owner/repo",
+		Request: console.Request{App: "demo-orders", Env: "staging", Settings: []console.SettingChange{
+			{Setting: apps.Replicas(3), Value: "3"}, {Setting: apps.Memory(256), Value: "256"}}}}
+	opened, status := c.openChange(proposalSpec(proposal))
+	if status != 0 || opened != githubtest.PublisherScenario().PullURL {
+		t.Fatalf("the form's change opened %q (%d): %s", opened, status, &diagnostic)
+	}
+	written := false
+	for _, blob := range publisher.Blobs {
+		if record, err := kernel.DecodeInstance(blob); err == nil {
+			written = written || (record.Configuration.Replicas == 3 && record.Configuration.MemoryMiB == 256)
+		}
+	}
+	if !written {
+		t.Error("the pull request does not carry the scale the form asked for")
+	}
+	if body := publisher.Pulls[0].Body; !strings.Contains(body, "--set replicas=3") ||
+		!strings.Contains(body, "--set memoryMiB=256") {
+		t.Errorf("the pull request does not quote both settings:\n%s", body)
+	}
 }

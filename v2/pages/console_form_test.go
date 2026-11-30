@@ -8,6 +8,9 @@ import (
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
+// count is a whole number a form stated, which nil in ConsoleFormFlags tells apart from one it left empty.
+func count(value int32) *int32 { return &value }
+
 // form is a posted form: one value per field, unless a field holds a list.
 func form(values map[string]string) map[string][]string {
 	found := make(map[string][]string, len(values))
@@ -32,9 +35,13 @@ func TestConsoleFormChange(t *testing.T) {
 		problem    string
 	}{
 		{name: "replicas and memory", kind: "scale", fields: form(map[string]string{"replicas": "3", "memory": "256Mi"}),
-			want: pages.ConsoleFormFlags{Settings: []string{"replicas=3", "memoryMiB=256"}}},
+			want: pages.ConsoleFormFlags{Settings: []string{"replicas=3", "memoryMiB=256"}, Replicas: count(3), MemoryMiB: count(256)}},
 		{name: "memory without Mi", kind: "scale", fields: form(map[string]string{"memory": "512"}),
-			want: pages.ConsoleFormFlags{Settings: []string{"memoryMiB=512"}}},
+			want: pages.ConsoleFormFlags{Settings: []string{"memoryMiB=512"}, MemoryMiB: count(512)}},
+		{name: "a stated zero is not an omitted field", kind: "scale", fields: form(map[string]string{"replicas": "0"}),
+			want: pages.ConsoleFormFlags{Settings: []string{"replicas=0"}, Replicas: count(0)}},
+		{name: "an omitted field states nothing", kind: "scale", fields: form(map[string]string{"replicas": "2", "memory": ""}),
+			want: pages.ConsoleFormFlags{Settings: []string{"replicas=2"}, Replicas: count(2)}},
 		{name: "replicas not a number", kind: "scale", fields: form(map[string]string{"replicas": "3x"}),
 			problem: "Replicas '3x' is not a whole number"},
 		{name: "memory not a number", kind: "scale", fields: form(map[string]string{"memory": "lots"}),
@@ -43,7 +50,7 @@ func TestConsoleFormChange(t *testing.T) {
 			problem: "v2 does not model CPU requests or memory limits: change replicas and memory only"},
 		{name: "an empty scale", kind: "scale", fields: form(map[string]string{}), problem: "change replicas or memory"},
 		{name: "signed out", kind: "expose", fields: form(map[string]string{"exposure": "private"}),
-			want: pages.ConsoleFormFlags{Settings: []string{"exposure=private"}}},
+			want: pages.ConsoleFormFlags{Settings: []string{"exposure=private"}, Exposure: "private"}},
 		{name: "no such exposure", kind: "expose", fields: form(map[string]string{"exposure": "wide-open"}),
 			problem: "exposure must be one of private, authenticated-web, public"},
 		{name: "a host is derived", kind: "expose", fields: form(map[string]string{"exposure": "private", "host": "x.example.com"}),
@@ -69,7 +76,7 @@ func TestConsoleFormChange(t *testing.T) {
 		{name: "stopping a caller that is not allowed", kind: "allow", fields: form(map[string]string{"remove": "other"}),
 			problem: "that changes nothing: name an app or team:<team> to allow or stop allowing"},
 		{name: "a registered team", kind: "team", fields: form(map[string]string{"team": "ops"}),
-			want: pages.ConsoleFormFlags{Settings: []string{"team=ops"}}},
+			want: pages.ConsoleFormFlags{Settings: []string{"team=ops"}, Team: "ops"}},
 		{name: "an unregistered team", kind: "team", fields: form(map[string]string{"team": "nobody"}),
 			problem: "choose a registered team: one of ops, shop"},
 		{name: "the team it has", kind: "team", fields: form(map[string]string{"team": "shop"}),

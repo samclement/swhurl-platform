@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/apps"
@@ -16,12 +17,39 @@ import (
 // The steps a kind's change runs in its working copy: console's table turns the change's flags into typed steps, and
 // each one runs here as one call to the capability that owns it, with the effects only the command holds.
 
-// request is what the change's flags ask for, as console's steps read it.
-func (s *changeSpec) request() console.Request {
-	return console.Request{App: s.app, Env: s.env, Team: s.team, Settings: s.settings, Calls: s.calls,
+// input is this change as the flags state it: its kind, the typed request its values name, and what publishing it
+// says. The --set text is decoded here, once, at the flag boundary; every step below runs the setting it named.
+func (s *changeSpec) input() (changeAsked, error) {
+	change, found := console.ChangeNamed(s.kind)
+	if !found {
+		return changeAsked{}, fmt.Errorf("invalid: kind: %q is not a change the console opens", s.kind)
+	}
+	if err := change.CheckFlags(s.given()); err != nil {
+		return changeAsked{}, err
+	}
+	request, err := s.request()
+	if err != nil {
+		return changeAsked{}, err
+	}
+	return changeAsked{change: change, request: request, repository: s.repository, identity: s.requestedBy,
+		preface: s.preface, revision: s.revision, dryRun: s.dryRun}, nil
+}
+
+// request is what the change's flags ask for, as console's steps read it: each --set becomes the typed setting it names.
+func (s *changeSpec) request() (console.Request, error) {
+	request := console.Request{App: s.app, Env: s.env, Team: s.team, Calls: s.calls,
 		Subscriptions: s.subscriptions, DropCalls: s.dropCalls, DropSubscriptions: s.dropSubscriptions,
 		Allows: s.allows, Disallows: s.disallows, Description: s.description, Rename: s.rename,
 		Transport: s.transport, Image: s.image}
+	for _, text := range s.settings {
+		setting, err := apps.ParseSetting(text)
+		if err != nil {
+			return console.Request{}, err
+		}
+		_, value, _ := strings.Cut(text, "=")
+		request.Settings = append(request.Settings, console.SettingChange{Setting: setting, Value: value})
+	}
+	return request, nil
 }
 
 // runChangeStep runs one step on the working copy and prints its one line. A refusal is v2's own words, on the
@@ -40,18 +68,11 @@ func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (s
 	switch step := step.(type) {
 	case console.CreateStep:
 		return c.runCreate(step, tree)
-	case console.EditStep:
-		setting, err := apps.ParseSetting(step.Setting)
-		if err != nil {
-			return "", err
-		}
-		if setting.AppLevel() {
-			result, err := apps.SetTeamIn(tree, step.App, setting.Team, c.writer)
+	case console.SettingStep:
+		if step.Setting.AppLevel() {
+			result, err := apps.SetTeamIn(tree, step.App, step.Setting.Team, c.writer)
 			return result.Summary(), err
 		}
-		result, err := apps.EditIn(tree, step.App, step.Env, setting, c.writer)
-		return result.Summary(), err
-	case console.DeclarationStep:
 		result, err := apps.EditIn(tree, step.App, step.Env, step.Setting, c.writer)
 		return result.Summary(), err
 	case console.RemoveStep:

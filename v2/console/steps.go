@@ -70,26 +70,18 @@ func (s TeamStep) Quote() string {
 	return line + " --profile " + profilePath + " --out ."
 }
 
-// EditStep changes one setting, name=value, of one instance's records; an app-level setting names no environment.
-type EditStep struct{ App, Env, Setting string }
-
-func (EditStep) Operation() Operation { return Edit }
-
-func (s EditStep) Quote() string { return editCommand(s.App, s.Env, s.Setting) }
-
-// DeclarationStep states one declaration list of an instance's records whole: the typed setting it runs and the values
-// it states, from which the line a person could type is rendered. The line is presentation; the step runs the setting.
-type DeclarationStep struct {
+// SettingStep sets one setting of one instance's records: the typed setting it runs and the value it states, from
+// which the line a person could type is rendered. The line is presentation; the step runs the setting. An app-level
+// setting, the team, names no environment.
+type SettingStep struct {
 	App, Env string
 	Setting  apps.Setting
-	Values   []string
+	Value    string
 }
 
-func (DeclarationStep) Operation() Operation { return Edit }
+func (SettingStep) Operation() Operation { return Edit }
 
-func (s DeclarationStep) Quote() string {
-	return editCommand(s.App, s.Env, s.Setting.Name+"="+strings.Join(s.Values, ","))
-}
+func (s SettingStep) Quote() string { return editCommand(s.App, s.Env, s.Setting.Name+"="+s.Value) }
 
 // editCommand is an edit's line from the name=value text its setting states.
 func editCommand(app, env, setting string) string {
@@ -132,11 +124,17 @@ func (RenderStep) Quote() string {
 		" --out . --revision @base"
 }
 
-// Request is what a change asks for beyond its kind, as the command's flags state it: the app and environment or the
-// team it is to, and the values its kind takes. The kind's CheckFlags has refused any value the kind does not take.
+// SettingChange is one setting a request states: the typed setting the step runs, and the value its line presents.
+type SettingChange struct {
+	Setting apps.Setting
+	Value   string
+}
+
+// Request is what a change asks for beyond its kind, typed: the app and environment or the team it is to, and the
+// values its kind takes. The kind's CheckFlags has refused any value the kind does not take.
 type Request struct {
 	App, Env, Team                                     string
-	Settings                                           []string
+	Settings                                           []SettingChange
 	Calls, Subscriptions, DropCalls, DropSubscriptions []string
 	Allows, Disallows                                  []string
 	Description, Rename, Transport, Image              string
@@ -163,15 +161,15 @@ type stepsOf func(request Request, tree files.Checkout) ([]Step, error)
 // choices an image cannot make, and the render writes everything v2 derives from them. A create writes records only,
 // so the render that allocates the proxy port has to be part of the same change.
 func newSteps(request Request, _ files.Checkout) ([]Step, error) {
-	create, rest := CreateStep{App: request.App, Image: request.Image}, make([]string, 0, len(request.Settings))
-	for _, setting := range request.Settings {
-		switch {
-		case strings.HasPrefix(setting, "team="):
-			create.Team = strings.TrimPrefix(setting, "team=")
-		case strings.HasPrefix(setting, "exposure="):
-			create.Exposure = strings.TrimPrefix(setting, "exposure=")
+	create, rest := CreateStep{App: request.App, Image: request.Image}, make([]SettingChange, 0, len(request.Settings))
+	for _, change := range request.Settings {
+		switch change.Setting.Name {
+		case "team":
+			create.Team = change.Setting.Team
+		case "exposure":
+			create.Exposure = change.Value
 		default:
-			rest = append(rest, setting)
+			rest = append(rest, change)
 		}
 	}
 	if create.Team == "" {
@@ -194,7 +192,7 @@ func appSettingSteps(request Request, _ files.Checkout) ([]Step, error) {
 }
 
 // settingSteps is one edit per setting, then the render.
-func settingSteps(app, env string, settings []string) ([]Step, error) {
+func settingSteps(app, env string, settings []SettingChange) ([]Step, error) {
 	if len(settings) == 0 {
 		return nil, &Refusal{Subject: "change", Reason: "nothing_requested: give at least one --set"}
 	}
@@ -215,12 +213,12 @@ func connectionSteps(request Request, tree files.Checkout) ([]Step, error) {
 	}
 	steps := make([]Step, 0, 2)
 	if change.Calls.Changed {
-		steps = append(steps, DeclarationStep{App: request.App, Env: request.Env,
-			Setting: apps.Calls(change.Calls.Values), Values: change.Calls.Values})
+		steps = append(steps, SettingStep{App: request.App, Env: request.Env,
+			Setting: apps.Calls(change.Calls.Values), Value: strings.Join(change.Calls.Values, ",")})
 	}
 	if change.Subscriptions.Changed {
-		steps = append(steps, DeclarationStep{App: request.App, Env: request.Env,
-			Setting: apps.Subscriptions(change.Subscriptions.Values), Values: change.Subscriptions.Values})
+		steps = append(steps, SettingStep{App: request.App, Env: request.Env,
+			Setting: apps.Subscriptions(change.Subscriptions.Values), Value: strings.Join(change.Subscriptions.Values, ",")})
 	}
 	return append(steps, RenderStep{}), nil
 }
@@ -235,8 +233,8 @@ func allowSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Step{DeclarationStep{App: request.App, Env: request.Env, Setting: apps.Allows(change.Values),
-		Values: change.Values}, RenderStep{}}, nil
+	return []Step{SettingStep{App: request.App, Env: request.Env, Setting: apps.Allows(change.Values),
+		Value: strings.Join(change.Values, ",")}, RenderStep{}}, nil
 }
 
 // removeSteps deletes the instance, then renders what the records left derive.
@@ -293,11 +291,11 @@ func instanceRecord(tree files.Checkout, app, env string) (kernel.InstanceSpec, 
 	return kernel.DecodeInstance(data)
 }
 
-// edits is one edit per setting, in order.
-func edits(app, env string, settings []string) []Step {
+// edits is one setting step per setting, in order.
+func edits(app, env string, settings []SettingChange) []Step {
 	steps := make([]Step, 0, len(settings))
 	for _, setting := range settings {
-		steps = append(steps, EditStep{App: app, Env: env, Setting: setting})
+		steps = append(steps, SettingStep{App: app, Env: env, Setting: setting.Setting, Value: setting.Value})
 	}
 	return steps
 }

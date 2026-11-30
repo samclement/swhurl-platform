@@ -13,11 +13,17 @@ import (
 // then refuses is the job's own line. The kinds are the change table's, so a form cannot ask for a change no branch
 // could carry.
 
-// ConsoleFormFlags is one app form's change as v2 states it: settings for `edit`, calls and drops for a connection
-// change, allows for an access change, and the image a promotion was reviewed at. Each list is what the form asked to
-// add or remove, never the whole list, so a pull request merged but not yet applied is not undone.
+// ConsoleFormFlags is one app form's change as v2 states it: a scale's replicas and memory and an access form's
+// exposure, calls and drops for a connection change, allows for an access change, the team an app belongs to, and the
+// image a promotion was reviewed at. Each list is what the form asked to add or remove, never the whole list, so a
+// pull request merged but not yet applied is not undone. A nil Replicas or MemoryMiB is a field the form left empty;
+// zero is the value it stated. Settings is the name=value spelling of the settings the form states, which the
+// allocation review reads (docs/api-surface-review.md#6-the-proposed-api); no change executes it, and the typed values
+// beside it are what the console carries.
 type ConsoleFormFlags struct {
 	Settings                     []string
+	Replicas, MemoryMiB          *int32
+	Exposure, Team               string
 	Calls, Subscriptions         []string
 	DropCalls, DropSubscriptions []string
 	Allows, Disallows            []string
@@ -52,9 +58,9 @@ func appChange(kind, name string, fields map[string][]string, declared *Inventor
 	teams map[string]TeamInfo) (ConsoleFormFlags, error) {
 	switch kind {
 	case "scale":
-		return settingsOf(scaleSettings(fields))
+		return scaleFlags(fields)
 	case "expose":
-		return settingsOf(exposureSettings(fields))
+		return exposureFlags(fields)
 	case "connect":
 		return connectFlags(fields)
 	case "disconnect":
@@ -62,7 +68,7 @@ func appChange(kind, name string, fields map[string][]string, declared *Inventor
 	case "allow":
 		return allowFlags(fields, declared)
 	case "team":
-		return settingsOf(teamSettings(name, fields, declared, teams))
+		return teamFlags(name, fields, declared, teams)
 	case "remove":
 		return ConsoleFormFlags{}, nil
 	case "promote":
@@ -74,52 +80,55 @@ func appChange(kind, name string, fields map[string][]string, declared *Inventor
 	return ConsoleFormFlags{}, fmt.Errorf("no such change")
 }
 
-// settingsOf is one field set as a change's flags.
-func settingsOf(settings []string, err error) (ConsoleFormFlags, error) {
-	if err != nil {
-		return ConsoleFormFlags{}, err
-	}
-	return ConsoleFormFlags{Settings: settings}, nil
-}
-
-// scaleSettings is a replicas and memory change. CPU requests and limits are not modelled, and one of the two values
-// must be given: an empty form changes nothing and says so.
-func scaleSettings(fields map[string][]string) ([]string, error) {
-	var settings []string
+// scaleFlags is a replicas and memory change. CPU requests and limits are not modelled, and one of the two values
+// must be given: an empty form changes nothing and says so. A field the form left empty is absent, not zero.
+func scaleFlags(fields map[string][]string) (ConsoleFormFlags, error) {
+	var found ConsoleFormFlags
 	if replicas := strings.TrimSpace(field(fields, "replicas")); replicas != "" {
-		value, err := strconv.ParseUint(replicas, 10, 32)
-		if err != nil {
-			return nil, fmt.Errorf("Replicas '%s' is not a whole number", replicas)
+		value, ok := count(replicas)
+		if !ok {
+			return ConsoleFormFlags{}, fmt.Errorf("Replicas '%s' is not a whole number", replicas)
 		}
-		settings = append(settings, "replicas="+strconv.FormatUint(value, 10))
+		found.Replicas = &value
+		found.Settings = append(found.Settings, "replicas="+strconv.FormatInt(int64(value), 10))
 	}
 	if memory := strings.TrimSpace(field(fields, "memory")); memory != "" {
 		digits, _ := strings.CutSuffix(memory, "Mi")
-		value, err := strconv.ParseUint(digits, 10, 32)
-		if err != nil {
-			return nil, fmt.Errorf("Memory '%s' is not a whole number of MiB, such as 256 or 256Mi", memory)
+		value, ok := count(digits)
+		if !ok {
+			return ConsoleFormFlags{}, fmt.Errorf("Memory '%s' is not a whole number of MiB, such as 256 or 256Mi", memory)
 		}
-		settings = append(settings, "memoryMiB="+strconv.FormatUint(value, 10))
+		found.MemoryMiB = &value
+		found.Settings = append(found.Settings, "memoryMiB="+strconv.FormatInt(int64(value), 10))
 	}
 	if strings.TrimSpace(field(fields, "cpu")) != "" || strings.TrimSpace(field(fields, "memory_limit")) != "" {
-		return nil, fmt.Errorf("v2 does not model CPU requests or memory limits: change replicas and memory only")
+		return ConsoleFormFlags{}, fmt.Errorf("v2 does not model CPU requests or memory limits: change replicas and memory only")
 	}
-	if len(settings) == 0 {
-		return nil, fmt.Errorf("change replicas or memory")
+	if found.Replicas == nil && found.MemoryMiB == nil {
+		return ConsoleFormFlags{}, fmt.Errorf("change replicas or memory")
 	}
-	return settings, nil
+	return found, nil
 }
 
-// exposureSettings is the one name change a form may make: who can reach the app. A host is derived, not stored.
-func exposureSettings(fields map[string][]string) ([]string, error) {
+// count is a whole number the record can state, a nonnegative signed-32-bit value, and false for anything else.
+func count(text string) (int32, bool) {
+	value, err := strconv.ParseInt(text, 10, 32)
+	if err != nil || value < 0 {
+		return 0, false
+	}
+	return int32(value), true
+}
+
+// exposureFlags is the one name change a form may make: who can reach the app. A host is derived, not stored.
+func exposureFlags(fields map[string][]string) (ConsoleFormFlags, error) {
 	exposure := strings.TrimSpace(field(fields, "exposure"))
 	if !slices.Contains(consoleExposures, exposure) {
-		return nil, fmt.Errorf("exposure must be one of %s", strings.Join(consoleExposures, ", "))
+		return ConsoleFormFlags{}, fmt.Errorf("exposure must be one of %s", strings.Join(consoleExposures, ", "))
 	}
 	if strings.TrimSpace(field(fields, "host")) != "" {
-		return nil, fmt.Errorf("v2 derives the address from the app name and the exposure: it does not model a host")
+		return ConsoleFormFlags{}, fmt.Errorf("v2 derives the address from the app name and the exposure: it does not model a host")
 	}
-	return []string{"exposure=" + exposure}, nil
+	return ConsoleFormFlags{Settings: []string{"exposure=" + exposure}, Exposure: exposure}, nil
 }
 
 // connectFlags is what an app's connection form adds: apps it calls and events it receives.
@@ -176,11 +185,11 @@ func allowFlags(fields map[string][]string, declared *Inventory) (ConsoleFormFla
 	return ConsoleFormFlags{Allows: add, Disallows: remove}, nil
 }
 
-// teamSettings is the team an app belongs to: a registered one, and not the team it already has.
-func teamSettings(name string, fields map[string][]string, declared *Inventory, teams map[string]TeamInfo) ([]string, error) {
+// teamFlags is the team an app belongs to: a registered one, and not the team it already has.
+func teamFlags(name string, fields map[string][]string, declared *Inventory, teams map[string]TeamInfo) (ConsoleFormFlags, error) {
 	team := strings.TrimSpace(field(fields, "team"))
 	if !consoleName.MatchString(team) {
-		return nil, fmt.Errorf("choose the team that owns the app")
+		return ConsoleFormFlags{}, fmt.Errorf("choose the team that owns the app")
 	}
 	if teams != nil {
 		registered := make([]string, 0, len(teams))
@@ -193,13 +202,13 @@ func teamSettings(name string, fields map[string][]string, declared *Inventory, 
 			if listed == "" {
 				listed = "none"
 			}
-			return nil, fmt.Errorf("choose a registered team: one of %s", listed)
+			return ConsoleFormFlags{}, fmt.Errorf("choose a registered team: one of %s", listed)
 		}
 	}
 	if declared != nil && declared.Team == team {
-		return nil, fmt.Errorf("%s already belongs to %s: that changes nothing", name, team)
+		return ConsoleFormFlags{}, fmt.Errorf("%s already belongs to %s: that changes nothing", name, team)
 	}
-	return []string{"team=" + team}, nil
+	return ConsoleFormFlags{Settings: []string{"team=" + team}, Team: team}, nil
 }
 
 // teamChange reads one team form: the name a change is to, and what it changes. A team's name and its new name are

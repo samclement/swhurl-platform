@@ -1,0 +1,42 @@
+id: 128
+title: Quote the app operations, not the deleted edit --set, in refusal text
+state: done
+scope:
+  - v2/kernel/teams.go
+  - v2/orchestration/apprepo.go
+  - v2/pages/console_form.go
+  - v2/pages/console_form_test.go
+  - v2/teamscenario/teamscenario.go
+  - v2/console/publish_test.go
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+checks:
+  - make check-v2
+  - make check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T16:22:15.074Z
+    commit: 86111f600f73
+    text: "scope: added [\"docs/v2-status.md\",\"docs/api-surface-review.md\"]; reason: Task 128's own check make check refuses the v2/ change without its progress pages: v2-status.md's Uncommitted line and its change-without-page rule, and api-surface-review.md for v2/console/publish_test.go. Same precedent as task 127: the docs record forced by the in-scope change lands in the same change, text only."
+  - at: 2026-11-30T16:22:15.518Z
+    commit: 86111f600f73
+    text: "Scope question (two docs pages) -> approved: docs/v2-status.md and docs/api-surface-review.md added, because tk done's make check fails otherwise; same precedent as task 127."
+  - at: 2026-11-30T16:26:45.328Z
+    commit: 86111f600f73
+    text: "done: Six quotes of the deleted edit --set now name the app operations: kernel team refusals (app move --team, app disallow --name team:<team>), app-repo (--team <team>), console egress (app egress), teamscenario preflight (app connect --call, app subscribe --event), publish_test (app scale --replicas). Docs: v2-status rule and Uncommitted: v2/, api-surface-review note. Offline only; nothing live."
+  - at: 2026-11-30T16:26:45.328Z
+    commit: 86111f600f73
+    text: "followup: report: Commands run: make check-v2 (exit 0) and make check (exit 0, including check-docs, go test, go vet and the v2 guardrails). No command, cluster read, push or console deploy: the refusal texts are proven by the packages' tests and the check-docs gates only, so the deployed console keeps these strings until this lands."
+  - at: 2026-11-30T16:26:45.328Z
+    commit: 86111f600f73
+    text: "followup: report: docs/v2-status.md reads Uncommitted: v2/ because the work is uncommitted and check-docs compares that line with git status; the commit that lands this flips it back to none, as task 127 did. Nothing was deleted."
+  - at: 2026-11-30T16:26:45.328Z
+    commit: 86111f600f73
+    text: "followup: proposal: docs/apps.md:365 still says a team refusal 'names the v2 edit that does it'; the refusals now name app move --team and app disallow --name team:<team>, so that sentence could say so."
+  - at: 2026-11-30T16:35:50.312Z
+    commit: 989a0457b3b1
+    text: "Checkpoint commit 989a0457 on top of main f19cf609 (task 129 merged): the worktree fast-forwarded to f19cf609 before committing, so the merge resolved at the file level, not as a merge commit. Kept task 129's own docs wording (its new ('The console's own prose now names those typed steps, not edit (task 129)') sentence and its 'configure/connect/subscribe/allow' step list in v2-status) and inserted this task's clause inside the same T4 bold sentence ('...edit-offline-30-november-2026), and the refusals that name an operation quote it (task 128).** The console's own prose...'), plus the new durable-decision lines. 129's console_new.go/steps.go/iteration-2-plan.md edits arrived in the merge untouched; my six code files were unchanged by 129, so they were copied back verbatim. docs/v2-status.md reads Uncommitted: none in the commit. Clean tree after: make check (exit 0, 0 errors/0 warnings) and make check-v2 (exit 0), plus a first run inside tk done that failed only on the load-sensitive v2/adapters/kube TestExecCancellationWhileWaitingForUpgrade ('withheld upgrade not cancelled'), which passes 5/5 standalone. Not pushed; no .tasks/ change in the commit."
+  - at: 2026-11-30T16:39:26.388Z
+    commit: f19cf60943ff
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PKEJS0RTAT9QH86SBGFG5X/task-128","branch":"dsa/01M8PKEJS0RTAT9QH86SBGFG5X/task-128","base":"main","onto":"f19cf60943ffc280da0e222c2c86040e4761c862","start":"989a0457b3b16449f49ec334eba56ead73904f65","tree":"052c376579e8d458d2682fc8da3604f31ebc5f6f"}'

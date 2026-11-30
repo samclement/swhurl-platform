@@ -21,7 +21,7 @@ func policyRun(t *testing.T, charts helm.Renderer, args ...string) (int, policyD
 	t.Helper()
 	var out, diagnostic bytes.Buffer
 	writer := filestest.New()
-	status := runWith(append([]string{"policy"}, args...), &out, &diagnostic, cli{readFile: os.ReadFile, writer: writer, charts: charts})
+	status := runWith(append([]string{"records", "policy"}, args...), &out, &diagnostic, cli{readFile: os.ReadFile, writer: writer, charts: charts})
 	if writer.Writes+writer.Prunes+writer.Removals > 0 {
 		t.Fatal("read-only policy invoked the writer")
 	}
@@ -98,13 +98,13 @@ func TestPolicyFlagsAndHelp(t *testing.T) {
 		{"--records", "r", "--profile", "p", "--out", "o", "--chart", "c", "--check"},
 	} {
 		var out, diagnostic bytes.Buffer
-		status := runWith(append([]string{"policy"}, args...), &out, &diagnostic, cli{})
+		status := runWith(append([]string{"records", "policy"}, args...), &out, &diagnostic, cli{})
 		if status != 2 || out.Len() != 0 {
 			t.Fatalf("invalid flags passed: %v", args)
 		}
 	}
 	var out, diagnostic bytes.Buffer
-	status := runWith([]string{"policy", "--help"}, &out, &diagnostic, cli{})
+	status := runWith([]string{"records", "policy", "--help"}, &out, &diagnostic, cli{})
 	if status != 0 || !strings.Contains(out.String(), "--chart LOCAL_DIR") {
 		t.Fatalf("missing help: %s %s", out.String(), diagnostic.String())
 	}

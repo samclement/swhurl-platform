@@ -95,7 +95,7 @@ The log says `serving the console on http://127.0.0.1:18080`. Then require `/hea
 This is the default read-only instance check. It compares all seeded rendered files with their records through the real CLI, inside a network namespace with no external connectivity. It must exit 0 and report `check: true` with no differences. It writes evidence, not application state. If it fails, inspect its stderr/report and stop; do not repair the source checkout to make verification pass.
 
 ```bash
-drive doctor unshare -Urn "$BIN" render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --check
+drive doctor unshare -Urn "$BIN" records render --records "$RECORDS" --profile "$PROFILE" --out "$SCRATCH" --check
 jq -e '.kind == "v2-render" and .check == true and (.differences | length) == 0' \
   "$EVIDENCE/doctor.stdout" > "$EVIDENCE/doctor.assertion.txt"
 ```

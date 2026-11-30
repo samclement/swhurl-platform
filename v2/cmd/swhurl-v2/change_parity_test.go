@@ -66,7 +66,7 @@ func parityTree(t *testing.T) map[string]string {
 		writeParityFile(t, filepath.Join(dir, path), []byte(body))
 	}
 	var stdout, diagnostic bytes.Buffer
-	if status := run([]string{"render", "--records", filepath.Join(dir, "v2-records"), "--profile",
+	if status := run([]string{"records", "render", "--records", filepath.Join(dir, "v2-records"), "--profile",
 		filepath.Join(dir, "v2/testdata/profile.json"), "--out", dir, "--revision", changeRevision},
 		&stdout, &diagnostic, os.ReadFile, files.Disk{}); status != 0 {
 		t.Fatalf("the parity tree does not render: %s", &diagnostic)

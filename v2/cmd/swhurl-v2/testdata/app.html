@@ -202,7 +202,7 @@
   --profile v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
 swhurl-v2 edit --records v2-records --app &lt;your app&gt; --env staging --set calls=&lt;whole list&gt; \
   --profile v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
-swhurl-v2 render --records v2-records --profile v2/testdata/profile.json --out . --revision &lt;commit&gt;</code></pre>
+swhurl-v2 records render --records v2-records --profile v2/testdata/profile.json --out . --revision &lt;commit&gt;</code></pre>
       <p class="muted">Then, in your code (the stack templates' helper):</p>
       <pre><code>service("demo-shop").fetch("/")        // TypeScript
 platform.call("demo-shop", "/")        // Kotlin</code></pre>
@@ -214,7 +214,7 @@ platform.call("demo-shop", "/")        // Kotlin</code></pre>
       <p class="muted">Receiving events is granted on the platform, from your app page's <strong>Connect to an app</strong>, or:</p>
       <pre><code>swhurl-v2 edit --records v2-records --app &lt;your app&gt; --env staging --set subscriptions=&lt;whole list&gt; \
   --profile v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
-swhurl-v2 render --records v2-records --profile v2/testdata/profile.json --out . --revision &lt;commit&gt;</code></pre>
+swhurl-v2 records render --records v2-records --profile v2/testdata/profile.json --out . --revision &lt;commit&gt;</code></pre>
       <p class="muted">Then, in your code:</p>
       <pre><code>subscribe("demo-shop.item-added", async (event) => { ... })        // TypeScript
 events.subscribe("demo-shop.item-added") { event -> ... }            // Kotlin</code></pre>

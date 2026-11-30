@@ -87,7 +87,7 @@ func renderTree(t *testing.T) (string, string) {
 func renderRun(t *testing.T, writer files.Writer, args ...string) (int, renderDocument, string) {
 	t.Helper()
 	var stdout, diagnostic bytes.Buffer
-	status := run(append([]string{"render"}, args...), &stdout, &diagnostic, os.ReadFile, writer)
+	status := run(append([]string{"records", "render"}, args...), &stdout, &diagnostic, os.ReadFile, writer)
 	var document renderDocument
 	if stdout.Len() > 0 {
 		if err := json.Unmarshal(stdout.Bytes(), &document); err != nil {

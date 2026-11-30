@@ -8,7 +8,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// proxyDocument is what `proxy` writes: the platform's egress proxy rendered from one allocation,
+// proxyDocument is what `records proxy` writes: the platform's egress proxy rendered from one allocation,
 // with the source revision it was read at and the profile it was rendered for. The files are the
 // evidence: a changed port or grant changes them, and nothing here is an identity of its own.
 type proxyDocument struct {

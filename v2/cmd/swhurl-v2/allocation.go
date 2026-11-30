@@ -75,8 +75,7 @@ func byKind(names ...string) []dispatched {
 var commandAllocation = []allocated{
 	{binding: "release id", step: "c.releaseID", spelling: "release id"},
 	{binding: "instance id", step: "c.instanceRevision", spelling: "instance id"},
-	{binding: "select-release", step: "cli.selectRelease", spelling: "app deploy --release"},
-	{binding: "deploy", step: "cli.deploy", spelling: "app deploy"},
+	{binding: "app deploy", step: "cli.deploy", spelling: "app deploy"},
 	{binding: "promote", step: "cli.promote", spelling: "app promote"},
 	{binding: "records compile", step: "cli.compile", spelling: "records compile"},
 	{binding: "status", step: "cli.status", spelling: "app status"},

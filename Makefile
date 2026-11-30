@@ -260,11 +260,11 @@ v2-render:
 	done
 
 # Bring every v2-owned staging instance to the newest image its repository publishes, with v2's own records and
-# files: swhurl-v2 deploy --records reads v2-records/<app>/staging, delivers each instance on its own, and fails the
+# files: swhurl-v2 app deploy --records reads v2-records/<app>/staging, delivers each instance on its own, and fails the
 # run if any refused or failed. Needs Go 1.26.0 and read-only access to the public registry.
 .PHONY: v2-deploy
 v2-deploy:
-	@$(V2_BUILD); 	"$$work/swhurl-v2" deploy --records v2-records --profile v2/testdata/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json --out .
+	@$(V2_BUILD); 	"$$work/swhurl-v2" app deploy --records v2-records --profile v2/testdata/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json --out .
 
 # Preview one notification pass against the caller's cluster, never posting or saving state. The JSON
 # kubeconfig is private and removed with the build directory. No notification topic or token is needed.

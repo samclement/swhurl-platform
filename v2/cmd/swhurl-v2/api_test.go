@@ -56,7 +56,7 @@ func TestAPICommand(t *testing.T) {
 	want := slices.DeleteFunc(slices.Collect(maps.Keys(commands())), func(id string) bool { return id == "api" })
 	slices.Sort(ids)
 	slices.Sort(want)
-	if document.Kind != "v2-api" || document.Version != 1 || len(ids) != 52 || !slices.Equal(ids, want) {
+	if document.Kind != "v2-api" || document.Version != 1 || len(ids) != 51 || !slices.Equal(ids, want) {
 		t.Fatalf("document %s %d %v", document.Kind, document.Version, ids)
 	}
 
@@ -64,7 +64,7 @@ func TestAPICommand(t *testing.T) {
 	if status := run([]string{"api"}, &out, &diagnostic, nil, nil); status != 0 {
 		t.Fatalf("text status %d", status)
 	}
-	if lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n"); len(lines) != 52 ||
+	if lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n"); len(lines) != 51 ||
 		lines[0] != "release id               read       cli" {
 		t.Fatalf("text %q", out.String())
 	}

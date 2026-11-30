@@ -568,7 +568,7 @@ The platform reads them for the image an instance runs, so staging and productio
 ```mermaid
 flowchart LR
   push["push to the app's main"] --> image["image 8-b2c3d4e"]
-  image -->|"v2 Deploy workflow:<br/>swhurl-v2 deploy"| read["reads swhurl.yaml and both documents<br/>from the repository at b2c3d4e"]
+  image -->|"v2 Deploy workflow:<br/>swhurl-v2 app deploy"| read["reads swhurl.yaml and both documents<br/>from the repository at b2c3d4e"]
   read -->|"one commit with the new tag and digest"| staging["v2-records/demo-orders/staging/release.json"]
   read --> kept["v2-records/demo-orders/staging/offers/<br/>the documents, byte for byte"]
   read --> publishes["SWHURL_EVENTS_PUBLISH<br/>from asyncapi.yaml"]
@@ -582,7 +582,7 @@ flowchart LR
 | The commit they were read at | The annotation `platform.swhurl.com/offers` on the instance's HelmRelease | The console sees that the app describes itself; an annotation does not restart the app |
 | The events the app publishes | `SWHURL_EVENTS_PUBLISH`, set from the channels `asyncapi.yaml` sends to (a channel's `address` is the event's name) | The AsyncAPI document is the declaration: nobody lists the events a second time. Everything that follows from the list is [as for any event](#events) |
 
-**When it happens.** At creation (the image's declaration states them). With every new staging image: the [v2 Deploy workflow](../.github/workflows/deploy-v2.yml) runs `swhurl-v2 deploy`, which reads them at the new image's commit and commits them with the tag ([deploy a new image](#deploy-a-new-image)). Offers already read at an image's commit are not read again. At promotion: `swhurl-v2 promote` copies staging's documents to production and sets what production publishes; a promotion that changes what the app publishes waits for review. There is no offers command: a document reaches Git through the workflow, never by hand.
+**When it happens.** At creation (the image's declaration states them). With every new staging image: the [v2 Deploy workflow](../.github/workflows/deploy-v2.yml) runs `swhurl-v2 app deploy`, which reads them at the new image's commit and commits them with the tag ([deploy a new image](#deploy-a-new-image)). Offers already read at an image's commit are not read again. At promotion: `swhurl-v2 promote` copies staging's documents to production and sets what production publishes; a promotion that changes what the app publishes waits for review. There is no offers command: a document reaches Git through the workflow, never by hand.
 
 **A new event works at once.** The new image starts in the same commit that keeps its document. NATS already lets the app publish anything under its own name and its stream keeps everything under that name, so the event is stored from the first publish; the helper in the app refuses anything its own `asyncapi.yaml` does not describe. Other apps can subscribe once the workflow's commit is applied. The exception is an app's first event ever (it has no key or stream yet): the templates' `events` feature ships an example event, so an app created with the feature has both from the start.
 
@@ -771,7 +771,7 @@ An instance runs the image named by `repository`, `tag` and `digest` in its Helm
 app push → its workflow checks, builds and publishes ghcr.io/<owner>/<app>:<run>-<sha>
   → image webhook → image-reflector-controller scans the registry at once
   → ImagePolicy <app>-staging picks the highest <run>; the image-dispatch Alert starts the v2 Deploy workflow here
-  → swhurl-v2 deploy: the newest tag and digest from GHCR (the policy's filter); at <sha>, what swhurl.yaml needs
+  → swhurl-v2 app deploy: the newest tag and digest from GHCR (the policy's filter); at <sha>, what swhurl.yaml needs
   → one commit to v2-records/<app>/staging with its rendered files as github-actions[bot] → push webhook → Flux applies
 ```
 
@@ -797,7 +797,7 @@ stating the template's build commit; v2 creates no instance from it.
 
 The [v2 Deploy workflow](../.github/workflows/deploy-v2.yml) delivers every `v2-records/<app>/staging`: Flux
 starts it from the image Alert when a policy picks a newer image, and an hourly run and a manual run catch a lost
-dispatch. `swhurl-v2 deploy` reads the labels with the manifest, refuses a need the instance cannot take, and
+dispatch. `swhurl-v2 app deploy` reads the labels with the manifest, refuses a need the instance cannot take, and
 writes v2's records and files. A deploy replaces what the **image** states — runtime, telemetry, database,
 publications, memory — and keeps what the **record** states: the description, the API path and the commit its
 documents were read at, because the declaration label cannot carry them and no later read would recover them. Each instance is one delivery — a refused or failed one keeps its image while the
@@ -844,6 +844,32 @@ TypeScript templates from `v0.2.2` provide this build. The Dockerfile's `checked
 
 Existing TypeScript apps adopt the Dockerfile and caller's `checks-in-image: true` together through a reviewed [template update](#template-updates). A workflow-only version upgrade retains the older runner checks. This optimisation applies whenever an image needs building.
 
+### Deploy modes
+
+For example, selecting an already-known release is not image discovery: it prints an updated instance
+and does not write records or rendered files. Delivery owns all three `app deploy` forms:
+
+| Mode | Inputs | Effect |
+| --- | --- | --- |
+| Select a supplied release | `--instance INSTANCE.json --release RELEASE.json --expect REVISION` | Validate the documents and reviewed instance revision; print the instance on stdout, changing only its selected release. No registry read or file write, even for a no-op |
+| Discover one staging image | `--instance INSTANCE.json --current-release RELEASE.json --app APP.json --profile PROFILE.json --expect REVISION --out DIR` | Discover from the prior release's image repository, validate, then write records and rendered files. Optional `--calls` and `--egress` documents resolve grants |
+| Discover all staging images | `--records DIR --profile PROFILE.json --out DIR` | Read each staging instance's prior release from the tree and deliver independently; optional `--calls` and `--egress` apply as before. A refused instance keeps its image while other instances continue, and the command fails |
+
+The modes cannot be mixed. Selection refuses `--current-release`, `--records`, `--app`, `--profile`,
+`--out`, `--calls` and `--egress`; batch refuses the single-instance inputs and `--expect`.
+Empty or repeated flags, missing required inputs and extra arguments are usage errors before I/O.
+`--expect` protects both single-instance modes against a stale reviewed revision. Success and no-op exit
+0; validation/refusal exits 2; I/O failure exits 1. Discovery keeps its JSON report and stderr summary;
+selection prints only the instance. `api` classifies the combined operation as `record`, its most
+state-changing mode, not as a promise that every mode writes. There are no `deploy` or `select-release`
+command aliases. Review effects are not offered in this slice.
+
+**Test it yourself — run with `!`**, offline from the repository root:
+
+```bash
+(cd v2 && go test ./cmd/swhurl-v2 -run 'TestDeploy|TestBinary' -count=1)
+```
+
 ## Promote to production
 
 Try staging, then run **in your own terminal**:
@@ -868,7 +894,7 @@ To guard the exact production you reviewed, pass production's own instance revis
 
 ### Roll back to an older release
 
-**A rollback is a promotion of an older release**, and v2 needs no separate command for it. Point staging at the older release (`swhurl-v2 select-release` with its record, then `make v2-render`), promote as above, and merge; v2 states staging's release and production's before it and decides no direction, because a release states no build order. The refusals stand: a rollback that would change production's database or its running user is refused, and database migrations are not reversed. Choosing an older release is still a hand step — as selecting any new image is. A promotion reads `--egress` exactly as a delivery does: the document is given whole and production takes it only when the allocation records a grant for it, so a port with nothing behind it changes nothing and a database still needs its backup grant.
+**A rollback is a promotion of an older release**, and v2 needs no separate command for it. Point staging at the older release (`swhurl-v2 app deploy --release` with its record, then `make v2-render`), promote as above, and merge; v2 states staging's release and production's before it and decides no direction, because a release states no build order. The refusals stand: a rollback that would change production's database or its running user is refused, and database migrations are not reversed. Choosing an older release is still a hand step — as selecting any new image is. A promotion reads `--egress` exactly as a delivery does: the document is given whole and production takes it only when the allocation records a grant for it, so a port with nothing behind it changes nothing and a database still needs its backup grant.
 
 **A release from before declaration label version 2 is converted once, not read.** An image built before 1 November 2026 states label version 1, which v2 refuses, and the record it ran with states the commit its documents were read at (`offers`) where v2 states the roles they fill (`documents`). v2's records keep one shape, so convert that record in the tree instead of adding a reader for the old one — the record is data, and after this conversion nothing holds the old shape:
 
@@ -880,7 +906,7 @@ git show "$old:$folder/release.json" \
 id=$(swhurl-v2 release id "$folder/release.json")   # refuses what the record cannot carry, and computes its identity
 jq --arg id "$id" '.releaseId = $id' "$folder/release.json" > /tmp/release.json
 mv /tmp/release.json "$folder/release.json"
-swhurl-v2 select-release --instance "$folder/instance.json" --release "$folder/release.json" \
+swhurl-v2 app deploy --instance "$folder/instance.json" --release "$folder/release.json" \
   --expect "$(swhurl-v2 instance id "$folder/instance.json")" > /tmp/instance.json
 mv /tmp/instance.json "$folder/instance.json"
 make v2-render
@@ -973,7 +999,7 @@ Every instance is rendered from three records and one compiled folder, which onl
 | File | Holds | Written by |
 | --- | --- | --- |
 | `v2-records/<app>/app.json` | the app's identity hash and its team, the same in every environment | `create`, then `app move --team …` |
-| `v2-records/<app>/<env>/release.json` | the image and what it declares: kind, port, health path, uid, telemetry, resource minimum, database, description, API path, published events, the commit its offers were read at | the v2 Deploy workflow (`swhurl-v2 deploy`), promotion, creation |
+| `v2-records/<app>/<env>/release.json` | the image and what it declares: kind, port, health path, uid, telemetry, resource minimum, database, description, API path, published events, the commit its offers were read at | the v2 Deploy workflow (`swhurl-v2 app deploy`), promotion, creation |
 | `v2-records/<app>/<env>/instance.json` | grants (exposure, calls, allows, subscriptions), the settings the record owns (replicas, memory MiB) and allocations (NATS public key, database claim) | `swhurl-v2 app scale`, `memory`, `expose`, `connect`, `disconnect`, `subscribe`, `unsubscribe`, `allow`, `disallow`, `egress`, `remove`, promotion, creation |
 | `v2-apps/instances/<app>/<env>/` | the compiled folder: HelmRelease, quota, NetworkPolicy, route, stream and consumers, the offered documents | v2's render, from those records; never by hand |
 

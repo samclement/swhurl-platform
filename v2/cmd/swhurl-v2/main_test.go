@@ -51,15 +51,15 @@ func TestCLI(t *testing.T) {
 	}{
 		{[]string{"release", "id", "release"}, 0, "rel-sha256:", ""},
 		{[]string{"instance", "id", "prod"}, 0, string(revision), ""},
-		{[]string{"select-release", "--instance", "prod", "--release", "release", "--expect", string(revision)}, 0, `"release":`, ""},
-		{[]string{"select-release", "--instance", "prod", "--release", "release", "--expect", "inst-sha256:" + strings.Repeat("0", 64)}, 2, "", "stale_instance"},
-		{[]string{"select-release", "--instance", "prod", "--release", "release"}, 2, "", "usage"},
-		{[]string{"select-release", "--instance", "prod", "--instance", "prod", "--release", "release", "--expect", string(revision)}, 2, "", "usage"},
-		{[]string{"select-release", "--instance", "prod", "--release", "huge", "--expect", string(revision)}, 2, "", "invalid: release: input file is larger than 1 MiB"},
-		{[]string{"select-release", "--instance", "", "--release", "release", "--expect", string(revision)}, 2, "", "usage"},
+		{[]string{"app", "deploy", "--instance", "prod", "--release", "release", "--expect", string(revision)}, 0, `"release":`, ""},
+		{[]string{"app", "deploy", "--instance", "prod", "--release", "release", "--expect", "inst-sha256:" + strings.Repeat("0", 64)}, 2, "", "stale_instance"},
+		{[]string{"app", "deploy", "--instance", "prod", "--release", "release"}, 2, "", "usage"},
+		{[]string{"app", "deploy", "--instance", "prod", "--instance", "prod", "--release", "release", "--expect", string(revision)}, 2, "", "usage"},
+		{[]string{"app", "deploy", "--instance", "prod", "--release", "huge", "--expect", string(revision)}, 2, "", "invalid: release: input file is larger than 1 MiB"},
+		{[]string{"app", "deploy", "--instance", "", "--release", "release", "--expect", string(revision)}, 2, "", "usage"},
 		{[]string{"instance", "id", ""}, 1, "", "io: instance: cannot read input file"},
 		{[]string{"instance", "id", "huge"}, 2, "", "invalid: instance: input file is larger than 1 MiB"},
-		{[]string{"select-release", "--instance", "prod", "--release", "release", "--expect", string(revision), "extra"}, 2, "", "usage"},
+		{[]string{"app", "deploy", "--instance", "prod", "--release", "release", "--expect", string(revision), "extra"}, 2, "", "usage"},
 		{[]string{"release", "id", "unreadable"}, 1, "", "io"},
 		{[]string{"instance", "id", "unreadable"}, 1, "", "io"},
 		{[]string{"release", "id", "bad"}, 2, "", "invalid"},
@@ -81,7 +81,7 @@ func TestCLI(t *testing.T) {
 		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile", "--profile", "profile"}, 2, "", "usage"},
 		{[]string{"records", "compile", "--instance", "prod", "--release", "r41", "--app", "app", "--profile", "profile", "--expect", "x"}, 2, "", "usage"},
 		{[]string{"--help"}, 0, "usage", ""},
-		{[]string{"select-release", "--help"}, 0, "usage", ""},
+		{[]string{"app", "deploy", "--help"}, 0, "usage", ""},
 	} {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var out, diagnostic bytes.Buffer
@@ -150,6 +150,8 @@ func TestCommandWords(t *testing.T) {
 		{[]string{"release"}, misuse, ""},
 		{[]string{"instance"}, misuse, ""},
 		{[]string{"records", "deploy"}, misuse, ""},
+		{[]string{"deploy", "--help"}, misuse, ""},
+		{[]string{"select-release", "--help"}, misuse, ""},
 		{[]string{"instance", "--records", "r"}, misuse, ""},
 		{[]string{"records", "--help"}, help, ""},
 		{[]string{"release", "-h"}, help, ""},
@@ -192,7 +194,7 @@ func TestUsageNamesEveryCommand(t *testing.T) {
 		}
 	}
 	for _, old := range []string{"render", "compile", "policy", "proxy", "chart", "release-id", "instance-revision",
-		"edit"} {
+		"edit", "deploy", "select-release"} {
 		if strings.Contains(usage, "swhurl-v2 "+old+" ") {
 			t.Errorf("usage still spells %s", old)
 		}
@@ -293,7 +295,7 @@ func TestBinary(t *testing.T) {
 	}
 	id := strings.TrimSpace(string(invoke(0, "", "release", "id", "r42.json")))
 	revision := strings.TrimSpace(string(invoke(0, "", "instance", "id", "prod.json")))
-	out := invoke(0, "", "select-release", "--instance", "prod.json", "--release", "r42.json", "--expect", revision)
+	out := invoke(0, "", "app", "deploy", "--instance", "prod.json", "--release", "r42.json", "--expect", revision)
 	after, err := kernel.DecodeInstance(out)
 	if err != nil {
 		t.Fatal(err)
@@ -310,11 +312,11 @@ func TestBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 	newRevision := strings.TrimSpace(string(invoke(0, "", "instance", "id", "selected.json")))
-	again := invoke(0, "", "select-release", "--instance", "selected.json", "--release", "r42.json", "--expect", newRevision)
+	again := invoke(0, "", "app", "deploy", "--instance", "selected.json", "--release", "r42.json", "--expect", newRevision)
 	if !bytes.Equal(out, again) {
 		t.Fatal("binary no-op changed output")
 	}
-	invoke(2, "stale_instance:", "select-release", "--instance", "selected.json", "--release", "r42.json", "--expect", revision)
+	invoke(2, "stale_instance:", "app", "deploy", "--instance", "selected.json", "--release", "r42.json", "--expect", revision)
 	for _, bad := range []struct {
 		data []byte
 		want string
@@ -326,7 +328,7 @@ func TestBinary(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "bad.json"), bad.data, 0600); err != nil {
 			t.Fatal(err)
 		}
-		invoke(2, bad.want, "select-release", "--instance", "prod.json", "--release", "bad.json", "--expect", revision)
+		invoke(2, bad.want, "app", "deploy", "--instance", "prod.json", "--release", "bad.json", "--expect", revision)
 		actual, _ := os.ReadFile(filepath.Join(dir, "bad.json"))
 		if !bytes.Equal(actual, bad.data) {
 			t.Fatal("refusal changed candidate file")

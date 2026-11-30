@@ -1,7 +1,7 @@
 # Go replacement (v2): progress, deferred work and the next gate
 
 Status: approved
-Gate: T6.2 deploy/release selection
+Gate: T6 review effects and declaration-driven console routing/jobs
 Uncommitted: `v2/`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions; the Go chart tests also call upstream PyYAML. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
@@ -12,7 +12,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 
 | Capability | State | Evidence |
 | --- | --- | --- |
-| Release selection and identity; the registry adapter reads a single-platform manifest only when its config states `linux/amd64`, as it reads an index only through its `linux/amd64` entry (tested offline) | done | [contract](iteration-2-plan.md#2-phase-1-model-and-contract) |
+| Release selection and identity (`app deploy` selection/discovery modes verified offline); the registry adapter reads a single-platform manifest only when its config states `linux/amd64`, as it reads an index only through its `linux/amd64` entry (tested offline) | done | [deploy/release evidence, 30 November 2026](current-state.md#deploy-and-release-selection-share-app-deploy-offline-30-november-2026) |
 | Deterministic compiler | done | [kernel](../v2/kernel) |
 | App policy: Go decisions, legacy checker/API retired | done | [record](current-state.md#legacy-app-policy-retirement-4-november-2026) |
 | The v1 records model, its fixture oracle and the Python nothing ran | done | [record](current-state.md#the-unreachable-python-leaves-and-the-console-is-signed-off-12-november-2026) |
@@ -97,14 +97,14 @@ added: `tests/host/dns-updater.sh` runs the DNS updater against a fake `curl` an
 
 ## Remaining work
 
-**Next gate:** T6.2 deploy/release selection ([API plan](api-surface-review.md#8-plan)).
-T6 is partial: T6.1 unversions eight review IDs and their callers/branches/parity fixtures, without aliases or a registry.
-Composites and historical job pages remain intact ([evidence](current-state.md#unversioned-review-operation-ids-offline-30-november-2026)).
-Next: `app deploy --release` selects, `--current-release` names the prior document, batch stays intact.
-Then add declared review effects, migrate callers before deleting `change`, and move console routes/jobs to declarations.
-Live promotion remains separately gated on an operator-named target and cleanup.
+**Next gate:** T6 review effects and declaration-driven console routing/jobs ([API plan](api-surface-review.md#8-plan)).
+T6 is partial: T6.1 unversions eight review IDs while preserving composites and historical job pages.
+T6.2 delivers `app deploy`: `--release` selects on stdout, `--current-release` names the prior document for
+single-image discovery, and `--records` retains batch delivery ([contract](apps.md#deploy-modes),
+[evidence](current-state.md#deploy-and-release-selection-share-app-deploy-offline-30-november-2026)). No aliases or new registry; revision guards, validation and no-ops remain.
+Next slices require separate approval: declared review effects, caller migration before deleting `change`,
+and declaration-driven console routes/jobs. Live promotion needs an operator-named target and cleanup.
 T5's CLI and local dev browser flag checks passed with original absence restored ([evidence](current-state.md#runtime-flags-browser-set-and-clear-verified-against-live-nats-30-november-2026)); OAuth/deployed image remain unverified.
-T6.1 made no live change; nothing was pushed or deployed.
 
 **Capability migration:** slice 5 and its ownership follow-ups are complete offline ([evidence](current-state.md#ownership-follow-ups-and-job-test-synchronization-offline-22-november-2026)); [contracts](iteration-2-plan.md#ownership-follow-up-contracts-approved-22-november-2026) keep mechanical refusal helpers local, share provisioning’s encrypted seed construction and retain Mint in orchestration. Status has one composed state: a healthy rollback is `rolled back`, stuck/retrying requests are `stalled`, active rollouts are `updating`, and unreadable facts are `unknown`; incident still treats a healthy rollback as healthy. Observation documents are Version 6. [Slice 6](iteration-2-plan.md#36-capabilities-as-the-main-navigation-approved-22-november-2026) (the console) has moved offline ([first moves](current-state.md#slice-6-begins-the-consoles-change-kinds-and-one-records-reader-offline-27-november-2026), [the rest](current-state.md#the-consoles-code-leaves-orchestration-offline-27-november-2026)): the change-kind table, the one records reader, and a console promotion that expects production’s revision instead of staging’s (with staging’s, `promote` refused every console promotion as stale). Every kind’s steps run as typed calls (`create`, `configure`, `connect`, `subscribe`, `allow` and `remove` to apps, `promote` to delivery, `render` to provisioning, team changes to orchestration’s registry use case), each quoted line derived from its step, and a change returns its pull request’s address; `console.Change` is the one kind list, so neither the command nor `pages` holds one. The composition root, every page's reads, Activity, the change and new-app jobs, publishing, merge evidence, the flag store using orchestration’s shared audit formatter, the job registry and the jobs' redactor are in `v2/console`, and `orchestration` holds no console file. Offers is `connectivity/rules`', and only `console` and the command import `pages` (rule `layers`), so the `pages` boundary is complete offline. Activity's merged targets and first-seen outcomes now survive a new job-registry load; records from before outcome recording show historical without a render-history backfill ([offline evidence, 28 November 2026](current-state.md#activity-keeps-merged-targets-and-outcomes-in-job-records-offline-28-november-2026)). The CLI and reviewer-approved local dev browser flag read-back and restoration are verified; T5 is complete on that surface, and the next gate is T6.2 deploy/release selection. Only the approved throwaway flag changed transiently; nothing was deployed.
 

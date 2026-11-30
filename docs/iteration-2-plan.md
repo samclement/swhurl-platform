@@ -161,7 +161,7 @@ and a revision that is itself an abbreviation is not a commit. Neither label is 
 
 `adapters/registry` is the one integration: one public repository's tags, then one tag's index resolved to its
 `linux/amd64` manifest, then that manifest's config labels. It reads anonymously, takes no credential, and names no
-policy: the tag ranking is the kernel's. `swhurl-v2 deploy` composes them — decode the records, read the tags, take
+policy: the tag ranking is the kernel's. `swhurl-v2 app deploy` composes them — decode the records, read the tags, take
 the newest by the platform's policy, describe it, read the declaration and the revision, refuse what the instance
 cannot take, select the release against `--expect`, compile, and write the record pair and the compiled files in one
 effect. A tag that matches no policy is a refusal; an image already selected is a no-op that writes nothing; a
@@ -760,7 +760,7 @@ Build twice with the same toolchain, source and flags and compare hashes for a l
 /tmp/swhurl-v2 release id v2/testdata/r42.json
 revision=$(/tmp/swhurl-v2 instance id v2/testdata/prod.json)
 selected=$(mktemp /tmp/swhurl-v2-selected.XXXXXX.json)
-/tmp/swhurl-v2 select-release \
+/tmp/swhurl-v2 app deploy --release \
   --instance v2/testdata/prod.json --release v2/testdata/r42.json \
   --expect "$revision" > "$selected"
 diff -u v2/testdata/prod.json "$selected"
@@ -768,7 +768,7 @@ diff -u v2/testdata/prod.json "$selected"
 
 The diff changes only `release`; `diff` exits `1` to report that expected difference. Staging remains R42 with two replicas/128 MiB; production selects R42 with one replica/256 MiB. Both retain private grants and empty bindings. The built-binary test proves that no input file changed. Do not redirect stdout over an input filename: the shell would truncate it before the CLI starts.
 
-`swhurl-v2 --help` lists the commands: identity and selection (`release id`, `instance id`, `select-release`), the compiler and renderers, the use cases (`create`, `deploy`, the `app …` operations, `promote`, `remove`, `restore`), observation and `declaration`. Only explicitly named files are read; a command writes only where its own contract says. Valid results go to stdout, diagnostics to stderr. Exit `0` means success/no-op, `2` means usage/validation/refusal (including an input file larger than 1 MiB, which is not read past that), and `1` means file/output I/O failure. A flag given twice is a usage error, not the last one winning; flags may also be written `-instance=FILE`, and `--` ends them; `--help` or `-h` prints the usage to stdout and exits `0`. Refusal stdout is empty. If stdout is a pipe whose reader has gone, the process ends by `SIGPIPE`, as Unix tools do, rather than exiting `1` (catching it would need `syscall`, which the `no-subprocess` rule keeps out of v2). Output failures cannot retract bytes already accepted by the destination; they must return nonzero rather than claim success.
+`swhurl-v2 --help` lists the commands: identity and selection (`release id`, `instance id`, `app deploy --release`), the compiler and renderers, the use cases (`create`, `app deploy`, the `app …` operations, `promote`, `remove`, `restore`), observation and `declaration`. Only explicitly named files are read; a command writes only where its own contract says. Valid results go to stdout, diagnostics to stderr. Exit `0` means success/no-op, `2` means usage/validation/refusal (including an input file larger than 1 MiB, which is not read past that), and `1` means file/output I/O failure. A flag given twice is a usage error, not the last one winning; flags may also be written `-instance=FILE`, and `--` ends them; `--help` or `-h` prints the usage to stdout and exits `0`. Refusal stdout is empty. If stdout is a pipe whose reader has gone, the process ends by `SIGPIPE`, as Unix tools do, rather than exiting `1` (catching it would need `syscall`, which the `no-subprocess` rule keeps out of v2). Output failures cannot retract bytes already accepted by the destination; they must return nonzero rather than claim success.
 
 To repeat selection, calculate `instance id "$selected"` and select R42 against that revision: output is identical. Selecting it against the **old** revision exits `2` with `stale_instance` and no stdout. Wrong-app and unsupported-candidate cases are exercised by `go test` using temporary synthetic inputs, with all files compared afterwards.
 
@@ -3116,8 +3116,9 @@ v2/cmd/swhurl-v2/       promote's, deploy's and flux-wait's flags, reading the o
   Fixtures show `delivery/rules` reading the clock is refused and `delivery/rules` → `observe` is refused while
   `observe` → `delivery/rules` is allowed. Delivery now writes through the named `delivery` → `provisioning`
   workflow edge (slice 5).
-- **Acceptance.** `swhurl-v2 promote`, `deploy` and `flux-wait` keep their flags, documents, stderr and effects: their
-  command tests pass unmodified, and only type names changed in the callers; the moved rules' tests pass in
+- **Acceptance.** `swhurl-v2 promote`, `app deploy` and `flux-wait` retain their documents, stderr and effects.
+  Deployment's current flags are in the [deploy contract](apps.md#deploy-modes); its command tests migrate
+  those spellings without changing delivery behavior. The moved rules' tests pass in
   `delivery/rules`; the instance report keeps `Version` 5 and its JSON, `promotion:{ready,reason}` included, and
   `DecodeChanges`' error text; `make check-v2` passes; `kernel`, `observe` and `orchestration` no longer define
   promotion, deployment, flux-wait, a unit's rollout verdict, currentness or readiness. The navigation test: a

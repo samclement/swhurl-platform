@@ -37,16 +37,16 @@ import (
 const usage = `usage:
   swhurl-v2 release id RELEASE.json
   swhurl-v2 instance id INSTANCE.json
-  swhurl-v2 select-release --instance INSTANCE.json --release RELEASE.json --expect REVISION
+  swhurl-v2 app deploy --instance INSTANCE.json --release RELEASE.json --expect REVISION
   swhurl-v2 mint --instance INSTANCE.json --profile PROFILE.json --out DIR [--rotate]
   swhurl-v2 records render --records DIR --profile PROFILE.json --out DIR [--revision REVISION] \
       [--previous EGRESS.json] [--check]
   swhurl-v2 records policy --records DIR --profile PROFILE.json --out ROOT --chart LOCAL_DIR
   swhurl-v2 records chart --profile PROFILE.json --repositories HELMREPOSITORIES.yaml --cache DIR
   swhurl-v2 records proxy --allocation EGRESS.json --profile PROFILE.json [--out DIR]
-  swhurl-v2 deploy --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
+  swhurl-v2 app deploy --instance INSTANCE.json --current-release RELEASE.json --app APP.json --profile PROFILE.json \
       --expect REVISION --out DIR [--calls CALLS.json] [--egress EGRESS.json]
-  swhurl-v2 deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json --expect REVISION \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
@@ -545,8 +545,7 @@ func commands() map[string]func(cli, request) int {
 	return map[string]func(cli, request) int{
 		"release id":              func(c cli, r request) int { return c.releaseID(r.release) },
 		"instance id":             func(c cli, r request) int { return c.instanceRevision(r.instance) },
-		"select-release":          cli.selectRelease,
-		"deploy":                  cli.deploy,
+		"app deploy":              cli.deploy,
 		"promote":                 cli.promote,
 		"records compile":         cli.compile,
 		"status":                  cli.status,
@@ -604,6 +603,7 @@ func commands() map[string]func(cli, request) int {
 type request struct {
 	reviewedDigestSet                                  bool
 	command, instance, release, expected, profile, out string
+	currentRelease                                     string
 	revision, kubeconfig, source                       string
 	scope, root, consoleTag, heartbeat                 string
 	region                                             string
@@ -714,6 +714,9 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 	}
 	err := flags.Parse(args)
 	flags.Visit(func(f *flag.Flag) {
+		if value, ok := f.Value.(*once); r.command == "app deploy" && ok && *value.value == "" {
+			err = errors.New("empty deploy input")
+		}
 		if f.Name == "reviewed-digest" {
 			r.reviewedDigestSet = true
 		}
@@ -724,7 +727,7 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 // registerInputs adds the file flags the v1-style commands share.
 func (r *request) registerInputs(flags *flag.FlagSet) {
 	switch r.command {
-	case "select-release", "deploy", "records compile", "restore", "mint":
+	case "app deploy", "records compile", "restore", "mint":
 		flags.Var(&once{value: &r.instance}, "instance", "instance file")
 		flags.Var(&once{value: &r.release}, "release", "release file")
 	}
@@ -945,9 +948,8 @@ func (r *request) registerClusterFlags(flags *flag.FlagSet, command string) bool
 // a promotion into production.
 func (r *request) registerDeliveryFlags(flags *flag.FlagSet, command string) bool {
 	switch command {
-	case "select-release":
-		flags.Var(&once{value: &r.expected}, "expect", "reviewed instance revision")
-	case "deploy":
+	case "app deploy":
+		flags.Var(&once{value: &r.currentRelease}, "current-release", "prior release file for image discovery")
 		flags.Var(&once{value: &r.records}, "records", "every v2-owned staging instance under this tree")
 		r.registerRecords(flags)
 		flags.Var(&once{value: &r.app}, "app", "app record (its team)")
@@ -1126,7 +1128,6 @@ var requiredFlags = map[string]func(*request) []string{
 	"records policy":          func(r *request) []string { return []string{r.records, r.profile, r.out, r.chart} },
 	"records chart":           func(r *request) []string { return []string{r.profile, r.repositories, r.cache} },
 	"records compile":         func(r *request) []string { return []string{r.instance, r.release, r.app, r.profile} },
-	"select-release":          func(r *request) []string { return []string{r.instance, r.release, r.expected} },
 	"mint":                    func(r *request) []string { return []string{r.instance, r.profile, r.out} },
 	"create":                  func(r *request) []string { return []string{r.records, r.app, r.team, r.image, r.profile, r.out} },
 	"image-declaration":       func(r *request) []string { return []string{r.appDir} },
@@ -1136,7 +1137,7 @@ var requiredFlags = map[string]func(*request) []string{
 	"status":                  (*request).statusNamed,
 	"restore":                 func(r *request) []string { return []string{r.instance, r.release, r.profile, r.revision, r.kubeconfig} },
 	"promote":                 (*request).appNamed,
-	"deploy":                  (*request).deployNamed,
+	"app deploy":              (*request).deployNamed,
 	"app scale":               (*request).appSettingNamed,
 	"app memory":              (*request).appSettingNamed,
 	"app expose":              (*request).appSettingNamed,
@@ -1307,13 +1308,20 @@ func (r *request) value() string {
 	return r.exposure
 }
 
-// deployNamed is the two forms the deploy command has: one instance's records named on the line, or the tree every
-// v2-owned staging instance keeps its records in. Mixing them is a usage error.
+// deployNamed keeps explicit release selection, single-instance image discovery and batch discovery exclusive.
 func (r *request) deployNamed() []string {
-	if r.records == "" {
-		return []string{r.instance, r.release, r.app, r.profile, r.expected, r.out}
+	if r.release != "" {
+		for _, forbidden := range []string{r.currentRelease, r.records, r.app, r.profile, r.out, r.callFile, r.egressFile} {
+			if forbidden != "" {
+				return []string{""}
+			}
+		}
+		return []string{r.instance, r.release, r.expected}
 	}
-	if r.instance != "" || r.release != "" || r.app != "" || r.expected != "" {
+	if r.records == "" {
+		return []string{r.instance, r.currentRelease, r.app, r.profile, r.expected, r.out}
+	}
+	if r.instance != "" || r.currentRelease != "" || r.app != "" || r.expected != "" {
 		return []string{""}
 	}
 	return []string{r.records, r.profile, r.out}

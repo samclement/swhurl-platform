@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Deploy and release selection share app deploy offline (30 November 2026)
+
+- **Owning capability: delivery.** Task 136 implements only reviewer-approved T6.2 on base `main`
+  (`f741e1ac5a0b`). The command adapter now exposes one `app deploy` entry point; no alias or registry.
+- `--release` validates and selects an explicit release, printing only the instance on stdout. It makes
+  no registry client and writes no files. Image discovery names its prior document with `--current-release`;
+  `--records` retains independent batch delivery. Single-instance revision guards, no-ops, validation,
+  reports and batch refusal/continuation behavior remain unchanged ([contract](apps.md#deploy-modes)).
+- Deleted the `deploy` and `select-release` dispatcher spellings and their separate allocation/classification
+  entries. The API now lists 51 operations plus `api`, with combined deployment conservatively classified
+  as `record`. Migrated the Make recipe, workflow description, command/binary tests and canonical docs.
+- Baseline focused CLI, binary, deploy, allocation and API tests passed before edits. Updated tests verify
+  selection and no-op stdout-only effects, stale revisions in both single-instance modes, refusal before
+  I/O for mixed modes (including empty flags), deleted spellings, and existing batch continuation/no-op paths.
+- Verification: baseline and updated focused command tests, `make check`, `make check-v2`,
+  `git diff --check` and host/fixture shell syntax checks passed. The initial complexity-budget failure
+  was fixed by iterating selection's forbidden inputs; no guardrail or budget exception was changed.
+  No live cluster, credentials, push or deployment was used or verified.
+- **T6 remains partial.** Review effects, deletion of `change`, declaration-driven console routing/jobs
+  and live promotion are not implemented here. Next slices require separate approval; live promotion
+  remains gated on an operator-named target and cleanup. [v2 status](v2-status.md#remaining-work) owns the handoff.
+
 ## Unversioned review operation IDs offline (30 November 2026)
 
 - **Owning capabilities:** apps, connectivity and delivery declare the review operations; console owns

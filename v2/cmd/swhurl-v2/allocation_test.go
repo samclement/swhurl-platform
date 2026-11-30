@@ -183,8 +183,8 @@ func TestAllocationBindsEveryCommand(t *testing.T) {
 		t.Fatalf("parsed %v, dispatched %v", slices.Sorted(maps.Keys(registered)), slices.Sorted(maps.Keys(commands())))
 	}
 	delete(registered, "api")
-	if len(registered) != 52 {
-		t.Errorf("%d commands besides api, want 52", len(registered))
+	if len(registered) != 51 {
+		t.Errorf("%d commands besides api, want 51", len(registered))
 	}
 	for _, problem := range allocationProblems(registered, commandAllocation) {
 		t.Error(problem)

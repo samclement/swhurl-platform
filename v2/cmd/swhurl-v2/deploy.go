@@ -16,9 +16,12 @@ import (
 // compiled files, and nothing else changed.
 const deployNote = "the image's own declaration; v2's records and files only"
 
-// deploy brings one staging instance to the newest image its repository publishes, by the platform's own tag
-// policy, and writes the record pair and the compiled files under --out.
+// deploy selects an explicit release on stdout, or discovers the newest staging images and writes their records
+// and compiled files under --out.
 func (c cli) deploy(r request) int {
+	if r.release != "" {
+		return c.selectRelease(r)
+	}
 	if r.records != "" {
 		return c.deployRecords(r)
 	}
@@ -56,6 +59,7 @@ func (c cli) deploy(r request) int {
 // deployInputs reads what a delivery takes: the instance's records, the app record, the profile and the two
 // optional documents, plus the revision the caller reviewed.
 func (c cli) deployInputs(r request) (delivery.DeployInputs, int) {
+	r.release = r.currentRelease
 	inputs, status := c.inputs(r)
 	if status != 0 {
 		return delivery.DeployInputs{}, status

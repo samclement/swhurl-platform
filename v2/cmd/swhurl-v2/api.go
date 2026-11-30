@@ -31,8 +31,7 @@ var (
 var apiOperations = []apiOperation{
 	{"release id", "read", cliOnly},
 	{"instance id", "read", cliOnly},
-	{"select-release", "derivation", cliOnly},
-	{"deploy", "record", cliOnly},
+	{"app deploy", "record", cliOnly},
 	{"promote", "record", cliOnly},
 	{"records compile", "derivation", cliOnly},
 	{"status", "read", cliAndConsole},

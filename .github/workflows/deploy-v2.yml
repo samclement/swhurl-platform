@@ -4,7 +4,7 @@ name: Deploy v2
 # states about itself (docs/apps.md#deploy-a-new-image): for each v2-records/<app>/staging, the platform's tag
 # policy picks the newest tag, v2 resolves its platform manifest, reads the declaration the build wrote into the
 # image's config labels, refuses a fact the instance cannot take, and selects and compiles in one commit
-# (make v2-deploy; swhurl-v2 deploy --records).
+# (make v2-deploy; swhurl-v2 app deploy --records).
 #
 # Flux starts it: when an app's ImagePolicy picks a new image, the image-dispatch Alert sends a
 # repository_dispatch here (platform/image-automation/dispatch.yaml), and an ImagePolicy that reports an image

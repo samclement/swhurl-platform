@@ -108,7 +108,7 @@ A new app has no production yet. v2 promotes into an existing production and cre
 
 | Sub-journey | Entry point | Primitives | Detail |
 | --- | --- | --- | --- |
-| 2a. Push and have staging follow | push to the app's `main` | Image webhook, ImagePolicy, Deploy workflow, `swhurl-v2 deploy` | [deploy a new image](apps.md#deploy-a-new-image) |
+| 2a. Push and have staging follow | push to the app's `main` | Image webhook, ImagePolicy, Deploy workflow, `swhurl-v2 app deploy` | [deploy a new image](apps.md#deploy-a-new-image) |
 | 2b. Change what the image needs (port, database, memory, telemetry) | edit `swhurl.yaml` in the same commit as the code | Declaration (needs), release record | [swhurl.yaml](apps.md#swhurlyaml) |
 | 2c. Change what the app offers (API, events, flags) | edit `openapi.json`, `asyncapi.yaml`, `flags` | Offers, `offers/` documents | [what an app offers](apps.md#what-an-app-offers) |
 | 2d. Get told why an image was held | the Deploy run fails naming the reason; the app keeps its image | Refusals (kind change, quota, uid on a volume, data loss, a subscriber still listening) | [a refused image is held](apps.md#deploy-a-new-image) |
@@ -118,7 +118,7 @@ A new app has no production yet. v2 promotes into an existing production and cre
 flowchart LR
   push["push to app main"] --> build["CI publishes ghcr.io/OWNER/APP:RUN-SHA<br/>with its declaration label"]
   build -- "image webhook" --> policy["ImagePolicy APP-staging<br/>picks the newest RUN"]
-  policy -- "image-dispatch Alert" --> deploy["Deploy workflow:<br/>swhurl-v2 deploy"]
+  policy -- "image-dispatch Alert" --> deploy["Deploy workflow:<br/>swhurl-v2 app deploy"]
   deploy -- "one bot commit:<br/>release.json, offers/, rendered files" --> main[(main)]
   main -- "push webhook" --> flux[Flux applies staging]
 ```
@@ -174,7 +174,7 @@ Flag overrides and the Flux actions (reconcile, suspend, resume) are the console
 | --- | --- | --- | --- | --- |
 | 5a. Review a promotion | **Review promotion** | `make app-status APP= ENV=staging` | Promotion readiness, reviewed digest | [console promotion](apps.md#console-promotion-what-happens-and-when) |
 | 5b. Promote | **Promote to production** opens a held pull request | `swhurl-v2 promote --expect REVISION` | Release (copied); instance (kept) | [promote to production](apps.md#promote-to-production) |
-| 5c. Roll production back | promote an older release | `select-release` on staging, then `promote` | A rollback is a promotion | [roll back](apps.md#roll-back-to-an-older-release) |
+| 5c. Roll production back | promote an older release | `app deploy --release` on staging, then `promote` | A rollback is a promotion | [roll back](apps.md#roll-back-to-an-older-release) |
 | 5d. Roll staging back | — | revert the pin; fix forward in the app | Deploy workflow re-pins the newest | [deploy a new image](apps.md#deploy-a-new-image) |
 
 ```mermaid
@@ -327,7 +327,7 @@ Only v2 writes them, and Flux never applies one: Flux applies what they render. 
 | `v2/testdata/profile.json` | Platform facts: signing keys, chart, routing and DNS, telemetry endpoint, NATS, egress, quota, backup location | by hand (reviewed) |
 | `platform/egress/allocation.json` | Each instance's proxy port and granted hosts | `records render` |
 
-Two identifiers guard concurrent writers. A **release ID** is the content hash of a release. An **instance revision** (`swhurl-v2 instance id`) is what `--expect` names, so `promote` and `select-release` refuse a record that moved since it was reviewed.
+Two identifiers guard concurrent writers. A **release ID** is the content hash of a release. An **instance revision** (`swhurl-v2 instance id`) is what `--expect` names, so `promote` and `app deploy --release` refuse a record that moved since it was reviewed.
 
 ### 4.3 The runtime interface: what a running app gets
 
@@ -366,8 +366,8 @@ Names starting `SWHURL_`, `OTEL_` or `KUBERNETES_`, plus `HOST_IP` and `DATABASE
 
 | Group | Commands | Touches |
 | --- | --- | --- |
-| Write records | `create`, `app scale\|memory\|expose\|connect\|disconnect\|subscribe\|unsubscribe\|allow\|disallow\|egress\|move`, `promote`, `select-release`, `remove`, `team`, `mint` | Files only; commit and push afterwards |
-| Render and deliver | `records render [--check]`, `records compile`, `deploy`, `records proxy`, `release id`, `instance id` | Files only |
+| Write records | `create`, `app scale\|memory\|expose\|connect\|disconnect\|subscribe\|unsubscribe\|allow\|disallow\|egress\|move`, `promote`, `remove`, `team`, `mint` | Files only; commit and push afterwards |
+| Render and deliver | `records render [--check]`, `records compile`, `app deploy`, `records proxy`, `release id`, `instance id` | Files only |
 | Read the cluster | `status [--all]`, `verify --scope cluster or platform`, `flags` (read) | API server, read only |
 | Act on the cluster | `unit --action reconcile, suspend or resume`, `app flag set` / `app flag clear` (required `--requested-by`), `restore --confirm` | API server, NATS |
 | Console and GitHub | `console`, `change --kind …` (one pull request per change), `app-repo` | GitHub, cluster reads |

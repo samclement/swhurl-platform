@@ -42,7 +42,7 @@ func deploy(t *testing.T, answered *registrytest.Fake) (int, string, string, *fi
 	}
 	writer := filestest.New()
 	var out, diagnostic bytes.Buffer
-	status := runWithRegistry([]string{"deploy", "--instance", "../../testdata/staging.json", "--release",
+	status := runWithRegistry([]string{"app", "deploy", "--instance", "../../testdata/staging.json", "--current-release",
 		"../../testdata/r42.json", "--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json",
 		"--expect", string(revision), "--out", t.TempDir()}, &out, &diagnostic, os.ReadFile, writer,
 		func(string) (registry.Reader, error) { return answered, nil })
@@ -152,9 +152,9 @@ func TestDeployCommandRefusals(t *testing.T) {
 // A delivery needs the revision the caller reviewed, and a destination to write.
 func TestDeployCommandUsage(t *testing.T) {
 	for _, args := range [][]string{
-		{"deploy", "--instance", "i", "--release", "r", "--app", "a", "--profile", "p", "--out", "o"},
-		{"deploy", "--instance", "i", "--release", "r", "--app", "a", "--profile", "p", "--expect", "e"},
-		{"deploy", "--instance", "i", "--release", "r", "--app", "a", "--profile", "p", "--expect", "e", "--out", "o",
+		{"app", "deploy", "--instance", "i", "--current-release", "r", "--app", "a", "--profile", "p", "--out", "o"},
+		{"app", "deploy", "--instance", "i", "--current-release", "r", "--app", "a", "--profile", "p", "--expect", "e"},
+		{"app", "deploy", "--instance", "i", "--current-release", "r", "--app", "a", "--profile", "p", "--expect", "e", "--out", "o",
 			"--out", "o"},
 	} {
 		var out, diagnostic bytes.Buffer
@@ -177,7 +177,7 @@ func TestDeployCommandRegistryBuildFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, diagnostic bytes.Buffer
-	status := runWithRegistry([]string{"deploy", "--instance", "../../testdata/staging.json", "--release",
+	status := runWithRegistry([]string{"app", "deploy", "--instance", "../../testdata/staging.json", "--current-release",
 		"../../testdata/r42.json", "--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json",
 		"--expect", string(revision), "--out", t.TempDir()}, &out, &diagnostic, os.ReadFile, filestest.New(),
 		func(string) (registry.Reader, error) {
@@ -249,4 +249,110 @@ func hasDependency(unit map[string]any, name string) bool {
 		}
 	}
 	return false
+}
+
+// Selecting a supplied release changes only the document on stdout, including a no-op and a stale refusal.
+func TestDeploySelectionOnlyPrintsInstance(t *testing.T) {
+	for _, name := range []string{"prod.json", "staging.json"} {
+		t.Run(name, func(t *testing.T) {
+			instance := fixture(t, name)
+			spec, err := kernel.DecodeInstance(instance)
+			if err != nil {
+				t.Fatal(err)
+			}
+			revision, err := spec.Revision()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, stale := range []bool{false, true} {
+				expected := string(revision)
+				if stale {
+					expected = "inst-sha256:" + strings.Repeat("0", 64)
+				}
+				writer := filestest.New()
+				var out, diagnostic bytes.Buffer
+				status := runWithRegistry([]string{"app", "deploy", "--instance", "instance", "--release", "release",
+					"--expect", expected}, &out, &diagnostic, func(path string) ([]byte, error) {
+					switch path {
+					case "instance":
+						return bytes.Clone(instance), nil
+					case "release":
+						return fixture(t, "r42.json"), nil
+					default:
+						t.Fatalf("unexpected read %s", path)
+						return nil, nil
+					}
+				}, writer, func(string) (registry.Reader, error) {
+					t.Fatal("selection constructed a registry client")
+					return nil, nil
+				})
+				if writer.Writes != 0 || writer.Prunes != 0 || writer.Removals != 0 {
+					t.Fatal("selection changed files")
+				}
+				if stale {
+					if status != 2 || out.Len() != 0 || !strings.Contains(diagnostic.String(), "stale_instance") {
+						t.Fatalf("stale selection: exit %d, out %q: %s", status, out.String(), diagnostic.String())
+					}
+					continue
+				}
+				selected, err := kernel.DecodeInstance(out.Bytes())
+				if status != 0 || diagnostic.Len() != 0 || err != nil {
+					t.Fatalf("selection: exit %d, decode %v: %s", status, err, diagnostic.String())
+				}
+				release, err := kernel.DecodeRelease(fixture(t, "r42.json"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				spec.Release = release.ReleaseID
+				if !reflect.DeepEqual(selected, spec) {
+					t.Fatal("selection changed more than the release")
+				}
+			}
+		})
+	}
+}
+
+// Mode errors stop before reading inputs, making a registry client or writing a file.
+func TestDeployRejectsMixedModesBeforeIO(t *testing.T) {
+	selection := []string{"app", "deploy", "--instance", "i", "--release", "r", "--expect", "e"}
+	batch := []string{"app", "deploy", "--records", "r", "--profile", "p", "--out", "o"}
+	for _, mode := range []struct{ args, forbidden []string }{
+		{selection, []string{"--current-release", "--records", "--app", "--profile", "--out", "--calls", "--egress"}},
+		{batch, []string{"--instance", "--release", "--current-release", "--app", "--expect"}},
+	} {
+		for _, flag := range mode.forbidden {
+			for _, value := range []string{"other", ""} {
+				args := append(append([]string{}, mode.args...), flag, value)
+				t.Run(strings.Join(args, " "), func(t *testing.T) {
+					var out, diagnostic bytes.Buffer
+					writer := filestest.New()
+					status := runWithRegistry(args, &out, &diagnostic, func(string) ([]byte, error) {
+						t.Fatal("usage error read a file")
+						return nil, nil
+					}, writer, func(string) (registry.Reader, error) {
+						t.Fatal("usage error constructed a registry client")
+						return nil, nil
+					})
+					if status != 2 || out.Len() != 0 || !strings.Contains(diagnostic.String(), "usage:") || writer.Writes != 0 {
+						t.Fatalf("exit %d, out %q: %s", status, out.String(), diagnostic.String())
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestDeployDiscoveryStaleRevisionWritesNothing(t *testing.T) {
+	images := registrytest.New(registrytest.Scenario{Tags: []string{newTag},
+		Images: map[string]registry.Image{newTag: deployedImage(newDigest, newCommit)}})
+	writer := filestest.New()
+	var out, diagnostic bytes.Buffer
+	status := runWithRegistry([]string{"app", "deploy", "--instance", "../../testdata/staging.json",
+		"--current-release", "../../testdata/r42.json", "--app", "../../testdata/app.json",
+		"--profile", "../../testdata/profile.json", "--expect", "inst-sha256:" + strings.Repeat("0", 64),
+		"--out", t.TempDir()}, &out, &diagnostic, os.ReadFile, writer,
+		func(string) (registry.Reader, error) { return images, nil })
+	if status != 2 || out.Len() != 0 || writer.Writes != 0 || !strings.Contains(diagnostic.String(), "stale_instance") {
+		t.Fatalf("exit %d, writes %d, out %q: %s", status, writer.Writes, out.String(), diagnostic.String())
+	}
 }

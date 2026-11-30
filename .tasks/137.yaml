@@ -1,0 +1,62 @@
+id: 137
+title: T6.3 App-setting review effects
+state: done
+scope:
+  - v2/cmd/swhurl-v2/**
+  - v2/console/**
+  - v2/operations/**
+  - v2/apps/rules/**
+  - v2/connectivity/rules/**
+  - docs/apps.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/archtest/api.txt
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T21:16:50.968Z
+    commit: 57ddac9219b4
+    text: "Reviewer 01M8Q4ZS0VEQ9A2YXKKZETJKHG approves T6.3 one worker: --open-pr on 11 app settings via existing declarations/steps, no registry/aliases. Preserve composite scale/connect, record behavior, identity/revision guards, stdout-only deploy selection; exact effect/unoffered before I/O for nonreviewables. Fake GitHub dry runs per setting, parity/composite/guard and pre-I/O refusal tests required through real entrypoints. Retain change command; defer create/remove/promote/team and console route/job migration. Canonical docs/api-surface-review.md section T6, overwrite progress docs and one dated current-state evidence; T6 partial. Prior tasks135/136 landed f741e1ac/57ddac92. Base main. No live effects, credentials, push/deploy; actual live promotion target/cleanup operator-gated. Ask reviewer for needed scope/contract approvals."
+  - at: 2026-11-30T21:25:27.842Z
+    commit: 57ddac9219b4
+    text: "released: First run 01M8Q52YNQ8983X4RYP130X04X failed at workflow token budget; sealed failed. One retry authorized in existing worktree."
+  - at: 2026-11-30T21:25:28.061Z
+    commit: 57ddac9219b4
+    text: Retry1 reuses /home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q52YNQ8983X4RYP130X04X/task-137 branch dsa/01M8Q52YNQ8983X4RYP130X04X/task-137; base remains main. Preserve existing work; first writer sealed failed, no overlap.
+  - at: 2026-11-30T21:28:52.584Z
+    commit: 57ddac9219b4
+    text: "Worker contract question -> reviewer 01M8Q5NWQK3JTWXSHVH09AW05R approves --env staging|prod required ONLY app move --open-pr as branch context, never restricting app-wide move; record mode still rejects env, no declaration reshape. Optional --expect pins review Git base, default main HEAD matching changeCopy, not instance revision/current-HEAD assertion; retained change alone keeps --revision, no aliases/registry. Verify missing/invalid env pre-I/O refusal, both existing envs change, record-mode env refusal, explicit/default bases unchanged through publication. Risk: --expect pins rather than asserts freshness."
+  - at: 2026-11-30T21:40:16.944Z
+    commit: 57ddac9219b4
+    text: 'scope: added ["v2/archtest/api.txt"]; reason: Delegated reviewer 01M8Q6AW69NWGCK1V9Q6KAQNVD approves generated public API delta for capability-owned EgressDeclaration, console EgressStep/Operation and Request.Grants/DropGrants needed for add/drop including last host; no guardrail exceptions or console form expansion.'
+  - at: 2026-11-30T21:40:17.279Z
+    commit: 57ddac9219b4
+    text: API snapshot question -> reviewer approved ONLY v2/archtest/api.txt addition and intended delta. No budget/guardrail exceptions or console form expansion. Verify mixed grants, normalization, no-op, drop-last and quoted-command parity; required checks unchanged.
+  - at: 2026-11-30T21:46:30.697Z
+    commit: 57ddac9219b4
+    text: "done: T6.3 adds --open-pr to all 11 app settings via existing declarations/steps, with egress delta review and pre-I/O effect refusals. Record reports, composites and deploy selection preserved. Mandatory checks pass; docs/progress updated. No live effects or credentials; change retained and T6 remains partial."
+  - at: 2026-11-30T21:46:30.697Z
+    commit: 57ddac9219b4
+    text: 'followup: report: Validation passed: baseline and updated go test ./cmd/swhurl-v2 ./console ./apps/rules ./connectivity/rules ./operations; make check; make check-v2; make check-apps; make check-docs; git diff --check; for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f"; done. tk done also reruns every mandatory task check.'
+  - at: 2026-11-30T21:46:30.697Z
+    commit: 57ddac9219b4
+    text: "followup: report: Tests cover fake-GitHub dry runs per setting, publication parity with change, record parity, preserved composite scale/connect and historical jobs, both app-move environments, pre-I/O target/identity/context guards, default/explicit Git-base propagation, source/no-op failure, mixed normalized egress grants, drop-last and quoted-command parity. Deleted duplicate runtime open-pr flag registration; no command, alias, registry, dependency, guardrail or budget exception added."
+  - at: 2026-11-30T21:46:30.697Z
+    commit: 57ddac9219b4
+    text: "followup: report: Reviewer approved app move review-only --env branch context and optional --expect Git-base pin (not instance identity/current-HEAD freshness); approved v2/archtest/api.txt scope for intended egress declaration/step fields. Initial API/complexity/progress-size failures resolved by generated snapshot, smaller helpers and overwritten progress summary."
+  - at: 2026-11-30T21:46:30.697Z
+    commit: 57ddac9219b4
+    text: "followup: report: Canonical contract is docs/api-surface-review.md#t63-app-setting-review-effects; docs/apps.md links it. Overwrote v2 status/workstream rows and added one dated current-state entry. T6 remains partial: create/remove/promote/team/deploy review and declaration-driven console routes/jobs require separate approval; change stays. Live promotion requires an operator-named target/cleanup. No real PR, credentials, push, deployment or cluster validation; changes left uncommitted."
+  - at: 2026-11-30T21:46:30.697Z
+    commit: 57ddac9219b4
+    text: 'followup: report: Test it yourself (run with !): cd v2 && go test ./cmd/swhurl-v2 -run "^TestAppSettingReviewEffects$". This exact offline command passed; it uses fixture credentials and fake GitHub only.'
+  - at: 2026-11-30T21:48:23.119Z
+    commit: 57ddac9219b4
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8Q52YNQ8983X4RYP130X04X/task-137","branch":"dsa/01M8Q52YNQ8983X4RYP130X04X/task-137","base":"main","onto":"57ddac9219b4000456b983d97f4e227619b81236","start":"57ddac9219b4000456b983d97f4e227619b81236","tree":"50e42f2732ee382595e700c26a061d70b8cd91aa"}'

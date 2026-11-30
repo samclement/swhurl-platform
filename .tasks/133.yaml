@@ -1,0 +1,47 @@
+id: 133
+title: T5 bounded live CLI flag acceptance and evidence
+state: done
+scope:
+  - docs/current-state.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/api-surface-review.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T18:52:46.696Z
+    commit: 9c40b71267b8
+    text: Reviewer 01M8PWQJH8DQEVKC6V1E054T53 approves worker-run reversible CLI live verification and scoped in-memory NATS seed access under operator delegated approvals. ONLY swhurl-try-10/staging/shout; no fallback, push, deployment, T6 or unrelated live changes. Before writes establish exclusive use; snapshot exact value or absence, abort on unknown/unrestorable state. Install EXIT/INT/TERM restoration before mutation; verify set/clear JSON, audit and independent store reads. Restore and independently verify before stopping/waiting on owned localhost port-forward PID. Never log/persist credentials, no xtrace. If outage prevents restoration retain non-secret recovery evidence and escalate. Read verification skill. Docs scope only four listed pages, record actual evidence and live CLI residual; console proof deferred so T5 remains incomplete. Build from current local main task132 implementation. Recorded base main. Approval questions route to reviewer; stop rather than guessing on exclusivity or safety.
+  - at: 2026-11-30T18:54:26.033Z
+    commit: 9c40b71267b8
+    text: "Resume safety gate at 9c40b71267b8: clean working tree; task claimed; verification skill and feature index read. No live connection, credential access, mutation, build, push or deployment performed in this continuation. No port-forward process observed. Named offer exists: swhurl-try-10/staging/shout, boolean. Exclusive ownership against console/other NATS writers is not established by the approval note; stopped before writes per mandatory condition. Reviewer decision requested to establish an exclusive window or defer live proof. Exact before-state snapshot and verified restoration remain prerequisites after exclusivity; T5 and console proof remain incomplete."
+  - at: 2026-11-30T18:54:48.776Z
+    commit: 9c40b71267b8
+    text: Worker asks exclusive window for swhurl-try-10/staging/shout -> awaiting operator confirmation; reviewer approval authorizes the recipe but cannot establish absence of other live writers. No live connection or credential access yet.
+  - at: 2026-11-30T19:03:02.389Z
+    commit: 9c40b71267b8
+    text: "Exclusive window question -> operator confirmed option 1: exclusive test window for swhurl-try-10/staging/shout, no console or other writers during bounded verification/restoration. Proceed under existing reviewer safety conditions."
+  - at: 2026-11-30T19:05:13.164Z
+    commit: 9c40b71267b8
+    text: "First bounded attempt (local evidence .pi/tmp/verification/task133.auMeyx) aborted safely before any live write: independent snapshot shows named key logically absent via DEL tombstone, but includes server-generated Nats-Sequence/Stream/Subject/Time-Stamp headers. Conservative snapshot guard rejected these headers. Owned localhost port-forward stopped/waited; no credential output/persistence. Snapshot is non-secret. Exact restoration contract is value bytes or logical absence, not rewinding JetStream history/timestamps. Continuing only after classifying the known server metadata and validating tombstone absence; unknown headers/state still abort."
+  - at: 2026-11-30T19:07:15.864Z
+    commit: 9c40b71267b8
+    text: "Bounded live CLI acceptance passed at source/base main 9c40b71267b8, binary SHA256 108abcf6de08fddedd376a3ec828e979c6fdad262b274d6bee7e306d6916dc9c. Sole key swhurl-try-10/staging/shout under confirmed exclusive window: set false and clear each exit 0; typed v2-flags JSON, exact shared audit stderr and independent store connections all verified. Before: logical absence (DEL sequence 24). Cleanup restored and independently verified logical absence (DEL sequence 27); JetStream history/timestamps necessarily advance, not rewound. No restoration outstanding; owned localhost 14233 port-forward stopped/waited, no kubectl port-forward remains. Exclusive test window no longer needed. Seed fetched only into process memory, never output/persisted. No fallback/push/deploy/console/T6. Evidence .pi/tmp/verification/task133.auMeyx (ignored, non-secret snapshots and receipts). Cached offline CLI/helper builds and isolated archived-HEAD render Doctor passed; make check and git diff --check passed after fixing stale progress metadata/size. Four scoped docs updated; no code deleted or changed. Console live proof deferred, T5 incomplete; next dependency approved console acceptance, then T6."
+  - at: 2026-11-30T19:07:16.020Z
+    commit: 9c40b71267b8
+    text: "done: Verified live CLI flag set/clear only on swhurl-try-10/staging/shout: typed JSON, audit and independent store reads passed. Original absence restored and independently verified; owned port-forward stopped. Updated four scoped docs. No push/deploy or credential persistence/output. Console live proof deferred; T5 incomplete."
+  - at: 2026-11-30T19:07:16.020Z
+    commit: 9c40b71267b8
+    text: "followup: report: Base main 9c40b71267b8; CLI SHA256 108abcf6de08fddedd376a3ec828e979c6fdad262b274d6bee7e306d6916dc9c. Operator-confirmed exclusive window; EXIT/INT/TERM restoration installed. Initial attempt safely rejected server metadata before writes. Final run exit 0; original logical absence restored (DEL sequence 24 to 27; history/timestamps not rewound). No outstanding recovery; exclusive window released."
+  - at: 2026-11-30T19:07:16.020Z
+    commit: 9c40b71267b8
+    text: "followup: report: Cached offline builds passed; unshare -Urn archived-HEAD records render --check Doctor passed with no differences. make check and git diff --check passed. Local ignored evidence .pi/tmp/verification/task133.auMeyx contains commands, outputs, exits, binary hash, non-secret snapshots and restoration/transport receipts. No implementation changes or deletions; four documentation pages updated."
+  - at: 2026-11-30T19:07:16.020Z
+    commit: 9c40b71267b8
+    text: "followup: report: Runtime capability CLI gate advanced only; no fallback key, push, deployment, console interaction or T6. No credentials printed or persisted. Live CLI proof covers the named boolean only. T5 remains incomplete pending separately approved console live interaction/audit/read-back proof, then T6 review-as-effect."
+  - at: 2026-11-30T19:08:49.513Z
+    commit: 9c40b71267b8
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PWV2JJK7RQ61YGXF90V8PM/task-133","branch":"dsa/01M8PWV2JJK7RQ61YGXF90V8PM/task-133","base":"main","onto":"9c40b71267b8ceacbf882b77059f887c97dad5d7","start":"9c40b71267b8ceacbf882b77059f887c97dad5d7","tree":"3a26dfd08713f08fa5e10aad5eee33b379ba0b80"}'

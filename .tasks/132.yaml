@@ -1,0 +1,51 @@
+id: 132
+title: T5 offline runtime flags
+state: done
+scope:
+  - v2/cmd/swhurl-v2/flags*.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/api*.go
+  - v2/cmd/swhurl-v2/allocation*.go
+  - v2/console/flags*.go
+  - v2/orchestration/flags*.go
+  - v2/archtest/api.txt
+  - docs/apps.md
+  - docs/console.md
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - docs/journeys.md
+  - docs/iteration-2-plan.md
+  - docs/v2-deletion-plan.md
+checks:
+  - (cd v2 && go test ./cmd/swhurl-v2 ./console ./orchestration && go test ./archtest -run '^TestPublicAPI$')
+  - make check check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T17:48:54.826Z
+    commit: 27755b40f880
+    text: "Reviewer 01M8PS2RDYTWWPKP9SRMMRJDP3 approved offline T5. Canonical contracts docs/api-surface-review.md sections 5/6/8, D1: replace flags with app flag set --name --value and app flag clear --name, no aliases; removal of standalone CLI read settled by section 6/D1, retain console card. Require --requested-by, typed stored-value JSON read-back, exact effect/unoffered refusal before I/O for --open-pr, shared pure audit formatting for console and CLI. Update API allocation/golden (TestPublicAPI -update allowed) and mandatory canonical/progress docs. No secret decrypt, runtime-store live write, cluster access, deployment, repository creation or push. Live T5 acceptance remains approval-gated and incomplete; report it explicitly. Recorded base: main. Operator delegates needed approvals to reviewer."
+  - at: 2026-11-30T18:06:55.975Z
+    commit: 27755b40f880
+    text: "done: Implemented offline T5: app flag set/clear replace flags without aliases or terminal read; required identity, typed stored-value JSON read-back, exact pre-I/O review refusal and shared pure audit formatting. Console card retained. Offline checks pass; live acceptance remains incomplete and approval-gated. Nothing deployed, committed or pushed."
+  - at: 2026-11-30T18:06:55.975Z
+    commit: 27755b40f880
+    text: "followup: report: Validation: baseline and final (cd v2 && go test ./cmd/swhurl-v2 ./console ./orchestration && go test ./archtest -run '^TestPublicAPI$') passed. Public API golden regenerated with go test ./archtest -run '^TestPublicAPI$' -update, then checked without update. make check check-v2 and git diff --check passed; tk done reruns all task gates. The documented focused Test it yourself command passed."
+  - at: 2026-11-30T18:06:55.975Z
+    commit: 27755b40f880
+    text: "followup: report: Tests exercise actual CLI parsing/dispatch against the NATS fake: boolean/integer/string typing, false/zero/empty and explicit stored null values, tombstones and clear with absent/malformed declarations, required identity and removed grammar, exact effect/unoffered before file/environment/store I/O, no-seed/input/sign-in/write/read-back failures, newer stored values rather than echoed input, and shared audit formatting. A completed write whose read-back fails is reported as exit 1, not success."
+  - at: 2026-11-30T18:06:55.975Z
+    commit: 27755b40f880
+    text: "followup: report: Temporary built-CLI smoke checks: api --json has 52 operations, exactly app flag set and app flag clear classified runtime; both review requests produce the exact refusal, exit 2 and empty stdout; standalone flags produces usage/exit 2. Deleted old command registration, optional --set/--clear and splitSetting/writeFlag path, standalone read mode and console-local audit formatter. API allocation now supports both commands on the unchanged console flag route; no compatibility aliases or dependencies added."
+  - at: 2026-11-30T18:06:55.975Z
+    commit: 27755b40f880
+    text: "followup: report: Updated apps/console runtime contracts, journeys and iteration/deletion plans, API classification/allocation/golden, and canonical progress/evidence pages. docs/v2-status.md and docs/workstreams.md now point to approval-gated live T5 read-back then T6; feature-flag row is partial, not live-complete. docs/current-state.md records dated offline evidence. All edits remain uncommitted within the approved scope; Uncommitted: v2/ matches the worktree."
+  - at: 2026-11-30T18:06:55.975Z
+    commit: 27755b40f880
+    text: "followup: report: Live T5 acceptance is explicitly incomplete. No Secret decryption, live runtime-store write, cluster access, deployment, repository creation or push was performed. Runtime has no --expect/CAS: concurrent writers may supersede the value before or after read-back. Next dependency is approval of a bounded live NATS/console acceptance recipe; T6 review-as-effect follows that gate as a separate slice."
+  - at: 2026-11-30T18:08:13.717Z
+    commit: 27755b40f880
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PS643NEE46X45ZCMV0RD18/task-132","branch":"dsa/01M8PS643NEE46X45ZCMV0RD18/task-132","base":"main","onto":"27755b40f8807ca96a6505c2f4f6cec2aed56746","start":"27755b40f8807ca96a6505c2f4f6cec2aed56746","tree":"53a86f9b6c1edf2165db32930317a30ac8f8bed5"}'

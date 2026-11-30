@@ -1,0 +1,146 @@
+id: 127
+title: T4 atomic public command and caller cutover
+state: done
+scope:
+  - v2/apps/settings.go
+  - v2/apps/operations.go
+  - v2/apps/edit_test.go
+  - v2/apps/remove_test.go
+  - v2/apps/rules/declarations.go
+  - v2/apps/rules/declarations_test.go
+  - v2/connectivity/rules/declarations.go
+  - v2/connectivity/rules/declarations_test.go
+  - v2/connectivity/rules/operations.go
+  - v2/connectivity/rules/operations_test.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/console/change.go
+  - v2/console/change_test.go
+  - v2/console/changes.go
+  - v2/console/changes_test.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/main_test.go
+  - v2/cmd/swhurl-v2/app_operations.go
+  - v2/cmd/swhurl-v2/app_operations_test.go
+  - v2/cmd/swhurl-v2/edit.go
+  - v2/cmd/swhurl-v2/edit_test.go
+  - v2/cmd/swhurl-v2/change.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/change_test.go
+  - v2/cmd/swhurl-v2/change_parity_test.go
+  - v2/cmd/swhurl-v2/testdata/change-parity/*.txt
+  - v2/cmd/swhurl-v2/apprepo.go
+  - v2/cmd/swhurl-v2/apprepo_test.go
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - v2/archtest/api.txt
+  - Makefile
+  - AGENTS.md
+  - GLOSSARY.md
+  - .pi/skills/verify-swhurl-platform/SKILL.md
+  - .pi/skills/verify-swhurl-platform/features/connections.md
+  - .pi/skills/verify-swhurl-platform/features/instance-configuration.md
+  - .pi/skills/verify-swhurl-platform/features/README.md
+  - docs/api-surface-review.md
+  - docs/apps.md
+  - docs/commands.md
+  - docs/console.md
+  - docs/journeys.md
+  - docs/architecture.md
+  - docs/plan.md
+  - docs/v2-deletion-plan.md
+  - docs/iteration-2-plan.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+  - v2/cmd/swhurl-v2/api.go
+  - v2/cmd/swhurl-v2/api_test.go
+  - v2/apps/operations_test.go
+  - v2/cmd/swhurl-v2/console_new.go
+  - v2/console/newapp.go
+  - v2/console/newapp_test.go
+  - v2/cmd/swhurl-v2/console_change_test.go
+  - v2/cmd/swhurl-v2/console/templates/app.html
+  - v2/cmd/swhurl-v2/console/templates/egress.html
+  - v2/cmd/swhurl-v2/testdata/app.html
+  - v2/cmd/swhurl-v2/testdata/app-prod.html
+  - v2/cmd/swhurl-v2/testdata/egress.html
+checks:
+  - make check check-v2
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - git diff --check
+  - |-
+    bash -c 'set -Eeuo pipefail
+    d=$(mktemp -d); trap '"'"'rm -rf "$d"'"'"' EXIT
+    (cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go build -o "$d/bin" ./cmd/swhurl-v2)
+    for pair in .:v2-records tests/fixtures/app-template:tests/fixtures/app-template/records; do
+      unshare -Urn "$d/bin" records render --records "${pair#*:}" --profile v2/testdata/profile.json --out "${pair%%:*}" --check > "$d/report"
+      jq -e '"'"'.kind == "v2-render" and .check == true and (.differences | length) == 0'"'"' "$d/report" >/dev/null
+    done'
+after:
+  - 126
+reason: null
+notes:
+  - at: 2026-11-30T12:10:43.855Z
+    commit: db9e8ef1f5d2
+    text: "Operator approved replan after task122 exhausted twice;122 cancelled, no third retry. Reviewer01M8P5CT1TCBJPN6MYNTSEMAC9 approves replacement task block4 in full canonical approval JSON.result.output /tmp/pi-tool-output-d17afd20-4740-496c-b22f-7e1d9c5028fd.txt. Read that block and global contracts completely; original contracts /tmp/pi-tool-output-b0443504-f4ac-467a-afd4-85845d1af9ed.txt still apply except explicit replan changes. Each task passes independently, no generic registry/framework/kernel types/aliases/new deps/T5/T6/live. Existing parsers may call concrete typed functions (reuse, no duplicate implementation). Public commands/quotes stay unchanged UNTIL final block4. Current progress docs updated each task, T4 delivered only block4. No worker pushes/main commits. Reviewer-approved metadata flow: truthful Uncommitted:v2/ while dirty; all gates pass; ONE scoped isolated checkpoint EXCLUDING ALL .tasks/; restore none; tkdone reruns all gates. Final independent review of full committed+pending range, tkland and merged-main validation by conductor. Do not delegate implementation. Retained task122 worktree untouched; do not reuse/reset/delete it."
+  - at: 2026-11-30T12:43:09.641Z
+    commit: db9e8ef1f5d2
+    text: "Operator explicitly overrides /conduct model to deepseek-flash: use concrete deepseek/deepseek-flash for ALL roles (worker/planner/reviewer) and retries going forward, replacing role pools. No silent fallback or global config changes. Task123 has one retry left after Claude access failure; resume existing worktree, preserve any edits."
+  - at: 2026-11-30T15:03:03.870Z
+    commit: 06a85d7450f7
+    text: "released: Task127 attempt 1 (deepseek/deepseek-flash) ended over its 3000000-token workflow budget while parked on a scope question; worktree retained clean at 06a85d74 with no commits. Relaunch in the same worktree once the scope-amendment review answers."
+  - at: 2026-11-30T15:03:18.675Z
+    commit: 06a85d7450f7
+    text: "scope: added [\"v2/cmd/swhurl-v2/api.go\",\"v2/cmd/swhurl-v2/api_test.go\"]; reason: Reviewer scope-127 approved: block 4's approved atomic cutover replaces edit with the 11 app subcommands, so the dispatcher grows 41 to 51 and the hand-maintained classification table plus its exact-count test must change or make check-v2's go test fails. Condition: rows only - the 11 new ids replacing edit, effects from the six existing classes, surfaces matching the real console routes, no speculative rows for nouns not cut over here, kind/version/text format unchanged, both bidirectional cross-checks and the 51 count kept."
+  - at: 2026-11-30T15:03:21.641Z
+    commit: 06a85d7450f7
+    text: Scope question (api.go/api_test.go not in brief) -> APPROVED by reviewer scope-127; rows only as conditioned in the scope-amendment note. Relaunched attempt 2 in the same worktree at 06a85d74 (clean; attempt 1 ended over budget without commits).
+  - at: 2026-11-30T15:33:26.616Z
+    commit: 06a85d7450f7
+    text: "released: Task127 attempt 2 (deepseek/deepseek-flash, 5M budget) ended over its workflow budget while parked on the second scope question; worker reports all gates green with everything uncommitted in the retained worktree .dsa/01M8PFPVVJWTTFTZGCVD7PHEH5/task-127. Relaunch there once reviewer scope-127b answers, with a budget sized to what this task actually costs."
+  - at: 2026-11-30T15:34:38.412Z
+    commit: 06a85d7450f7
+    text: "scope: added [\"v2/apps/operations_test.go\",\"v2/cmd/swhurl-v2/console_new.go\",\"v2/console/newapp.go\",\"v2/console/newapp_test.go\",\"v2/cmd/swhurl-v2/console_change_test.go\"]; reason: Reviewer scope-127b approved these five as forced by the in-scope cutover, caller/test edits only. Corrected reasons: operations_test.go loses ParseSetting's parity tests (and remove_test.go borrows edit_test.go's testdata); console_new.go's in-scope createAppRepo(one) now reads spec.team; newapp.go cannot go through settingCommand for calls/subscriptions because it quotes an empty string for them, so it sets Request.Calls/Subscriptions directly and reuses Request fields; newapp_test.go and console_change_test.go follow those, with quotes matching CallsStep/SubscriptionsStep and app scale --replicas / app memory --limit."
+  - at: 2026-11-30T15:34:38.781Z
+    commit: 06a85d7450f7
+    text: Second scope question (five forced paths) -> APPROVED by reviewer scope-127b with corrected reasons recorded in the scope-amendment note. Relaunch attempt 3 in the same worktree .dsa/01M8PFPVVJWTTFTZGCVD7PHEH5/task-127 preserving its 58 uncommitted files; gates were reportedly green before the budget stop. Budget raised to 20M, which is what this task actually costs.
+  - at: 2026-11-30T15:38:42.594Z
+    commit: 06a85d7450f7
+    text: "scope: added [\"v2/cmd/swhurl-v2/console/templates/app.html\",\"v2/cmd/swhurl-v2/console/templates/egress.html\"]; reason: Option 1 of the console-help question: block 4's approved contract says quotes, CLI review inputs, bootstrap flags, Makefile and documented callers are updated in this same task, and these two embedded templates are the console's documented help for the removed edit/--set. Text only: app allow --name, app connect --call, app subscribe --event, app egress --grant, keeping other flags and example apps. The other stale spelling sites outside these templates stay out of scope and are reported as followups."
+  - at: 2026-11-30T15:38:42.789Z
+    commit: 06a85d7450f7
+    text: "Console help question (two embedded templates still quoting edit/--set) -> option 1 approved: amend scope by app.html and egress.html, text only, because block 4's approved contract already says quotes and documented callers are updated in this same task; the rest of the stale spelling inventory stays out of scope and is reported as a followup."
+  - at: 2026-11-30T15:40:54.919Z
+    commit: 06a85d7450f7
+    text: 'scope: added ["v2/cmd/swhurl-v2/testdata/app.html","v2/cmd/swhurl-v2/testdata/app-prod.html","v2/cmd/swhurl-v2/testdata/egress.html"]; reason: Approved drift of the three rendered-console goldens that pin the console help bytes changed by the approved option-1 help-text fix: app.html, app-prod.html and egress.html under v2/cmd/swhurl-v2/testdata. Golden bytes only; no test or guardrail is weakened, and the drift is the one block 4 asks to be reviewed.'
+  - at: 2026-11-30T15:40:55.279Z
+    commit: 06a85d7450f7
+    text: "Golden-file question (three rendered-console goldens pin the help bytes) -> approved: v2/cmd/swhurl-v2/testdata/{app,app-prod,egress}.html added to scope as golden drift for the approved help-text fix; no test/guardrail relaxation."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "done: Eleven app operations replace `edit --set`; ParseSetting, its map, the edit verb, --set on edit/change/app-repo and edit_test.go are deleted; connectivity gains a typed Egress delta; console, change and app-repo pass typed flags; the v2-edit report is unchanged. Clean tree: check, check-v2, bash -n, diff --check, doctor render pass. Golden drift intended. Offline; no push or PR."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "followup: report: Two commits (abac26a7 implementation, fbfddb8b records Uncommitted: none); no .tasks/ change, nothing pushed. Deleted: apps.ParseSetting and its counted/wordSetting/listSetting/teamSetting/notModelled/settingList helpers, cmd edit.go edit/setTeam, the edit command, --set on edit/change/app-repo, and cmd/swhurl-v2/edit_test.go; the 11 --set names each have one typed operation."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "followup: report: Checks run on the clean tree: make check check-v2 (pass), for f in host/*.sh tests/fixtures/*.sh: bash -n (pass), git diff --check (pass), and the literal doctor render --check over . and tests/fixtures/app-template (172 and 27 files, 0 differ). Also ran cd v2 go test ./... per package while changing."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "followup: report: Tests cover each operation-written fact and v2-edit report, refusals (record/kernel, nothing_changed, already_set, absent instance, a flag the command does not take, a scalar stated twice), egress delta incl. dropping the last grant and port/case/wildcard normalisation, stale resolution/allocation notices, app move across both environments, and every console kind quoting the request it runs; parity files are byte-identical except the quotes."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "followup: report: Golden drift is the intended one for the approved help-text fix: console templates app.html and egress.html now quote app allow/connect/subscribe/egress (operator option 1), and their three pinned pages testdata/app.html, app-prod.html, egress.html move only those five quoted lines; no comparison or guardrail was weakened."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "followup: report: Not verified: no live command, cluster access, push, pull request or console deployment, so the deployed console keeps the old binary until Validate deploys this commit; app operations were proven offline only."
+  - at: 2026-11-30T15:44:54.691Z
+    commit: fbfddb8b1d78
+    text: "followup: proposal: Still quote the deleted `edit --set` in user-facing text, out of scope by the operator (option 2 refused): v2/kernel/teams.go:259,285,290 refusals, v2/orchestration/apprepo.go:218 app-repo refusal, v2/pages/console_form.go:160 plus its console_form_test.go assertion, v2/teamscenario/teamscenario.go:72, and the v2/console/publish_test.go:41 test literal. No executable caller remains; each is a one-line text fix for a later task."
+  - at: 2026-11-30T15:55:15.700Z
+    commit: 3a64fed622b9
+    text: "Final-review fix, committed alone at 3a64fed6 (task stays done; no tk done rerun): v2/cmd/swhurl-v2/main.go's usage prose no longer describes the deleted edit. Replaced the 'edit applies one named change' paragraph with the eleven app operations (their values, egress deltas, refusals and stale notices); create's '(private by default: that grant is what edit changes)' now names app expose; change's '--set (team and exposure included)' now lists --replicas/--limit/--exposure/--call/--subscribe/--allow/--grant; team's 'edit moves them' now says app move --team. v2/apps/rules/declarations.go says '(apps' Edit)' in its three refusal lists. docs/api-surface-review.md's T4 row records that the usage prose moved, which check-docs requires for a v2 code change. Verified on the clean tree: make check check-v2 (0 errors, 0 warnings; includes check-docs, go test, go vet, guardrails), bash -n over host/*.sh and tests/fixtures/*.sh, git diff --check, and the literal doctor records render --check (172 and 27 files, 0 differ). One commit needed: with the page at Uncommitted: v2/ the pre-commit run passed and flipping it back to none leaves it byte-identical to the previous checkpoint. Nothing pushed; no .tasks/ change."
+  - at: 2026-11-30T15:57:30.553Z
+    commit: 06a85d7450f7
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PF3QVB1X03E025S3Q08WAW/task-127","branch":"dsa/01M8PF3QVB1X03E025S3Q08WAW/task-127","base":"main","onto":"06a85d7450f74feb138f1ca6aa948d3878bf95b9","start":"3a64fed622b9e115348093b2875c7433ba005d98","tree":"897d2dd454f03f1d91ee2e76ef582ebe314c6102"}'

@@ -1,0 +1,51 @@
+id: 123
+title: T4 concrete edit bindings behind the existing parser
+state: done
+scope:
+  - v2/apps/settings.go
+  - v2/apps/operations.go
+  - v2/apps/operations_test.go
+  - v2/apps/edit_test.go
+  - v2/archtest/api.txt
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check check-v2
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - git diff --check
+after:
+  - 121
+reason: null
+notes:
+  - at: 2026-11-30T12:10:40.957Z
+    commit: db9e8ef1f5d2
+    text: "Operator approved replan after task122 exhausted twice;122 cancelled, no third retry. Reviewer01M8P5CT1TCBJPN6MYNTSEMAC9 approves replacement task block0 in full canonical approval JSON.result.output /tmp/pi-tool-output-d17afd20-4740-496c-b22f-7e1d9c5028fd.txt. Read that block and global contracts completely; original contracts /tmp/pi-tool-output-b0443504-f4ac-467a-afd4-85845d1af9ed.txt still apply except explicit replan changes. Each task passes independently, no generic registry/framework/kernel types/aliases/new deps/T5/T6/live. Existing parsers may call concrete typed functions (reuse, no duplicate implementation). Public commands/quotes stay unchanged UNTIL final block4. Current progress docs updated each task, T4 delivered only block4. No worker pushes/main commits. Reviewer-approved metadata flow: truthful Uncommitted:v2/ while dirty; all gates pass; ONE scoped isolated checkpoint EXCLUDING ALL .tasks/; restore none; tkdone reruns all gates. Final independent review of full committed+pending range, tkland and merged-main validation by conductor. Do not delegate implementation. Retained task122 worktree untouched; do not reuse/reset/delete it."
+  - at: 2026-11-30T12:12:44.420Z
+    commit: db9e8ef1f5d2
+    text: Claimed task 123 at db9e8ef1. Read brief, reviewer block0/global contracts, v2/apps/{settings,edit,checkout}.go, kernel/edit.go, archtest/api.txt and progress docs. Designing concrete typed edit bindings in v2/apps/operations.go behind ParseSetting.
+  - at: 2026-11-30T12:30:30.601Z
+    commit: db9e8ef1f5d2
+    text: "released: Worker provider failed: organization disabled Claude subscription access for Claude Code after five provider errors. First task123 attempt failed; retained worktree. Await operator restoring access or explicit concrete model override before one permitted relaunch; no provider/config fallback applied."
+  - at: 2026-11-30T12:43:08.875Z
+    commit: db9e8ef1f5d2
+    text: "Operator explicitly overrides /conduct model to deepseek-flash: use concrete deepseek/deepseek-flash for ALL roles (worker/planner/reviewer) and retries going forward, replacing role pools. No silent fallback or global config changes. Task123 has one retry left after Claude access failure; resume existing worktree, preserve any edits."
+  - at: 2026-11-30T13:20:14.967Z
+    commit: db9e8ef1f5d2
+    text: "released: Second task123 attempt (deepseek/deepseek-flash) hit its 3000000-token workflow budget; partial edits preserved in the retained worktree (M v2/apps/settings.go, M v2/apps/edit_test.go, new v2/apps/operations.go, v2/apps/operations_test.go); no done note."
+  - at: 2026-11-30T13:24:03.726Z
+    commit: e4b7e53d66e7
+    text: "done: T4 typed edit bindings: v2/apps/operations.go binds the seven editable instance settings to their kernel rules from typed values, and ParseSetting calls them; displaced closures and duplicated test helpers deleted. Commands, quotes, reports and refusals unchanged. Verified make check check-v2, bash -n, git diff --check (exit 0). Not verified: live; public app spellings not yet."
+  - at: 2026-11-30T13:24:03.726Z
+    commit: e4b7e53d66e7
+    text: "followup: report: deleted instanceSetting, releaseSetting, settingInteger (settings.go) and applyFor, change (edit_test.go); api.txt gains only the seven bindings; team/SetTeam and connectivity's string deltas untouched. operations_test.go pins typed and parsed edits to the same records, files and refusal words, and whole-list bindings leave the caller's list unmodified and unshared."
+  - at: 2026-11-30T13:24:03.726Z
+    commit: e4b7e53d66e7
+    text: "followup: report: check-v2 runs gofmt, vet, the whole module's tests and check-rendered.sh; make check runs check-repo, check-apps, check-otel, check-lint, check-codegraph and check-docs (0 errors, 0 warnings); go test ./apps/ ./archtest/ ./cmd/swhurl-v2/ passed while changing."
+  - at: 2026-11-30T13:24:03.726Z
+    commit: e4b7e53d66e7
+    text: "followup: report: progress docs updated (api-surface-review status and T4 row, workstreams T4 next gate, v2-status capability row, dated current-state entry #typed-edit-bindings-land-behind-the-unchanged-parser-offline-30-november-2026). One scoped checkpoint e4b7e53d excluding .tasks/; the Uncommitted: none line is the only remaining dirty file."
+  - at: 2026-11-30T13:35:56.680Z
+    commit: db9e8ef1f5d2
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8P5V3CR2BQQWHN5WXZKGQAQ/task-123","branch":"dsa/01M8P5V3CR2BQQWHN5WXZKGQAQ/task-123","base":"main","onto":"db9e8ef1f5d2d13733c532f60974dd6f55ffdd0f","start":"e4b7e53d66e76f6723ad68bad619851fe32f592c","tree":"663a6219797a3046d2a021b4bb60915a0121405f"}'

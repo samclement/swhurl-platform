@@ -1683,6 +1683,7 @@ orchestration: func ClearFlag(ctx context.Context, store nats.KV, environment, a
 orchestration: func ClickStackRunners(reader kube.Reader, executor kube.Executor) (mongo, app clickstack.Runner)
 orchestration: func DecodeOrdered(data []byte) (OrderedValue, error)
 orchestration: func DestroyData(ctx context.Context, inputs DestroyInputs) (DestroyOutcome, error)
+orchestration: func FlagAudit(identity, application, environment, name string, set bool, card FlagCard) string
 orchestration: func FlagDeclaration(document []byte) ([]producer.Flag, string)
 orchestration: func Flags(ctx context.Context, store nats.KV, environment, application string, flags []producer.Flag, declarationProblem string, now time.Time) FlagCard
 orchestration: func Flux(ctx context.Context, inputs FluxInputs) error

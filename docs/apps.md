@@ -679,10 +679,33 @@ flowchart LR
 | Which value wins | The override, then the value declared for the environment, then the default |
 | A restart | Keeps the override: the watch first delivers every stored value. A web app's `/healthz` reports not ready until they arrive, at most 5 seconds; after that it serves its declared values and logs why |
 | A wrong override | One that does not fit the declared type or bounds, or names a flag the image does not declare, is ignored and logged (`flag overrides`) |
-| Who may write | Only the console, from the app page's **Feature flags** card ([console](console.md#use-it)); `swhurl-v2 flags` types the value against the declaration, writes it and reads the card back, and the console records each change in its audit log. An app may watch only its own keys |
+| Who may write | The console's **Feature flags** card ([console](console.md#use-it)) or `swhurl-v2 app flag set` / `app flag clear`, using the console's NATS permissions. Both type a set against the declaration and audit each successful write with the caller's identity. An app may watch only its own keys |
 | Templates | `v0.2.7` and later; an app on an older template ignores overrides |
 
 The card marks an override older than 14 days (make the value the declared one in `swhurl.yaml`, or remove the flag, then clear it) and one for a flag the running image no longer declares, which the app ignores; neither is removed for you.
+
+**From a terminal (T5 implemented offline; live acceptance still approval-gated).** Set takes the declaration's
+text as `--value`; clear can remove an override even if the image no longer declares that flag. Both require
+`--requested-by` (a nonblank, single-line identity). `NATS_SEED` and optionally `NATS_URL` supply the connection;
+never put a seed in a command line or a report.
+
+```text
+swhurl-v2 app flag set --records v2-records --app demo-shop --env staging --name new-checkout --value false --requested-by operator@example.test --json
+swhurl-v2 app flag clear --records v2-records --app demo-shop --env staging --name new-checkout --requested-by operator@example.test --json
+```
+
+The result keeps kind `v2-flags`, version 1: the card's rows read back from the store, with the typed stored value in
+`rows[].override.value` (including explicit JSON `null`) and the resulting `effective` value. A clear removes the override; a declared flag then uses
+its declared value. Standard output is the JSON result (or the rows as text); standard error carries one
+`[AUDIT] <identity> flag <app>/<env> <name> = <stored JSON>` or `… cleared` line after a successful write.
+If the write succeeds but the read-back fails, exit 1 states that the write completed; it is not a successful report.
+An unreadable or absent stored value is audited as `unknown`, not JSON `null`. A refused write has no audit line.
+
+These are **runtime** operations, not Git changes: `--open-pr` is refused before any I/O with
+`refused: effect/unoffered: app flag writes the runtime store; review is not offered` (exit 2).
+There is no `--expect` or compare-and-set guard: another writer can supersede the value before or after read-back.
+The old standalone `flags`, its `--set` / `--clear` flags and its read-only terminal mode are not aliases;
+read-only viewing stays on the console card. [Offline evidence and the live gate](current-state.md#runtime-flags-have-one-spelling-and-one-audit-format-offline-30-november-2026).
 
 Overrides are not in Git and not backed up: if NATS loses them, every app returns to its declared values.
 

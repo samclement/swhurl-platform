@@ -2,6 +2,41 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Runtime flags have one spelling and one audit format, offline (30 November 2026)
+
+- **Owning capability: console**, with shared flag operations and the pure audit formatter in orchestration.
+  Task 132, base `main` at `27755b40`. `app flag set --name --value` and `app flag clear --name` replace the
+  standalone `flags` command, its `--set` / `--clear` options and its terminal read-only mode, without aliases.
+  Both require a nonblank, single-line `--requested-by`; an explicitly empty string is still a set value.
+  The console retains its card, routes, forms and signed-in identity. Both adapters use `orchestration.FlagAudit`.
+- **Runtime contract:** `--open-pr` returns the exact `effect/unoffered` refusal before files, credentials or NATS
+  are read, including when runtime inputs are missing. No `--expect` or compare-and-set guard is offered.
+  JSON retains kind `v2-flags`, version 1, and reports typed stored values read back from the store, not echoed
+  request text. Audit goes to stderr, not JSON stdout. A write completed without read-back exits 1 and says so;
+  unreadable or absent stored values audit as `unknown`, distinct from JSON `null`. No refused write is audited.
+  The classification now has 52 verbs; allocation names both operations on the one console flag route.
+- **Verification performed:** the existing baseline passed before editing. After the change,
+  `(cd v2 && go test ./cmd/swhurl-v2 ./console ./orchestration && go test ./archtest -run '^TestPublicAPI$')`
+  passed. Tests exercise the real CLI parser and dispatcher against the in-memory NATS boundary: boolean,
+  integer, string, false, zero, empty and explicit stored null values; clear with absent/malformed declarations; identity and grammar
+  refusals; exact review refusal before I/O; no-seed, file, sign-in, write and read-back failures; a newer stored
+  value instead of the requested one; and one shared audit format. The public API golden was regenerated with
+  `go test ./archtest -run '^TestPublicAPI$' -update`, then checked without update.
+  `make check check-v2` and `git diff --check` passed: documentation shape/links, formatting, vet, Go tests,
+  architecture/complexity guards, policy and render comparisons (172 platform files and 27 fixture files, no
+  differences). The offline **Test it yourself** command below passed. A temporary built CLI also reported 52
+  operations with exactly `app flag set` and `app flag clear` classified runtime; both `--open-pr` smoke checks
+  produced the exact refusal, exit 2 and empty stdout, while standalone `flags` produced usage and exit 2.
+- **Not exercised / next gate:** **live T5 acceptance remains incomplete and approval-gated**. No Secret was
+  decrypted, no live runtime store write or cluster access ran, and nothing was deployed, created or pushed.
+  An approved live read-back against NATS is still required; T6's review-as-effect slice follows that gate.
+
+**Test it yourself (offline, run with `!` from the repository root):**
+
+```bash
+(cd v2 && go test ./cmd/swhurl-v2 -run 'TestFlags' && go test ./console -run 'TestAFlagChange' && go test ./orchestration -run 'TestFlagAudit')
+```
+
 ## Post-edit vocabulary matches the typed operations, offline (30 November 2026)
 
 - **Capabilities: console, apps and connectivity.** Task 131, from `dcec9c81`. Comments and documentation only:

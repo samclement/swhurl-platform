@@ -183,8 +183,8 @@ func TestAllocationBindsEveryCommand(t *testing.T) {
 		t.Fatalf("parsed %v, dispatched %v", slices.Sorted(maps.Keys(registered)), slices.Sorted(maps.Keys(commands())))
 	}
 	delete(registered, "api")
-	if len(registered) != 51 {
-		t.Errorf("%d commands besides api, want 51", len(registered))
+	if len(registered) != 52 {
+		t.Errorf("%d commands besides api, want 52", len(registered))
 	}
 	for _, problem := range allocationProblems(registered, commandAllocation) {
 		t.Error(problem)
@@ -425,21 +425,22 @@ func TestAllocationRoutesRunTheirCommands(t *testing.T) {
 	}
 	ran := map[string]bool{}
 	for _, route := range routeAllocation {
-		if route.command == "" {
-			continue
-		}
-		ran[route.command] = true
-		command := byCommand[route.command]
-		if !onConsole[route.command] || !strings.HasPrefix(route.spelling, command.spelling) {
-			t.Errorf("%s runs %s (%q), which the classification or its spelling %q does not say", route.binding,
-				route.command, route.spelling, command.spelling)
-		}
-		for _, selected := range route.selectors {
-			if !slices.ContainsFunc(command.selectors, func(own dispatched) bool {
-				return selected.refused != "" || (selected.kind != "" && own.kind == selected.kind) ||
-					(selected.spelling != "" && own == selected)
+		for _, name := range route.commands {
+			ran[name] = true
+			command := byCommand[name]
+			if !onConsole[name] || !slices.ContainsFunc(strings.Split(route.spelling, ", "), func(spelling string) bool {
+				return strings.HasPrefix(spelling, command.spelling)
 			}) {
-				t.Errorf("%s: %+v is not a selector of %s", route.binding, selected, route.command)
+				t.Errorf("%s runs %s (%q), which the classification or its spelling %q does not say", route.binding,
+					name, route.spelling, command.spelling)
+			}
+			for _, selected := range route.selectors {
+				if !slices.ContainsFunc(command.selectors, func(own dispatched) bool {
+					return selected.refused != "" || (selected.kind != "" && own.kind == selected.kind) ||
+						(selected.spelling != "" && own == selected)
+				}) {
+					t.Errorf("%s: %+v is not a selector of %s", route.binding, selected, name)
+				}
 			}
 		}
 	}

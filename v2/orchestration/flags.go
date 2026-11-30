@@ -245,3 +245,21 @@ func flagRow(environment, name string, flag producer.Flag, override FlagOverride
 	row.Stale = row.AgeDays >= StaleDays
 	return row
 }
+
+// FlagAudit is the shared runtime-change receipt: who changed which key, and the value read back, not the input.
+// Unknown means no readable stored override was observed; it is not a JSON null value.
+func FlagAudit(identity, application, environment, name string, set bool, card FlagCard) string {
+	done := "cleared"
+	if set {
+		done = "= unknown"
+		for _, row := range card.Rows {
+			if row.Name == name && row.Overridden && row.Override.Readable {
+				if encoded, err := json.Marshal(row.Override.Value); err == nil {
+					done = "= " + string(encoded)
+				}
+				break
+			}
+		}
+	}
+	return fmt.Sprintf("[AUDIT] %s flag %s/%s %s %s", identity, application, environment, name, done)
+}

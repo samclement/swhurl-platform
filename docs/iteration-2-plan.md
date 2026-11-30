@@ -328,7 +328,7 @@ An ownership map, not a directory list: a capability's directory earns a package
 | recovery | Backup eligibility and freshness, archive selection, restore sequencing and verification of the recovered data | `recovery/` and `recovery/rules/`; the backup job's verdict in `observe/backup.go`; the restore Job's rendering in `kernel/restore.go` |
 | health | Operational checks and their verdicts, and the report that assembles them for the operator | `health/` collectors and `health/rules/` platform model, catalogue and checks; service health checks elsewhere await their owning slices |
 | notifications | Incident lifecycle, routing, delivery, retry and deduplication | `notifications/` and `notifications/rules/{incident,heartbeat,notify}` |
-| console | Console view models, presentation and interaction flows; it calls capability operations for shared behaviour | `console/`: the change-kind table (each kind's branch facts, flags and planned operations), the pinned tree's source and cache (`Bundle`, `Source`, `SourceOf`, `FilterTarball`), the page readers, actions, jobs' work, flag store with its audit line, and Activity's evidence; thin HTTP handlers in `cmd/swhurl-v2/console*.go`; the page models in `pages`, which words connectivity's Offers; the job registry, flag operations and ordered decoder in `orchestration` |
+| console | Console view models, presentation and interaction flows; it calls capability operations for shared behaviour | `console/`: the change-kind table (each kind's branch facts, flags and planned operations), the pinned tree's source and cache (`Bundle`, `Source`, `SourceOf`, `FilterTarball`), the page readers, actions, jobs' work, flag store using the shared orchestration audit formatter, and Activity's evidence; thin HTTP handlers in `cmd/swhurl-v2/console*.go`; the page models in `pages`, which words connectivity's Offers; the job registry, flag operations and ordered decoder in `orchestration` |
 
 Two ownership contracts matter more than the directory names:
 
@@ -2012,36 +2012,35 @@ the adapter's external effect included, on 8 November 2026.
 - `orchestration/flags.go` (layer 2): records → declaration → overrides → rows, and the same decision once more
   for one write before anything is published. It prints nothing, chooses no exit status, and takes the time and
   the store as arguments.
-- `cmd/swhurl-v2/flags.go` (layer 3): `swhurl-v2 flags --records DIR --app APP --env ENV [--set FLAG=TEXT |
-  --clear FLAG] [--json]`. `NATS_URL` (default the in-cluster address) and `NATS_SEED` come from the
-  environment, as the console's own adapter reads them; there is no kubeconfig and no `--in-cluster`, because
-  NATS is not Kubernetes. `--set` takes the form's text, not a typed value, so typing and its refusals have one
-  home; it splits at the first `=`.
+- `cmd/swhurl-v2/flags.go` (layer 3): `swhurl-v2 app flag set` and `app flag clear`, both with required
+  `--requested-by` and optional `--json`. T5 is implemented offline (task 132); live acceptance is incomplete.
+  The standalone `flags` command, its `--set` / `--clear` flags and its read-only terminal mode are deleted.
+  `NATS_URL` (default the in-cluster address) and `NATS_SEED` come from the environment; there is no kubeconfig
+  or `--in-cluster`, because NATS is not Kubernetes. `--value` takes the form's text, typed by the declaration.
+  The console retains its read-only card. The canonical [operator contract](apps.md#feature-flags) names the
+  inputs, JSON read-back, audit receipt, unoffered-review refusal and concurrency limit.
 
 **Contract.**
 
-```text
-swhurl-v2 flags --records v2-records --app demo-shop --env prod            # the card's rows, as text
-swhurl-v2 flags … --set shout=true                                        # write, then print the rows
-swhurl-v2 flags … --clear old-banner  /  … --json
-{"kind":"v2-flags","version":1,"instance":{"application","environment"},
- "writable":true,"problem":"","rows":[…]}
-```
+The post-write result remains kind `v2-flags`, version 1, with the instance, `writable`, `problem` and `rows`.
 
 - A row: `name`, `declaration` (`type`, `description`, `default`, `value` for this environment, `min`, `max`,
   `enum`, each omitted when the declaration has none), `undeclared`, `overridden`, `override` (omitted when
   none), `storedAt` (RFC 3339 or empty), `ageDays` (a number, or absent when the time could not be read),
   `stale`, `effective`. Declared flags come first, each sorted by name, then undeclared overrides sorted by name.
-  `writable` is true exactly when a seed is configured — so the card disables **Set** and **Clear** for the same
-  reason it does today — and does not depend on whether a read succeeded.
-- `problem` is empty when the declaration and the overrides were both read. A declaration that cannot be read
-  sets it and still lists every override, clearable; NATS unreachable sets it and still lists the declaration.
-- Exit 0 whenever a report is printed, whatever the state; 2 for a refusal — no such record, an environment
+  A successful terminal write reports `writable: true`; the console separately disables **Set** and **Clear**
+  when its store cannot be opened or it has no seed.
+- On the console card, `problem` is empty when the declaration and overrides were both read. A malformed
+  declaration still lists every override, clearable; NATS unreachable still lists the declaration. A terminal
+  clear also tolerates a malformed or absent declaration, but a failed runtime read-back exits 1 after the write.
+- Exit 0 when the post-write report is printed; 1 for input/output I/O or a write completed without read-back;
+  2 for a refusal — no such record, an environment
   that is not `staging` or `prod`, a flag name, type or key the declaration refuses, an undeclared flag, a
   value outside its declaration, a write with no seed, or NATS refusing — with v2's own words on stderr, which
   the console shows unchanged.
-- `--set` and `--clear` print the report they read back after the write, so the card states what is stored and
-  not what was asked for.
+- `app flag set` and `app flag clear` print the report read back after the write, not the requested value.
+  Both adapters use the pure `orchestration.FlagAudit` formatter for the caller and stored value; the CLI
+  emits it to standard error, keeping standard output machine-readable.
 - **Words preserved:** a refusal keeps today's wording (`choose true or false`, `give a whole number`,
   `give a number`, `must be one of …`, `outside min and max`, `does not declare …`), and a transport failure
   keeps `cannot reach NATS at …`, `NATS did not answer in time` and `nothing answers … (is the bucket there?)`.

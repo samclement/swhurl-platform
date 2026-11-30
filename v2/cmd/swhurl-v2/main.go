@@ -116,7 +116,8 @@ const usage = `usage:
   swhurl-v2 notifications-heartbeat [--dry-run] [--max-age DURATION] [--state FILE] --kubeconfig KUBECONFIG.json
   swhurl-v2 clickstack-dashboards (--cluster | --records DIR) [--dry-run] (--kubeconfig KUBECONFIG.json | --in-cluster)
   swhurl-v2 clickstack-bootstrap [--dry-run] --kubeconfig KUBECONFIG.json
-  swhurl-v2 flags --records DIR --app APPLICATION --env ENVIRONMENT [--set FLAG=TEXT | --clear FLAG] [--json]
+  swhurl-v2 app flag set --records DIR --app APPLICATION --env ENVIRONMENT --name FLAG --value TEXT --requested-by IDENTITY [--json]
+  swhurl-v2 app flag clear --records DIR --app APPLICATION --env ENVIRONMENT --name FLAG --requested-by IDENTITY [--json]
   swhurl-v2 console [--port PORT] (--kubeconfig KUBECONFIG.json | --in-cluster) [--dev]
   swhurl-v2 unit --action reconcile|suspend|resume (--unit NAME | --target kustomization/NAME|helmrelease/NAMESPACE/NAME) \
     (--kubeconfig KUBECONFIG.json | --in-cluster)
@@ -225,6 +226,11 @@ swhurl-platform GitRepository fetched, following the source to a newer revision 
 prints [OK] for each unit as it gets there and [WARN] for a suspended one, which it skips, and stops with [BAD] and
 exit status 1 at the first unit that fails at that revision, with the unit's own message, or at the timeout. A
 failed read is an error and exit status 1. It only reads.
+
+app flag set and app flag clear change the runtime store, not Git. --requested-by is required; --value is
+text typed by the declaration, including an explicitly empty string. --json prints the card read back after the
+write, and stderr carries one audit receipt. --open-pr is refused before I/O; --expect is not offered. The console
+keeps the read-only card; there is no standalone flags command. A completed write whose read-back fails exits 1.
 
 api lists every other command as one operation: its name, the effect class of what it changes (review, record,
 runtime, cluster, derivation or read) and the surfaces that run it, cli and console. --json prints the v2-api
@@ -581,7 +587,8 @@ func commands() map[string]func(cli, request) int {
 		"notifications-heartbeat": cli.notificationsHeartbeat,
 		"clickstack-dashboards":   cli.clickstackDashboards,
 		"clickstack-bootstrap":    cli.clickstackBootstrap,
-		"flags":                   cli.flags,
+		"app flag set":            cli.flags,
+		"app flag clear":          cli.flags,
 		"console":                 cli.console,
 		"change":                  cli.change,
 		"app-repo":                cli.appRepo,
@@ -608,7 +615,7 @@ type request struct {
 	previous, egressFile, allocation                   string
 	records, changes, repoRoot, reviewedDigest         string
 	chart, repositories, cache                         string
-	eventsSecret, offers, change, label                string
+	eventsSecret, offers, label                        string
 	team, image, exposure                              string
 	// add and drop are a declaration operation's own names, and replicas and limit the scalar it states as its flag's
 	// text: no other command reads them.
@@ -624,7 +631,10 @@ type request struct {
 	stateFlag, maxAgeFlag                       *once
 	rotate, check, json, inCluster, all, dryRun bool
 	cluster, dev                                bool
-	confirm, ageKey, cleared, issuer, target    string
+	confirm, ageKey, issuer, target             string
+	flagName, flagValue, requestedBy            string
+	flagValueFlag                               *once
+	openPR                                      bool
 	urlTTL                                      time.Duration
 	urlTTLSet                                   bool
 	outFlag                                     *once
@@ -661,15 +671,17 @@ func parse(args []string) (request, outcome) {
 // helpAsked reports whether args ask for the usage alone, of the binary or of one noun.
 func helpAsked(args []string) bool {
 	isHelp := func(word string) bool { return word == "--help" || word == "-h" }
-	return len(args) == 1 && isHelp(args[0]) || len(args) == 2 && isNoun(args[0]) && isHelp(args[1])
+	return len(args) == 1 && isHelp(args[0]) || len(args) == 2 && isNoun(args[0]) && isHelp(args[1]) ||
+		len(args) == 3 && args[0] == "app" && args[1] == "flag" && isHelp(args[2])
 }
 
-// commandOf splits args into the command they name and the rest: a noun and the word after it are one command, so a
-// lone noun, or a noun and a word it does not take, names none that is known.
+// commandOf splits args into the command and its flags: app flag has three words, the other noun operations two.
 func commandOf(args []string) (string, []string) {
 	switch {
 	case len(args) == 0:
 		return "", nil
+	case len(args) > 2 && args[0] == "app" && args[1] == "flag":
+		return strings.Join(args[:3], " "), args[3:]
 	case len(args) > 1 && isNoun(args[0]):
 		return args[0] + " " + args[1], args[2:]
 	}
@@ -734,13 +746,7 @@ func (r *request) registerExtras(flags *flag.FlagSet, command string) {
 		flags.Var(&once{value: &r.repoRoot}, "repo-root", "the top of the checkout whose workstream record is checked")
 		return
 	}
-	if command == "flags" {
-		flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
-		flags.Var(&once{value: &r.app}, "app", "application")
-		flags.Var(&once{value: &r.env}, "env", "environment: staging or prod")
-		flags.Var(&once{value: &r.change}, "set", "one flag's new value as the form's text, FLAG=TEXT")
-		flags.Var(&once{value: &r.cleared}, "clear", "one flag whose override is removed, declared or not")
-		flags.Var(&onceBool{value: &r.json}, "json", "print the v2-flags document instead of the rows")
+	if r.registerRuntimeFlags(flags, command) {
 		return
 	}
 	if r.registerCheckFlags(flags, command) {
@@ -1157,7 +1163,8 @@ var requiredFlags = map[string]func(*request) []string{
 	"notifications-heartbeat": (*request).heartbeatNamed,
 	"clickstack-dashboards":   (*request).dashboardsNamed,
 	"clickstack-bootstrap":    func(r *request) []string { return []string{r.kubeconfig} },
-	"flags":                   (*request).flagsNamed,
+	"app flag set":            (*request).flagsNamed,
+	"app flag clear":          (*request).flagsNamed,
 	"console":                 (*request).consoleNamed,
 	"change":                  (*request).changeNamed,
 	"app-repo":                (*request).appRepoNamed,
@@ -1224,12 +1231,17 @@ func (r *request) consoleNamed() []string {
 	return []string{r.port}
 }
 
-// flagsNamed is one instance's records, and one write at most: a set and a clear together are a usage error.
+// flagsNamed requires an identity and one explicit value for set (an empty string is still a value).
+// An unoffered review is refused by the operation before it reads anything, even without its runtime inputs.
 func (r *request) flagsNamed() []string {
-	if r.change != "" && r.cleared != "" {
+	if r.openPR {
+		return []string{}
+	}
+	if strings.TrimSpace(r.requestedBy) == "" || strings.ContainsAny(r.requestedBy, "\r\n") ||
+		r.command == "app flag set" && (r.flagValueFlag == nil || !r.flagValueFlag.set) {
 		return []string{""}
 	}
-	return []string{r.records, r.app, r.env}
+	return []string{r.records, r.app, r.env, r.flagName, r.requestedBy}
 }
 
 // verifyNamed is the cluster scope's exactly one credential, a kubeconfig or the pod's own ServiceAccount (neither or

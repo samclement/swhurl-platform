@@ -14,7 +14,6 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/nats"
 	"github.com/samclement/swhurl-platform/v2/adapters/nats/natstest"
 	"github.com/samclement/swhurl-platform/v2/kernel"
-	"github.com/samclement/swhurl-platform/v2/orchestration"
 )
 
 // flagsTestDocument is what a test instance's image declares: one flag of each kind, so the card's typing shows.
@@ -54,11 +53,12 @@ func flagsCLI(seed string, store nats.KV) cli {
 		clock: func() time.Time { return flagsClock }}
 }
 
-// flagsRun runs one flags command line and is its report, its stdout, its diagnostic and its exit status.
-func flagsRun(t *testing.T, root string, store nats.KV, arguments ...string) (flagsDocument, string, string, int) {
+// flagsRun goes through the binary's parser and dispatcher with an in-memory external store.
+func flagsRun(t *testing.T, root string, store nats.KV, action string, arguments ...string) (flagsDocument, string, string, int) {
 	t.Helper()
 	var out, diagnostic bytes.Buffer
-	args := append([]string{"flags", "--records", root, "--app", "demo-shop", "--env", "staging", "--json"}, arguments...)
+	args := append([]string{"app", "flag", action, "--records", root, "--app", "demo-shop", "--env", "staging",
+		"--requested-by", "operator@example.test", "--json"}, arguments...)
 	status := runWith(args, &out, &diagnostic, flagsCLI("a-seed", store))
 	var report flagsDocument
 	if status == 0 {
@@ -69,201 +69,259 @@ func flagsRun(t *testing.T, root string, store nats.KV, arguments ...string) (fl
 	return report, out.String(), diagnostic.String(), status
 }
 
-// The card states every row and the instance it is about.
-func TestFlagsReportsTheCard(t *testing.T) {
-	fake := natstest.New()
-	fake.Entries[kernel.FlagSubject("staging", "demo-shop", "checkout")] = nats.Message{Value: []byte("true"),
-		StoredAt: flagsClock.AddDate(0, 0, -14).Format(time.RFC3339Nano)}
-	report, _, _, status := flagsRun(t, flagsRecords(t, flagsTestDocument), fake)
-	if status != 0 {
-		t.Fatalf("status %d", status)
-	}
-	if report.Kind != "v2-flags" || report.Version != 1 || !report.Writable || report.Problem != "" {
-		t.Fatalf("the document: %+v", report)
-	}
-	if report.Instance.Application != "demo-shop" || report.Instance.Environment != "staging" {
-		t.Fatalf("the instance: %+v", report.Instance)
-	}
-	if len(report.Rows) != 3 || report.Rows[0].Name != "batch-size" || report.Rows[2].Name != "theme" {
-		t.Fatalf("the rows: %+v", report.Rows)
-	}
-	checkout := report.Rows[1]
-	if !checkout.Overridden || checkout.Effective != true || checkout.AgeDays == nil || *checkout.AgeDays != 14 ||
-		!checkout.Stale || checkout.StoredAt == "" {
-		t.Fatalf("the override: %+v", checkout)
-	}
-	if declared := checkout.Declaration; declared == nil || declared.Type != "boolean" || declared.Default != false ||
-		declared.Description != "Offer the new checkout" {
-		t.Fatalf("the declaration: %+v", checkout.Declaration)
-	}
-	if bounds := report.Rows[0].Declaration; bounds == nil || bounds.Min != float64(1) || bounds.Max != float64(1000) {
-		t.Fatalf("an integer's bounds: %+v", report.Rows[0].Declaration)
-	}
-	if enum := report.Rows[2].Declaration; enum == nil || len(enum.Enum) != 2 {
-		t.Fatalf("a string's enumeration: %+v", report.Rows[2].Declaration)
-	}
-}
-
-// No seed is a card that lists the declaration, says it can write nothing, and needs no store.
-func TestFlagsWithoutASeedStillListsTheDeclaration(t *testing.T) {
-	var out, diagnostic bytes.Buffer
-	status := runWith([]string{"flags", "--records", flagsRecords(t, flagsTestDocument), "--app", "demo-shop", "--env",
-		"staging", "--json"}, &out, &diagnostic, flagsCLI("", nil))
-	if status != 0 {
-		t.Fatalf("status %d: %s", status, diagnostic.String())
-	}
-	var report flagsDocument
-	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
-		t.Fatal(err)
-	}
-	if report.Writable || report.Problem != orchestration.NoFlagsProblem || len(report.Rows) != 3 {
-		t.Fatalf("no seed: %+v", report)
-	}
-}
-
-// A set writes the value the declaration types, and the report printed is the one read back.
+// Each form of value is typed by the declaration, stored, read back and audited once. False and zero are values.
 func TestFlagsSetWritesAndReportsWhatIsStored(t *testing.T) {
-	fake := natstest.New()
-	root := flagsRecords(t, flagsTestDocument)
-	report, _, _, status := flagsRun(t, root, fake, "--set", "theme=dark")
-	if status != 0 {
-		t.Fatalf("status %d", status)
-	}
-	if len(fake.Writes) != 1 || string(fake.Writes[0].Value) != `"dark"` {
-		t.Fatalf("the write: %+v", fake.Writes)
-	}
-	if row := report.Rows[2]; !row.Overridden || row.Effective != "dark" || row.Stale {
-		t.Fatalf("the row after the write: %+v", row)
+	for _, test := range []struct {
+		name, text, encoded string
+		value               any
+	}{
+		{"checkout", "true", "true", true},
+		{"checkout", "false", "false", false},
+		{"batch-size", "25", "25", float64(25)},
+		{"theme", "dark", `"dark"`, "dark"},
+		{"message", "", `""`, ""},
+		{"message", "a=b", `"a=b"`, "a=b"},
+		{"zero", "0", "0", float64(0)},
+	} {
+		t.Run(test.name+"="+test.text, func(t *testing.T) {
+			fake := natstest.New()
+			document := strings.TrimSuffix(flagsTestDocument, "}") +
+				`, "message": {"type": "string", "default": "hello"}, "zero": {"type": "integer", "default": 1}}`
+			report, _, diagnostic, status := flagsRun(t, flagsRecords(t, document), fake, "set", "--name", test.name, "--value", test.text)
+			if status != 0 || report.Kind != "v2-flags" || report.Version != 1 || !report.Writable || report.Problem != "" ||
+				report.Instance.Application != "demo-shop" || report.Instance.Environment != "staging" {
+				t.Fatalf("status %d, report %+v, diagnostic %q", status, report, diagnostic)
+			}
+			if len(fake.Writes) != 1 || fake.Writes[0].Subject != kernel.FlagSubject("staging", "demo-shop", test.name) ||
+				string(fake.Writes[0].Value) != test.encoded || !fake.Closed {
+				t.Fatalf("the write: %+v, closed %v", fake.Writes, fake.Closed)
+			}
+			found := false
+			for _, row := range report.Rows {
+				if row.Name == test.name {
+					found = true
+					if row.Override == nil || !row.Override.Readable || row.Override.Value != test.value || row.Effective != test.value ||
+						!row.Overridden || row.StoredAt != natstest.StoredAt || row.Stale || row.Declaration == nil {
+						t.Fatalf("read-back row: %+v", row)
+					}
+				}
+			}
+			wantAudit := "[AUDIT] operator@example.test flag demo-shop/staging " + test.name + " = " + test.encoded + "\n"
+			if !found || diagnostic != wantAudit {
+				t.Fatalf("found %v, audit %q, want %q", found, diagnostic, wantAudit)
+			}
+		})
 	}
 }
 
-// A clear writes the tombstone, and the declared value is effective again.
+// A clear needs no declaration: it can remove an old override or recover from a malformed declaration.
 func TestFlagsClearRemovesTheOverride(t *testing.T) {
-	fake := natstest.New()
-	fake.Entries[kernel.FlagSubject("staging", "demo-shop", "theme")] = nats.Message{Value: []byte(`"dark"`),
-		StoredAt: flagsClock.Format(time.RFC3339Nano)}
-	report, _, _, status := flagsRun(t, flagsRecords(t, flagsTestDocument), fake, "--clear", "theme")
-	if status != 0 {
-		t.Fatalf("status %d", status)
-	}
-	if len(fake.Writes) != 1 || fake.Writes[0].Headers["KV-Operation"] != "DEL" {
-		t.Fatalf("the clear: %+v", fake.Writes)
-	}
-	if row := report.Rows[2]; row.Overridden || row.Effective != "plain" {
-		t.Fatalf("the row after the clear: %+v", row)
+	for _, document := range []string{flagsTestDocument, "", `{"checkout": {"type": "flag"}}`} {
+		fake := natstest.New()
+		fake.Entries[kernel.FlagSubject("staging", "demo-shop", "theme")] = nats.Message{Value: []byte(`"dark"`)}
+		report, _, diagnostic, status := flagsRun(t, flagsRecords(t, document), fake, "clear", "--name", "theme")
+		if status != 0 || len(fake.Writes) != 1 || fake.Writes[0].Headers["KV-Operation"] != "DEL" ||
+			len(fake.Writes[0].Value) != 0 || !fake.Closed ||
+			!strings.HasPrefix(diagnostic, "[AUDIT] operator@example.test flag demo-shop/staging theme cleared\n") {
+			t.Fatalf("status %d, clear %+v, diagnostic %q", status, fake.Writes, diagnostic)
+		}
+		for _, row := range report.Rows {
+			if row.Name == "theme" && (row.Overridden || row.Override != nil || row.Effective != "plain") {
+				t.Fatalf("the row after the clear: %+v", row)
+			}
+		}
 	}
 }
 
-// The text output says what a row means: the value, where it came from, and how old the override is.
+// Text retains the card's useful context after a change; audit is on stderr, never mixed into stdout JSON or rows.
 func TestFlagsTextStatesEachRow(t *testing.T) {
 	fake := natstest.New()
-	fake.Entries[kernel.FlagSubject("staging", "demo-shop", "theme")] = nats.Message{Value: []byte(`"dark"`),
-		StoredAt: flagsClock.Format(time.RFC3339Nano)}
 	fake.Entries[kernel.FlagSubject("staging", "demo-shop", "old-banner")] = nats.Message{Value: []byte("true"),
 		StoredAt: flagsClock.AddDate(0, 0, -20).Format(time.RFC3339Nano)}
 	var out, diagnostic bytes.Buffer
-	status := runWith([]string{"flags", "--records", flagsRecords(t, flagsTestDocument), "--app", "demo-shop",
-		"--env", "staging"}, &out, &diagnostic, flagsCLI("a-seed", fake))
-	if status != 0 {
-		t.Fatalf("status %d: %s", status, diagnostic.String())
+	status := runWith([]string{"app", "flag", "set", "--records", flagsRecords(t, flagsTestDocument), "--app", "demo-shop",
+		"--env", "staging", "--name", "theme", "--value", "dark", "--requested-by", "operator@example.test"},
+		&out, &diagnostic, flagsCLI("a-seed", fake))
+	wanted := "batch-size = 100\ncheckout = false\ntheme = dark (override \"dark\"), set today\n" +
+		"old-banner = true (override true), set 20 days ago, stale (not declared: the app ignores this override)\n"
+	if status != 0 || out.String() != wanted ||
+		diagnostic.String() != "[AUDIT] operator@example.test flag demo-shop/staging theme = \"dark\"\n" {
+		t.Fatalf("status %d, stdout %q, stderr %q", status, out.String(), diagnostic.String())
 	}
-	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
-	wanted := []string{
-		"batch-size = 100",
-		"checkout = false",
-		`theme = dark (override "dark"), set today`,
-		"old-banner = true (override true), set 20 days ago, stale (not declared: the app ignores this override)",
-	}
-	if len(lines) != len(wanted) {
-		t.Fatalf("the lines: %q", lines)
-	}
-	for index, want := range wanted {
-		if lines[index] != want {
-			t.Fatalf("line %d: %q, want %q", index, lines[index], want)
+}
+
+// A review refusal is exact and precedes files, environment/credentials, the store, and any output report.
+func TestFlagsRefusesReviewBeforeIO(t *testing.T) {
+	for _, action := range []string{"set", "clear"} {
+		for _, inputs := range [][]string{nil, {"--records", "nowhere", "--app", "demo-shop", "--env", "staging",
+			"--name", "theme", "--requested-by", "operator@example.test"}} {
+			args := append([]string{"app", "flag", action, "--open-pr"}, inputs...)
+			var out, diagnostic bytes.Buffer
+			status := runWith(args, &out, &diagnostic, cli{
+				readFile: func(string) ([]byte, error) { t.Fatal("read a file"); return nil, nil },
+				getenv:   func(string) string { t.Fatal("read credentials"); return "" },
+				natsStore: func(context.Context, string, string, string) (nats.KV, error) {
+					t.Fatal("opened store")
+					return nil, nil
+				},
+			})
+			want := "refused: effect/unoffered: app flag writes the runtime store; review is not offered\n"
+			if status != 2 || out.Len() != 0 || diagnostic.String() != want {
+				t.Fatalf("%v: status %d, stdout %q, stderr %q", args, status, out.String(), diagnostic.String())
+			}
 		}
 	}
 }
 
-// A malformed declaration is the card's problem, and the overrides are still listed.
-func TestFlagsShowsAProblemAndStillListsOverrides(t *testing.T) {
-	fake := natstest.New()
-	fake.Entries[kernel.FlagSubject("staging", "demo-shop", "old-banner")] = nats.Message{Value: []byte("true"),
-		StoredAt: flagsClock.Format(time.RFC3339Nano)}
-	report, _, _, status := flagsRun(t, flagsRecords(t, `{"checkout": {"type": "flag"}}`), fake)
-	if status != 0 {
-		t.Fatalf("status %d", status)
+// Runtime has neither a read-only spelling nor a review/concurrency alias. Identity and value cannot be implicit.
+func TestFlagsGrammar(t *testing.T) {
+	base := []string{"app", "flag", "set", "--records", "nowhere", "--app", "demo-shop", "--env", "staging", "--name", "theme"}
+	for _, args := range [][]string{
+		{"flags"}, {"flags", "--set", "theme=dark"}, {"app", "flag"}, {"app", "flag", "read"},
+		append(append([]string{}, base...), "--value", "dark"),
+		append(append([]string{}, base...), "--requested-by", "operator@example.test"),
+		append(append([]string{}, base...), "--value", "dark", "--requested-by", ""),
+		append(append([]string{}, base...), "--value", "dark", "--requested-by", " "),
+		append(append([]string{}, base...), "--value", "dark", "--requested-by", "one\n[AUDIT] two"),
+		append(append([]string{}, base...), "--value", "dark", "--requested-by", "operator", "--expect", "revision"),
+		append(append([]string{}, base...), "--value", "dark", "--requested-by", "operator", "--name", "other"),
+		append(append([]string{}, base...), "--value", "dark", "--value", "plain", "--requested-by", "operator"),
+		append(append([]string{}, base...), "--value", "dark", "--requested-by", "operator", "--requested-by", "other"),
+		{"app", "flag", "clear", "--value", "dark"},
+	} {
+		var out, diagnostic bytes.Buffer
+		status := runWith(args, &out, &diagnostic, cli{readFile: func(string) ([]byte, error) {
+			t.Fatal("usage error read a file")
+			return nil, nil
+		}})
+		if status != 2 || out.Len() != 0 || !strings.HasPrefix(diagnostic.String(), "usage:") {
+			t.Errorf("%v: status %d, stdout %q, stderr %q", args, status, out.String(), diagnostic.String())
+		}
 	}
-	if !strings.Contains(report.Problem, "flags.checkout.type") {
-		t.Fatalf("the problem: %q", report.Problem)
-	}
-	if len(report.Rows) != 1 || !report.Rows[0].Undeclared || report.Rows[0].Name != "old-banner" {
-		t.Fatalf("the rows: %+v", report.Rows)
-	}
-}
-
-// An instance that offers no flags document declares none, which is not a problem.
-func TestFlagsWithoutADocumentDeclaresNothing(t *testing.T) {
-	report, out, _, status := flagsRun(t, flagsRecords(t, ""), natstest.New())
-	if status != 0 || report.Problem != "" || len(report.Rows) != 0 {
-		t.Fatalf("status %d, %+v", status, report)
-	}
-	if !strings.Contains(out, `"rows": []`) {
-		t.Fatalf("an empty card: %s", out)
-	}
-	var text, diagnostic bytes.Buffer
-	status = runWith([]string{"flags", "--records", flagsRecords(t, ""), "--app", "demo-shop", "--env", "staging"},
-		&text, &diagnostic, flagsCLI("a-seed", natstest.New()))
-	if status != 0 || text.String() != "demo-shop/staging declares no feature flags.\n" {
-		t.Fatalf("text output: status %d, %q", status, text.String())
+	for _, args := range [][]string{{"app", "flag", "--help"}, {"app", "flag", "set", "--help"}, {"app", "flag", "clear", "--help"}} {
+		if _, outcome := parse(args); outcome != help {
+			t.Errorf("%v: outcome %v", args, outcome)
+		}
 	}
 }
 
-// Every refusal is the card's own words and exit 2: nothing is written, and no report replaces the reason.
+// A refused value/name or failed write never prints a success report or an audit receipt.
 func TestFlagsRefusesInTheCardsOwnWords(t *testing.T) {
-	for _, refused := range []struct {
-		name      string
-		arguments []string
-		want      string
-	}{
-		{"an undeclared flag", []string{"--set", "old-banner=true"},
-			"demo-shop/staging runs an image that does not declare old-banner"},
-		{"a value outside its declaration", []string{"--set", "batch-size=0"},
-			"the value is outside min and max"},
-		{"a value of the wrong type", []string{"--set", "checkout=yes"}, "choose true or false"},
-		{"a set without a value", []string{"--set", "checkout"}, "--set takes FLAG=TEXT"},
-		{"a name that is not a flag's", []string{"--clear", "Not A Flag"}, "not a flag name"},
-		{"a store that cannot be reached", []string{"--set", "theme=dark"}, "cannot reach NATS"},
+	for _, test := range []struct{ action, name, value, want string }{
+		{"set", "old-banner", "true", "demo-shop/staging runs an image that does not declare old-banner"},
+		{"set", "batch-size", "0", "the value is outside min and max"},
+		{"set", "checkout", "yes", "choose true or false"},
+		{"set", "theme", "bright", "the value must be one of plain, dark"},
+		{"clear", "bad/name", "", "not a flag name"},
 	} {
 		fake := natstest.New()
-		if refused.name == "a store that cannot be reached" {
-			fake.Fail = errors.New("cannot reach NATS at nats://nats.messaging.svc.cluster.local:4222: refused")
+		args := []string{"--name", test.name}
+		if test.action == "set" {
+			args = append(args, "--value", test.value)
 		}
-		_, _, diagnostic, status := flagsRun(t, flagsRecords(t, flagsTestDocument), fake, refused.arguments...)
-		if status != 2 || !strings.Contains(diagnostic, refused.want) {
-			t.Fatalf("%s: status %d, %q, want %q", refused.name, status, diagnostic, refused.want)
-		}
-		if len(fake.Writes) != 0 {
-			t.Fatalf("%s wrote %+v", refused.name, fake.Writes)
+		_, out, diagnostic, status := flagsRun(t, flagsRecords(t, flagsTestDocument), fake, test.action, args...)
+		if status != 2 || out != "" || !strings.Contains(diagnostic, test.want) || strings.Contains(diagnostic, "[AUDIT]") || len(fake.Writes) != 0 {
+			t.Errorf("%+v: status %d, stdout %q, stderr %q, writes %+v", test, status, out, diagnostic, fake.Writes)
 		}
 	}
 }
 
-// A usage error is the usage text, twice over when a set and a clear are asked for at once.
-func TestFlagsTakesOneWriteAtMost(t *testing.T) {
-	var out, diagnostic bytes.Buffer
-	status := runWith([]string{"flags", "--records", flagsRecords(t, flagsTestDocument), "--app", "demo-shop", "--env",
-		"staging", "--set", "theme=dark", "--clear", "theme"}, &out, &diagnostic, flagsCLI("a-seed", natstest.New()))
-	if status != 2 || !strings.Contains(diagnostic.String(), "usage:") {
-		t.Fatalf("status %d, %q", status, diagnostic.String())
-	}
-}
-
-// An environment the platform does not have is refused before anything is read.
+// An environment the platform does not have is refused before reading any input.
 func TestFlagsRefusesAnEnvironmentItDoesNotHave(t *testing.T) {
 	var out, diagnostic bytes.Buffer
-	status := runWith([]string{"flags", "--records", "nowhere", "--app", "demo-shop", "--env", "qa"}, &out, &diagnostic,
-		flagsCLI("a-seed", natstest.New()))
+	status := runWith([]string{"app", "flag", "clear", "--records", "nowhere", "--app", "demo-shop", "--env", "qa",
+		"--name", "theme", "--requested-by", "operator"}, &out, &diagnostic, cli{readFile: func(string) ([]byte, error) {
+		t.Fatal("read a file")
+		return nil, nil
+	}})
 	if status != 2 || !strings.Contains(diagnostic.String(), "qa is not an environment: staging or prod") {
 		t.Fatalf("status %d, %q", status, diagnostic.String())
+	}
+}
+
+// A broker can return a newer value than we put: the report and receipt must use the read, not echo the request.
+type flagReadbackStore struct {
+	*natstest.Fake
+	readValue []byte
+	readError error
+}
+
+func (f flagReadbackStore) Put(ctx context.Context, subject string, value []byte, headers map[string]string) error {
+	if err := f.Fake.Put(ctx, subject, value, headers); err != nil {
+		return err
+	}
+	if f.readValue != nil {
+		f.Entries[subject] = nats.Message{Value: f.readValue}
+	}
+	f.Fail = f.readError
+	return nil
+}
+
+func TestFlagsReadBackInsteadOfEchoingInput(t *testing.T) {
+	for _, test := range []struct {
+		stored string
+		want   any
+	}{
+		{`"plain"`, "plain"}, {"null", nil},
+	} {
+		fake := flagReadbackStore{Fake: natstest.New(), readValue: []byte(test.stored)}
+		report, out, diagnostic, status := flagsRun(t, flagsRecords(t, flagsTestDocument), fake, "set", "--name", "theme", "--value", "dark")
+		if status != 0 || report.Rows[2].Override.Value != test.want || !report.Rows[2].Override.Readable ||
+			!strings.Contains(out, `"value": `+test.stored) ||
+			diagnostic != "[AUDIT] operator@example.test flag demo-shop/staging theme = "+test.stored+"\n" {
+			t.Fatalf("status %d, report %+v, stdout %q, audit %q", status, report, out, diagnostic)
+		}
+	}
+}
+
+func TestFlagsReadBackFailureIsNotSuccess(t *testing.T) {
+	fake := flagReadbackStore{Fake: natstest.New(), readError: errors.New("store read failed")}
+	_, out, diagnostic, status := flagsRun(t, flagsRecords(t, flagsTestDocument), fake, "set", "--name", "theme", "--value", "dark")
+	if status != 1 || out != "" || len(fake.Writes) != 1 || !fake.Closed ||
+		diagnostic != "[AUDIT] operator@example.test flag demo-shop/staging theme = unknown\n"+
+			"app flag: write completed, but read-back failed: Overrides could not be read: store read failed\n" {
+		t.Fatalf("status %d, stdout %q, stderr %q, writes %+v", status, out, diagnostic, fake.Writes)
+	}
+}
+
+func TestFlagsStoreFailuresDoNotAudit(t *testing.T) {
+	for _, seed := range []string{"", "a-seed"} {
+		fake := natstest.New()
+		fake.Fail = errors.New("cannot write NATS")
+		var out, diagnostic bytes.Buffer
+		status := runWith([]string{"app", "flag", "clear", "--records", flagsRecords(t, flagsTestDocument), "--app", "demo-shop",
+			"--env", "staging", "--name", "theme", "--requested-by", "operator"}, &out, &diagnostic, flagsCLI(seed, fake))
+		if status != 2 || out.Len() != 0 || diagnostic.Len() == 0 || strings.Contains(diagnostic.String(), "[AUDIT]") || len(fake.Writes) != 0 {
+			t.Fatalf("status %d, stdout %q, stderr %q", status, out.String(), diagnostic.String())
+		}
+	}
+}
+
+// File failures and sign-in failures are not absence and never become a successful runtime change.
+func TestFlagsInputAndSignInFailures(t *testing.T) {
+	for _, test := range []struct {
+		name                 string
+		fileError, openError error
+		status               int
+		want                 string
+	}{
+		{"file", errors.New("cannot read offers"), nil, 1, "io: the instance's offered flags document: cannot read input file"},
+		{"sign-in", nil, errors.New("cannot reach NATS"), 2, "cannot reach NATS"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			opened := false
+			c := flagsCLI("a-seed", nil)
+			c.readFile = func(string) ([]byte, error) { return []byte(flagsTestDocument), test.fileError }
+			c.natsStore = func(context.Context, string, string, string) (nats.KV, error) {
+				opened = true
+				return nil, test.openError
+			}
+			var out, diagnostic bytes.Buffer
+			status := runWith([]string{"app", "flag", "set", "--records", "records", "--app", "demo-shop", "--env", "staging",
+				"--name", "theme", "--value", "dark", "--requested-by", "operator"}, &out, &diagnostic, c)
+			if status != test.status || out.Len() != 0 || diagnostic.String() != test.want+"\n" || opened != (test.fileError == nil) {
+				t.Fatalf("status %d, stdout %q, stderr %q, opened %v", status, out.String(), diagnostic.String(), opened)
+			}
+		})
 	}
 }

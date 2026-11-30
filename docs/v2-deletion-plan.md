@@ -102,7 +102,7 @@ block, and `platform/auth/` is rendered from it, so a rotated key has one source
 ### 2.2 Console
 
 `tools/swhurl/console/` is the larger part: **14 modules import `swhurl.apps`** (`flagstore.py` left with
-`swhurl-v2 flags`). They split into two jobs.
+the Go feature-flag operations, now `swhurl-v2 app flag set|clear`; the standalone `flags` spelling is deleted). They split into two jobs.
 
 **Read / render** (must move to v2 records):
 

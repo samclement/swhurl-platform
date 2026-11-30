@@ -13,8 +13,8 @@ type allocated struct {
 	// spelling is the noun-first operation that replaces it; excluded is the group of what is not the API, which may
 	// still have a spelling.
 	spelling, excluded string
-	// command is, for a route, the command that runs the same thing.
-	command string
+	// commands are, for a route, the commands that run the same operations.
+	commands []string
 	// selectors are the values the step dispatches on, in place of one spelling.
 	selectors []dispatched
 }
@@ -121,7 +121,8 @@ var commandAllocation = []allocated{
 		spelling: "platform notifications heartbeat"},
 	{binding: "clickstack-dashboards", step: "cli.clickstackDashboards", spelling: "platform dashboards"},
 	{binding: "clickstack-bootstrap", step: "cli.clickstackBootstrap", spelling: "platform bootstrap"},
-	{binding: "flags", step: "cli.flags", spelling: "app flag set|clear"},
+	{binding: "app flag set", step: "cli.flags", spelling: "app flag set"},
+	{binding: "app flag clear", step: "cli.flags", spelling: "app flag clear"},
 	{binding: "console", step: "cli.console", spelling: "serve console", excluded: excludedServer},
 	// change becomes --open-pr on its kind's operation.
 	{binding: "change", step: "cli.change", selectors: byKind("new", "team-add", "team-edit", "team-remove",
@@ -141,32 +142,32 @@ var unitSelectors = []dispatched{{value: "reconcile", spelling: "unit reconcile"
 var routeAllocation = []allocated{
 	{binding: "GET /healthz", step: "func literal", excluded: excludedServing},
 	{binding: "GET /static/", step: `http.StripPrefix("/static/", staticHandler(s.static))`, excluded: excludedServing},
-	{binding: "GET /platform", step: "s.platform", spelling: "platform verify", command: "verify"},
-	{binding: "GET /apps", step: "s.apps", spelling: "app status --all", command: "status"},
+	{binding: "GET /platform", step: "s.platform", spelling: "platform verify", commands: []string{"verify"}},
+	{binding: "GET /apps", step: "s.apps", spelling: "app status --all", commands: []string{"status"}},
 	{binding: "GET /catalogue", step: "s.catalogue", excluded: excludedPage},
 	{binding: "GET /egress", step: "s.egress", excluded: excludedPage},
 	{binding: "GET /units/{unit}", step: "s.unit", excluded: excludedPage},
-	{binding: "POST /units/{unit}/{action}", step: "s.startUnit", command: "unit", selectors: unitSelectors},
+	{binding: "POST /units/{unit}/{action}", step: "s.startUnit", commands: []string{"unit"}, selectors: unitSelectors},
 	{binding: "GET /teams", step: "s.teams", excluded: excludedPage},
-	{binding: "POST /teams/{action}", step: "s.changeTeam", command: "change", selectors: []dispatched{
+	{binding: "POST /teams/{action}", step: "s.changeTeam", commands: []string{"change"}, selectors: []dispatched{
 		{value: "add", kind: "team-add"}, {value: "edit", kind: "team-edit"}, {value: "remove", kind: "team-remove"}}},
-	{binding: "POST /team-channel/{action}", step: "s.changeChannel", command: "change", selectors: []dispatched{
+	{binding: "POST /team-channel/{action}", step: "s.changeChannel", commands: []string{"change"}, selectors: []dispatched{
 		{value: "set", kind: "team-channel-set"}, {value: "remove", kind: "team-channel-remove"}}},
 	{binding: "GET /activity", step: "s.activity", excluded: excludedJobs},
 	{binding: "GET /new", step: "s.newApp", excluded: excludedPage},
-	{binding: "GET /apps/{app}/{env}", step: "s.app", spelling: "app status", command: "status"},
-	{binding: "POST /apps/{app}/{env}/{change}", step: "s.changeApp", command: "change", selectors: []dispatched{
+	{binding: "GET /apps/{app}/{env}", step: "s.app", spelling: "app status", commands: []string{"status"}},
+	{binding: "POST /apps/{app}/{env}/{change}", step: "s.changeApp", commands: []string{"change"}, selectors: []dispatched{
 		{value: "scale", kind: "v2-scale"}, {value: "expose", kind: "v2-expose"},
 		{value: "connect", kind: "v2-connect"}, {value: "disconnect", kind: "v2-disconnect"},
 		{value: "allow", kind: "v2-allow"}, {value: "team", kind: "v2-team"}, {value: "promote", kind: "v2-promote"},
 		{value: "remove", kind: "v2-remove"},
 		{value: "egress", refused: "the console offers no egress form"},
 		{value: "schedule", refused: "v2 does not model a schedule"}}},
-	{binding: "POST /apps/{app}/{env}/flags/{flag}", step: "s.changeFlag", spelling: "app flag set|clear",
-		command: "flags"},
-	{binding: "POST /catalogue/{env}/use", step: "s.useOffer", command: "change",
+	{binding: "POST /apps/{app}/{env}/flags/{flag}", step: "s.changeFlag", spelling: "app flag set, app flag clear",
+		commands: []string{"app flag set", "app flag clear"}},
+	{binding: "POST /catalogue/{env}/use", step: "s.useOffer", commands: []string{"change"},
 		selectors: []dispatched{{value: "connect", kind: "v2-connect"}}},
-	{binding: "POST /new/repo", step: "s.newRepo", spelling: "repo create", command: "app-repo"},
+	{binding: "POST /new/repo", step: "s.newRepo", spelling: "repo create", commands: []string{"app-repo"}},
 	{binding: "POST /jobs/{id}/resume", step: "s.resumeJob", excluded: excludedJobs},
 	{binding: "GET /apps/{app}/staging/promotion", step: "s.promotion", excluded: excludedPage},
 	{binding: "GET /jobs/{id}", step: "s.job", excluded: excludedJobs},

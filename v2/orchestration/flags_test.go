@@ -265,3 +265,31 @@ func TestTheReportKeepsJSONValues(t *testing.T) {
 		t.Fatalf("the report: %s", encoded)
 	}
 }
+
+// Both surfaces use this receipt: unknown, unreadable, null and zero/false are distinct stored states.
+func TestFlagAuditUsesTheStoredValue(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		set      bool
+		override *orchestration.FlagOverride
+		want     string
+	}{
+		{"clear", false, nil, "cleared"},
+		{"absent", true, nil, "= unknown"},
+		{"unreadable", true, &orchestration.FlagOverride{}, "= unknown"},
+		{"null", true, &orchestration.FlagOverride{Readable: true}, "= null"},
+		{"false", true, &orchestration.FlagOverride{Readable: true, Value: false}, "= false"},
+		{"zero", true, &orchestration.FlagOverride{Readable: true, Value: float64(0)}, "= 0"},
+		{"string", true, &orchestration.FlagOverride{Readable: true, Value: "one\ntwo"}, `= "one\ntwo"`},
+	} {
+		card := orchestration.FlagCard{}
+		if test.override != nil {
+			card.Rows = []orchestration.FlagRow{{Name: "theme", Overridden: true, Override: *test.override}}
+		}
+		got := orchestration.FlagAudit("operator@example.test", "demo-shop", "staging", "theme", test.set, card)
+		want := "[AUDIT] operator@example.test flag demo-shop/staging theme " + test.want
+		if got != want {
+			t.Errorf("%s: %q, want %q", test.name, got, want)
+		}
+	}
+}

@@ -158,7 +158,7 @@ flowchart LR
 
 | Sub-journey | Console (app page) | Terminal | Takes effect | Detail |
 | --- | --- | --- | --- | --- |
-| 4a. Override a feature flag for one environment | **Feature flags** card | `swhurl-v2 flags --set FLAG=VALUE` | at once (NATS key-value) | [feature flags](apps.md#feature-flags) |
+| 4a. Override a feature flag for one environment | **Feature flags** card | `swhurl-v2 app flag set --name FLAG --value VALUE --requested-by IDENTITY` | at once (NATS key-value) | [feature flags](apps.md#feature-flags) |
 | 4b. Change who can reach it | **Change access** | `app expose --exposure …` | after merge | [who can reach it](apps.md#who-can-reach-it) |
 | 4c. Scale or resize | **Scale** | `app scale --replicas …`, `app memory --limit …` | after merge | [operate an instance](apps.md#operate-an-instance) |
 | 4d. Move it to another team | **Change team** | `app move --team …` | after merge, in every environment | [teams and isolation](apps.md#teams-and-isolation) |
@@ -369,7 +369,7 @@ Names starting `SWHURL_`, `OTEL_` or `KUBERNETES_`, plus `HOST_IP` and `DATABASE
 | Write records | `create`, `app scale\|memory\|expose\|connect\|disconnect\|subscribe\|unsubscribe\|allow\|disallow\|egress\|move`, `promote`, `select-release`, `remove`, `team`, `mint` | Files only; commit and push afterwards |
 | Render and deliver | `records render [--check]`, `records compile`, `deploy`, `records proxy`, `release id`, `instance id` | Files only |
 | Read the cluster | `status [--all]`, `verify --scope cluster or platform`, `flags` (read) | API server, read only |
-| Act on the cluster | `unit --action reconcile, suspend or resume`, `flags --set or --clear`, `restore --confirm` | API server, NATS |
+| Act on the cluster | `unit --action reconcile, suspend or resume`, `app flag set` / `app flag clear` (required `--requested-by`), `restore --confirm` | API server, NATS |
 | Console and GitHub | `console`, `change --kind …` (one pull request per change), `app-repo` | GitHub, cluster reads |
 | Platform services | `notify-serve`, `notifications-check`, `notifications-heartbeat`, `clickstack-dashboards`, `clickstack-bootstrap` | Run as jobs or services |
 | Checks | `check-repo`, `records policy`, `names`, `declaration`, `image-declaration`, `workstreams`, `records chart` | Offline |

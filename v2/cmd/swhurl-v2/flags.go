@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io/fs"
-	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/nats"
 	"github.com/samclement/swhurl-platform/v2/kernel"
@@ -14,12 +14,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/producer"
 )
 
-// flags is the console's Feature flags card and its two writes, without the console: the rows an app declares and the
-// overrides NATS holds for it, and one set or clear. It reads the declaration from the pinned records tree, so a page
-// cannot show a declaration from a different commit than the rows beside it.
-//
-// It writes to NATS, and only there: nothing in Git changes, no cluster object is touched, and the app watches its own
-// keys, so a set reaches it without a new image or a restart.
+// app flag set and clear write only to NATS: nothing in Git changes and the app watches its own keys.
 
 // flagsDocument is the report: the card's rows, and whether this process could write them at all.
 type flagsDocument struct {
@@ -60,12 +55,15 @@ type flagDeclarationOut struct {
 
 // overrideOut is one stored override: its value, or `readable: false` when the stored bytes are not JSON.
 type overrideOut struct {
-	Value    any  `json:"value,omitempty"`
+	Value    any  `json:"value"`
 	Readable bool `json:"readable"`
 }
 
-// flags reads one instance's rows, and writes one override when the caller asks for it.
+// flags changes one override and reports what the store holds, not the text the caller supplied.
 func (c cli) flags(r request) int {
+	if r.openPR {
+		return fail(c.diagnostic, errors.New("refused: effect/unoffered: app flag writes the runtime store; review is not offered"))
+	}
 	environment, application := r.env, r.app
 	if environment != "staging" && environment != "prod" {
 		return fail(c.diagnostic, fmt.Errorf("%s is not an environment: staging or prod", environment))
@@ -84,31 +82,29 @@ func (c cli) flags(r request) int {
 	if store != nil {
 		defer store.Close()
 	}
-	if r.change != "" || r.cleared != "" {
-		if err := writeFlag(ctx, store, environment, application, r.change, r.cleared, declarations); err != nil {
-			return fail(c.diagnostic, err)
-		}
+	set := r.command == "app flag set"
+	var err error
+	if set {
+		err = orchestration.SetFlag(ctx, store, environment, application, r.flagName, r.flagValue, declarations)
+	} else {
+		err = orchestration.ClearFlag(ctx, store, environment, application, r.flagName)
 	}
-	card := orchestration.Flags(ctx, store, environment, application, declarations, problem, c.now())
-	return emitFlags(c, r, environment, application, store != nil, card)
+	if err != nil {
+		return fail(c.diagnostic, err)
+	}
+	card := orchestration.Flags(ctx, store, environment, application, declarations, "", c.now())
+	fmt.Fprintln(c.diagnostic, orchestration.FlagAudit(r.requestedBy, application, environment, r.flagName, set, card))
+	if card.Problem != "" {
+		fmt.Fprintln(c.diagnostic, "app flag: write completed, but read-back failed: "+card.Problem)
+		return 1
+	}
+	card.Problem = problem
+	return emitFlags(c, r, environment, application, card)
 }
 
-// writeFlag is the one write a command line asks for: a set, whose text is typed by the declaration, or a clear.
-func writeFlag(ctx context.Context, store nats.KV, environment, application, set, clear string,
-	declarations []producer.Flag) error {
-	if clear != "" {
-		return orchestration.ClearFlag(ctx, store, environment, application, clear)
-	}
-	name, text, found := splitSetting(set)
-	if !found {
-		return errors.New("--set takes FLAG=TEXT")
-	}
-	return orchestration.SetFlag(ctx, store, environment, application, name, text, declarations)
-}
-
-// emitFlags prints the card: the rows as text, or the document the console reads.
-func emitFlags(c cli, r request, environment, application string, writable bool, card orchestration.FlagCard) int {
-	document := flagsReport(application, environment, writable, card)
+// emitFlags prints the post-write card as rows or a typed JSON document.
+func emitFlags(c cli, r request, environment, application string, card orchestration.FlagCard) int {
+	document := flagsReport(application, environment, card)
 	if r.json {
 		data, err := json.MarshalIndent(document, "", "  ")
 		if err != nil {
@@ -130,8 +126,8 @@ func emitFlags(c cli, r request, environment, application string, writable bool,
 }
 
 // flagsReport is the card as a document: each row's facts, and the problem that kept any of them out.
-func flagsReport(application, environment string, writable bool, card orchestration.FlagCard) flagsDocument {
-	document := flagsDocument{Kind: "v2-flags", Version: 1, Writable: writable, Problem: card.Problem,
+func flagsReport(application, environment string, card orchestration.FlagCard) flagsDocument {
+	document := flagsDocument{Kind: "v2-flags", Version: 1, Writable: true, Problem: card.Problem,
 		Rows: make([]flagsDocumentRow, 0, len(card.Rows))}
 	document.Instance.Application, document.Instance.Environment = application, environment
 	for _, row := range card.Rows {
@@ -229,12 +225,6 @@ func days(age int) string {
 	return fmt.Sprintf("%d days ago", age)
 }
 
-// splitSetting splits --set at its first = and is the name and the form's text, which the declaration types.
-func splitSetting(set string) (string, string, bool) {
-	name, text, found := strings.Cut(set, "=")
-	return name, text, found
-}
-
 // offeredFlags reads the document an instance's offers folder holds: no file at all is an instance that declares no
 // flags, and any other failure is the read's own.
 func (c cli) offeredFlags(path, what string) ([]byte, int) {
@@ -249,8 +239,7 @@ func (c cli) offeredFlags(path, what string) ([]byte, int) {
 	return nil, 1
 }
 
-// flagStore signs this process in to NATS with the seed in its environment: no seed is no store, which the card states
-// rather than failing, since it can still show what the app declares.
+// flagStore signs this process in to NATS with the seed in its environment; no seed is no writable store.
 func (c cli) flagStore(ctx context.Context) (nats.KV, error) {
 	seed := c.environment("NATS_SEED")
 	if seed == "" {
@@ -269,4 +258,23 @@ func (c cli) flagStore(ctx context.Context) (nats.KV, error) {
 		return nil, err
 	}
 	return store, nil
+}
+
+// registerRuntimeFlags keeps the two runtime operations' grammar beside their adapter.
+func (r *request) registerRuntimeFlags(flags *flag.FlagSet, command string) bool {
+	if command != "app flag set" && command != "app flag clear" {
+		return false
+	}
+	flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
+	flags.Var(&once{value: &r.app}, "app", "application")
+	flags.Var(&once{value: &r.env}, "env", "environment: staging or prod")
+	flags.Var(&once{value: &r.flagName}, "name", "the flag whose override changes")
+	flags.Var(&once{value: &r.requestedBy}, "requested-by", "who asked for it, as the audit line states them")
+	if command == "app flag set" {
+		r.flagValueFlag = &once{value: &r.flagValue}
+		flags.Var(r.flagValueFlag, "value", "the new value as text, typed by the flag's declaration")
+	}
+	flags.Var(&onceBool{value: &r.openPR}, "open-pr", "refused: runtime changes offer no review")
+	flags.Var(&onceBool{value: &r.json}, "json", "print the v2-flags read-back instead of the rows")
+	return true
 }

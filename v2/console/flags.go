@@ -2,8 +2,6 @@ package console
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -15,7 +13,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/producer"
 )
 
-// FlagStore is the console's feature flag overrides in NATS, as the flags command reads them: one store, opened on
+// FlagStore is the console's feature flag overrides in NATS: one store, opened on
 // first use and kept, since the store reconnects by itself. It is safe for concurrent use: requests share it.
 type FlagStore struct {
 	// Seed signs the console in; empty is a console with no key, which opens no store and has no error.
@@ -96,27 +94,12 @@ func (f *FlagStore) Change(ctx context.Context, instance pages.Instance, tree ma
 	if err != nil {
 		return change.Name + ": " + err.Error(), http.StatusBadRequest
 	}
-	done := "cleared"
+	var card orchestration.FlagCard
 	if change.Set {
-		card := orchestration.Flags(ctx, store, instance.Env, instance.App, declaration, declarationProblem, f.Now())
-		done = "= " + storedValue(card, change.Name)
+		card = orchestration.Flags(ctx, store, instance.Env, instance.App, declaration, declarationProblem, f.Now())
 	}
 	if f.Audit != nil {
-		f.Audit(fmt.Sprintf("[AUDIT] %s flag %s/%s %s %s", change.Identity, instance.App, instance.Env, change.Name, done))
+		f.Audit(orchestration.FlagAudit(change.Identity, instance.App, instance.Env, change.Name, change.Set, card))
 	}
 	return "", 0
-}
-
-// storedValue is the value the write left one flag at, as the card reads it back.
-func storedValue(card orchestration.FlagCard, name string) string {
-	for _, row := range card.Rows {
-		if row.Name == name && row.Overridden {
-			encoded, err := json.Marshal(row.Override.Value)
-			if err != nil {
-				return "unknown"
-			}
-			return string(encoded)
-		}
-	}
-	return "unknown"
 }

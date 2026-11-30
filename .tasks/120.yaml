@@ -1,0 +1,92 @@
+id: 120
+title: "Top-level API T3: derivation nouns and removal of seven old spellings"
+state: done
+scope:
+  - v2/cmd/swhurl-v2/**
+  - v2/console/**
+  - v2/chart.sh
+  - v2/check-rendered.sh
+  - v2/kernel/compile.go
+  - Makefile
+  - AGENTS.md
+  - platform/egress/kustomization.yaml
+  - .pi/skills/verify-swhurl-platform/SKILL.md
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+  - docs/commands.md
+  - docs/apps.md
+  - docs/architecture.md
+  - docs/console.md
+  - docs/services.md
+  - docs/operations.md
+  - docs/journeys.md
+  - docs/iteration-2-plan.md
+  - .pi/skills/verify-swhurl-platform/features/connections.md
+  - .pi/skills/verify-swhurl-platform/features/instance-configuration.md
+  - .pi/skills/verify-swhurl-platform/features/promotion.md
+checks:
+  - make check check-v2
+  - make check-repo check-docs check-apps
+  - (cd v2 && go test ./... -count=1)
+  - bash -c 'set -e; while IFS= read -r -d "" f; do bash -n "$f"; done < <(find host tests/fixtures v2 -type f -name "*.sh" -print0)'
+  - |-
+    bash -c 'set -Eeuo pipefail
+    d=$(mktemp -d)
+    trap '"'"'rm -rf "$d"'"'"' EXIT
+    (cd v2 && GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go build -o "$d/swhurl-v2" ./cmd/swhurl-v2)
+    mkdir "$d/tree"
+    git ls-files -z | tar --null -T - -c | tar -x -C "$d/tree"
+    unshare -Urn "$d/swhurl-v2" records render --records "$d/tree/v2-records" --profile "$d/tree/v2/testdata/profile.json" --out "$d/tree" --check > "$d/out.json"
+    jq -e '"'"'.kind == "v2-render" and .check == true and (.differences | length) == 0'"'"' "$d/out.json" > /dev/null'
+  - git diff --check
+after:
+  - 119
+reason: null
+notes:
+  - at: 2026-11-30T07:58:16.976Z
+    commit: ea5edc3cae6f
+    text: "Operator requests push T2 then /conduct next T3; reviewer resolves approvals. T2 pushed ea5edc3c with make check/check-v2 passed. Reviewer 01M8NQ8M89YDF58GB5KSK5JH8E approves SINGLE complete T3 block0, all seven renames: records render|compile|policy|proxy|chart, release id, instance id. Delete old spellings, NO aliases, NO JSON wire kind/version changes, no dependencies or T4+. Direct multiword commands keys approved; add usage coverage and table tests proving legacy names absent and parsed as unknown command (exit2 alone insufficient), noun help/missing/invalid subcommands. Migrate all current callers, scripts, Makefile, console quoted render commands, docs and verification skill. Golden changes ONLY command spelling; inspect each. Historical evidence keeps original spellings; reviewed grep allows migration prose and negative tests. docs/v2-status.md/workstreams/api-surface-review update current progress and one dated current-state evidence entry; record capability ownership/design before edit. Task checks include working-files network-isolated doctor (NOT git archive HEAD). No worker commits/push/live effects; conductor tk land. Scout full final inventory available in /tmp/pi-tool-output-37b2fd58-fbc7-49b4-988f-fcd79c1351d1.txt (JSON result.output); optional block1 OMIT. Do not claim independent final approval yet: conductor will request reviewer on completed work. Real approval/scope questions: ask via subagent question, reviewer settles bounded ones. Base main ea5edc3c."
+  - at: 2026-11-30T08:08:12.269Z
+    commit: ea5edc3cae6f
+    text: 'scope: added [".pi/skills/verify-swhurl-platform/features/connections.md",".pi/skills/verify-swhurl-platform/features/instance-configuration.md",".pi/skills/verify-swhurl-platform/features/promotion.md"]; reason: Reviewer 01M8NQWA55SSBCAA51C7QBS0R5 approves T3 completeness: migrate seven existing executable callers under operator delegated approvals'
+  - at: 2026-11-30T08:08:39.855Z
+    commit: ea5edc3cae6f
+    text: "released: First worker workflow reached its 3000000-token budget while task active. /conduct allows one relaunch; preserve this worktree and all partial changes."
+  - at: 2026-11-30T08:09:56.898Z
+    commit: ea5edc3cae6f
+    text: "Relaunch: inherited partial diff (42 files: dispatcher noun parsing, usage, allocation/api, goldens, Makefile, scripts, skills). go build + go test ./cmd/swhurl-v2 ./console pass. Remaining: verify legacy-name tests, grep callers, docs."
+  - at: 2026-11-30T08:11:59.029Z
+    commit: ea5edc3cae6f
+    text: "Docs progress done: api-surface-review banner+T3 row, workstreams row (T3 delivered, next T4), current-state 30 Nov entry, skill instance-configuration line. Golden diffs inspected: spelling-only. Next: run task checks, tk done."
+  - at: 2026-11-30T08:12:39.746Z
+    commit: ea5edc3cae6f
+    text: "Ownership: original worker call was still live and was stopped by conductor; relaunch worker is sole writer. All partial edits from both attempts retained and reviewed, none reverted."
+  - at: 2026-11-30T08:20:37.157Z
+    commit: ea5edc3cae6f
+    text: "Approval (reviewer 01M8NRDSP76Z40QNM790AWKME9 gen2, operator-delegated): task-120-only exception: set v2-status Uncommitted: `v2/`, pass all task checks, make ONE scoped checkpoint commit on branch dsa/01M8NQCTC4QD13GWHASGDXTX96/task-120 excluding .tasks/, then restore Uncommitted: none and run tk done. Conductor tk land commits final status correction + task metadata. No push/main commit."
+  - at: 2026-11-30T08:23:00.768Z
+    commit: 473642c956dd
+    text: "Checkpoint 473642c9 on task branch (56 scoped files, no .tasks); all 7 task checks passed before it with Uncommitted: `v2/`. Restored Uncommitted: none (uncommitted) for conductor's landing commit; running tk done."
+  - at: 2026-11-30T08:23:07.868Z
+    commit: 473642c956dd
+    text: "done: T3: records render|compile|policy|proxy|chart, release id, instance id replace 7 old verbs (deleted, no alias; parse as unknown, exit 2). JSON kinds/flags unchanged. Callers, Makefile, scripts, console quote, goldens (spelling-only), skill, docs, progress pages migrated. Checkpoint 473642c9; v2-status Uncommitted: none left uncommitted. Offline only; not deployed."
+  - at: 2026-11-30T08:23:07.868Z
+    commit: 473642c956dd
+    text: "followup: report: checks before checkpoint (Uncommitted: `v2/`): make check check-v2, make check-repo check-docs check-apps, go test ./... in v2, bash -n over all .sh, network-less doctor records render --check (172 files, 0 differ), git diff --check — all exit 0."
+  - at: 2026-11-30T08:23:07.868Z
+    commit: 473642c956dd
+    text: "followup: report: workflow exception approved by reviewer 01M8NRDSP76Z40QNM790AWKME9 gen2: one scoped checkpoint commit 473642c9 on the task branch (56 files, no .tasks/); docs/v2-status.md line 5 restored to 'Uncommitted: none' in the working tree; conductor's tk land commits it with task metadata."
+  - at: 2026-11-30T08:23:07.868Z
+    commit: 473642c956dd
+    text: "followup: report: tests: TestCommandWords (old spellings, lone/unknown nouns, noun --help, each new key parses), TestUsageNamesEveryCommand (every dispatched command has a usage line, no old spelling). Dated current-state entries and docs/v2-deletion-plan.md keep the old spellings as history."
+  - at: 2026-11-30T08:23:07.868Z
+    commit: 473642c956dd
+    text: "followup: report: deleted: the seven command keys render, compile, policy, proxy, chart, release-id, instance-revision; no aliases. Not verified: console image built from this change, anything live. Final independent review still pending."
+  - at: 2026-11-30T08:30:49.822Z
+    commit: ea5edc3cae6f
+    text: Final independent reviewer 01M8NRZZCF3GD4F81HPDW1AGH4 APPROVES ea5edc3c..473642c9 plus pending Uncommitted:none correction, no issues. Verified seven spellings/removal/help/callers/API/allocation/wire kinds and 13 spelling-only goldens. Reran go test ./... -count=1, make check-docs check-repo, shell syntax, git diff --check ea5edc3c successfully. Other gates/doctor reported by worker, no live/image checks. Proceed tk land on recorded main base then full merged-main task gates. No T3 push authorized by conductor interpretation; report landed work locally.
+  - at: 2026-11-30T08:30:50.046Z
+    commit: ea5edc3cae6f
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8NQCTC4QD13GWHASGDXTX96/task-120","branch":"dsa/01M8NQCTC4QD13GWHASGDXTX96/task-120","base":"main","onto":"ea5edc3cae6f865d68c31de09f71d8e7dd58260f","start":"473642c956ddefad53e8c0420736104c845bd97f","tree":"2afc231cf61c6d86336a29674171af9cf0c814ea"}'

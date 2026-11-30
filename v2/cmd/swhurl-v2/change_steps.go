@@ -51,6 +51,9 @@ func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (s
 		}
 		result, err := apps.EditIn(tree, step.App, step.Env, setting, c.writer)
 		return result.Summary(), err
+	case console.DeclarationStep:
+		result, err := apps.EditIn(tree, step.App, step.Env, step.Setting, c.writer)
+		return result.Summary(), err
 	case console.RemoveStep:
 		result, err := apps.RemoveIn(tree, step.App, step.Env, c.writer)
 		return result.Summary(), err

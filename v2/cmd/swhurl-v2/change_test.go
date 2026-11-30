@@ -174,6 +174,96 @@ func TestChangeCLIScale(t *testing.T) {
 	}
 }
 
+// connectSource is a repository whose demo-orders/staging record states the calls and subscriptions the change
+// starts from, with a broker key so a subscription may be stated at all.
+func connectSource(t *testing.T, calls, subscriptions []string) (*githubtest.ConsoleFake, *githubtest.PublisherFake) {
+	t.Helper()
+	tree := changeTreeFiles(t)
+	var record map[string]any
+	if err := json.Unmarshal(fixture(t, "staging.json"), &record); err != nil {
+		t.Fatal(err)
+	}
+	if calls == nil {
+		calls = []string{}
+	}
+	if subscriptions == nil {
+		subscriptions = []string{}
+	}
+	record["calls"] = calls
+	record["events"] = map[string]any{"key": "UA7ZLBBXHVDXOTNNDGOPVWCXCH4OBVFBR7TQFRDUKWJ3NAZVV64DXEV4",
+		"subscriptions": subscriptions}
+	data, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree["v2-records/demo-orders/staging/instance.json"] = string(data)
+	tree["v2-records/demo-orders/staging/events.sops.yaml"] = "sops:\n"
+	source := &githubtest.ConsoleFake{Commit: changeRevision, Archive: changeTarball(t, tree)}
+	return source, githubtest.NewPublisher(githubtest.PublisherScenario())
+}
+
+// A connect changes every list its request names: both edits run and report, the pull request quotes both, and the
+// published record states both.
+func TestChangeCLIConnectChangesCallsAndSubscriptions(t *testing.T) {
+	source, publisher := connectSource(t, []string{"demo-shop"}, []string{"demo-shop.order"})
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-connect",
+		"--app", "demo-orders", "--env", "staging", "--call", "billing", "--subscribe", "billing.charged",
+		"--requested-by", "operator@example.test")
+	if status != 0 {
+		t.Fatalf("change exited %d: %s%s", status, diagnostic, stdout)
+	}
+	previous := -1
+	for _, line := range []string{"demo-orders/staging calls: ", "demo-orders/staging subscriptions: ", "render: "} {
+		at := strings.Index(stdout, line)
+		if at <= previous {
+			t.Errorf("the change did not run %q after the previous step:\n%s", line, stdout)
+		}
+		previous = at
+	}
+	if len(publisher.Pulls) != 1 {
+		t.Fatalf("the change opened %d pull requests", len(publisher.Pulls))
+	}
+	body := publisher.Pulls[0].Body
+	for _, line := range []string{"--set calls=demo-shop,billing",
+		"--set subscriptions=demo-shop.order,billing.charged"} {
+		if !strings.Contains(body, line) {
+			t.Errorf("the pull request's body does not quote %q:\n%s", line, body)
+		}
+	}
+	written := false
+	for _, blob := range publisher.Blobs {
+		record, err := kernel.DecodeInstance(blob)
+		if err != nil {
+			continue
+		}
+		if reflect.DeepEqual(record.Calls, []string{"billing", "demo-shop"}) &&
+			reflect.DeepEqual(record.Events.Subscriptions, []string{"demo-shop.order", "billing.charged"}) {
+			written = true
+		}
+	}
+	if !written {
+		t.Error("the pull request does not carry the record with both declarations")
+	}
+}
+
+// A connect that would change nothing is refused before a step runs: the job reports the download and the refusal,
+// and nothing is written.
+func TestChangeCLIConnectRefusesANoOp(t *testing.T) {
+	source, publisher := connectSource(t, []string{"demo-caller"}, nil)
+	status, stdout, diagnostic := changeRun(t, source, publisher, "change", "--kind", "v2-connect",
+		"--app", "demo-orders", "--env", "staging", "--call", "demo-caller", "--requested-by", "operator@example.test")
+	if status != 2 || !strings.Contains(diagnostic, "refused: change: nothing_changed: calls already states exactly that") {
+		t.Fatalf("change exited %d: %s%s", status, diagnostic, stdout)
+	}
+	if stdout != "Downloading owner/repo main (0123456)\n" {
+		t.Errorf("a no-op ran a step:\n%s", stdout)
+	}
+	if len(publisher.Commits)+len(publisher.Pulls)+len(publisher.Blobs) != 0 {
+		t.Errorf("a no-op wrote %d commits, %d pull requests and %d blobs", len(publisher.Commits),
+			len(publisher.Pulls), len(publisher.Blobs))
+	}
+}
+
 // A dry run applies the change and says what it would carry, and writes nothing to GitHub.
 func TestChangeCLIDryRun(t *testing.T) {
 	source, publisher := changeSources(t)
@@ -393,6 +483,10 @@ func stepRequest(step console.Step, tree files.Checkout, revision string) reques
 			exposure: step.Exposure, profile: tree.Profile, out: tree.Root}
 	case console.EditStep:
 		return request{command: "edit", records: tree.Records, app: step.App, env: step.Env, change: step.Setting,
+			profile: tree.Profile, out: tree.Root, callFile: tree.Calls, egressFile: tree.Egress}
+	case console.DeclarationStep:
+		return request{command: "edit", records: tree.Records, app: step.App, env: step.Env,
+			change:  step.Setting.Name + "=" + strings.Join(step.Values, ","),
 			profile: tree.Profile, out: tree.Root, callFile: tree.Calls, egressFile: tree.Egress}
 	case console.RemoveStep:
 		return request{command: "remove", records: tree.Records, app: step.App, env: step.Env, profile: tree.Profile,

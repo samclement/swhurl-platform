@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Connectivity plans typed declaration changes, offline (30 November 2026)
+
+- **Capabilities: connectivity and the console** (Top-level API T4, the replan's second slice, task 124, from
+  `1c2681f3`). `v2/connectivity/rules/declarations.go` replaces `ConnectionSettings`, `AllowSettings` and their
+  `name=value` strings with typed results: `Declaration` (a whole list and whether the change alters it) and
+  `Connections` (calls and subscriptions), produced by `Connect` and `Allow`. A list the request leaves as it is is
+  absent from a mixed change, so only the steps that move are planned; a request that alters no list refuses
+  `nothing_changed` before any write. Merging keeps the record's order, deduplicates additions, removes before
+  adding, lets an addition win an overlap, and treats an absent removal or a duplicate addition as nothing. The
+  console's `DeclarationStep` carries the typed `apps.Calls`/`apps.Subscriptions`/`apps.Allows` setting from task
+  123 and its values; `swhurl-v2 change` runs that setting through `apps.EditIn` rather than re-parsing text, and
+  the pull request's `--set` line is rendered from the typed values. Every command spelling, quote, report, refusal
+  code and all 14 console kinds and routes are unchanged; the parity goldens did not move.
+- **Verification performed:** the gates `tk done 124` runs (`make check check-v2`, the `bash -n` loop over
+  `host/*.sh` and `tests/fixtures/*.sh`, and `git diff --check`); while changing, `cd v2 && go test
+  ./connectivity/... ./console/ ./cmd/swhurl-v2/`, the connect and quote tests, and `go test ./archtest -run
+  TestPublicAPI -update` for the intended API change. New cases cover typed deltas and refusals, merge
+  order/deduplication/overlap, the omitted unchanged list, caller-list ownership, the console's compound and mixed
+  steps, and the command's compound connect and no-op refusal with no GitHub write.
+- **Not exercised:** offline only; no live behaviour changed. `edit --set` and `ParseSetting` remain until the
+  public `app …` cutover, and the scalar and team console steps remain strings until their slice.
+
 ## Typed edit bindings land behind the unchanged parser, offline (30 November 2026)
 
 - **Capability: apps** (Top-level API T4, the replan's first slice, task 123, from `db9e8ef1`).
@@ -33,7 +55,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   notification checker job succeeded on the image. These live outcomes were reported by the deploying session and not
   rerun by task 121; task 121 checked only the two committed pins.
 - **Capability: apps and connectivity** (Top-level API T4 baseline, task 121, tests only, from `49c999d0`). Before the
-  typed cutover (task 122) removes `edit --set`, the current behaviour is pinned: `connectivity/rules` — a request that
+  typed cutover removed `edit --set`, the then-current behaviour was pinned: `connectivity/rules` — a request that
   names calls and subscriptions writes calls first; a list the request names but leaves as it is refuses the whole
   request even beside a list it changes (`nothing_changed: <list> already states exactly that`); an absent removal
   beside a real change is nothing, not a refusal. `console` (`TestDeclarationStepsAreTheRecordsDelta`) — a connect,

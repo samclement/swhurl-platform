@@ -666,10 +666,10 @@ connectivity/rules: func (*Refusal) Error() string
 connectivity/rules: func (Offers) APIText() string
 connectivity/rules: func (Offers) EventText(name string) string
 connectivity/rules: func Allocation(revision string, instances []Records, previous kernel.EgressDocument, backupHost string) (kernel.EgressDocument, error)
+connectivity/rules: func Allow(current kernel.InstanceSpec, allows, disallows []string) (Declaration, error)
 connectivity/rules: func AllowDeclaration() operations.Declaration
-connectivity/rules: func AllowSettings(current kernel.InstanceSpec, allows, disallows []string) ([]string, error)
+connectivity/rules: func Connect(current kernel.InstanceSpec, calls, subscriptions, dropCalls, dropSubscriptions []string) (Connections, error)
 connectivity/rules: func ConnectDeclaration() operations.Declaration
-connectivity/rules: func ConnectionSettings(current kernel.InstanceSpec, calls, subscriptions, dropCalls, dropSubscriptions []string) ([]string, error)
 connectivity/rules: func ConnectionsOf(data []byte, application, environment string) (kernel.Connections, error)
 connectivity/rules: func DecodeConnectionsDocument(data []byte) (kernel.ConnectionsDocument, error)
 connectivity/rules: func DecodeEgressDocument(data []byte) (kernel.EgressDocument, error)
@@ -681,6 +681,8 @@ connectivity/rules: func EventsKey(instance []byte) string
 connectivity/rules: func InstanceEgress(document []byte, application, environment string) (*kernel.Egress, error)
 connectivity/rules: func Resolve(revision string, instances []Records) (kernel.ConnectionsDocument, error)
 connectivity/rules: func SubscribersOf(data []byte, application, environment string) ([]string, error)
+connectivity/rules: type Connections struct {Calls, Subscriptions Declaration}
+connectivity/rules: type Declaration struct {Values []string Changed bool}
 connectivity/rules: type OfferedAPI struct {Description string Operations []Operation}
 connectivity/rules: type OfferedEvent struct {Name, Description string Payload, Example Value}
 connectivity/rules: type Offers struct {API *OfferedAPI Events []OfferedEvent Problem string}
@@ -723,6 +725,8 @@ console: func (Change) Target(name, env string) string
 console: func (Change) Team() bool
 console: func (CreateStep) Operation() Operation
 console: func (CreateStep) Quote() string
+console: func (DeclarationStep) Operation() Operation
+console: func (DeclarationStep) Quote() string
 console: func (EditStep) Operation() Operation
 console: func (EditStep) Quote() string
 console: func (NewAppRead) Callable() map[string]bool
@@ -805,6 +809,7 @@ console: type ChangeProposal struct {Request Kind, Identity, Repository string A
 console: type ChangeReads struct {OpenPulls func(context.Context) ([]pages.OpenPull, string) Pull func(context.Context, int) (pages.Pull, error) Target func(ctx context.Context, commit, unit string) (pages.Render, error) Main func(context.Context) (map[string]pages.Render, error) Rows func(context.Context) (map[string]*pages.AppRow, error) Capture func(context.Context, pages.Job) Reach func(context.Context, pages.Job) Now time.Time}
 console: type ChangeView struct {ID string Track pages.Track Open bool Job *ChangeJobView PR *OpenPullView}
 console: type CreateStep struct {App, Team, Image, Exposure string}
+console: type DeclarationStep struct {App, Env string Setting apps.Setting Values []string}
 console: type EditStep struct {App, Env, Setting string}
 console: type FlagCards func(ctx context.Context, instance pages.Instance, declaration []producer.Flag, problem string) (orchestration.FlagCard, bool)
 console: type FlagChange struct {Name string Set bool Value string Identity string}

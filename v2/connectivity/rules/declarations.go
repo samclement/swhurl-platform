@@ -16,47 +16,54 @@ type Refusal struct{ Subject, Reason string }
 
 func (r *Refusal) Error() string { return "refused: " + r.Subject + ": " + r.Reason }
 
-// ConnectionSettings is the settings a connect or a disconnect writes, in v2's own words: the calls list and then the
-// subscriptions one, and only those the change alters. A change that alters neither is refused before any file is
-// written, in the words the operator's form can show.
-func ConnectionSettings(current kernel.InstanceSpec, calls, subscriptions, dropCalls, dropSubscriptions []string) ([]string, error) {
-	settings, err := declarationSetting("calls", current.Calls, calls, dropCalls)
-	if err != nil {
-		return nil, err
-	}
-	subscriptions, err = declarationSetting("subscriptions", current.Events.Subscriptions, subscriptions, dropSubscriptions)
-	if err != nil {
-		return nil, err
-	}
-	return append(settings, subscriptions...), nil
+// Declaration is one list whole after a change, and whether the change alters it. A list the change leaves as the
+// record states it is unchanged, and a change that alters none is refused before any file is written.
+type Declaration struct {
+	Values  []string
+	Changed bool
 }
 
-// AllowSettings is the one setting a change to who may call an instance writes: the allows list of the record, with
-// the grants it already states kept.
-func AllowSettings(current kernel.InstanceSpec, allows, disallows []string) ([]string, error) {
-	settings, err := declarationSetting("allows", current.Allows, allows, disallows)
-	if err != nil {
-		return nil, err
+// Connections is the calls and the subscriptions a connect or a disconnect states, each list whole.
+type Connections struct{ Calls, Subscriptions Declaration }
+
+// Connect is the calls and subscriptions a connect or a disconnect sets from the lists the record states. Every list
+// it alters is stated whole; a list the change leaves as it is stays out of it, and a change that alters neither is
+// refused in the words the operator's form can show.
+func Connect(current kernel.InstanceSpec, calls, subscriptions, dropCalls, dropSubscriptions []string) (Connections, error) {
+	change := Connections{
+		Calls:         declarationChange(current.Calls, calls, dropCalls),
+		Subscriptions: declarationChange(current.Events.Subscriptions, subscriptions, dropSubscriptions),
 	}
-	return settings, nil
+	if change.Calls.Changed || change.Subscriptions.Changed {
+		return change, nil
+	}
+	requested := make([]string, 0, 2)
+	if len(calls)+len(dropCalls) > 0 {
+		requested = append(requested, "calls")
+	}
+	if len(subscriptions)+len(dropSubscriptions) > 0 {
+		requested = append(requested, "subscriptions")
+	}
+	return Connections{}, unchanged(requested)
 }
 
-// declarationSetting is one list's change as one setting, or nothing when the change leaves the list as it is.
-func declarationSetting(name string, current, adds, drops []string) ([]string, error) {
-	if len(adds) == 0 && len(drops) == 0 {
-		return nil, nil
+// Allow is the grants a change to who may call the instance states, from the grants the record holds.
+func Allow(current kernel.InstanceSpec, allows, disallows []string) (Declaration, error) {
+	change := declarationChange(current.Allows, allows, disallows)
+	if change.Changed {
+		return change, nil
 	}
-	merged := mergeDeclarations(current, adds, drops)
-	if equalDeclaration(merged, current) {
-		return nil, &Refusal{"change", "nothing_changed: " + name + " already states exactly that"}
+	requested := make([]string, 0, 1)
+	if len(allows)+len(disallows) > 0 {
+		requested = append(requested, "allows")
 	}
-	return []string{name + "=" + joinList(merged)}, nil
+	return Declaration{}, unchanged(requested)
 }
 
-// mergeDeclarations is one declaration list after additions and removals: the list's own order is kept, an addition
-// already present is not repeated, and removing something absent is nothing. A console change asks for a delta and
-// never for a whole list, so a change that was merged but is not yet applied is not undone by the next one.
-func mergeDeclarations(current, adds, drops []string) []string {
+// declarationChange is one list after additions and removals: the list's own order is kept, an addition already
+// present is not repeated, and removing something absent is nothing. A console change asks for a delta and never for a
+// whole list, so a change that was merged but is not yet applied is not undone by the next one.
+func declarationChange(current, adds, drops []string) Declaration {
 	merged := make([]string, 0, len(current)+len(adds))
 	for _, name := range current {
 		if !slices.Contains(drops, name) {
@@ -69,9 +76,18 @@ func mergeDeclarations(current, adds, drops []string) []string {
 		}
 	}
 	if len(merged) == 0 {
-		return nil
+		merged = nil
 	}
-	return merged
+	return Declaration{Values: merged, Changed: !equalDeclaration(merged, current)}
+}
+
+// unchanged refuses a change that would leave every list as the record states it. requested names the lists the
+// change stated, in the order the change states them, so the refusal names the fact that did not move.
+func unchanged(requested []string) error {
+	if len(requested) == 0 {
+		return &Refusal{Subject: "change", Reason: "nothing_changed: nothing to change"}
+	}
+	return &Refusal{Subject: "change", Reason: "nothing_changed: " + requested[0] + " already states exactly that"}
 }
 
 // equalDeclaration is whether two declaration lists state the same names in the same order.
@@ -85,16 +101,4 @@ func equalDeclaration(made, current []string) bool {
 		}
 	}
 	return true
-}
-
-// joinList is a declaration list as a setting's value.
-func joinList(names []string) string {
-	value := ""
-	for index, name := range names {
-		if index > 0 {
-			value += ","
-		}
-		value += name
-	}
-	return value
 }

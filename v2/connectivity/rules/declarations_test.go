@@ -24,13 +24,20 @@ func TestConnectionSettingsAreADelta(t *testing.T) {
 			want: "calls=,subscriptions="},
 		{name: "an addition the record already states changes nothing else", calls: []string{"orders"},
 			want: "nothing_changed"},
+		{name: "add a call and a subscription, calls first", calls: []string{"billing"}, subscriptions: []string{"billing.charged"},
+			want: "calls=orders,billing,subscriptions=orders.shipped,billing.charged"},
+		// a list the request names but leaves as it is refuses the whole request, even beside a list it changes
+		{name: "a changed call beside an unchanged subscription", calls: []string{"billing"},
+			subscriptions: []string{"orders.shipped"}, want: "nothing_changed: subscriptions already states exactly that"},
+		{name: "an unchanged call beside a changed subscription", calls: []string{"orders"},
+			subscriptions: []string{"billing.charged"}, want: "nothing_changed: calls already states exactly that"},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			got, err := rules.ConnectionSettings(current, scenario.calls, scenario.subscriptions,
 				scenario.dropCalls, scenario.dropSubscriptions)
 			if strings.Contains(scenario.want, "nothing_changed") {
-				if err == nil || !strings.Contains(err.Error(), "nothing_changed") {
-					t.Fatalf("err = %v, want nothing_changed", err)
+				if err == nil || !strings.Contains(err.Error(), scenario.want) {
+					t.Fatalf("err = %v, want %s", err, scenario.want)
 				}
 				return
 			}
@@ -77,6 +84,11 @@ func TestAllowSettings(t *testing.T) {
 		strings.Join(got, ",") != "allows=web,team:payments,billing" {
 		t.Errorf("an addition beside its own removal = %v, %v", got, err)
 	}
+	// removing an absent grant beside a real change is nothing within that change, not a refusal of it
+	if got, err := rules.AllowSettings(current, []string{"billing"}, []string{"absent"}); err != nil ||
+		strings.Join(got, ",") != "allows=web,team:payments,billing" {
+		t.Errorf("an addition beside an absent removal = %v, %v", got, err)
+	}
 }
 
 // Declaration deltas preserve the record's order, deduplicate additions, and apply removals before additions.
@@ -93,6 +105,7 @@ func TestConnectionSettingsMergeDeclarations(t *testing.T) {
 		{name: "remove every declaration", current: []string{"a", "b"}, drops: []string{"a", "b"}, want: "calls="},
 		{name: "remove absent declaration", current: []string{"a"}, drops: []string{"b"}, refused: true},
 		{name: "remove from empty list", drops: []string{"a"}, refused: true},
+		{name: "remove absent beside an addition", current: []string{"a"}, adds: []string{"b"}, drops: []string{"c"}, want: "calls=a,b"},
 		{name: "existing addition changes nothing", current: []string{"b", "a"}, adds: []string{"a"}, refused: true},
 		{name: "addition wins over removal", current: []string{"a", "b"}, adds: []string{"a"}, drops: []string{"a"}, want: "calls=b,a"},
 	} {

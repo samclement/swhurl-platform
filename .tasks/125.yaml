@@ -1,0 +1,51 @@
+id: 125
+title: T4 typed scalar and team console planning without changing command grammar
+state: done
+scope:
+  - v2/pages/console_form.go
+  - v2/pages/console_form_test.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/console/changes.go
+  - v2/console/changes_test.go
+  - v2/cmd/swhurl-v2/change.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/console_change.go
+  - v2/cmd/swhurl-v2/console_change_test.go
+  - v2/cmd/swhurl-v2/change_test.go
+  - v2/cmd/swhurl-v2/change_parity_test.go
+  - v2/cmd/swhurl-v2/testdata/change-parity/*.txt
+  - v2/archtest/api.txt
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check check-v2
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - git diff --check
+after:
+  - 124
+reason: null
+notes:
+  - at: 2026-11-30T12:10:42.337Z
+    commit: db9e8ef1f5d2
+    text: "Operator approved replan after task122 exhausted twice;122 cancelled, no third retry. Reviewer01M8P5CT1TCBJPN6MYNTSEMAC9 approves replacement task block2 in full canonical approval JSON.result.output /tmp/pi-tool-output-d17afd20-4740-496c-b22f-7e1d9c5028fd.txt. Read that block and global contracts completely; original contracts /tmp/pi-tool-output-b0443504-f4ac-467a-afd4-85845d1af9ed.txt still apply except explicit replan changes. Each task passes independently, no generic registry/framework/kernel types/aliases/new deps/T5/T6/live. Existing parsers may call concrete typed functions (reuse, no duplicate implementation). Public commands/quotes stay unchanged UNTIL final block4. Current progress docs updated each task, T4 delivered only block4. No worker pushes/main commits. Reviewer-approved metadata flow: truthful Uncommitted:v2/ while dirty; all gates pass; ONE scoped isolated checkpoint EXCLUDING ALL .tasks/; restore none; tkdone reruns all gates. Final independent review of full committed+pending range, tkland and merged-main validation by conductor. Do not delegate implementation. Retained task122 worktree untouched; do not reuse/reset/delete it."
+  - at: 2026-11-30T12:43:09.237Z
+    commit: db9e8ef1f5d2
+    text: "Operator explicitly overrides /conduct model to deepseek-flash: use concrete deepseek/deepseek-flash for ALL roles (worker/planner/reviewer) and retries going forward, replacing role pools. No silent fallback or global config changes. Task123 has one retry left after Claude access failure; resume existing worktree, preserve any edits."
+  - at: 2026-11-30T14:20:12.110Z
+    commit: e87238077970
+    text: "done: Typed scalar/team plans: ConsoleFormFlags carries replicas/memory (nil when omitted), exposure, team; Request.Settings is []SettingChange; a typed SettingStep replaces EditStep, so change runs apps.EditIn/SetTeamIn without parsing. Legacy --set decodes once at the flag boundary; console proposals use the same executor. Parity goldens unchanged. Offline only; not live-verified."
+  - at: 2026-11-30T14:20:12.110Z
+    commit: e87238077970
+    text: "followup: report: gates passed with a clean worktree: make check (0), make check-v2 (0), bash -n over host/*.sh and tests/fixtures/*.sh (0), git diff --check (0); while changing, cd v2 && go test ./pages/ ./console/ ./cmd/swhurl-v2/ passed, and v2/archtest/api.txt was updated with go test ./archtest -run TestPublicAPI -update for the intended SettingStep/SettingChange API change. New tests cover a scale form's combined and omitted-vs-zero fields, the typed settings a form carries, a console scale proposal reaching the record its PR holds, and a team change's unnamed environment."
+  - at: 2026-11-30T14:20:12.110Z
+    commit: e87238077970
+    text: "followup: report: deleted EditStep and DeclarationStep; pages.ConsoleFormFlags.Settings remains only as the name=value spellings the allocation review maps to future commands and is never executed, because allocation_test.go is task 4's scope - task 4 can remove it with that test. New-app bootstrap --set handling keeps its shape (replan task 3); iteration-2-plan.md still names EditStep in plan prose, outside this task's scope. No live/platform behaviour changed or checked."
+  - at: 2026-11-30T14:25:58.831Z
+    commit: 4c8ac87a099d
+    text: "review-125 APPROVE with two P2 items for a later task: proposalChange.input (console_change.go) no longer runs CheckFlags, so steps.go's comment claiming it does is false for console requests; changes.go team literal repeats apps/settings.go's."
+  - at: 2026-11-30T14:25:59.106Z
+    commit: 4c8ac87a099d
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8PC1SBD2EQF8ZA5VY6JAKGV/task-125","branch":"dsa/01M8PC1SBD2EQF8ZA5VY6JAKGV/task-125","base":"main","onto":"4c8ac87a099dac8f65d1b1184b9666cc6800bc3f","start":"e87238077970ad35ed78481a40ac5f2f883e8abe","tree":"869d2fbaa911c3a86f4982274cb97bbe037d6b16"}'

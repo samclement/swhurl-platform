@@ -15,9 +15,9 @@ import (
 
 // A new app is one command, `swhurl-v2 app-repo`: it renders the stack's template into a repository of its own, creates
 // that repository with its first commit and image webhook, waits for the first image and opens the pull request that
-// creates the app's staging instance. The console decides no answer, image or webhook — it reads the form as v2's own
-// flags and keeps them as the job's record, so a job that stopped after creating its repository can be finished without
-// a second one.
+// creates the app's staging instance. The console decides no answer, image or webhook — it keeps the form's answers as
+// the job's typed record and hands them to the change as typed console.Request settings, so no answer becomes flag text
+// on the way to a step, and a job that stopped after creating its repository can be finished without a second one.
 
 // newRepo starts the job that creates a repository and opens its staging pull request, or shows the form again with
 // the sentence that refused it.

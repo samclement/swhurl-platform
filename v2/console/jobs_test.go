@@ -541,3 +541,53 @@ func TestJobsCapEveryLine(t *testing.T) {
 		t.Fatalf("a line of %d characters", len([]rune(ended.Lines[0])))
 	}
 }
+
+// newAppCatalogue is the typed stack catalogue a stored new-app record is read against.
+func newAppCatalogue() pages.StackCatalogue {
+	return pages.StackCatalogue{Stacks: []pages.StackInfo{{Name: "typescript"}},
+		Types: []pages.AppType{{Key: "web-app", Title: "Web app", Stacks: []string{"typescript"},
+			Exposure: "authenticated-web", Kind: "web",
+			Answers: []pages.NamedValue{{Name: "kind", Value: "web"}}}}}
+}
+
+// A new app's choices survive the JSON a pod keeps: the job's stored document reads back as the typed record, and a
+// record written before the version is kept as job metadata but refused to finish, never translated.
+func TestANewAppsChoicesSurviveTheStoredJob(t *testing.T) {
+	chosen, err := pages.NewAppChoose(map[string][]string{"name": {"shop-web"}, "type": {"web-app"},
+		"stack": {"typescript"}, "team": {"shop"}, "calls": {"demo-api"}},
+		newAppCatalogue(), map[string]pages.TeamInfo{"shop": {}}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := recordOf(pages.Job{ID: 4, Action: pages.NewAppJob, Unit: "shop-web/staging", Identity: "sam@swhurl.com",
+		Started: time.Now(), State: "failed", Resume: chosen.Record}, nil)
+	job, ok := decodeJob(*stored)
+	if !ok {
+		t.Fatal("the stored job does not decode")
+	}
+	kept, err := pages.NewAppFromRecord(job.Resume, newAppCatalogue())
+	if err != nil {
+		t.Fatalf("the stored choices do not resume: %v", err)
+	}
+	if kept.Name != "shop-web" || kept.Team != "shop" || kept.Exposure != "authenticated-web" ||
+		!slices.Equal(kept.Calls, []string{"demo-api"}) {
+		t.Fatalf("resumed choices = %+v", kept)
+	}
+
+	legacy := recordOf(pages.Job{ID: 5, Action: pages.NewAppJob, Unit: "demo/staging", Identity: "sam@swhurl.com",
+		Started: time.Now(), State: "failed", Lines: []string{"Rendering the template"},
+		Resume: map[string]any{"kind": "new-app", "name": "demo", "stack": "typescript", "description": "",
+			"type": "web-app", "answers": map[string]any{"kind": "web"}, "extra": []any{"team=shop"}}}, nil)
+	old, ok := decodeJob(*legacy)
+	if !ok {
+		t.Fatal("the stored legacy job does not decode")
+	}
+	if old.Unit != "demo/staging" || !slices.Equal(old.Lines, []string{"Rendering the template"}) ||
+		old.Resume["name"] != "demo" {
+		t.Fatalf("the legacy job's metadata was not kept: %+v", old)
+	}
+	if _, err := pages.NewAppFromRecord(old.Resume, newAppCatalogue()); err == nil ||
+		!strings.Contains(err.Error(), "states no version") {
+		t.Fatalf("a legacy record resumed: %v", err)
+	}
+}

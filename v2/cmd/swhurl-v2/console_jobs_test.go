@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/kube"
 	"github.com/samclement/swhurl-platform/v2/adapters/kube/kubetest"
+	"github.com/samclement/swhurl-platform/v2/console"
 	"github.com/samclement/swhurl-platform/v2/observe"
+	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
 // jobsFake is a cluster whose console namespace holds the record a console started from a checkout keeps — not the
@@ -64,5 +67,44 @@ func TestConsoleWithoutARecordRunsNoJob(t *testing.T) {
 	}
 	if jobs := server.jobsOf(context.Background()); jobs != nil {
 		t.Fatalf("jobs = %+v, want none", jobs)
+	}
+}
+
+// A stored new-app job's choices are the versioned record: the console reads them back as typed choices, and a job
+// stored before the version keeps its metadata while its choices are refused in the console's own words.
+func TestAStoredNewAppJobResumesOnlyItsVersionedRecord(t *testing.T) {
+	fake := &kubetest.Fake{Objects: map[observe.Ref][]byte{},
+		ConfigMapData: map[string][]kube.ConfigMap{"console": {{Name: "console-jobs", Data: map[string]string{
+			"job-9": `{"id":9,"action":"new app and repository","unit":"shop-web/staging",` +
+				`"identity":"sam@swhurl.com","started":"2026-11-09T10:00:00Z","finished":null,"state":"failed",` +
+				`"link":"","owner":"console-gone","resume":{"kind":"new-app","schemaVersion":1,"name":"shop-web",` +
+				`"stack":"typescript","description":"","type":"web-app","answers":{"kind":"web"},"team":"shop",` +
+				`"exposure":"authenticated-web"},"reached":"","lines":["Rendering the template"]}`,
+			"job-8": `{"id":8,"action":"new app and repository","unit":"demo/staging",` +
+				`"identity":"sam@swhurl.com","started":"2026-11-09T09:00:00Z","finished":null,"state":"failed",` +
+				`"link":"","owner":"console-gone","resume":{"kind":"new-app","name":"demo",` +
+				`"extra":["team=shop"]},"reached":"","lines":["Rendering"]}`,
+		}}}}}
+	jobs := console.ConsoleJobs(context.Background(), fake, fake, time.Date(2026, 11, 9, 10, 2, 0, 0, time.UTC))
+	if len(jobs) != 2 {
+		t.Fatalf("jobs = %+v", jobs)
+	}
+	catalogue := pages.StackCatalogue{Stacks: []pages.StackInfo{{Name: "typescript"}},
+		Types: []pages.AppType{{Key: "web-app", Title: "Web app", Stacks: []string{"typescript"},
+			Exposure: "authenticated-web", Kind: "web",
+			Answers: []pages.NamedValue{{Name: "kind", Value: "web"}}}}}
+	chosen, err := pages.NewAppFromRecord(jobs[0].Resume, catalogue)
+	if err != nil {
+		t.Fatalf("the versioned record does not resume: %v", err)
+	}
+	if chosen.Name != "shop-web" || chosen.Team != "shop" || chosen.Exposure != "authenticated-web" {
+		t.Fatalf("choices = %+v", chosen)
+	}
+	if jobs[1].Resume["name"] != "demo" || jobs[1].Unit != "demo/staging" {
+		t.Fatalf("the legacy job's metadata was not kept: %+v", jobs[1])
+	}
+	if _, err := pages.NewAppFromRecord(jobs[1].Resume, catalogue); err == nil ||
+		!strings.Contains(err.Error(), "states no version") {
+		t.Fatalf("a legacy record resumed: %v", err)
 	}
 }

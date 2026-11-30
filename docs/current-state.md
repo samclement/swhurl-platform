@@ -2,6 +2,29 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## New-app choices are typed and versioned, offline (30 November 2026)
+
+- **Capabilities: apps, the console and the orchestration it runs** (Top-level API T4, the replan's fourth slice, task
+  126, from `be9b9c04`). The New app form's answers are typed choices: `pages.NewAppChoices` carries the team,
+  exposure, calls and subscriptions beside the name, stack, description, type and template answers, and the job keeps
+  them as versioned typed fields — `kind: new-app`, `schemaVersion: 1`, and no `extra` settings list. A resume reads
+  that document through `pages.NewAppFromRecord`, which refuses no version, another version, a field version 1 does
+  not state, a value it cannot read, and choices that disagree with the catalogue or with their own type (missing
+  team, an exposure v2 does not model, answers that are not the type's) in the console's own words. Old job metadata
+  is kept; a record from before the version is not translated and cannot be recreated or resumed. The console builds
+  the staging change from the choices as typed `console.Request` settings and runs it through `typedChange`, so no
+  typed value is turned back into flag text on the way to a step. `orchestration.AppRepoInputs.Team` replaces the
+  settings list with the one fact creating a repository needs; the CLI's `app-repo --set` still decodes at its flag
+  edge into the same typed change, so memory overrides, `allows` and `egress` reach staging as their own edits. Every
+  command spelling, quote, report and refusal keeps its words, and the parity goldens did not move.
+- **Verification performed:** the gates `tk done 126` runs (`make check check-v2`, the `bash -n` loop over `host/*.sh`
+  and `tests/fixtures/*.sh`, and `git diff --check`); while changing, `cd v2 && go test ./...` and
+  `go test ./archtest -run TestPublicAPI -update` for the intended API change. New cases cover the typed form fields,
+  the record's versioned shape, a JSON round-trip through the job's stored document, every rejection above, the
+  console's typed create/connection steps, and the CLI's extra `--set` facts reaching the staging pull request.
+- **Not exercised:** offline only; no live repository was created and no console job ran. `app-repo --set`,
+  `change --set` and `apps.ParseSetting` remain the CLI's input boundary until the public `app …` cutover.
+
 ## Scalar and team console plans are typed, offline (30 November 2026)
 
 - **Capabilities: apps and the console** (Top-level API T4, the replan's third slice, task 125, from `4c8ac87a`).

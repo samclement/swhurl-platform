@@ -52,6 +52,23 @@ func (s *changeSpec) request() (console.Request, error) {
 	return request, nil
 }
 
+// typedChange is one change whose kind and request are already decided, as the console's forms state them: nothing
+// is decoded from flag text on the way to a step.
+type typedChange struct {
+	kind                          string
+	request                       console.Request
+	repository, identity, preface string
+}
+
+func (t typedChange) input() (changeAsked, error) {
+	change, found := console.ChangeNamed(t.kind)
+	if !found {
+		return changeAsked{}, fmt.Errorf("invalid: kind: %q is not a change the console opens", t.kind)
+	}
+	return changeAsked{change: change, request: t.request, repository: t.repository, identity: t.identity,
+		preface: t.preface}, nil
+}
+
 // runChangeStep runs one step on the working copy and prints its one line. A refusal is v2's own words, on the
 // diagnostic, not a paraphrase.
 func (c cli) runChangeStep(step console.Step, tree files.Checkout, revision string) int {

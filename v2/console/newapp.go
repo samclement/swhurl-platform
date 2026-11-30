@@ -3,6 +3,10 @@ package console
 import (
 	"context"
 	"errors"
+	"strings"
+
+	"github.com/samclement/swhurl-platform/v2/apps"
+	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
@@ -68,6 +72,28 @@ type NewAppRequest struct {
 	Finishing          bool
 	Identity, HookHost string
 	Contract           []byte
+}
+
+// NewAppChange is the staging change a new app's choices ask for, typed: the image the repository's first run
+// published, the team and exposure staging starts with, and the connections the form chose. The job builds it once
+// the image is known, so no choice is turned back into flag text on the way to a step.
+func NewAppChange(chosen pages.NewAppChoices, image string) Request {
+	request := Request{App: chosen.Name, Env: kernel.StagingEnvironment, Image: image}
+	request.Settings = []SettingChange{{
+		Setting: apps.Setting{Name: "team", Team: chosen.Team}, Value: chosen.Team}}
+	if chosen.Exposure != "" {
+		request.Settings = append(request.Settings, SettingChange{Setting: apps.Exposure(chosen.Exposure),
+			Value: chosen.Exposure})
+	}
+	if len(chosen.Calls) > 0 {
+		request.Settings = append(request.Settings, SettingChange{Setting: apps.Calls(chosen.Calls),
+			Value: strings.Join(chosen.Calls, ",")})
+	}
+	if len(chosen.Subscriptions) > 0 {
+		request.Settings = append(request.Settings, SettingChange{Setting: apps.Subscriptions(chosen.Subscriptions),
+			Value: strings.Join(chosen.Subscriptions, ",")})
+	}
+	return request
 }
 
 // NewAppWork creates the repository, or resumes the earlier job's repository,

@@ -36,41 +36,62 @@ func (c cli) appRepo(r request) int {
 
 // openAppRepo is appRepo, answering the staging pull request's address: empty for a dry run, which opens none.
 func (c cli) openAppRepo(r request) (string, int) {
+	found, repository, status := c.createAppRepo(r, appTeam(r.spec.settings))
+	if status != 0 {
+		return "", status
+	}
+	if r.spec.dryRun {
+		fmt.Fprintf(c.out, "Dry run: would create https://github.com/%s and open its staging pull request; nothing was written\n",
+			found.Repository)
+		return "", 0
+	}
+	return c.openChange(&changeSpec{kind: "new", app: r.spec.app, env: "staging", settings: r.spec.settings,
+		image: found.Image, preface: appPreface(found), requestedBy: r.spec.requestedBy, repository: repository})
+}
+
+// createAppRepo renders and creates the repository, or finds the one an earlier job created, and waits for its first
+// image. It publishes no pull request: each surface runs the staging change the image starts from.
+func (c cli) createAppRepo(r request, team string) (orchestration.AppRepository, string, int) {
 	spec := r.spec
 	if spec == nil || spec.app == "" || r.appType == "" || spec.requestedBy == "" {
-		return "", fail(c.diagnostic, errors.New("invalid: app-repo needs --app, --type and --requested-by"))
+		return orchestration.AppRepository{}, "", fail(c.diagnostic,
+			errors.New("invalid: app-repo needs --app, --type and --requested-by"))
 	}
 	contract, err := c.readFile(r.contractPath)
 	if err != nil {
-		return "", fail(c.diagnostic, fmt.Errorf("invalid: --contract: %s", r.contractPath))
+		return orchestration.AppRepository{}, "", fail(c.diagnostic, fmt.Errorf("invalid: --contract: %s", r.contractPath))
 	}
 	repository, status := c.changeRepository(spec)
 	if status != 0 {
-		return "", status
+		return orchestration.AppRepository{}, "", status
 	}
-	inputs, status := c.appRepoInputs(r, contract, repository)
+	inputs, status := c.appRepoInputs(r, contract, repository, team)
 	if status != 0 {
-		return "", status
+		return orchestration.AppRepository{}, "", status
 	}
 	// Copier renders into this folder, and the rendered tree is read from it before the first commit is written, so
 	// it lives exactly as long as this command.
 	defer os.RemoveAll(inputs.Work)
 	found, err := orchestration.AppRepo(context.Background(), inputs)
 	if err != nil {
-		return "", fail(c.diagnostic, err)
+		return orchestration.AppRepository{}, "", fail(c.diagnostic, err)
 	}
-	if spec.dryRun {
-		fmt.Fprintf(c.out, "Dry run: would create https://github.com/%s and open its staging pull request; nothing was written\n",
-			found.Repository)
-		return "", 0
+	return found, repository, 0
+}
+
+// appTeam is the team app-repo's --set text states, decoded at this flag edge: the repository needs it before its
+// staging change runs, and the change itself reads the text again as the settings it edits.
+func appTeam(settings []string) string {
+	for _, setting := range settings {
+		if name, value, found := strings.Cut(setting, "="); found && name == "team" && value != "" {
+			return value
+		}
 	}
-	name := spec.app
-	return c.openChange(&changeSpec{kind: "new", app: name, env: "staging", settings: spec.settings, image: found.Image,
-		preface: appPreface(found), requestedBy: spec.requestedBy, repository: repository})
+	return ""
 }
 
 // appRepoInputs is what the use case needs: the contract, the tokens, the work folder, and the effects it uses.
-func (c cli) appRepoInputs(r request, contract []byte, repository string) (orchestration.AppRepoInputs, int) {
+func (c cli) appRepoInputs(r request, contract []byte, repository, team string) (orchestration.AppRepoInputs, int) {
 	// The pull request's credential is checked before the public repository is made, which nothing here undoes.
 	if token := c.environment(consoleTokenEnv); token == "" || token == "REPLACE_ME" || len(token) > consoleTokenMaxLength {
 		return orchestration.AppRepoInputs{}, fail(c.diagnostic,
@@ -90,8 +111,8 @@ func (c cli) appRepoInputs(r request, contract []byte, repository string) (orche
 		return orchestration.AppRepoInputs{}, fail(c.diagnostic, errors.New("io: working folder: cannot create one"))
 	}
 	inputs := orchestration.AppRepoInputs{
-		Name: r.spec.app, Type: r.appType, Stack: r.stack, Description: r.spec.description,
-		Owner: owner, Identity: r.spec.requestedBy, PlatformRepository: repository, Settings: r.spec.settings,
+		Name: r.spec.app, Type: r.appType, Stack: r.stack, Description: r.spec.description, Team: team,
+		Owner: owner, Identity: r.spec.requestedBy, PlatformRepository: repository,
 		Resume: r.resume, DryRun: r.spec.dryRun, Contract: contract, Work: work,
 		ReposToken: reposToken, HookToken: c.environment(appWebhookTokenEnv), HookHost: r.hookHost,
 		Source: c.appRepoSource(), Renderer: c.appRepoRenderer(contract), Repos: c.appRepoWriter(),

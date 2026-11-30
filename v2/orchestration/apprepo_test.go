@@ -79,7 +79,7 @@ func newAppFixture(t *testing.T) *appFixture {
 	f.inputs = orchestration.AppRepoInputs{
 		Name: "notes", Type: "web-app", Description: "Notes", Owner: "samclement",
 		Identity: "sam@swhurl.com", PlatformRepository: "samclement/swhurl-platform",
-		Settings: []string{"team=platform", "exposure=authenticated-web"}, Contract: []byte(appContract),
+		Team: "platform", Contract: []byte(appContract),
 		Work: t.TempDir(), ReposToken: "repos-token", HookToken: "hook-token", HookHost: "flux-webhook.example.test",
 		Source: f.source, Renderer: f.renderer, Repos: f.repos,
 		Images: func(string) (registry.Reader, error) { return f.images, nil },
@@ -221,7 +221,7 @@ func TestAppRepoRefusesAnAnswerTheTemplateNoLongerOffers(t *testing.T) {
 
 func TestAppRepoRefusesASettingWithoutATeam(t *testing.T) {
 	f := newAppFixture(t)
-	f.inputs.Settings = []string{"exposure=private"}
+	f.inputs.Team = ""
 	f.refused(t, "needs its team")
 }
 

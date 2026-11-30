@@ -92,8 +92,8 @@ func TestWorkingCopy(t *testing.T) {
 	}
 }
 
-// Each kind's request becomes the steps its operations are: a new app's team and exposure are the create's and the
-// rest its edits, a team's edit renames only to another name, and a channel states its transport but never an address.
+// Each kind's request becomes typed steps: a new app's team and exposure belong to CreateStep and its other settings
+// to SettingStep; a team's rename runs only for another name, and a channel states its transport but never an address.
 func TestStepsOfARequest(t *testing.T) {
 	for _, test := range []struct {
 		kind    string
@@ -237,9 +237,9 @@ func TestReviewedImage(t *testing.T) {
 	}
 }
 
-// A connect, a disconnect or an allow is planned from the working copy's record as typed declaration steps: one edit
-// per list the request changes, calls before subscriptions, then the render; a list the request leaves as it is is
-// omitted, a net no-op refuses whole before any step runs, and planning never rewrites the record it read.
+// A connect, a disconnect or an allow is planned from the working copy's record as CallsStep, SubscriptionsStep or
+// AllowsStep: one step per changed list, calls before subscriptions, then RenderStep. An unchanged list is omitted,
+// a net no-op refuses whole before any step runs, and planning never rewrites the record it read.
 func TestDeclarationStepsAreTheRecordsDelta(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "v2-records", "demo-orders", "staging", "instance.json")

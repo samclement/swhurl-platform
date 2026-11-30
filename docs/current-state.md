@@ -2,6 +2,21 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Post-edit vocabulary matches the typed operations, offline (30 November 2026)
+
+- **Capabilities: console, apps and connectivity.** Task 131, from `dcec9c81`. Comments and documentation only:
+  console step comments name `SettingStep`, `CallsStep`, `SubscriptionsStep`, `AllowsStep` and `RenderStep`, and
+  `BranchTarget` points at `change.go`. The teams guide names the refusal's `app move --team` and
+  `app disallow --name team:…` remedies. The new-app evidence describes `app-repo`'s current typed flags rather than
+  the deleted `--set` boundary. No runtime behavior, command spelling, test assertions, status or next gate changed.
+- **Verification performed:** `cd v2 && go test ./console/ -run 'TestSteps|TestDeclarationStepsAreTheRecordsDelta'
+  -count=1` and `go test ./cmd/swhurl-v2/ -run TestAppRepoCLIKeepsEveryBootstrapSetting -count=1` passed. These existing
+  tests cover the steps and their command lines, declaration no-ops and the typed bootstrap settings reaching the
+  staging change. `make check check-v2` and `git diff --check` passed; the full gates include documentation checks,
+  Go formatting/vet/tests and rendered-record comparisons (172 platform files and 27 fixture files, no differences).
+- **Not exercised:** no deployment, cluster read, live console job, repository creation or push; this is an offline
+  vocabulary correction, not new live evidence.
+
 ## Finishing a new app needs its record's version, offline (30 November 2026)
 
 - **Capability: the console.** Task 130, from `f19cf609`. A job page offers **Finish creating this app** only for a
@@ -61,16 +76,18 @@ What has been verified on the live cluster, and when: current facts first, then 
   is kept; a record from before the version is not translated and cannot be recreated or resumed. The console builds
   the staging change from the choices as typed `console.Request` settings and runs it through `typedChange`, so no
   typed value is turned back into flag text on the way to a step. `orchestration.AppRepoInputs.Team` replaces the
-  settings list with the one fact creating a repository needs; the CLI's `app-repo --set` still decodes at its flag
-  edge into the same typed change, so memory overrides, `allows` and `egress` reach staging as their own edits. Every
-  command spelling, quote, report and refusal keeps its words, and the parity goldens did not move.
+  settings list with the one fact creating a repository needs. Since the public cutover (task 127), the CLI's
+  `app-repo` takes typed flags — `--team`, `--replicas`, `--limit`, `--exposure`, `--call`, `--subscribe`, `--allow`
+  and `--grant` — into the same staging change; memory overrides, caller grants and outside hosts become their own
+  `app memory`, `app allow` and `app egress` steps. Task 126 itself kept every command spelling, quote, report and
+  refusal unchanged, and its parity goldens did not move.
 - **Verification performed:** the gates `tk done 126` runs (`make check check-v2`, the `bash -n` loop over `host/*.sh`
   and `tests/fixtures/*.sh`, and `git diff --check`); while changing, `cd v2 && go test ./...` and
   `go test ./archtest -run TestPublicAPI -update` for the intended API change. New cases cover the typed form fields,
   the record's versioned shape, a JSON round-trip through the job's stored document, every rejection above, the
-  console's typed create/connection steps, and the CLI's extra `--set` facts reaching the staging pull request.
-- **Not exercised:** offline only; no live repository was created and no console job ran. `app-repo --set`,
-  `change --set` and `apps.ParseSetting` remain the CLI's input boundary until the public `app …` cutover.
+  console's typed create/connection steps, and the then-CLI's extra settings reaching the staging pull request.
+- **Not exercised:** offline only; no live repository was created and no console job ran. The transitional CLI input
+  boundary used by task 126 was deleted by the public `app …` cutover (task 127), with no compatibility alias.
 
 ## Scalar and team console plans are typed, offline (30 November 2026)
 

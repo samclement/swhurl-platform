@@ -64,7 +64,7 @@ type Change struct {
 	// Takes are the flags the kind may state, Needs the ones it must, and Any a group it needs one of.
 	Takes, Needs, Any []string
 	// Operations are what the change runs, in this order; an operation may run more than once or not at all, as
-	// an edit runs once per setting.
+	// Configure runs once per SettingStep.
 	Operations []Operation
 	// steps turns the change's request into the steps it runs.
 	steps stepsOf
@@ -299,7 +299,7 @@ const consoleEventsKey = "events.sops.yaml"
 
 // BranchTarget is a console pull request's action and what it changes (<app>/<env> or team:<name>), from its
 // branch console/<action>-<name>[-<env>]-<commit>; both empty for any other branch. The kinds are the one table in
-// console_change.go, which the command that opens a pull request reads too, so a branch and a change cannot disagree.
+// change.go, which the command that opens a pull request reads too, so a branch and a change cannot disagree.
 func BranchTarget(branch string) (action, target string) {
 	change, name, env, ok := ParseConsoleBranch(branch)
 	if !ok {

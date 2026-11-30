@@ -13,23 +13,24 @@ import (
 func TestDeclarationsAreWhole(t *testing.T) {
 	both := []string{"staging", "prod"}
 	for _, test := range []struct {
-		declared           operations.Declaration
-		id                 string
-		takes, needs, envs []string
-		bothEnvs           bool
+		declared                operations.Declaration
+		id                      string
+		takes, needs, any, envs []string
+		bothEnvs                bool
 	}{
-		{rules.NewDeclaration(), "new", []string{"set", "image", "preface"}, []string{"set", "image"}, []string{"staging"}, false},
-		{rules.ScaleDeclaration(), "v2-scale", []string{"set"}, []string{"set"}, both, false},
-		{rules.ExposeDeclaration(), "v2-expose", []string{"set"}, []string{"set"}, both, false},
-		{rules.TeamDeclaration(), "v2-team", []string{"set"}, []string{"set"}, both, true},
-		{rules.RemoveDeclaration(), "v2-remove", nil, nil, both, false},
+		{rules.NewDeclaration(), "new", []string{"team", "exposure", "call", "subscribe", "allow", "grant", "replicas", "limit", "image", "preface"},
+			[]string{"team", "image"}, nil, []string{"staging"}, false},
+		{rules.ScaleDeclaration(), "v2-scale", []string{"replicas", "limit"}, nil, []string{"replicas", "limit"}, both, false},
+		{rules.ExposeDeclaration(), "v2-expose", []string{"exposure"}, []string{"exposure"}, nil, both, false},
+		{rules.TeamDeclaration(), "v2-team", []string{"team"}, []string{"team"}, nil, both, true},
+		{rules.RemoveDeclaration(), "v2-remove", nil, nil, nil, both, false},
 	} {
 		declared := test.declared
 		if err := declared.Check(); err != nil {
 			t.Error(err)
 		}
 		if declared.ID != test.id || !slices.Equal(declared.Takes, test.takes) || !slices.Equal(declared.Needs, test.needs) ||
-			len(declared.Any) != 0 || !slices.Equal(declared.Envs, test.envs) || declared.TargetEnv != "" ||
+			!slices.Equal(declared.Any, test.any) || !slices.Equal(declared.Envs, test.envs) || declared.TargetEnv != "" ||
 			declared.BothEnvs != test.bothEnvs || !slices.Equal(declared.Effects, []string{"review"}) ||
 			!slices.Equal(declared.Surfaces, []string{"cli", "console"}) {
 			t.Errorf("%s declares %+v", test.id, declared)

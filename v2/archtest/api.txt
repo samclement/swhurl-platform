@@ -516,7 +516,6 @@ apps: func EditIn(checkout files.Checkout, application, environment string, sett
 apps: func Egress(hosts []string) Setting
 apps: func Exposure(exposure string) Setting
 apps: func Memory(memoryMiB int32) Setting
-apps: func ParseSetting(setting string) (Setting, error)
 apps: func Remove(inputs RemovalInputs, destination string, writer files.Writer) (Removal, error)
 apps: func RemoveIn(checkout files.Checkout, application, environment string, writer files.Writer) (Removal, error)
 apps: func Replicas(count int32) Setting
@@ -674,6 +673,7 @@ connectivity/rules: func ConnectionsOf(data []byte, application, environment str
 connectivity/rules: func DecodeConnectionsDocument(data []byte) (kernel.ConnectionsDocument, error)
 connectivity/rules: func DecodeEgressDocument(data []byte) (kernel.EgressDocument, error)
 connectivity/rules: func DisconnectDeclaration() operations.Declaration
+connectivity/rules: func Egress(current, grants, drops []string) (Declaration, error)
 connectivity/rules: func EncodeConnectionsDocument(document kernel.ConnectionsDocument) ([]byte, error)
 connectivity/rules: func EncodeEgressDocument(document kernel.EgressDocument) ([]byte, error)
 connectivity/rules: func EventUsers(instances []Records) ([]kernel.NATSUser, error)
@@ -692,12 +692,15 @@ connectivity/rules: type Refusal struct {Subject, Reason string}
 connectivity/rules: type Value struct {Kind ValueKind Fields []ValueField Items []Value Text string}
 connectivity/rules: type ValueField struct {Name string Value Value}
 connectivity/rules: type ValueKind int
+console: const Allow Operation = "allow"
+console: const Configure Operation = "configure"
+console: const Connect Operation = "connect"
 console: const Create Operation = "create"
-console: const Edit Operation = "edit"
 console: const NoJobsProblem = "This console runs no jobs: it has no cluster record, so nothing would remember them. Start it " + "with --in-cluster or --kubeconfig."
 console: const Promote Operation = "promote"
 console: const Remove Operation = "remove"
 console: const Render Operation = "render"
+console: const Subscribe Operation = "subscribe"
 console: const Team Operation = "team"
 console: func (*ActivityFacts) Pull(ctx context.Context, client github.Console, repository, token string, number int) (pages.Pull, error)
 console: func (*Bundle) Cached(revision string) bool
@@ -715,6 +718,10 @@ console: func (*Jobs) Start(ctx context.Context, action, target, identity string
 console: func (*Redactor) Add(secret string)
 console: func (*Redactor) Redact(text string) string
 console: func (*Refusal) Error() string
+console: func (AllowsStep) Operation() Operation
+console: func (AllowsStep) Quote() string
+console: func (CallsStep) Operation() Operation
+console: func (CallsStep) Quote() string
 console: func (Change) Allows(env string) bool
 console: func (Change) Branch(name, env, revision string) (string, error)
 console: func (Change) CheckFlags(stated map[string]bool) error
@@ -757,6 +764,8 @@ console: func (SettingStep) Quote() string
 console: func (SourceOf) Files(ctx context.Context, revision string, paths []string) (map[string][]byte, error)
 console: func (SourceOf) Revision(ctx context.Context) (string, error)
 console: func (SourceOf) Tree(ctx context.Context, revision string) (map[string][]byte, error)
+console: func (SubscriptionsStep) Operation() Operation
+console: func (SubscriptionsStep) Quote() string
 console: func (TeamStep) Operation() Operation
 console: func (TeamStep) Quote() string
 console: func ActivityOf(ctx context.Context, jobs []pages.Job, reads ChangeReads) Activity
@@ -801,7 +810,9 @@ console: func UnitWork(cluster orchestration.Cluster, now func() time.Time, acti
 console: func WorkingCopy(dir string) files.Checkout
 console: type Activity struct {Moving, Ended []ChangeView PRsError string}
 console: type ActivityFacts struct {}
+console: type AllowsStep struct {App, Env string Add, Drop []string}
 console: type Bundle struct {Source Source Max int}
+console: type CallsStep struct {App, Env string Add, Drop []string}
 console: type Change struct {Name string Title string Envs []string TargetEnv string BothEnvs bool Takes, Needs, Any []string Operations []Operation}
 console: type ChangeJobView struct {ID int Title, Label, Link, Unit string Identity, State, PullLink string StartedAt, StartedClock, Ago string Finished bool FinishedClock, Took string Running bool Lines []string}
 console: type ChangeProposal struct {Request Kind, Identity, Repository string Address string}
@@ -838,6 +849,7 @@ console: type SettingStep struct {App, Env string Setting apps.Setting Value str
 console: type Source interface {Revision(ctx context.Context) (string, error) Tree(ctx context.Context, revision string) (map[string][]byte, error) // Files is the regular files among paths at one commit, without the rest of its tree. A path is missing from the // answer only when the commit's whole tree was known not to hold it; anything less is an error. Files(ctx context.Context, revision string, paths []string) (map[string][]byte, error)}
 console: type SourceOf struct {Console github.Console Repository string Token string}
 console: type Step interface {// Operation is the planned operation the step runs. Operation() Operation // Quote is the line a person could type in a checkout to run the same step. Quote() string}
+console: type SubscriptionsStep struct {App, Env string Add, Drop []string}
 console: type TeamStep struct {Change kernel.TeamChange}
 console: type UnitPage struct {Unit pages.Unit Refused string App *pages.Instance Detail string}
 console: type UnitRow struct {pages.UnitRow Refused string Job *pages.Job RefreshURL string}

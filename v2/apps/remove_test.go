@@ -176,11 +176,7 @@ func TestCheckoutRefusesAFolderHoldingAnotherInstance(t *testing.T) {
 			return err
 		},
 		"edit": func(checkout files.Checkout, writer files.Writer) error {
-			setting, err := ParseSetting("replicas=3")
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, err = EditIn(checkout, "demo-orders", "staging", setting, writer)
+			_, err := EditIn(checkout, "demo-orders", "staging", Replicas(3), writer)
 			return err
 		},
 		"team": func(checkout files.Checkout, writer files.Writer) error {

@@ -2,11 +2,10 @@ package apps
 
 import "github.com/samclement/swhurl-platform/v2/kernel"
 
-// The typed bindings of the settings an edit changes: one function per setting, each naming the change a report
-// states and binding the caller's already-typed value to the kernel rule that decides it. A command's flags, the
-// console's steps and the `name=value` parser (ParseSetting) reach these, so a records change has one implementation
-// whichever surface asked for it. The team is not here: it is the app's fact, shared by every environment, so
-// SetTeam is a use case of its own.
+// The typed bindings of the settings a change sets: one function per setting, each naming the change a report
+// states and binding the caller's already-typed value to the kernel rule that decides it. A command's flag and the
+// console's step reach these, so a records change has one implementation whichever surface asked for it. The team is
+// not here: it is the app's fact, shared by every environment, so SetTeam is a use case of its own.
 
 // Replicas is how many pods the instance runs.
 func Replicas(count int32) Setting {

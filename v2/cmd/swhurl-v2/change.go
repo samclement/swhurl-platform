@@ -39,7 +39,8 @@ const (
 // reaching a command with a value that would mean something else there.
 type changeSpec struct {
 	kind, app, env, team                               string
-	settings                                           []string
+	replicas, limit, exposure                          string
+	grants                                             []string
 	calls, subscriptions, dropCalls, dropSubscriptions []string
 	allows, disallows                                  []string
 	description, rename, transport                     string
@@ -48,22 +49,19 @@ type changeSpec struct {
 	dryRun                                             bool
 }
 
-// name is the app or the team the change is to.
-func (s *changeSpec) name() string {
-	if s.team != "" {
-		return s.team
-	}
-	return s.app
-}
-
-// given is the optional flags this change states, by the names it was given them under.
-func (s *changeSpec) given() map[string]bool {
+// given is the optional flags this change states, by the names it was given them under. A team is a registry
+// change's target rather than a value, so only an app's new team is a stated flag.
+func (s *changeSpec) given(change console.Change) map[string]bool {
 	stated := map[string]bool{
-		"set": len(s.settings) > 0, "call": len(s.calls) > 0, "subscribe": len(s.subscriptions) > 0,
+		"replicas": s.replicas != "", "limit": s.limit != "", "exposure": s.exposure != "",
+		"grant": len(s.grants) > 0, "call": len(s.calls) > 0, "subscribe": len(s.subscriptions) > 0,
 		"drop-call": len(s.dropCalls) > 0, "drop-subscription": len(s.dropSubscriptions) > 0,
 		"allow": len(s.allows) > 0, "disallow": len(s.disallows) > 0,
 		"description": s.description != "", "rename": s.rename != "", "transport": s.transport != "",
 		"image": s.image != "", "preface": s.preface != "",
+	}
+	if !change.Team() && s.team != "" {
+		stated["team"] = true
 	}
 	return stated
 }
@@ -85,8 +83,11 @@ func (r *request) registerChangeCommand(flags *flag.FlagSet) {
 	flags.Var(&once{value: &spec.kind}, "kind", "the kind of change, as the console names it")
 	flags.Var(&once{value: &spec.app}, "app", "the application it changes")
 	flags.Var(&once{value: &spec.env}, "env", "its environment")
-	flags.Var(&once{value: &spec.team}, "team", "its team, for a change to the team registry")
-	flags.Var(repeated{&spec.settings}, "set", "one setting, name=value")
+	flags.Var(&once{value: &spec.team}, "team", "the team registry's team, or a new or moved app's team")
+	flags.Var(&once{value: &spec.replicas}, "replicas", "how many pods the instance runs")
+	flags.Var(&once{value: &spec.limit}, "limit", "the memory one pod is given, in MiB")
+	flags.Var(&once{value: &spec.exposure}, "exposure", "private, authenticated-web or public")
+	flags.Var(repeated{&spec.grants}, "grant", "a host the instance may reach outside the cluster")
 	flags.Var(repeated{&spec.calls}, "call", "an app to call, beside the ones the record already states")
 	flags.Var(repeated{&spec.subscriptions}, "subscribe", "an event to receive, <app>.<event>")
 	flags.Var(repeated{&spec.dropCalls}, "drop-call", "an app to stop calling")
@@ -104,19 +105,38 @@ func (r *request) registerChangeCommand(flags *flag.FlagSet) {
 	flags.Var(&onceBool{value: &spec.dryRun}, "dry-run", "apply the change and report it; write nothing to GitHub")
 }
 
-// changeNamed is what a change must state: its kind, who asked, and either an app and an environment or a team.
+// changeNamed is what a change must state: its kind, who asked, and the target its kind decides.
 func (r *request) changeNamed() []string {
 	spec := r.spec
 	if spec == nil || spec.kind == "" || spec.requestedBy == "" {
 		return []string{""}
 	}
-	switch {
-	case spec.team != "" && (spec.app != "" || spec.env != ""):
-		return []string{""}
-	case spec.team == "" && (spec.app == "" || spec.env == ""):
+	change, found := console.ChangeNamed(spec.kind)
+	if !found {
+		// The kind sentence is the change's own refusal; nothing about its target is decided here.
+		return []string{spec.kind, spec.requestedBy}
+	}
+	target := spec.target(change)
+	if target == "" {
 		return []string{""}
 	}
-	return []string{spec.kind, spec.name(), spec.requestedBy}
+	return []string{spec.kind, target, spec.requestedBy}
+}
+
+// target is the name a kind's change is to: a registry change's team, or an app change's app. The kind decides which,
+// so a registry change's --team is read as its target and an app change's as the app's new team; a request that states
+// the other kind's target states none.
+func (s *changeSpec) target(change console.Change) string {
+	if change.Team() {
+		if s.team == "" || s.app != "" || s.env != "" {
+			return ""
+		}
+		return s.team
+	}
+	if s.app == "" || s.env == "" {
+		return ""
+	}
+	return s.app
 }
 
 // change opens the pull request one kind of change asks for.

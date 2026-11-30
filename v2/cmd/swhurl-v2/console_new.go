@@ -122,9 +122,9 @@ func (s *consoleServer) openNewApp(ctx context.Context, job console.NewAppReques
 	c := s.command(&refusal, line)
 	one := request{command: "app-repo", contractPath: contract, appType: job.Choices.Type,
 		stack: job.Choices.Stack, resume: job.Finishing, hookHost: job.HookHost,
-		spec: &changeSpec{app: job.Choices.Name, description: job.Choices.Description,
+		spec: &changeSpec{app: job.Choices.Name, team: job.Choices.Team, description: job.Choices.Description,
 			requestedBy: job.Identity, repository: s.repository}}
-	found, repository, status := c.createAppRepo(one, job.Choices.Team)
+	found, repository, status := c.createAppRepo(one)
 	if status != 0 {
 		return "", errors.New(strings.TrimSpace(refusal.String()))
 	}

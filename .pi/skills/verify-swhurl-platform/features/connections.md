@@ -13,18 +13,18 @@ A user declares or removes an app's call and regenerates the shared relationship
 
 - Console `/apps/demo-shop/staging` → Connect → **Connect to an app** or **Remove** on a declared call.
 - Console `/catalogue?env=staging#api-demo-orders` → **Add an app** → **Open connection PR**.
-- Terminal: `swhurl-v2 edit --set calls=...` and then `make v2-render` for shared derived files.
+- Terminal: `swhurl-v2 app connect --call ...` and `swhurl-v2 app disconnect --call ...`, then `make v2-render` for shared derived files.
 
 ## Driving it with Pi bash and the real CLI
 
 Preconditions: fresh skill Launch and Doctor; the committed demo-shop/staging calls list is exactly `["demo-orders"]`. This removes only the disposable copy's call, never a live connection. Run the blocks in the same Bash process, then the skill's Cleanup.
 
 ```bash
-printf 'feature=connections-remove-cli,connections-render\nentry=CLI edit + render\n' > "$EVIDENCE/feature.txt"
+printf 'feature=connections-remove-cli,connections-render\nentry=CLI disconnect + render\n' > "$EVIDENCE/feature.txt"
 jq -e '.calls == ["demo-orders"]' "$RECORDS/demo-shop/staging/instance.json" > "$EVIDENCE/calls.precondition.txt"
 jq '{calls}' "$RECORDS/demo-shop/staging/instance.json" > "$EVIDENCE/calls.before.json"
-drive calls-remove unshare -Urn "$BIN" edit --records "$RECORDS" --app demo-shop --env staging \
-  --set calls= --profile "$PROFILE" --calls "$RECORDS/calls.json" \
+drive calls-remove unshare -Urn "$BIN" app disconnect --records "$RECORDS" --app demo-shop --env staging \
+  --call demo-orders --profile "$PROFILE" --calls "$RECORDS/calls.json" \
   --egress "$SCRATCH/platform/egress/allocation.json" --out "$SCRATCH"
 jq -e '.resolutionStale == true' "$EVIDENCE/calls-remove.stdout" > "$EVIDENCE/calls.stale.assertion.txt"
 jq '{calls}' "$RECORDS/demo-shop/staging/instance.json" > "$EVIDENCE/calls.after.json"

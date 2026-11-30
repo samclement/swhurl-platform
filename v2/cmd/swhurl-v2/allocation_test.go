@@ -183,8 +183,8 @@ func TestAllocationBindsEveryCommand(t *testing.T) {
 		t.Fatalf("parsed %v, dispatched %v", slices.Sorted(maps.Keys(registered)), slices.Sorted(maps.Keys(commands())))
 	}
 	delete(registered, "api")
-	if len(registered) != 41 {
-		t.Errorf("%d commands besides api, want 41", len(registered))
+	if len(registered) != 51 {
+		t.Errorf("%d commands besides api, want 51", len(registered))
 	}
 	for _, problem := range allocationProblems(registered, commandAllocation) {
 		t.Error(problem)
@@ -463,11 +463,11 @@ func TestAllocationKindsStateWhatTheirFormsWrite(t *testing.T) {
 			}
 		}
 	}
-	edit, edited := "", []string(nil)
+	// every app operation the allocation names, as its own spelling
+	dispatchedApp := map[string]bool{}
 	for _, one := range commandAllocation {
-		if one.binding == "edit" {
-			edit = one.spelling
-			edited = strings.Split(strings.TrimPrefix(edit, "app "), "|")
+		if strings.HasPrefix(one.spelling, "app ") {
+			dispatchedApp[one.spelling] = true
 		}
 	}
 	cases := []struct {
@@ -496,10 +496,9 @@ func TestAllocationKindsStateWhatTheirFormsWrite(t *testing.T) {
 			t.Errorf("%s %v writes %v, want %v", tc.form, tc.fields, flags.Settings, tc.want)
 		}
 		for _, operation := range written {
-			verb, _ := strings.CutPrefix(operation, "app ")
-			if !slices.Contains(stated, operation) || !slices.Contains(edited, verb) {
-				t.Errorf("%s %v is %s, which %s (%q) or edit (%q) does not state", tc.form, tc.fields, operation, kind,
-					kindOperations[kind].spelling, edit)
+			if !slices.Contains(stated, operation) || !dispatchedApp[operation] {
+				t.Errorf("%s %v is %s, which %s (%q) or the command allocation does not state", tc.form, tc.fields,
+					operation, kind, kindOperations[kind].spelling)
 			}
 		}
 	}

@@ -200,3 +200,69 @@ func TestADeclarationDoesNotShareTheCallersList(t *testing.T) {
 		t.Errorf("the result is %q", joined)
 	}
 }
+
+// Egress is a delta on the hosts the record declares, read by the record's own parser: a port, a trailing dot or a
+// letter's case names the same host, an addition wins an overlap with a removal, and a change the record already
+// states is refused in the words every other declaration change uses.
+func TestEgressIsADelta(t *testing.T) {
+	current := []string{"api.example.com", "db.example.net:5432"}
+	for _, scenario := range []struct {
+		name          string
+		current       []string
+		grants, drops []string
+		want          []string
+		refused       string
+	}{
+		{name: "grant a host", current: current, grants: []string{"cache.example.com"},
+			want: []string{"api.example.com", "cache.example.com", "db.example.net:5432"}},
+		{name: "drop a host", current: current, drops: []string{"api.example.com"},
+			want: []string{"db.example.net:5432"}},
+		{name: "drop the last grant", current: []string{"api.example.com"}, drops: []string{"api.example.com"},
+			want: nil},
+		{name: "the default port is the same grant", current: current, drops: []string{"api.example.com:443"},
+			want: []string{"db.example.net:5432"}},
+		{name: "a host's case and trailing dot do not name another", current: current,
+			grants: []string{"CACHE.example.com."}, want: []string{"api.example.com", "cache.example.com", "db.example.net:5432"}},
+		{name: "a wildcard is one grant", current: nil, grants: []string{"*.example.com"},
+			want: []string{"*.example.com"}},
+		{name: "a wildcard replaces the host it covers", current: []string{"api.example.com"},
+			grants: []string{"*.example.com"}, drops: []string{"api.example.com"}, want: []string{"*.example.com"}},
+		{name: "a grant already stated", current: current, grants: []string{"api.example.com:443"},
+			refused: "nothing_changed: egress already states exactly that"},
+		{name: "a drop the record does not state", current: current, drops: []string{"absent.example.com"},
+			refused: "nothing_changed: egress already states exactly that"},
+		{name: "nothing asked for", current: current, refused: "nothing_changed: nothing to change"},
+		{name: "a host that is not one", current: nil, grants: []string{"10.0.0.1"},
+			refused: "invalid: grants.egress: expected a host name or *.domain, optionally with a port"},
+		{name: "a port that is not one", current: nil, drops: []string{"api.example.com:0"},
+			refused: "invalid: grants.egress: expected a port from 1 to 65535 after the host"},
+		{name: "a wildcard the record's grant already covers", current: []string{"*.example.com"},
+			grants:  []string{"api.example.com"},
+			refused: "invalid: grants.egress: the host is granted twice or a wildcard already covers it"},
+		{name: "two overlapping grants", current: nil, grants: []string{"*.example.com", "api.example.com"},
+			refused: "invalid: grants.egress: the host is granted twice or a wildcard already covers it"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			before := append([]string(nil), scenario.current...)
+			got, err := rules.Egress(scenario.current, scenario.grants, scenario.drops)
+			if scenario.refused != "" {
+				if err == nil || !strings.Contains(err.Error(), scenario.refused) {
+					t.Fatalf("err = %v, want %s", err, scenario.refused)
+				}
+				if !reflect.DeepEqual(got, rules.Declaration{}) {
+					t.Errorf("a refused change states %+v", got)
+				}
+			} else {
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !got.Changed || !reflect.DeepEqual(got.Values, scenario.want) {
+					t.Errorf("change = %+v, want %v", got, scenario.want)
+				}
+			}
+			if !reflect.DeepEqual(scenario.current, before) {
+				t.Errorf("the change altered its caller's list: %v", scenario.current)
+			}
+		})
+	}
+}

@@ -3,7 +3,6 @@ package console
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/apps"
 	"github.com/samclement/swhurl-platform/v2/kernel"
@@ -85,14 +84,7 @@ func NewAppChange(chosen pages.NewAppChoices, image string) Request {
 		request.Settings = append(request.Settings, SettingChange{Setting: apps.Exposure(chosen.Exposure),
 			Value: chosen.Exposure})
 	}
-	if len(chosen.Calls) > 0 {
-		request.Settings = append(request.Settings, SettingChange{Setting: apps.Calls(chosen.Calls),
-			Value: strings.Join(chosen.Calls, ",")})
-	}
-	if len(chosen.Subscriptions) > 0 {
-		request.Settings = append(request.Settings, SettingChange{Setting: apps.Subscriptions(chosen.Subscriptions),
-			Value: strings.Join(chosen.Subscriptions, ",")})
-	}
+	request.Calls, request.Subscriptions = chosen.Calls, chosen.Subscriptions
 	return request
 }
 

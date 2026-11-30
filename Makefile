@@ -376,7 +376,7 @@ app-repo:
 	$(V2_BUILD); \
 	identity="$${REQUESTED_BY:-$$(git config user.name) <$$(git config user.email)>}"; \
 	host="flux-webhook.$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/testdata/profile.json)"; \
-	"$$work/swhurl-v2" app-repo --app "$$NAME" --type "$$TYPE" --set "team=$$TEAM" --requested-by "$$identity" \
+	"$$work/swhurl-v2" app-repo --app "$$NAME" --type "$$TYPE" --team "$$TEAM" --requested-by "$$identity" \
 		--hook-host "$$host" $${STACK:+--stack "$$STACK"} $${DESCRIPTION:+--description "$$DESCRIPTION"} \
 		$${OWNER:+--owner "$$OWNER"} $(if $(filter true,$(RESUME)),--resume) $(if $(filter true,$(DRY_RUN)),--dry-run)
 

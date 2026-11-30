@@ -4,12 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/samclement/swhurl-platform/v2/apps"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
-// A new app's choices reach the staging change as typed settings: the create states the team and exposure, each
-// connection is its own edit, and nothing is turned back into flag text on the way.
+// A new app's choices reach the staging change as typed steps: the create states the team and exposure, each
+// connection is its own declaration step, and nothing is turned back into flag text on the way.
 func TestNewAppChangeCarriesTheFormAsTypedSteps(t *testing.T) {
 	chosen := pages.NewAppChoices{Name: "shop-web", Stack: "typescript", Type: "web-app", Team: "shop",
 		Exposure: "authenticated-web", Calls: []string{"demo-api"}, Subscriptions: []string{"demo-api.order"}}
@@ -25,9 +24,8 @@ func TestNewAppChangeCarriesTheFormAsTypedSteps(t *testing.T) {
 	want := []Step{
 		CreateStep{App: "shop-web", Team: "shop", Image: "ghcr.io/owner/shop-web:1-abc1234",
 			Exposure: "authenticated-web"},
-		SettingStep{App: "shop-web", Env: "staging", Setting: apps.Calls([]string{"demo-api"}), Value: "demo-api"},
-		SettingStep{App: "shop-web", Env: "staging", Setting: apps.Subscriptions([]string{"demo-api.order"}),
-			Value: "demo-api.order"},
+		CallsStep{App: "shop-web", Env: "staging", Add: []string{"demo-api"}},
+		SubscriptionsStep{App: "shop-web", Env: "staging", Add: []string{"demo-api.order"}},
 		RenderStep{},
 	}
 	if len(steps) != len(want) {
@@ -39,7 +37,7 @@ func TestNewAppChangeCarriesTheFormAsTypedSteps(t *testing.T) {
 		}
 	}
 	for _, quoted := range []string{"--team shop --image ghcr.io/owner/shop-web:1-abc1234 ",
-		"--set calls=demo-api ", "--set subscriptions=demo-api.order "} {
+		"--call demo-api ", "--event demo-api.order "} {
 		if !strings.Contains(steps[0].Quote()+steps[1].Quote()+steps[2].Quote(), quoted) {
 			t.Errorf("no quoted line holds %q", quoted)
 		}

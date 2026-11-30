@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: Operator selection of the next capability slice after the offline console changes
-Uncommitted: none
+Uncommitted: `v2/`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions; the Go chart tests also call upstream PyYAML. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -75,9 +75,9 @@ This page is the one place v2's progress, remaining work and deferred features l
 | New app's repository in Go (`swhurl-v2 app-repo`): the stack catalogue's questions, one pinned Copier run into a scratch folder, the public repository (made only once the staging pull request's `CONSOLE_TOKEN` is set, so a missing or placeholder one writes nothing) with its first commit and image webhook through the GitHub write port, the app's own first image through the registry adapter (the template's seed is a copied build, so it is not a release) and the ordinary staging pull request; the console's New app relays it, and `apps/repo.py` is deleted | done | [record](current-state.md#the-new-app-path-takes-the-apps-own-image-9-november-2026) — the deployed console resumed a job, found the repository's `1-<sha>` image, opened the staging pull request with the app's own description and documents, and the instance then ran, was removed, and its repository and package deleted |
 | The Flux commands without Python: `swhurl-v2 flux-wait` (every unit Ready at the fetched revision, through the API server), `make reconcile` over `swhurl-v2 unit`, and `make flux-install` as bash over `flux` and `kubectl` (`host/flux-install.sh`), so Go gains no install effect | done | [record](current-state.md#the-flux-commands-leave-python-12-november-2026) |
 | CI's bot pushes and the console image pin without Python: [`host/push-main.sh`](../host/push-main.sh) (`render`, `deploy`, `console-image --expect`) over Git and `make`, and [`images/pin-console.sh`](../images/pin-console.sh) behind `make console-image`, with `bots.py` and `images.py` deleted | done | [record](current-state.md#the-bots-and-the-console-image-pin-leave-python-12-november-2026) |
-| Console writes v2's records; `edit`, `remove` and a team change refuse, before writing, a folder whose records name another app or environment than its path (tested offline) | done | [record](current-state.md#the-consoles-new-app-is-v2s-live-1-november-2026) |
+| Console writes v2's records; an `app …` operation, `remove` and a team change refuse, before writing, a folder whose records name another app or environment than its path (tested offline) | done | [record](current-state.md#the-consoles-new-app-is-v2s-live-1-november-2026) |
 | Interface catalogue: templates and v2's tree | done | [record](current-state.md#the-interface-catalogue-checks-the-templates-and-v2s-tree-2-november-2026) |
-| Egress grants an instance declares (`edit --set egress=`, rendered to the proxy) | done | [record](current-state.md#an-instances-egress-grants-are-its-records-8-november-2026) |
+| Egress grants an instance declares (`app egress --grant`, rendered to the proxy) | done | [record](current-state.md#an-instances-egress-grants-are-its-records-8-november-2026) |
 
 ## Remaining Python
 
@@ -154,10 +154,10 @@ The one list of unmodelled features and known ownership violations. A row leaves
 | Routes: `public`, a host override | `authenticated-web` and `private` only; no host is stored; status reads the expected route and certificates by name | An instance needs a public route or an unusual host |
 | App kinds: `job` and a command override | Refused (`unsupported`); `worker` is modelled, and no app type is a job | An instance needs a schedule or a command override |
 | The kind or type of an existing app | Fixed by the image at creation; `deploy` refuses a changed `runtime.kind` and says "create a new app for another kind" | An instance must change kind without a new app |
-| A connection at creation | `create` takes the team and the exposure; calls and subscriptions are `edit`s, which the console's New app runs in the same pull request, and `allows` is always an edit afterwards | One command must create a connected app, or a new app must allow callers at creation |
-| A team rename relabelling its apps | `edit --set team=` (the app page's **Change team**) moves one app; `swhurl-v2 team --action rename` and `remove` refuse while a v2 record names the team or allows it | A team must be renamed across its apps in one change |
+| A connection at creation | `create` takes the team and the exposure; calls and subscriptions are each their own `app connect`/`app subscribe`, which the console's New app runs in the same pull request, and `allows` is always an `app allow` afterwards | One command must create a connected app, or a new app must allow callers at creation |
+| A team rename relabelling its apps | `app move --team` (the app page's **Change team**) moves one app; `swhurl-v2 team --action rename` and `remove` refuse while a v2 record names the team or allows it | A team must be renamed across its apps in one change |
 | Secrets (`envFrom`, Reloader) and bindings | Non-empty `bindings` and `secrets` are refused | An app declares one; `live-test-app-template` gains back its two Secret checks with it |
-| Alerts | Not generated; `edit --set alerts=` is refused by name | An app needs an alert |
+| Alerts | Not generated; no `app …` operation states one | An app needs an alert |
 | A per-instance memory or CPU choice | CPU from the profile; one memory value for request and limit | An app needs more |
 | Quota reserve for transient platform pods | Rendered workloads, surge/init and backup are counted; no profile reserve for HTTP-01 solver or restore pods. The legacy fixture reserve checker is retired | An explicit v2 reserve contract is approved |
 | Image automation: auto-merge and a production path | Staging follows its images; production follows a promotion | An unattended production update is wanted |
@@ -177,7 +177,7 @@ Rules that constrain the next change, one line each. The reasoning stays in Git 
 
 - Navigate by capability, depend by kind: pure imports need `PureDependencies`, no new shared type goes into `kernel`, and [workflow imports](iteration-2-plan.md#workflow-dependency-policy-approved-22-november-2026) need `WorkflowDependencies` (`orchestration` → `provisioning`; `delivery` → `provisioning`; `apps` → `provisioning`; `console` → `orchestration`, `health`, `apps`; restore takes apps’ status as a port, not an edge); [deferred violations](#deferred-features) are not permission for copied business verdicts or command-owned sequencing (22 November 2026).
 - One writer per fact, no compatibility layers, records are v2 JSON only, unused features stay on the
-  backlog, promotion is one-way, and `edit` is the one settings primitive (31 October 2026).
+  backlog, promotion is one-way, and one `app …` operation per setting is the settings primitive (31 October 2026; spelled `edit --set` until task 127).
 - A rollback is a promotion of an older release. A release from before declaration label version 2 is
   converted once as data, never read by a new decoder (2 November 2026).
 - A team grant is the callee's rule, matched against the caller's own record: no member list, no registry

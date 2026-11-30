@@ -191,7 +191,8 @@ func TestUsageNamesEveryCommand(t *testing.T) {
 			t.Errorf("usage has no line for %s", command)
 		}
 	}
-	for _, old := range []string{"render", "compile", "policy", "proxy", "chart", "release-id", "instance-revision"} {
+	for _, old := range []string{"render", "compile", "policy", "proxy", "chart", "release-id", "instance-revision",
+		"edit"} {
 		if strings.Contains(usage, "swhurl-v2 "+old+" ") {
 			t.Errorf("usage still spells %s", old)
 		}

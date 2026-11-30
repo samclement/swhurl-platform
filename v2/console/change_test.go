@@ -54,13 +54,15 @@ func TestCheckFlags(t *testing.T) {
 		stated map[string]bool
 		want   string
 	}{
-		{"v2-scale", map[string]bool{"set": true}, ""},
-		{"v2-scale", map[string]bool{"set": false}, "invalid: --set: v2-scale needs it"},
-		{"v2-scale", map[string]bool{"set": true, "image": true}, "invalid: --image: v2-scale does not take it"},
+		{"v2-scale", map[string]bool{"replicas": true}, ""},
+		{"v2-scale", map[string]bool{"limit": true}, ""},
+		{"v2-scale", map[string]bool{"replicas": false}, "invalid: v2-scale needs one of --replicas, --limit"},
+		{"v2-scale", map[string]bool{"replicas": true, "image": true}, "invalid: --image: v2-scale does not take it"},
 		{"v2-remove", map[string]bool{"set": true, "allow": true}, "invalid: --allow: v2-remove does not take it"},
 		{"v2-remove", map[string]bool{"set": false, "allow": false}, ""},
-		{"new", map[string]bool{"set": true}, "invalid: --image: new needs it"},
-		{"new", map[string]bool{"set": true, "image": true, "preface": true}, ""},
+		{"new", map[string]bool{"team": true}, "invalid: --image: new needs it"},
+		{"new", map[string]bool{"team": true, "image": true, "preface": true}, ""},
+		{"new", map[string]bool{"team": false, "image": true}, "invalid: --team: new needs it"},
 		{"v2-connect", map[string]bool{}, "invalid: v2-connect needs one of --call, --subscribe"},
 		{"v2-connect", map[string]bool{"subscribe": true}, ""},
 		{"v2-connect", map[string]bool{"call": true, "subscribe": false, "image": false}, ""},

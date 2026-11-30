@@ -60,6 +60,59 @@ func Allow(current kernel.InstanceSpec, allows, disallows []string) (Declaration
 	return Declaration{}, unchanged(requested)
 }
 
+// Egress is the hosts an instance may reach outside the cluster after a change that grants and drops them. Both
+// sides are read by the record's own parser, so a port, a trailing dot or a letter's case names the same authority
+// however it is written, and an invalid host or a wildcard that already covers a host is refused in the record's
+// words. Removals go first and an addition wins an overlap with one; dropping the last grant leaves the empty list,
+// and the host the profile grants every instance is not the record's to drop.
+func Egress(current, grants, drops []string) (Declaration, error) {
+	added, err := kernel.EgressGrants(grants)
+	if err != nil {
+		return Declaration{}, err
+	}
+	removed, err := egressDrops(drops)
+	if err != nil {
+		return Declaration{}, err
+	}
+	merged := make([]string, 0, len(current)+len(added))
+	for _, host := range current {
+		if !slices.Contains(removed, host) {
+			merged = append(merged, host)
+		}
+	}
+	for _, host := range added {
+		if !slices.Contains(merged, host) {
+			merged = append(merged, host)
+		}
+	}
+	declared, err := kernel.EgressGrants(merged)
+	if err != nil {
+		return Declaration{}, err
+	}
+	if equalDeclaration(declared, current) {
+		requested := make([]string, 0, 1)
+		if len(grants)+len(drops) > 0 {
+			requested = append(requested, "egress")
+		}
+		return Declaration{}, unchanged(requested)
+	}
+	return Declaration{Values: declared, Changed: true}, nil
+}
+
+// egressDrops is the hosts a change drops, each read by the record's own parser so it names the same authority
+// however it is written.
+func egressDrops(drops []string) ([]string, error) {
+	removed := make([]string, 0, len(drops))
+	for _, drop := range drops {
+		normalised, err := kernel.EgressGrants([]string{drop})
+		if err != nil {
+			return nil, err
+		}
+		removed = append(removed, normalised...)
+	}
+	return removed, nil
+}
+
 // declarationChange is one list after additions and removals: the list's own order is kept, an addition already
 // present is not repeated, and removing something absent is nothing. A console change asks for a delta and never for a
 // whole list, so a change that was merged but is not yet applied is not undone by the next one.

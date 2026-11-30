@@ -407,8 +407,8 @@ func appFormRefusal(change string, one Change, env string, row *pages.AppRow,
 	rows []pages.AppRow) (string, bool) {
 	switch change {
 	case "egress":
-		return "the console offers no egress form: grant a host with `swhurl-v2 edit --app " + row.Instance.App +
-			" --env=" + env + " --set egress=<host>` and run the render it asks for", true
+		return "the console offers no egress form: grant a host with `swhurl-v2 app egress --app " + row.Instance.App +
+			" --env=" + env + " --grant <host>` and run the render it asks for", true
 	case "schedule":
 		return "v2 does not model a schedule: the console offers no schedule form", true
 	}

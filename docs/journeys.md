@@ -130,11 +130,11 @@ flowchart LR
 | Sub-journey | Console | Terminal | Primitives | Detail |
 | --- | --- | --- | --- | --- |
 | 3a. Discover what exists | **Catalogue**, **Deployments → Map** | `swhurl-v2 status --all` | Offers, inventory | [what an app offers](apps.md#what-an-app-offers) |
-| 3b. Call another app | **Connect to an app** on the caller, **Allow** on the callee | `edit --set calls=…`, `edit --set allows=…` | `calls` + `allows`, audience-bound token, NetworkPolicy | [calling another app](apps.md#calling-another-app) |
+| 3b. Call another app | **Connect to an app** on the caller, **Allow** on the callee | `app connect --call …`, `app allow --name …` | `calls` + `allows`, audience-bound token, NetworkPolicy | [calling another app](apps.md#calling-another-app) |
 | 3c. Call on behalf of a signed-in person | — (code) | `service("x").fetch(path, { onBehalfOf })` | `x-auth-request-email`, `x-swhurl-user` | [a browser calling an API](apps.md#calling-another-app) |
 | 3d. Publish an event | add a send operation to `asyncapi.yaml` and push | — | AsyncAPI document, NATS stream and user | [events](apps.md#events) |
-| 3e. Receive an event | Catalogue **Add an app** | `edit --set subscriptions=APP.EVENT` | Subscription grant, durable consumer | [events](apps.md#events) |
-| 3f. Reach a host outside the cluster | shown on **Connect** and **Egress** | `edit --set egress=HOST`, then `make v2-render` | Egress grant, proxy port | [reaching outside](apps.md#reaching-outside-the-cluster) |
+| 3e. Receive an event | Catalogue **Add an app** | `app subscribe --event APP.EVENT` | Subscription grant, durable consumer | [events](apps.md#events) |
+| 3f. Reach a host outside the cluster | shown on **Connect** and **Egress** | `app egress --grant HOST`, then `make v2-render` | Egress grant, proxy port | [reaching outside](apps.md#reaching-outside-the-cluster) |
 
 A call connects only when both sides agree. Until then it is *pending*, which is not an error:
 
@@ -159,9 +159,9 @@ flowchart LR
 | Sub-journey | Console (app page) | Terminal | Takes effect | Detail |
 | --- | --- | --- | --- | --- |
 | 4a. Override a feature flag for one environment | **Feature flags** card | `swhurl-v2 flags --set FLAG=VALUE` | at once (NATS key-value) | [feature flags](apps.md#feature-flags) |
-| 4b. Change who can reach it | **Change access** | `edit --set exposure=…` | after merge | [who can reach it](apps.md#who-can-reach-it) |
-| 4c. Scale or resize | **Scale** | `edit --set replicas=…`, memory | after merge | [operate an instance](apps.md#operate-an-instance) |
-| 4d. Move it to another team | **Change team** | `edit --set team=…` | after merge, in every environment | [teams and isolation](apps.md#teams-and-isolation) |
+| 4b. Change who can reach it | **Change access** | `app expose --exposure …` | after merge | [who can reach it](apps.md#who-can-reach-it) |
+| 4c. Scale or resize | **Scale** | `app scale --replicas …`, `app memory --limit …` | after merge | [operate an instance](apps.md#operate-an-instance) |
+| 4d. Move it to another team | **Change team** | `app move --team …` | after merge, in every environment | [teams and isolation](apps.md#teams-and-isolation) |
 | 4e. Give it a secret | — | not modelled by v2 yet | — | [secrets](apps.md#secrets) |
 
 Flag overrides and the Flux actions (reconcile, suspend, resume) are the console's only immediate effects. Every other button opens a pull request that a person merges.
@@ -317,7 +317,7 @@ Only v2 writes them, and Flux never applies one: Flux applies what they render. 
 
 | Record | Holds | Written by |
 | --- | --- | --- |
-| `v2-records/APP/app.json` | App identity hash, owning team | `create`; `edit --set team=` |
+| `v2-records/APP/app.json` | App identity hash, owning team | `create`; `app move --team` |
 | `v2-records/APP/ENV/release.json` | Source repo and commit; image digest; runtime (`kind`, `port`, `healthPath`, `uid`); database; telemetry; published events; description; API path; document roles; `releaseId` | `deploy` (staging), `promote` (prod), `create` |
 | `v2-records/APP/ENV/instance.json` | Selected `release`; configuration (`replicas`, `memoryMiB`); grants (`exposure`, `egress`); `calls`; `allows`; events (`key`, `subscriptions`); storage claim | `edit`, `promote`, `create`, `remove`, `mint` |
 | `v2-records/APP/ENV/offers/` | `openapi.json`, `asyncapi.yaml`, `flags.json` as the app's repository had them | `deploy`, `promote`, `create` |
@@ -366,7 +366,7 @@ Names starting `SWHURL_`, `OTEL_` or `KUBERNETES_`, plus `HOST_IP` and `DATABASE
 
 | Group | Commands | Touches |
 | --- | --- | --- |
-| Write records | `create`, `edit --set`, `promote`, `select-release`, `remove`, `team`, `mint` | Files only; commit and push afterwards |
+| Write records | `create`, `app scale\|memory\|expose\|connect\|disconnect\|subscribe\|unsubscribe\|allow\|disallow\|egress\|move`, `promote`, `select-release`, `remove`, `team`, `mint` | Files only; commit and push afterwards |
 | Render and deliver | `records render [--check]`, `records compile`, `deploy`, `records proxy`, `release id`, `instance id` | Files only |
 | Read the cluster | `status [--all]`, `verify --scope cluster or platform`, `flags` (read) | API server, read only |
 | Act on the cluster | `unit --action reconcile, suspend or resume`, `flags --set or --clear`, `restore --confirm` | API server, NATS |

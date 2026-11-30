@@ -51,16 +51,38 @@ const usage = `usage:
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
       [--calls CALLS.json] [--out DIR]
-  swhurl-v2 edit --records DIR --app APPLICATION [--env ENVIRONMENT] --set NAME=VALUE --profile PROFILE.json \
+  swhurl-v2 app scale --records DIR --app APPLICATION --env ENVIRONMENT --replicas N --profile PROFILE.json \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app memory --records DIR --app APPLICATION --env ENVIRONMENT --limit MiB --profile PROFILE.json \
+      --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app expose --records DIR --app APPLICATION --env ENVIRONMENT --exposure EXPOSURE --profile PROFILE.json \
+      --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app connect --records DIR --app APPLICATION --env ENVIRONMENT --call APP [--call APP]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app disconnect --records DIR --app APPLICATION --env ENVIRONMENT --call APP [--call APP]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app subscribe --records DIR --app APPLICATION --env ENVIRONMENT --event APP.EVENT [--event APP.EVENT]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app unsubscribe --records DIR --app APPLICATION --env ENVIRONMENT --event APP.EVENT [--event APP.EVENT]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app allow --records DIR --app APPLICATION --env ENVIRONMENT --name NAME [--name NAME]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app disallow --records DIR --app APPLICATION --env ENVIRONMENT --name NAME [--name NAME]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app egress --records DIR --app APPLICATION --env ENVIRONMENT [--grant HOST]... [--drop-grant HOST]... \
+      --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app move --records DIR --app APPLICATION --team TEAM --profile PROFILE.json --out DIR \
+      [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 create --records DIR --app APPLICATION --team TEAM --image REPO:<run>-<commit> --profile PROFILE.json \
       --out DIR [--exposure GRANT]
   swhurl-v2 change --kind KIND (--app APPLICATION --env ENVIRONMENT | --team TEAM) --requested-by IDENTITY \
-      [--repository OWNER/REPO] [--revision COMMIT] [--set NAME=VALUE] [--call APP] [--subscribe APP.EVENT] \
-      [--drop-call APP] [--drop-subscription APP.EVENT] [--allow NAME] [--disallow NAME] \
+      [--repository OWNER/REPO] [--revision COMMIT] [--replicas N] [--limit MiB] [--exposure EXPOSURE] \
+      [--team TEAM] [--call APP] [--subscribe APP.EVENT] [--drop-call APP] [--drop-subscription APP.EVENT] \
+      [--allow NAME] [--disallow NAME] [--grant HOST] \
       [--description TEXT] [--rename NEW] [--transport ntfy] [--image REPO:TAG] [--preface TEXT] [--dry-run]
-  swhurl-v2 app-repo --app NAME --type TYPE [--stack STACK] [--description TEXT] [--set NAME=VALUE]... \
-      --requested-by IDENTITY [--repository OWNER/REPO] [--owner OWNER] [--hook-host HOST] \
+  swhurl-v2 app-repo --app NAME --type TYPE --team TEAM [--stack STACK] [--description TEXT] \
+      [--exposure EXPOSURE] [--replicas N] [--limit MiB] [--call APP] [--subscribe APP.EVENT] [--allow NAME] \
+      [--grant HOST] --requested-by IDENTITY [--repository OWNER/REPO] [--owner OWNER] [--hook-host HOST] \
       [--contract FILE] [--resume] [--dry-run]
   swhurl-v2 app-hooks --records DIR --owner OWNER --hook-host HOST [--dry-run]
   swhurl-v2 image-declaration [--app-dir DIR]
@@ -526,7 +548,17 @@ func commands() map[string]func(cli, request) int {
 		"declaration":             cli.declaration,
 		"names":                   cli.names,
 		"image-declaration":       cli.imageDeclaration,
-		"edit":                    cli.edit,
+		"app scale":               cli.appScale,
+		"app memory":              cli.appMemory,
+		"app expose":              cli.appExpose,
+		"app connect":             cli.appConnect,
+		"app disconnect":          cli.appDisconnect,
+		"app subscribe":           cli.appSubscribe,
+		"app unsubscribe":         cli.appUnsubscribe,
+		"app allow":               cli.appAllow,
+		"app disallow":            cli.appDisallow,
+		"app egress":              cli.appEgress,
+		"app move":                cli.appMove,
 		"remove":                  cli.remove,
 		"restore":                 cli.restore,
 		"team":                    cli.team,
@@ -573,8 +605,12 @@ type request struct {
 	chart, repositories, cache                         string
 	eventsSecret, offers, change, label                string
 	team, image, exposure                              string
-	appType, stack, owner, hookHost, contractPath      string
-	resume                                             bool
+	// add and drop are a declaration operation's own names, and replicas and limit the scalar it states as its flag's
+	// text: no other command reads them.
+	add, drop                                     []string
+	replicas, limit                               string
+	appType, stack, owner, hookHost, contractPath string
+	resume                                        bool
 	// spec is a change's own flags; no other command reads it.
 	spec                                        *changeSpec
 	action, description, rename, transport      string
@@ -768,15 +804,9 @@ func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool 
 	switch command {
 	case "change":
 		r.registerChangeCommand(flags)
-	case "edit":
-		flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
-		flags.Var(&once{value: &r.app}, "app", "application")
-		flags.Var(&once{value: &r.env}, "env", "environment (omit for an app-level change)")
-		flags.Var(&once{value: &r.change}, "set", "one named change, name=value")
-		flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
-		flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
-		flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
-		r.registerOut(flags)
+	case "app scale", "app memory", "app expose", "app connect", "app disconnect", "app subscribe", "app unsubscribe",
+		"app allow", "app disallow", "app egress", "app move":
+		r.registerAppOperationFlags(flags, command)
 	case "create":
 		r.registerCreateFlags(flags)
 		r.registerOut(flags)
@@ -810,6 +840,60 @@ func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool 
 		return false
 	}
 	return true
+}
+
+// registerAppOperationFlags adds what one app operation takes: the instance it changes and the one value or list its
+// command states. The app's team is its own fact, so the operation that states it names no environment and takes no
+// --env.
+func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string) {
+	flags.Var(&once{value: &r.records}, "records", "the tree every v2-owned instance keeps its records in")
+	flags.Var(&once{value: &r.app}, "app", "application")
+	r.registerAppValueFlags(flags, command)
+	if command != "app move" {
+		flags.Var(&once{value: &r.env}, "env", "environment: staging or prod")
+	}
+	flags.Var(&once{value: &r.profile}, "profile", "platform profile file")
+	flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
+	flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
+	r.registerOut(flags)
+}
+
+// registerAppValueFlags adds the one value or list an app operation states.
+func (r *request) registerAppValueFlags(flags *flag.FlagSet, command string) {
+	switch command {
+	case "app scale":
+		flags.Var(&once{value: &r.replicas}, "replicas", "how many pods the instance runs")
+	case "app memory":
+		flags.Var(&once{value: &r.limit}, "limit", "the memory one pod is given, in MiB")
+	case "app expose":
+		flags.Var(&once{value: &r.exposure}, "exposure", "private, authenticated-web or public")
+	case "app move":
+		flags.Var(&once{value: &r.team}, "team", "the team the app belongs to")
+	default:
+		r.registerAppDeclarationFlags(flags, command)
+	}
+}
+
+// registerAppDeclarationFlags adds the names a declaration operation adds or drops, each on the side its own
+// operation takes.
+func (r *request) registerAppDeclarationFlags(flags *flag.FlagSet, command string) {
+	switch command {
+	case "app connect":
+		flags.Var(repeated{&r.add}, "call", "an app the instance calls")
+	case "app disconnect":
+		flags.Var(repeated{&r.drop}, "call", "an app the instance stops calling")
+	case "app subscribe":
+		flags.Var(repeated{&r.add}, "event", "an event the instance receives, <app>.<event>")
+	case "app unsubscribe":
+		flags.Var(repeated{&r.drop}, "event", "an event the instance stops receiving, <app>.<event>")
+	case "app allow":
+		flags.Var(repeated{&r.add}, "name", "an app or team:<team> whose calls the instance accepts")
+	case "app disallow":
+		flags.Var(repeated{&r.drop}, "name", "an app or team:<team> whose calls the instance stops accepting")
+	case "app egress":
+		flags.Var(repeated{&r.add}, "grant", "a host the instance may reach outside the cluster")
+		flags.Var(repeated{&r.drop}, "drop-grant", "a host the instance may no longer reach")
+	}
 }
 
 // registerClusterFlags is the flags of the commands that act on or read cluster objects themselves: one Flux unit's
@@ -1042,7 +1126,17 @@ var requiredFlags = map[string]func(*request) []string{
 	"restore":                 func(r *request) []string { return []string{r.instance, r.release, r.profile, r.revision, r.kubeconfig} },
 	"promote":                 (*request).appNamed,
 	"deploy":                  (*request).deployNamed,
-	"edit":                    (*request).editNamed,
+	"app scale":               (*request).appSettingNamed,
+	"app memory":              (*request).appSettingNamed,
+	"app expose":              (*request).appSettingNamed,
+	"app connect":             (*request).appDeclarationNamed,
+	"app disconnect":          (*request).appDeclarationNamed,
+	"app subscribe":           (*request).appDeclarationNamed,
+	"app unsubscribe":         (*request).appDeclarationNamed,
+	"app allow":               (*request).appDeclarationNamed,
+	"app disallow":            (*request).appDeclarationNamed,
+	"app egress":              (*request).appEgressNamed,
+	"app move":                (*request).appTeamNamed,
 	"team":                    (*request).teamNamed,
 	"workstreams":             func(r *request) []string { return []string{r.repoRoot} },
 	"check-repo":              (*request).checkRepoNamed,
@@ -1158,14 +1252,42 @@ func (r *request) appNamed() []string {
 	return []string{r.records, r.app, r.env, r.profile, r.expected, r.out}
 }
 
-// editNamed is what an edit requires: one named change, and the environment it applies to. A team is the app's fact,
-// so that one change names no environment and every environment of the app is rewritten.
-func (r *request) editNamed() []string {
-	name, _, _ := strings.Cut(r.change, "=")
-	if name == "team" {
-		return []string{r.records, r.app, r.change, r.profile, r.out}
+// appSettingNamed is what a setting's app operation needs: the instance and the value its flag states.
+func (r *request) appSettingNamed() []string {
+	return []string{r.records, r.app, r.env, r.value(), r.profile, r.out}
+}
+
+// appDeclarationNamed is what a declaration's app operation needs: the instance, and the names it adds or drops.
+func (r *request) appDeclarationNamed() []string {
+	names := append(append([]string{}, r.add...), r.drop...)
+	if len(names) == 0 {
+		return []string{""}
 	}
-	return []string{r.records, r.app, r.env, r.change, r.profile, r.out}
+	return []string{r.records, r.app, r.env, strings.Join(names, ","), r.profile, r.out}
+}
+
+// appEgressNamed is what an egress operation needs: the instance, and at least one grant to add or drop.
+func (r *request) appEgressNamed() []string {
+	if len(r.add)+len(r.drop) == 0 {
+		return []string{""}
+	}
+	return []string{r.records, r.app, r.env, strings.Join(r.add, ",") + strings.Join(r.drop, ","), r.profile, r.out}
+}
+
+// appTeamNamed is what a team operation needs: the app, and the team; it names no environment.
+func (r *request) appTeamNamed() []string {
+	return []string{r.records, r.app, r.team, r.profile, r.out}
+}
+
+// value is the one scalar the command's flag stated: whichever of its flags an app operation registers.
+func (r *request) value() string {
+	switch r.command {
+	case "app scale":
+		return r.replicas
+	case "app memory":
+		return r.limit
+	}
+	return r.exposure
 }
 
 // deployNamed is the two forms the deploy command has: one instance's records named on the line, or the tree every

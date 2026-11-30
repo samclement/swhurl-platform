@@ -189,8 +189,8 @@ func TestConsoleProposalRunsItsTypedSettings(t *testing.T) {
 	if !written {
 		t.Error("the pull request does not carry the scale the form asked for")
 	}
-	if body := publisher.Pulls[0].Body; !strings.Contains(body, "--set replicas=3") ||
-		!strings.Contains(body, "--set memoryMiB=256") {
+	if body := publisher.Pulls[0].Body; !strings.Contains(body, "--replicas 3") ||
+		!strings.Contains(body, "--limit 256") {
 		t.Errorf("the pull request does not quote both settings:\n%s", body)
 	}
 }

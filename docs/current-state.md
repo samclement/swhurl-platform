@@ -2,6 +2,56 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Runtime flags browser set and clear verified against live NATS (30 November 2026)
+
+- **Owning capability: console**, using orchestration's runtime flag operations. Task 134 verified unchanged
+  source `70350016cde0` (base `main`), built offline from cached Go dependencies; CLI SHA-256
+  `e400b6ba4e09f6c9b9bc1e48fd997e6f0279f4d18765e94e35fe3936aff708fd`.
+- **Approved boundary:** reviewer accepted a real headless browser on the local dev console with live NATS
+  as T5's console gate; the operator freshly confirmed an exclusive window for only
+  **`swhurl-try-10/staging/shout`**. No fallback target, install, push, deployment or T6 work.
+  The console seed stayed in process memory; private JSON kubeconfig was scratch, never evidence, and removed.
+- **Before mutation:** independent direct JetStream reads validated the exact subject, stream, sequence,
+  timestamp and restorable headers. Original state was logical absence (empty DEL tombstone).
+  EXIT/INT/TERM handlers were installed before writes; restoration precedes stopping the owned localhost
+  NATS port-forward. Unknown/unrestorable state aborts. Two preliminary attempts stopped before browser
+  writes (missing default cached-browser revision, then an overly strict text-content assertion); each
+  independently verified restoration and cleanup. The successful run explicitly used existing cached
+  Chromium 1248 and the cached Playwright package, with no installation.
+- **Observed browser proof:** at `/apps/swhurl-try-10/staging`, the `shout` boolean row initially showed
+  Declared `true`, Override `none`, Now `true`. The browser selected `false` via **New value of shout** and
+  clicked **Set**: POST returned 303, the redirected rendered row showed Override `false`, Now `false`,
+  and a separate direct store connection read exact bytes `false`. Clicking **Clear** returned 303,
+  rendered Override `none`, Now `true`, and another connection observed an empty DEL tombstone.
+  Screenshots, accessible-tree snapshots, rendered cells and action history retain the app/environment identity.
+  The console's entire audit output matched exactly these two lines, with no extra audit:
+
+  ```text
+  [AUDIT] operator@localhost (dev) flag swhurl-try-10/staging shout = false
+  [AUDIT] operator@localhost (dev) flag swhurl-try-10/staging shout cleared
+  ```
+
+- **Restoration and cleanup:** the successful run snapshotted tombstone sequence 29, read set sequence 30
+  and clear sequence 31, then restored and independently read logical absence at sequence 32. Original
+  value-or-absence is restored, not JetStream history or timestamps. No restoration remains outstanding.
+  Owned browser, console and port-forward were stopped; ports 18080/14222 were no longer listening and
+  no private scratch remained. No credential, kubeconfig, browser profile or cookie is retained as evidence.
+- **Evidence:** ignored local `.pi/tmp/verification/task134.bsDnlH/` contains the bounded script, browser
+  driver, independent direct-store helper, source/binary identities, snapshots, screenshots, accessible trees,
+  exact audit comparison, restoration receipt and cleanup receipt. Successful `run.exit` is **0**;
+  `attempt1/` and `attempt2/` retain the preliminary failures separately.
+- **Checks:** `(cd v2 && go test ./cmd/swhurl-v2 ./console ./orchestration ./adapters/nats)`,
+  `make check` and `git diff --check` passed. The first documentation check caught a 251-line progress page;
+  the updated page is within its 250-line limit. Only the four scoped documentation pages changed.
+- **Test it yourself — command actually run** (from this worktree, using its ignored local script):
+  `E=$(cat /tmp/task134-evidence-path); bash "$E/run.sh"`. This is a **live mutation**, not an offline check:
+  rerun only with a fresh exclusive-window approval for that same flag. It performs Set false/Clear and
+  verified restoration; evidence is local, not a portable repository test.
+- **Acceptance / limits:** combined with [task 133's live CLI proof](#runtime-flags-cli-read-back-verified-live-console-deferred-30-november-2026),
+  **T5 is complete** under the reviewer-approved local-dev surface. OAuth/sign-in, the deployed console image,
+  external HTTP/HTTPS and app-visible behavior were not verified; the unrelated revision comparison remained
+  unavailable in the local page. Nothing was pushed or deployed. T6 review as an effect is the next gate.
+
 ## Runtime flags CLI read-back verified live; console deferred (30 November 2026)
 
 - **Owning capability: console**, using orchestration's runtime flag operations. Task 133 built the unchanged
@@ -33,9 +83,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   an isolated `unshare -Urn` records-render Doctor on a disposable archive of HEAD passed with no differences.
   `make check` and `git diff --check` passed after correcting the progress page's gate, uncommitted marker
   and size; only the four scoped documentation pages changed.
-- **Next gate:** CLI live read-back is proved for this boolean flag only. **T5 remains incomplete:** live
-  console interaction and its audit/read-back proof are deferred. No signed-in browser or deployed console
-  version was verified. T6 has not started.
+- **Next gate:** CLI live read-back is proved for this boolean flag only. **At task 133, console proof was deferred; task 134 now completes that gate**
+  ([browser evidence](#runtime-flags-browser-set-and-clear-verified-against-live-nats-30-november-2026)). OAuth and the deployed image remain unverified. T6 has not started.
 
 ## Runtime flags have one spelling and one audit format, offline (30 November 2026)
 

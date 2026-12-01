@@ -2,6 +2,39 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## T6 offline-complete, live promotion unexercised (1 December 2026)
+
+- **Owning capabilities: console and delivery**, with apps and the team registry retaining their
+  review declarations. Task 149 (T6.13), against base `4349adc0cccb`, records **T6 offline-complete,
+  not live-accepted**. This is documentation only: no new operation, route, job format or effect.
+- Offline implementation evidence remains in the [deploy review record](#deploy-offers-a-review-effect-offline-1-december-2026),
+  [resolved-operation jobs record](#console-jobs-carry-resolved-operations-offline-1-december-2026)
+  and [legacy-command deletion record](#legacy-change-command-removed-offline-1-december-2026).
+  Together with the T6 app/create/remove/promote/team review tests, these cover fake-boundary
+  dry runs/publication, parity and failure guards, declaration-owned grammar and typed execution.
+  All 16 IDs, scale/connect composites, stored job actions, history and branches remain intact.
+  Caller migration and deletion of `change` and `select-release` are complete without aliases;
+  shared review publishing and render/status/verify `--revision` remain. Batch review is deferred.
+- The [canonical operator-run acceptance procedure](console.md#t6-live-promotion-acceptance)
+  requires an operator-named existing staging/production target and reviewed digest, explicit
+  production impact and cleanup, and separate PR-creation and merge/reconciliation approvals.
+  It follows one real promotion from browser review through job/PR attribution and diff checks
+  to healthy production running that exact digest, with production settings preserved and staging
+  unchanged. A dry run or opened/merged PR alone is not rollout evidence. The verification skill
+  links to this procedure; its offline `demo-orders` example authorises no live target.
+- Validation for this documentation slice: `(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off
+  GOSUMDB=off go test ./cmd/swhurl-v2 ./console ./pages -count=1)` passed, as did
+  `make check-docs` (zero errors/warnings) and `git diff --check`. The baseline docs check
+  exposed a stale `Uncommitted: v2/` declaration; it now correctly says `none`. Earlier T6
+  evidence records own the full `make check-v2`/`make check` evidence; those suites were not rerun
+  for this docs-only task.
+- **Live gate: unexercised.** No cluster, registry, GitHub, credential, deployment or promotion
+  action was performed. The tested live console revision, target, job/PR/merge references,
+  running digest and cleanup outcome remain unknown until the approved operator run. Older live
+  promotion evidence does not close this gate. T7 publication is the next offline plan slice,
+  without waiving T6's live acceptance criterion. The API plan, console guide, v2 status and
+  workstream registry now distinguish offline completion from this live gate.
+
 ## Legacy change command removed offline (1 December 2026)
 
 - **Owning capability: console**, with the CLI’s shared review publisher at the edge. Task 148

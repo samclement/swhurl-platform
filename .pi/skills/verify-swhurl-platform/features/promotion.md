@@ -7,7 +7,7 @@ A user reviews the exact staging release before moving production to it, preserv
 - `promotion-review`: show selected staging and production images and readiness, including refusals.
 - `promotion-records`: select staging's release in an existing production using the real offline CLI.
 - `promotion-preserve`: keep production instance settings unchanged and update its rendered image.
-- `promotion-live`: review, open a PR, merge and observe rollout (separate authorisations).
+- `promotion-live`: review, open a PR, merge and observe rollout (separate authorisations). T6 is offline-complete only; its live acceptance is unexercised. Follow the canonical [operator-run acceptance procedure](../../../../docs/console.md#t6-live-promotion-acceptance) on an operator-named target, not this recipe’s example app.
 
 ## How to get to it (user POV)
 

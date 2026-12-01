@@ -164,6 +164,47 @@ A v2 promotion runs the resolved `promote` operation in-process, pins the stagin
 
 A promotion PR carries only production's records and the files they rendered, and you merge it: no console pull request merges itself. The review page refuses to open one while Go's promotion readiness reports a problem for the reviewed image (`observation.promotion_problem`), and says why.
 
+#### T6 live promotion acceptance
+
+T6's review effects and console migration are **offline-complete, not live-accepted**
+([evidence](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026)).
+The remaining acceptance is **one real promotion**, run by the operator after explicit approval.
+A fake-GitHub dry run, a PR alone or an older promotion does not satisfy it.
+
+1. **Name and approve the target first.** The operator names one app with existing staging and
+   production instances, the exact staging `REPOSITORY@sha256:DIGEST` to promote, and the
+   acceptable production impact. Neither `demo-orders` in the offline skill nor a previous
+   throwaway approval selects this target. Agree PR creation, merge/reconciliation and cleanup
+   separately; do not create a repository, provision production storage or rotate credentials
+   to make a target eligible. Confirm the console being exercised includes the T6 changes and
+   record its image/source revision; deploying it needs its own approval if not already present.
+2. **Capture the baseline.** Record staging's selected release/digest and readiness, production's
+   current release and running digest, production's independent settings, and the Git base.
+   The releases must differ: an already-selected release is not a changed-release acceptance.
+   Review any rollback or database-migration implications before proceeding; stop if readiness
+   is unknown or refuses, rather than bypassing it.
+3. **Review, then submit once.** Signed in, reach **Review promotion** from Deployments and from
+   the app's staging page. Confirm the same reviewed digest, readiness and production destination.
+   With PR-creation approval, click **Promote to production** once. Capture the job ID, transcript,
+   requested-by identity and returned PR URL. A refused or failed job is not success; do not
+   change the reviewed digest merely to force it through.
+4. **Inspect before merging.** Verify the PR carries the reviewed staging release into production,
+   preserves production's other settings, grants, calls, storage and broker identity, and leaves
+   staging unchanged. Check the owned rendered files and requested-by attribution, and require
+   CI to pass. A stale-reviewed-image refusal requires a new review, not a bypass. Stop on an
+   unexpected diff. A successful job proves PR publication only; nothing is deployed yet.
+5. **Merge and observe, only with approval.** The operator merges that one PR and lets Flux
+   reconcile (the documented `make flux-reconcile` waits for it). Use `make verify-platform`
+   and `make app-status` and inspect the target's live production status and running digest.
+   Require healthy/ready production running the exact reviewed digest, release/render agreement,
+   preserved production settings and unchanged staging. A merged PR, an Updating/Unknown state
+   or a healthy workload still running the old digest is not rollout acceptance.
+6. **Record the result and cleanup.** Add dated evidence to [current state](current-state.md):
+   approval/target, tested console revision, before/after release and running digests, job/PR/merge
+   references, verification results and cleanup disposition. Record failures or unexercised
+   portions explicitly. Do only the agreed cleanup; no automatic rollback, deletion or credential
+   action. Only this evidence can close T6's live gate; the offline completion record stays qualified.
+
 ### Instance changes
 
 The app page's forms pass typed values to the resolved operation. **Scale** sets `replicas` and `memoryMiB` (CPU and memory limits are not modelled); **Change access** sets `exposure` (the address is derived, so there is no host field); **Change team** sets the app's `team` for both environments at once, whichever tab it is opened from (its `app move` names no environment), and accepts only a registered team other than the current one; **Connect to an app** adds to the `calls` or `subscriptions` list and **Allow callers** to the `allows` list; **Remove** on a declared connection selects `disconnect`, while **Uninstall** selects `remove`; **Promote to production** selects `promote`. Each job calls the capability use cases and renders in its scratch tree, reporting refusals in v2's own words and opening a PR carrying only the operation's records and rendered files. It never writes an `apps/` v1 record for a v2 instance.

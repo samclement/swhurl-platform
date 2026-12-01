@@ -1,7 +1,7 @@
 {
   "kind": "v2-calls",
   "version": 1,
-  "revision": "cb5fd55fa5785bc01c7732709a8cc52123c8f32c",
+  "revision": "b67eeeef384f7d4a6e49693448d4c81f7ca990a9",
   "pairs": [
     {
       "caller": "demo-shop",
@@ -22,7 +22,14 @@
       "port": 8080
     }
   ],
-  "waiting": [],
+  "waiting": [
+    {
+      "caller": "test-02",
+      "callee": "demo-orders",
+      "environment": "staging",
+      "reason": "no_consent"
+    }
+  ],
   "refused": [],
   "subscriptions": [
     {
@@ -42,6 +49,16 @@
       "environment": "staging",
       "stream": "staging-demo-orders",
       "consumer": "test-01_created",
+      "subject": "staging.demo-orders.created",
+      "object": "demo-orders-created"
+    },
+    {
+      "subscriber": "test-02",
+      "publisher": "demo-orders",
+      "event": "created",
+      "environment": "staging",
+      "stream": "staging-demo-orders",
+      "consumer": "test-02_created",
       "subject": "staging.demo-orders.created",
       "object": "demo-orders-created"
     }

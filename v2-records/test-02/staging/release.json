@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "application": "test-02",
+  "source": {
+    "repository": "samclement/test-02",
+    "commit": "4a0b0389c2686157328ec633e47a4122907c098e"
+  },
+  "artifact": {
+    "image": "ghcr.io/samclement/test-02",
+    "digest": "sha256:d6d34fb404adcfaf9c3efdb12f36c4bbedbdf9c8e280a837c5c9e3e2d8a92e8a",
+    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+    "platform": "linux/amd64"
+  },
+  "runtime": {
+    "kind": "worker",
+    "port": 0,
+    "healthPath": "",
+    "uid": 65532
+  },
+  "telemetry": true,
+  "publishes": [
+    "worked"
+  ],
+  "description": "A swhurl app",
+  "documents": [
+    "events",
+    "flags"
+  ],
+  "releaseId": "rel-sha256:44ea5b498da1d030836d75678ccaf7fccf829ee5ee8b19d4f9c500d77d40cd6a"
+}

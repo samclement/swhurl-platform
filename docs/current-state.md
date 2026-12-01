@@ -2,6 +2,18 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## T6 CLI help matches console composites offline (1 December 2026)
+
+- **Owning capabilities: console and delivery.** Task 150 (T6.14) corrects CLI help:
+  composite scale (replicas + memory) and connect (calls + subscriptions) requests belong to
+  console forms; CLI commands take the parts separately. Routes carry operation IDs and jobs
+  carry resolved operations. The obsolete claims about `change` and unchanged routes/jobs are removed.
+- The usage regression test failed on both obsolete claims before the fix. All 16 operation IDs,
+  branch names, stored job actions, shared review publishing and every `--open-pr` remain untouched.
+- Offline verification: focused CLI tests, `make check-v2`, `make check-docs`, `git diff --check`
+  and absence checks for both obsolete help claims. No live action; the
+  [operator-run live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
+
 ## T6 offline-complete, live promotion unexercised (1 December 2026)
 
 - **Owning capabilities: console and delivery**, with apps and the team registry retaining their

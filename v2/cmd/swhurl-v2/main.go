@@ -312,7 +312,9 @@ existing declaration's typed steps, renders the tree, and opens a pull request. 
 the token is $CONSOLE_TOKEN. --expect pins the review's Git base commit (default: main HEAD), not an instance
 revision or a current-HEAD assertion. --dry-run uses the same temporary copy but writes nothing to GitHub. app move
 requires --env only for review branch context; both environments change. remove also offers this review context
-(without setting value flags); promote offers it with the reviewed --image and --env staging, targeting prod. app deploy offers single-staging-app review as below. Other commands refuse --open-pr before I/O as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
+(without setting value flags); promote offers it with the reviewed --image and --env staging, targeting prod. app deploy offers single-staging-app review as below. Other commands refuse --open-pr before I/O as effect/unoffered. Composite requests are offered by console forms:
+scale combines replicas and memory; connect combines calls and subscriptions. Console routes carry operation IDs,
+and jobs carry resolved operations. The CLI takes the parts separately.
 
 create states a new app's first instance from the image its repository published: the image resolves through the
 registry, states its own declaration and the commit it was built from, and its records are written under --records.

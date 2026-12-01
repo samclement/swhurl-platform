@@ -193,6 +193,12 @@ func TestUsageNamesEveryCommand(t *testing.T) {
 			t.Errorf("usage has no line for %s", command)
 		}
 	}
+	for _, stale := range []string{"change remains for composite requests", "console routes/jobs are unchanged"} {
+		if strings.Contains(usage, stale) {
+			t.Errorf("usage contains stale review guidance: %s", stale)
+		}
+	}
+
 	for _, old := range []string{"render", "compile", "policy", "proxy", "chart", "release-id", "instance-revision",
 		"edit", "deploy", "select-release"} {
 		if strings.Contains(usage, "swhurl-v2 "+old+" ") {

@@ -225,6 +225,10 @@ A team or channel PR runs the resolved team operation in a scratch tree and carr
 
 ### How a pull request is made
 
+Console forms offer composite requests: **Scale** combines replicas and memory, and **Connect**
+combines calls and subscriptions in one review. The CLI takes these parts separately (`app scale`,
+`app memory`, `app calls` and `app subscribe`); there is no composite `change` command.
+
 The HTTP edge names the selected form operation as `POST /apps/{app}/{env}/{operation}`,
 `POST /teams/{operation}` and `POST /team-channel/{operation}`. This is a placeholder name,
 not a URL migration: app values such as `scale` and `connect`, team values `add`, `edit`,

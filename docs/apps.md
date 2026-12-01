@@ -192,6 +192,8 @@ not freshness. This does not create an app repository or deploy it. Record mode'
 separate render step are unchanged.
 
 Review is an effect of these typed operations, not a separate `change` command.
+For a combined scale or connect review, use the [console forms](console.md#how-a-pull-request-is-made);
+the CLI takes the parts separately.
 
 #### Test it yourself: create (offline fixtures only)
 

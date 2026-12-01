@@ -471,6 +471,8 @@ and in-process console jobs. Review tests assert dry-run isolation, carried file
 pins and record/render outcomes rather than comparing against the deleted verb. Legacy command
 and parity suites are deleted; their shared fixtures live with the retained review suite.
 All 16 operation IDs, scale/connect composites, branch names and stored job actions remain unchanged.
+Composite requests are offered by the [console forms](console.md#how-a-pull-request-is-made);
+the CLI takes their parts separately. Console routes carry operation IDs and jobs carry resolved operations.
 
 [Offline evidence](current-state.md#legacy-change-command-removed-offline-1-december-2026). No live effect was performed; one approved live promotion
 remains operator-gated and unexercised. T6.13 records [offline completion](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026) and the [operator-run acceptance gate](console.md#t6-live-promotion-acceptance).

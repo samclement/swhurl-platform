@@ -337,3 +337,357 @@ Preconditions, refusals and results retain the owning capability's wording.
 | Surfaces | cli<br>console |
 
 <!-- END GENERATED API -->
+
+## Operation contract
+
+The capability declarations own the platform operation vocabulary; the CLI and console decode
+requests into it. The generated tables above publish the current command classification and all
+16 review declarations. [Apps](apps.md) owns runnable recipes, [console](console.md) the browser
+and its live acceptance procedure, and [commands](commands.md) the `make` reference.
+
+**Definition.** The platform's top-level API is the set of named operations that read or change platform state, each declared once, in the capability that owns its meaning, as a typed request, a typed result and a set of named refusals. The CLI and the console's HTTP surface are its only adapters; no adapter may call a capability that no declaration names.
+
+**One declaration carries:** `id` (one stable name, used by the CLI spelling, the console route and the reference), `request` (typed fields, allowed values, which are required, which are alternatives), `scope` (app or team, which environments, whether both), `preconditions` (what the caller must supply to be trusted), `refusals` (named codes with the sentence each produces), `result` (identities, files written, what a human must confirm), `effects` (the classes below it offers), and `surfaces`.
+
+### Effect classes
+
+Effort is not a boolean: what a change writes decides whether review can exist at all.
+
+| Effect | Source of truth | Review | Concurrency guard | Operations |
+| --- | --- | --- | --- | --- |
+| `review` | Git, through a pull request | yes, a job | reviewed digest | everything a person may review |
+| `record` | Git, the working tree | no | `--expect` revision | the same operations, without `--open-pr` |
+| `runtime` | NATS KV, watched by the running app | no — an audit line with the caller's identity instead | none exposed; no `--expect` | `app flag set`, `app flag clear` |
+| `cluster` | the API server | no | `--expect` where the object carries it | `unit`, `destroy-data`, `restore`, `clickstack-…` |
+| `derivation` | Git, files derived from the records | no | `--check` | `records …` |
+| `read` | whatever it reads | n/a | n/a | `status`, `verify`, `… id` |
+
+An operation declares the effects it offers. A caller asking for an unoffered one gets a named refusal, never a silent no-op:
+
+```
+$ swhurl-v2 app flag set --name checkout --value on --open-pr
+refused: effect/unoffered: app flag writes the runtime store; review is not offered
+```
+
+`runtime` is the class with no Git record, so it owes three things instead of review: **identity** (`--requested-by` is required and becomes the audit line, `[AUDIT] <identity> flag <app>/<env> <name> <done>`, [`orchestration.FlagAudit`](../v2/orchestration/flags.go)), **read-back** (the `--json` result carries the value actually stored, as the console's page does), and **a stated limit** (no `--expect`; the declaration says so).
+
+### Rules
+
+- R1 **One definition per operation.** An operation spelled two ways is two entries or a bug.
+- R2 **Adapters decode, they do not decide.** The CLI turns argv into a request; HTTP turns form fields into one.
+- R3 **One refusal vocabulary.** A named code and one sentence, rendered as `refused:`/`invalid:` plus exit 2, as page text, and as a job's last line.
+- R4 **One identity field and one concurrency field:** `--requested-by`/signed-in email, `--expect`/reviewed digest.
+- R5 **Effect class is data**, so "may this run from a terminal without review" is answered by a declaration, not by which file a handler lives in.
+- R6 **The declaration is published:** a generated reference page and `swhurl-v2 api --json` print the same set, and a check fails when either disagrees with the code.
+
+### Acceptance criteria
+
+1. Every one of the 50 current verbs and 24 routes is classified; the API is exactly the operations, and a test fails when a new verb or route is not classified.
+2. Every operation has a complete declaration, with a test against an empty refusal set or an undeclared effect.
+3. No adapter calls a capability outside a declared operation's step function; a guard proves it.
+4. The generated reference exists and a check fails when it disagrees with the code.
+5. Verification recipes are per operation, naming both surfaces where both exist.
+
+## Shared review execution
+
+The capability declarations are the sole grammar source: apps owns `new`, `scale`, `expose`,
+`team` and `remove`; connectivity owns `connect`, `disconnect`, `allow` and `egress`;
+delivery owns `deploy` and `promote`; orchestration owns `team-add`, `team-edit`,
+`team-remove`, `team-channel-set` and `team-channel-remove`.
+These are the 16 retained operation IDs, not CLI spellings. Egress and deploy are CLI-only;
+the other 14 have console forms. `console.OperationNamed` resolves declaration grammar;
+`console.ChangeNamed` adds review presentation and typed steps. There is no copied flag/scope
+fallback table in the console.
+
+```text
+browser → POST /apps/{app}/{env}/{operation} → resolve declaration → validate typed form
+                                                                    ↓
+                                                  ChangeProposal.Operation → job
+                                                                    ↓
+operator → operation command --open-pr → typed review input → shared review runner
+                                                                    ↓
+                              capability use cases → render scratch tree → owned files → PR
+```
+
+The resolved operation is execution input, not a new persisted job format. Pages keeps string IDs
+and typed form values; it cannot import declaration types. Scale keeps replicas and memory in one
+form; connect/disconnect keep calls and subscriptions. Historical job actions are read without
+rewriting records or backfilling targets; old `v2-` labels affect stage rendering only, not new
+request lookup. Routes, stored job labels and branch spellings stay unchanged.
+
+Unit actions, runtime flags, repository creation and resume retain their separate routes and
+lifecycles. The legacy CLI `change` and its flags are deleted, without an alias. Review uses an operation’s
+`--open-pr` effect and `--expect` for its Git base. `records render`, `status` and `verify` keep
+their own `--revision` inputs.
+
+## Binding decisions
+
+These binding decisions describe the approved direction, not a claim that every rename or
+`make` retirement has landed. The generated classification above states current spellings.
+
+| # | Decision |
+| --- | --- |
+| D1 | **Rename, no aliases.** Noun-first grammar is the direction; the old names are not kept as spellings. |
+| D2 | **`swhurl-v2` is the API.** `make` keeps composites, `sudo` host units, checks and the throwaway live tests; per-operation pass-throughs (`app-status`, `suspend`, `resume`, `platform-certs-*`, `team-*`, `clickstack-*`) are to be deleted, since they duplicate a spelling and drift from it. `make v2-render` and `make check-apps` stay as composites and call the bare commands with defaults. |
+| D3 | **Reads get JSON, writes stay forms.** `--json` on every CLI verb; `Accept: application/json` on the console's read routes later. No write endpoint becomes a JSON API. |
+| D4 | **No URL or noun versions.** `api --json` carries `version: 1` for its own shape; a rename bumps it. Records keep their own `version`. |
+| D5 | **Declarations live in the capability that owns the meaning** (`apps`, `delivery`, `provisioning`, `notifications`, and a team registry); `v2/console` keeps only review metadata — branch and title shape, merge policy, job bookkeeping. |
+| D6 | **Checks may call capabilities directly; test drivers may not.** A test driver that bypasses the API proves nothing about the API. |
+| D7 | **Six effect classes**, `--open-pr` only where offered, `app flag` = `runtime` with required identity, read-back and no review; `app egress` and `app memory` stay their own operations. |
+
+## Deliberately not the API
+
+Checks, test drivers, servers and build-time commands are excluded from the operation vocabulary.
+The allocation in [`allocation.go`](../v2/cmd/swhurl-v2/allocation.go) binds their current spellings
+and console-only pages, job bookkeeping and moved addresses. Checks may call capabilities directly;
+test drivers must exercise operations (D6).
+
+## Publication and remaining gate
+
+| Slice | Current state | Evidence or next gate |
+| --- | --- | --- |
+| T1–T5 | Delivered | [v2 status](v2-status.md#where-it-stands) |
+| T6 | Offline-complete, not live-accepted; contracts below remain binding | [Completion evidence](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026); one [operator-approved live promotion](console.md#t6-live-promotion-acceptance), still unexercised |
+| T7.0–T7.3 publication | Done offline: JSON declarations, generated Markdown, committed-page drift check and this canonical contract | [Publication evidence](current-state.md#api-reference-consolidation-and-publication-offline-1-december-2026) |
+| T7 remaining | Not delivered overall | Declared-step guardrail and task 158 delivery record remain; no live acceptance is implied |
+
+Regenerate only the marked region with `api --write PATH` as shown above. Hand-written contracts
+live outside those markers. `make check-docs` rejects drift between the committed generated region
+and the declarations. [v2 status](v2-status.md) owns progress; this page owns the API contract.
+
+## Retained T6 contracts
+
+These recorded headings are stable link targets for operation contracts and dated evidence.
+T6 is offline-complete only; none of these contracts authorises live effects.
+
+### T6.3 App-setting review effects
+
+The owning capabilities are **apps** (replicas, memory, exposure and app team) and **connectivity**
+(calls, subscriptions, admission and outside hosts). The command only decodes each verb into the
+existing capability declaration and typed review steps; no registry or aliases were added.
+
+| Input | Record effect (default, unchanged) | Review effect (`--open-pr`) |
+| --- | --- | --- |
+| Setting | `app scale`, `memory`, `expose`, `connect`, `disconnect`, `subscribe`, `unsubscribe`, `allow`, `disallow`, `egress`, `move`, with their existing value flags | Same verbs and value flags; scalar settings stay whole and declaration settings stay deltas |
+| Target | `--app`, `--env`; `move` takes no environment and rewrites both | `--app`, `--env staging\|prod`; `move` requires the environment only as branch context and still rewrites both |
+| Context | Explicit `--records`, `--profile`, `--out`, optional `--calls` and `--egress` | Downloaded Git base and its existing paths; local record-context flags refuse, even when empty |
+| Identity and destination | No review inputs accepted | Required nonblank, single-line `--requested-by`; optional `--repository OWNER/REPO` (default `$CONSOLE_REPO`); existing `$CONSOLE_TOKEN` credential |
+| Base | No new record concurrency field | Optional `--expect COMMIT` pins the Git base (default main HEAD), **not** an instance revision or a current-HEAD/freshness assertion; it becomes the archive revision, render provenance and commit parent. The legacy `change` verb and its `--revision` are deleted; `records render`, `status` and `verify` retain theirs |
+| Result | Existing JSON report, identities and stale-resolution/allocation notes | Existing review transcript and PR; typed edits followed by whole-tree render in a temporary copy. `--dry-run` does the same reads/edits/render but no GitHub writes |
+
+Missing/invalid review target or identity, mixed effect contexts and invalid integer syntax refuse
+before I/O. Domain validation, unchanged requests and failed source reads prevent publication.
+`egress` declares a grant/revocation delta (normalizing hosts with the record's parser); dropping the
+last declared host is a real change, never removal of a profile-granted host. Its typed step quotes
+the same grant/drop command, including a drop-only edit. It adds no console form.
+
+Other commands return exit 2 with `refused: effect/unoffered: <command> does not offer --open-pr`
+before files, environment or clients are read. Runtime flags retain their exact existing refusal.
+This includes stdout-only `app deploy --release` selection, derivations, reads and cluster actions.
+The legacy `change` CLI is deleted; console jobs use typed operations in-process
+([caller migration](#t611-caller-migration-offline-1-december-2026)). Composite scale/memory and
+connect/subscribe requests and historical job pages remain intact. T6 is offline-complete;
+approved live promotion acceptance remains unexercised.
+
+### T6.4 Remove review effect
+
+The owning capability is **apps**. `remove --open-pr` decodes into the existing
+`RemoveDeclaration` and `RemoveStep`; no rename, alias, registry or new removal rule is introduced.
+Its target is `--app` and `--env staging|prod`. Review uses the same identity, destination, base pin
+and result contract as [app-setting review](#t63-app-setting-review-effects), without setting value
+flags. `--requested-by` is required, nonblank and single-line. `--expect` pins the downloaded Git base,
+render provenance and commit parent, not freshness. Explicit local record context (`--records`,
+`--profile`, `--calls`, `--out`) refuses even when empty; review-only inputs also refuse in record mode.
+
+Default record removal keeps its required inputs, JSON report and dependency/source/write guards.
+Review removes only in the downloaded temporary checkout, then renders the whole tree before
+publication; `--dry-run` performs those reads and fixture-tree effects without GitHub writes.
+Dependency and source refusals prevent publication. Both environments, last-environment app-record
+cleanup, retained environments, record deletion/registration parity
+are tested through the CLI. Console Uninstall now runs the same typed removal operation in-process;
+its route value, stored job action and branch spelling stay unchanged. T6 is offline-complete; live promotion acceptance remains unexercised.
+
+### T6.5 Promote review effect
+
+The owning capability is **delivery**. `promote --open-pr` decodes into the existing
+`PromoteDeclaration` and promotion/render steps, preserving the reviewed-image guard and publisher.
+No alias, registry, new promotion rule or live readiness read is introduced.
+
+| Contract | Record effect (default, unchanged) | Review effect (`--open-pr`) |
+| --- | --- | --- |
+| Target | `--app`, `--env prod` | `--app`, `--env staging`; the declaration targets prod |
+| Guard | Required `--expect INSTANCE_REVISION` guards production's record | Required `--image REPOSITORY@sha256:DIGEST` must still be selected by staging in the downloaded Git base; otherwise `stale_review` refuses publication |
+| Context | Explicit `--records`, `--profile`, `--out`; optional `--calls`, `--egress` | Existing temporary Git checkout; local record-context flags refuse even when empty |
+| Identity/base/result | Existing versioned JSON report, identities, no-op and failure semantics | [Shared review contract](#t63-app-setting-review-effects): required nonblank single-line `--requested-by`, repository/token defaults, optional `--expect COMMIT` pin (not freshness), transcript and PR; `--dry-run` writes nothing to GitHub |
+
+The review base becomes the archive revision, render provenance and commit parent. Review-only
+identity/destination/image/dry-run inputs refuse in record mode. Missing target/image/identity,
+invalid environment and mixed contexts refuse before I/O. Invalid or stale reviewed images and
+failed source reads prevent publication. Both effects keep production's own configuration, grants,
+calls, storage and broker identity, and leave staging unchanged. CLI tests cover fake-GitHub dry
+runs/publication, record/render parity, explicit/default base pins
+and refusals. Console promotion now runs the same typed operation in-process with its existing
+route value, stored job action and branch spelling. T6 is offline-complete; live promotion acceptance remains unexercised.
+
+### T6.6 Create review effect
+
+The owning capability is **apps**. `create --open-pr` decodes the existing creation inputs into
+`apps/rules.NewDeclaration` and the existing create/render review steps. No alias, registry,
+rename, new creation rule or repository creation is introduced.
+
+| Contract | Record effect (default, unchanged) | Review effect (`--open-pr`) |
+| --- | --- | --- |
+| Target/inputs | Required `--app`, `--team`, `--image`; optional `--exposure` | The same inputs; staging is implicit in both effects, with no `--env` flag |
+| Context | Explicit `--records`, `--profile`, `--out` | Downloaded temporary Git checkout; local record context refuses even when explicitly empty |
+| Identity/base/result | Existing versioned JSON report, identities and next-render note; records only | [Shared review contract](#t63-app-setting-review-effects): required nonblank single-line `--requested-by`, repository/token defaults, optional `--expect COMMIT` pin (not freshness), transcript and PR; `--dry-run` writes nothing to GitHub |
+
+Review uses the pinned Git base for the archive, render provenance and commit parent. It reads the
+published image, creates staging records and renders the whole tree before publication, including
+the new instance's unit and allocations. Missing app/team/image/identity, multiline or blank identity
+and mixed contexts refuse before I/O. Review-only context also refuses in record mode; `--image`
+remains a creation input in both effects. Existing-app, invalid image/declaration/team/exposure and
+source-read refusals prevent publication. The image, registry, seed encryption and create rules are
+the existing workflow's, not a second implementation.
+
+CLI tests use fake GitHub only: dry-run/publication assertions, default/private
+and authenticated-web exposure, unchanged record JSON and record/render file parity, base pins and
+refusals. Neither effect creates an app repository. Console new-app jobs now pass the resolved
+`new` operation to the typed review runner. T6 is offline-complete; live promotion acceptance remains unexercised.
+
+### T6.7 Team review effect
+
+The owner is the **team registry workflow in orchestration**, which renders the registry's
+notification routes and channel list; this does not change incident routing or delivery rules.
+`team --open-pr` reuses its five existing declarations and typed team steps. It adds no verb,
+alias, kind registry, console route or job.
+
+| Input | Record effect (default, unchanged) | Review effect (`--open-pr`) |
+| --- | --- | --- |
+| Target/action | `--team`, `--action add\|describe\|rename\|remove\|channel\|drop-channel`; no environment | Same target and action grammar |
+| Values | Add/describe: optional `--description` (describe without it clears it); rename: required `--rename`; channel: optional `--transport` (default ntfy) | Same; rename selects only the rename step, preserving the description and channel, unlike the combined console edit |
+| Context | Required `--records`, `--profile`, `--out`; existing versioned JSON report | Temporary downloaded Git base; local context flags refuse even when explicitly empty; transcript and PR |
+| Identity/base | No review context accepted | [Shared review contract](#t63-app-setting-review-effects): required nonblank single-line `--requested-by`, optional repository/default token, optional `--expect COMMIT` pin (not freshness), and `--dry-run` with no GitHub writes |
+
+The pin is the archive revision and publication parent. Registry steps render their own routes
+and channel list; they do not perform an unrelated whole-tree render. Missing target/action/identity,
+invalid action/value grammar and mixed contexts refuse before file/environment/stdin I/O.
+A channel's address remains the first line of stdin only: no argv flag, transcript, command quote,
+PR text or plaintext publication. The existing workflow encrypts it to the profile's recipient.
+Existing name/description/transport/address validation, app ownership and admission-grant guards,
+channel-before-team removal, occupied-name, unchanged-change, encryption and source-read refusals
+prevent publication. Record JSON and the retained combined console edits are unchanged.
+
+Verification is offline: fake encryption and GitHub, record/review file and deletion parity, all six
+actions' dry runs/publication, default/explicit bases, pre-I/O refusals and failure guards.
+Routes/jobs use resolved operations and the legacy `change` verb is deleted. T6 is offline-complete;
+live promotion acceptance remains unexercised.
+
+### T6.8 Deploy review effect
+
+`app deploy --open-pr --app APP --env staging --requested-by ID` discovers the newest image
+for **one staging app only** in a downloaded Git copy. The delivery capability owns its declaration
+and checkout workflow; the typed deploy step calls `DeployImage`, then the existing whole-tree
+render and publisher carry the selected instance, release, offers and owned derived files.
+There is no new registry push, release format, command alias, console route or job-runner migration.
+
+Review uses the shared [identity, repository/token and base-pin contract](#t63-app-setting-review-effects):
+`--expect COMMIT` pins the archive and commit parent (default: main HEAD), not an instance revision
+or a freshness assertion. `--dry-run` still reads the image and renders in a temporary copy but
+writes nothing to GitHub. Explicitly supplied local context (`--instance`, `--release`,
+`--current-release`, `--records`, `--profile`, `--calls`, `--egress`, `--out`), even empty,
+refuses before I/O. Record modes refuse review context, including `--env` and `--dry-run=false`.
+The existing selection, single-discovery and batch JSON, revision guards and exit contracts stay intact.
+
+A newest digest already selected refuses review with “nothing to propose” **before rendering**,
+so changing shared provenance alone cannot create a no-op PR. Record no-ops still succeed unchanged.
+Source, pin, record/folder, registry, metadata, write and render failures prevent publication;
+publisher errors propagate through the existing publisher (no new rollback guarantee).
+Production discovery, selection review and batch review remain outside this review effect.
+Console jobs carry the resolved operation. T6 is offline-complete; live promotion acceptance remains unexercised.
+
+### T6.9 Console route/job baseline
+
+The console capability's baseline tests pin the existing form routes, proposal resolution,
+job labels, persistence across a console replacement, and all 16 operation IDs and branch
+spellings before ownership moves. App jobs use their operation ID; team jobs retain the labels
+`team add`, `team edit`, `team remove`, `channel set` and `channel remove`. The new-repository
+form retains `new app and repository` (and historical resume jobs retain `finish new app`).
+`egress` and `deploy` have no console form. The `scale` form carries both replicas and memory;
+`connect` carries calls and subscriptions. Stored current and versioned labels remain readable
+without rewriting history, inferring targets or resuming a job with no resumable choices.
+
+These baseline contracts remain in force after the routing and job execution migration.
+T6 is offline-complete; live promotion remains unexercised.
+
+### T6.10 Capability-owned console grammar
+
+`console.OperationNamed(id)` resolves each of the 16 IDs through its owning capability's
+fresh declaration, refusing unknown and versioned IDs without aliases. `console.Change` embeds
+that complete declaration beside the console's review title, ordered operations and typed steps.
+The duplicate `Name` and copied flag/scope fields are deleted; callers use the declaration's `ID`.
+`declaredChange` attaches the whole value, so preconditions, refusals, result, effects and surfaces
+cannot be silently omitted when the console reads an operation.
+
+The declaration is the sole grammar source, not a new route vocabulary or form model. All
+[T6.9 route, job and branch contracts](#t69-console-routejob-baseline) are retained, including
+both constituent operations in the scale/connect forms. `ChangeNamed` remains the review-metadata
+lookup; the HTTP edge now names its three app/team/channel selectors `{operation}`.
+Allocation links accepted review selectors to capability declaration functions and checks their
+complete values against `OperationNamed`, in addition to exact route/handler bindings.
+Missing, stale and misbound operation routes are rejected by allocation tests. URL values,
+public refusal sentences, unit/flag routes, stored job actions and branch names are unchanged.
+The validated form now carries its resolved `console.Change` as `ChangeProposal.Operation`.
+`ChangeWork`, `openProposal` and the typed command input preserve that value instead of
+looking up a kind string again; the duplicate `proposalChange` adapter is deleted in favour
+of the existing `typedChange`. New-app publication passes the resolved `new` operation into
+the same typed input. The generic job registry and stored record format do not change:
+existing action strings (including `scale` and `team add`), history pages and branch names
+remain readable without rewriting actions or backfilling targets. Success/failure forwarding,
+resolved review metadata and pre-existing history contracts are tested offline
+([evidence](current-state.md#console-jobs-carry-resolved-operations-offline-1-december-2026)).
+Caller migration is complete in T6.11; T6.12 removed the legacy `change` verb.
+`records render`, `status` and `verify` keep their `--revision` flags. Live promotion is still operator-gated
+and unexercised.
+
+### T6.11 Caller migration (offline, 1 December 2026)
+
+The pages package names form selectors `operation` and retains the existing typed fields and refusal sentences.
+No declaration import crosses the pages boundary. The stage helper explicitly handles historical
+job actions; tests retain their stages without record rewriting, and reject versioned selectors
+for new app forms. Existing tests continue to pin composite scale, calls and subscriptions.
+
+Canonical [app recipes](apps.md), [journeys](journeys.md), [console execution](console.md#how-a-pull-request-is-made)
+and the [verification skill](../.pi/skills/verify-swhurl-platform/SKILL.md) use typed operation commands
+or describe in-process jobs, not a `change --kind` subprocess. Document-kind assertions such as
+`v2-edit` and `v2-promote` remain unchanged. Skill record-mode recipes remain isolated from network
+and credentials; review dry runs still need GitHub reads. This slice changes nothing live.
+
+T6.12 removed only `change` and its `--revision`; `records render`, `status` and `verify`
+retain that flag. T6 is offline-complete ([completion evidence](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026)). The one approved live promotion
+remains operator-gated and unexercised; this offline migration does not satisfy live acceptance.
+
+### T6.12 Legacy change command removed (offline, 1 December 2026)
+
+The dispatcher, named inputs, flag registration, usage and API/allocation no longer offer `change`.
+There is no alias: even `change --help` is an unknown-command usage error (exit 2) before I/O.
+Only that command’s `--revision` spelling is removed; render/status/verify retain theirs.
+The shared `changeSpec`, `openChange`, `changeApplied` and typed step runner remain for `--open-pr`
+and in-process console jobs. Review tests assert dry-run isolation, carried files, identity/base
+pins and record/render outcomes rather than comparing against the deleted verb. Legacy command
+and parity suites are deleted; their shared fixtures live with the retained review suite.
+All 16 operation IDs, scale/connect composites, branch names and stored job actions remain unchanged.
+Composite requests are offered by the [console forms](console.md#how-a-pull-request-is-made);
+the CLI takes their parts separately. Console routes carry operation IDs and jobs carry resolved operations.
+
+[Offline evidence](current-state.md#legacy-change-command-removed-offline-1-december-2026). No live effect was performed; one approved live promotion
+remains operator-gated and unexercised. T6.13 records [offline completion](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026) and the [operator-run acceptance gate](console.md#t6-live-promotion-acceptance).
+
+
+## Test it yourself
+
+Run with `!`, offline only:
+
+```bash
+make check-docs
+make check-v2
+```

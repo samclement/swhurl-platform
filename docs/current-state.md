@@ -2,6 +2,21 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## API reference consolidation and publication offline (1 December 2026)
+
+- Task 156 (T7.3), against base `fb3c0929ddc6`, makes [the API reference](api.md) canonical:
+  effect classes, R1–R6, D1–D7 and the linked T6 contracts live outside its generated region.
+  The superseded review page is deleted; documentation, registry, skill and code-comment links
+  point to the reference, retaining all linked T6 headings. Historical task records remain unchanged.
+- Publication (T7.0–T7.3) is done offline: the existing JSON/Markdown publication and committed-page
+  drift check now share one canonical contract page. The generated region is unchanged, and
+  regeneration preserves the hand-written contracts exactly. Whole-tree navigation-reference and
+  fragment checks cover the retired filename and every pre-existing linked anchor; `make check`,
+  `make check-v2`, `make check-docs` and `git diff --check` passed.
+- No runtime code, CLI grammar, document shape or live state changed. T7 is not delivered overall:
+  the declared-step guardrail and task 158 delivery record remain. The
+  [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
+
 ## API Markdown renderer and write mode offline (1 December 2026)
 
 - Task 154 (T7.1), against base `6cf2c81b7988`, adds a Markdown renderer to the `api` verb and
@@ -104,7 +119,7 @@ What has been verified on the live cluster, and when: current facts first, then 
 - No live cluster, registry, GitHub, credential or deployment action was performed. One
   approved live promotion remains **unexercised** and operator-gated. Next: caller migration
   before deletion of `change`; `render`, `status` and `verify` retain `--revision`. The
-  [canonical contract](api-surface-review.md#t610-capability-owned-console-grammar) and
+  [canonical contract](api.md#t610-capability-owned-console-grammar) and
   [v2 status](v2-status.md#where-it-stands) now describe resolved-operation jobs.
 
 ## Console operation HTTP edge and allocation offline (1 December 2026)
@@ -122,7 +137,7 @@ What has been verified on the live cluster, and when: current facts first, then 
 - No live cluster, registry, GitHub, credential or deployment action was performed. One approved
   live promotion remains **unexercised** and operator-gated. Next: task 146's job execution
   migration, then caller migration and deletion of `change`; other commands keep `--revision`.
-  See the [canonical contract](api-surface-review.md#t610-capability-owned-console-grammar).
+  See the [canonical contract](api.md#t610-capability-owned-console-grammar).
 
 ## Capability declarations own the console grammar offline (1 December 2026)
 
@@ -130,7 +145,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   orchestration. Task 144 (T6.10a), against base `af07fedbdb1e`, makes `OperationNamed` resolve all
   16 IDs through fresh capability declarations. `Change` embeds the complete declaration beside
   review metadata; the duplicate `Change.Name` and copied flag/environment fields are deleted.
-  The [canonical contract](api-surface-review.md#t610-capability-owned-console-grammar) retains
+  The [canonical contract](api.md#t610-capability-owned-console-grammar) retains
   existing URLs, stored job actions, branches and both scale/connect constituent operations.
 - The baseline targeted check passed before implementation. New complete-declaration/lookup tests
   failed to compile before the new contract existed, then passed. They cover all owners, unknown
@@ -152,7 +167,7 @@ What has been verified on the live cluster, and when: current facts first, then 
 
 - **Owning capability: console.** Task 143 (T6.9), against base `a0141aae5b9b`, adds baseline
   tests only; production routing, resolution and job execution remain unchanged. The
-  [canonical baseline](api-surface-review.md#t69-console-routejob-baseline) pins existing
+  [canonical baseline](api.md#t69-console-routejob-baseline) pins existing
   form-route/job labels, persistence across console replacement, all 16 operation-ID/branch
   spellings and targets, and both operations in each scale/connect composite.
 - Real HTTP form handlers start jobs against fake Kubernetes records and pinned local archives;
@@ -176,7 +191,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   `e2e91b853e24`: `app deploy --open-pr` discovers the newest image for one staging app through
   `delivery.DeployIn` and the existing `DeployImage`, then typed render/publication steps propose
   only owned files. The retry found a clean worktree; there were no partial edits to preserve.
-- The [canonical contract](api-surface-review.md#t68-deploy-review-effect) requires identity,
+- The [canonical contract](api.md#t68-deploy-review-effect) requires identity,
   rejects mixed local/review contexts before I/O, and pins the downloaded archive, render provenance
   and commit parent with `--expect` (default main HEAD, not freshness). No-op review refuses before
   render, so shared provenance cannot create a proposal for an already-selected image.
@@ -214,7 +229,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   drop-channel through the existing five declarations and typed registry steps. No verb/kind registry,
   alias, route/job migration or deployment change. The minimal reshape selects a rename-only typed
   step; the retained console/change edit still combines description and rename.
-- The [canonical contract](api-surface-review.md#t67-team-review-effect) keeps action grammar,
+- The [canonical contract](api.md#t67-team-review-effect) keeps action grammar,
   record JSON, rename-only descriptions, registry/admission guards and channel-before-team removal.
   Identity and mixed contexts refuse before I/O; `--expect` selects the archive and commit parent,
   not freshness. Channel addresses reach encryption from stdin only, never quotes, logs or PR content.
@@ -244,7 +259,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   (`6d225c6f0a40`): `create --open-pr` binds existing app/team/image/exposure inputs to
   `apps/rules.NewDeclaration` and the existing create/render review steps and publisher. Staging
   remains implicit, with no environment flag, rename, alias, registry or repository creation.
-- The [canonical contract](api-surface-review.md#t66-create-review-effect) requires a nonblank
+- The [canonical contract](api.md#t66-create-review-effect) requires a nonblank
   single-line identity and rejects mixed contexts before I/O, including explicitly empty local
   flags. `--expect` pins the Git base, render provenance and commit parent, not freshness.
   Record mode retains its versioned JSON report, identities, six record files and next-render note.
@@ -274,7 +289,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   publisher. Review names staging and targets prod; default record mode keeps `--env prod`, its
   instance-revision guard and versioned report. Shared review flag binding keeps `--expect` as
   the review's Git base without adding another parser or changing its instance meaning in record mode.
-- The [canonical contract](api-surface-review.md#t65-promote-review-effect) preserves the required
+- The [canonical contract](api.md#t65-promote-review-effect) preserves the required
   reviewed image and `stale_review` refusal. Required single-line identity and mixed-context checks
   refuse before I/O; the Git base becomes the archive revision, render provenance and commit parent,
   not a freshness assertion. No aliases/registry, route/job changes or deletion of `change`.
@@ -300,7 +315,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   review publisher. A small shared review-flag registration avoids a second context contract;
   record removal/report/guards and console routes/jobs are unchanged. No aliases or registry added.
 - Required identity/environment and mixed-context refusals match the
-  [canonical contract](api-surface-review.md#t64-remove-review-effect). `--expect` pins the Git base,
+  [canonical contract](api.md#t64-remove-review-effect). `--expect` pins the Git base,
   render provenance and commit parent, not freshness. Other unoffered effects retain their exact
   pre-I/O refusals; deploy batch and stdout-only release selection are unchanged.
 - New CLI tests failed before implementation because remove did not offer the review context.
@@ -324,7 +339,7 @@ What has been verified on the live cluster, and when: current facts first, then 
 - Review requires an identified caller and environment; `app move` requires `--env` only as branch
   context and still rewrites both environments. Optional `--expect` pins the downloaded Git base,
   render provenance and commit parent, not an instance revision or a current-HEAD assertion
-  ([canonical contract](api-surface-review.md#t63-app-setting-review-effects)).
+  ([canonical contract](api.md#t63-app-setting-review-effects)).
 - Egress gains a capability-owned declaration and typed delta step, with no console form. Mixed grants,
   host normalization, no-ops and dropping the last declared host are covered, including truthful quoted
   commands. The reviewer approved updating only the generated `v2/archtest/api.txt` snapshot for this
@@ -776,7 +791,7 @@ What has been verified on the live cluster, and when: current facts first, then 
 
 - **Capability: connectivity** (Top-level API T2, task 114, at `a2b7e1ffe3c2`). `ConnectDeclaration`
   (`v2/connectivity/rules/operations.go`) is the first operation declared in its owning capability
-  ([plan](api-surface-review.md#8-plan)): the console's composite `v2-connect` (calls and subscriptions in one
+  ([plan](api.md#publication-and-remaining-gate)): the console's composite `v2-connect` (calls and subscriptions in one
   request, not T4's `app connect`), with its flag grammar, environments, preconditions, refusals named by their
   producers, result, `review` effect and `cli`/`console` surfaces. The console's `v2-connect` row reads its name
   and `Takes`/`Needs`/`Any` from it; the other 13 kinds keep their grammar in the table, and `CheckFlags` and
@@ -793,7 +808,7 @@ What has been verified on the live cluster, and when: current facts first, then 
 ## The console's 14 kinds of change are pinned, offline (29 November 2026)
 
 - **Capability: console** (Top-level API T2, task 113, at `2c9ad5a7071c`). Before the kinds' meaning moves into
-  the owning capabilities' declarations ([plan](api-surface-review.md#8-plan)),
+  the owning capabilities' declarations ([plan](api.md#publication-and-remaining-gate)),
   `v2/cmd/swhurl-v2/change_parity_test.go` pins what each kind does today, generated from unchanged production
   and reviewed by hand. `TestChangeKindsParity` runs every kind through `change` against one rendered fixture
   tree and compares a golden per kind (`testdata/change-parity/<kind>.txt`: job lines, pull request title, head,

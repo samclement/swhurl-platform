@@ -185,7 +185,7 @@ By default, `swhurl-v2 create` reads the published image's own declaration — i
 
 To propose the same creation instead, add `--open-pr --requested-by <identity>` to the app, team,
 image and optional exposure inputs, **without** local `--records`, `--profile` or `--out` context.
-The [create review contract](api-surface-review.md#t66-create-review-effect) uses staging implicitly,
+The [create review contract](api.md#t66-create-review-effect) uses staging implicitly,
 creates records and renders the whole tree in a temporary Git checkout before publishing the PR;
 `--dry-run` keeps those reads and steps but writes nothing to GitHub. `--expect` pins that Git base,
 not freshness. This does not create an app repository or deploy it. Record mode's JSON report and
@@ -399,7 +399,7 @@ The CLI also offers review on all six existing team actions: for example,
 `swhurl-v2 team --team payments --action describe --description "Payments" --open-pr --requested-by operator@example.test`.
 It edits a temporary Git copy, not local records. Record mode keeps its JSON report; rename preserves the
 team's description and channel. Channel addresses stay stdin-only and are never logged.
-See the [team review contract](api-surface-review.md#t67-team-review-effect) for identity, Git-base pins,
+See the [team review contract](api.md#t67-team-review-effect) for identity, Git-base pins,
 dry runs and context refusals. Console forms use the same typed team operations in-process; route values and stored job labels remain unchanged.
 
 ### Test it yourself: team review (offline fixtures only)
@@ -903,7 +903,7 @@ Empty or repeated flags, missing required inputs and extra arguments are usage e
 0; validation/refusal exits 2; I/O failure exits 1. Discovery keeps its JSON report and stderr summary;
 selection prints only the instance. `api` classifies the combined operation as `record`, its most
 state-changing mode, not as a promise that every mode writes. There are no `deploy` or `select-release`
-command aliases. Single-app staging review has its own [canonical review contract](api-surface-review.md#t68-deploy-review-effect):
+command aliases. Single-app staging review has its own [canonical review contract](api.md#t68-deploy-review-effect):
 `--expect` pins a Git base rather than an instance revision, and a no-op opens no pull request.
 Production, batch and supplied-release selection review are not offered; console routes/jobs stay unchanged.
 
@@ -973,7 +973,7 @@ swhurl-v2 promote --app weather-api --env staging --image ghcr.io/owner/weather-
 
 This is an invocation shape, **not** an offline test: even `--dry-run` reads GitHub with the existing
 credential. A real invocation needs operator approval. The
-[canonical promotion review contract](api-surface-review.md#t65-promote-review-effect) defines
+[canonical promotion review contract](api.md#t65-promote-review-effect) defines
 identity, repository/token defaults and context refusals. Review `--expect COMMIT` pins the Git base;
 default record mode still names `--env prod` and requires `--expect INSTANCE_REVISION`. Review
 refuses if staging in that base no longer selects `--image`, then uses the existing steps to promote,
@@ -1078,7 +1078,7 @@ All eleven app settings offer this effect; the PR includes the typed edit and th
 `--dry-run` runs in a temporary checkout without GitHub writes (it still reads GitHub and needs the
 existing review credential). `app move` requires `--env` only in review mode as branch context, and
 still changes both environments. Optional `--expect COMMIT` pins the review's Git base, not an
-instance revision or a freshness assertion. See the canonical [review-effect contract](api-surface-review.md#t63-app-setting-review-effects)
+instance revision or a freshness assertion. See the canonical [review-effect contract](api.md#t63-app-setting-review-effects)
 for accepted context, identity, destination and refusals. Console forms run typed operations in-process;
 scale still combines replicas and memory, and connection forms retain calls and subscriptions.
 
@@ -1162,7 +1162,7 @@ checkout before opening the pull request. `--app`, `--env staging|prod` and a no
 identity are required; local `--records`, `--profile`, `--calls` and `--out` flags cannot be mixed in.
 Optional `--expect COMMIT` pins the Git base, not freshness; `--dry-run` still reads GitHub but writes
 nothing there. Repository/token defaults and all review context rules are the
-[canonical review contract](api-surface-review.md#t64-remove-review-effect). Console Uninstall uses the
+[canonical review contract](api.md#t64-remove-review-effect). Console Uninstall uses the
 same typed removal operation in-process and preserves its job action and branch spelling. A real removal or review requires operator approval.
 
 ### Test it yourself (offline fixtures only)

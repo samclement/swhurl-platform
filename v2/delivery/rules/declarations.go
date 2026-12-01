@@ -2,7 +2,7 @@ package rules
 
 import "github.com/samclement/swhurl-platform/v2/operations"
 
-// PromoteDeclaration is the console's promote (docs/api-surface-review.md#5-the-top-level-api-this-exercise-defines):
+// PromoteDeclaration is the console's promote (docs/api.md#operation-contract):
 // production selects the release staging selects. It names staging and changes production, writing production's
 // record pair beside staging's. Each call answers a fresh value.
 func PromoteDeclaration() operations.Declaration {

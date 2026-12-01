@@ -2,7 +2,7 @@ package orchestration
 
 import "github.com/samclement/swhurl-platform/v2/operations"
 
-// The team registry's requests the console opens (docs/api-surface-review.md#5-the-top-level-api-this-exercise-defines):
+// The team registry's requests the console opens (docs/api.md#operation-contract):
 // orchestration changes the registry (ChangeRegistryIn), so it declares them; an app's membership of a team is apps'
 // team. A registry request names a team and no environment. Each call answers a fresh value.
 

@@ -17,7 +17,7 @@ import (
 // image a promotion was reviewed at. Each list is what the form asked to add or remove, never the whole list, so a
 // pull request merged but not yet applied is not undone. A nil Replicas or MemoryMiB is a field the form left empty;
 // zero is the value it stated. Settings is the name=value spelling of the settings the form states, which the
-// allocation review reads (docs/api-surface-review.md#6-the-proposed-api); no change executes it, and the typed values
+// allocation review reads (docs/api.md#command-classification); no change executes it, and the typed values
 // beside it are what the console carries.
 type ConsoleFormFlags struct {
 	Settings                     []string

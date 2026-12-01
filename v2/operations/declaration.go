@@ -1,5 +1,5 @@
 // Package operations is the shape every capability declares its top-level requests in
-// (docs/api-surface-review.md#5-the-top-level-api-this-exercise-defines). It holds data and one completeness check:
+// (docs/api.md#operation-contract). It holds data and one completeness check:
 // no registry, no lookup and no execution. Each capability owns its declarations and answers a fresh value per call.
 package operations
 

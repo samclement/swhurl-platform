@@ -32,7 +32,7 @@ type apiOperation struct {
 	Surfaces []string `json:"surfaces"`
 }
 
-// effects are the six classes of docs/api-surface-review.md §5.1.
+// effects are the six classes of docs/api.md#effect-classes.
 var effects = []string{"review", "record", "runtime", "cluster", "derivation", "read"}
 
 var (

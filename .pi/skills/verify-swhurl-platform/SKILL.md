@@ -15,7 +15,7 @@ Drive the operation's own CLI spelling: `app scale`, `app connect`, `app disconn
 `promote`, `create`, `remove` or `team --action …`, not `change --kind …`.
 The recipes below use record mode in isolated scratch state. Review mode adds
 `--open-pr --requested-by IDENTITY` instead of local record context
-([review contract](../../../docs/api-surface-review.md#t63-app-setting-review-effects)).
+([review contract](../../../docs/api.md#t63-app-setting-review-effects)).
 **A review dry run still reads GitHub and needs credentials**; it is not an isolated offline recipe.
 
 Console forms resolve the operation once and pass typed input through an in-process review job.

@@ -9,7 +9,7 @@ import (
 )
 
 // The allocation is where every command the dispatcher runs, api apart, and every address the console answers goes
-// in the top-level API (docs/api-surface-review.md#6-the-proposed-api): the step it is bound to today, the noun-first
+// in the top-level API (docs/api.md#command-classification): the step it is bound to today, the noun-first
 // spelling that replaces it, or why it is not the API. Nothing reads it at run time; allocation_test.go proves it
 // against the registrations themselves, so a new, removed or rebound command or route fails there.
 
@@ -33,7 +33,7 @@ type dispatched struct {
 	value, kind, spelling, refused string
 }
 
-// The groups of what is not the API: the four of docs/api-surface-review.md#deliberately-not-the-api, and the
+// The groups of what is not the API: the four of docs/api.md#deliberately-not-the-api, and the
 // console's own pages, job bookkeeping, moved addresses and serving.
 const (
 	excludedCheck      = "check"

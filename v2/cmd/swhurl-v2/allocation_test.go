@@ -491,7 +491,7 @@ func TestAllocationRoutesRunTheirCommands(t *testing.T) {
 }
 
 // settingOperations are the T4 operations each setting a console form writes becomes
-// (docs/api-surface-review.md#6-the-proposed-api).
+// (docs/api.md#command-classification).
 var settingOperations = map[string]string{"replicas": "app scale", "memoryMiB": "app memory", "exposure": "app expose"}
 
 // What a settings form really submits, read by the console's own form reader and dispatched as its route does, is an

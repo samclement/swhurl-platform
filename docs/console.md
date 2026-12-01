@@ -21,7 +21,7 @@ connections, and rendering derives the rest. Its pull request names the reposito
 and waits for your review ([New apps](#new-apps)).
 
 The terminal offers the same review effect through the operation's own command with
-`--open-pr --requested-by IDENTITY` ([review contract](api-surface-review.md#t63-app-setting-review-effects)).
+`--open-pr --requested-by IDENTITY` ([review contract](api.md#t63-app-setting-review-effects)).
 The console's `scale` form remains replicas **and** memory in one pull request; `connect` and
 `disconnect` retain both calls and event subscriptions. They are not reduced to the single-setting CLI spellings.
 
@@ -256,7 +256,7 @@ operation IDs; pages does not import capability declarations. The console's
 and diagnostics at the edge. The worker receives the resolved operation, not a kind to look up
 again. Its output lines and returned pull request URL become the job's output and link.
 Allocation in [`allocation.go`](../v2/cmd/swhurl-v2/allocation.go) checks route ownership
-([API surface review](api-surface-review.md#8-plan)). Nothing cross-app is implied: the review
+([API contract](api.md#publication-and-remaining-gate)). Nothing cross-app is implied: the review
 carries the operation's records and what rendering derives from them.
 
 Stored job labels remain unchanged, including historical `v2-`-prefixed actions. Page rendering

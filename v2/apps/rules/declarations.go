@@ -1,5 +1,5 @@
 // Package rules is the apps capability's pure rules. So far it holds the requests apps declares for the console's
-// kinds (docs/api-surface-review.md#5-the-top-level-api-this-exercise-defines): a new app, its settings, its team and
+// kinds (docs/api.md#operation-contract): a new app, its settings, its team and
 // removing an instance. Each declaration states what the request means; the console's table keeps only its review.
 package rules
 

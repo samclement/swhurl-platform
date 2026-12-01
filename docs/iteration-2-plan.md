@@ -2276,7 +2276,7 @@ request, the tokens and their scopes, `platform/console`'s manifests and RBAC, a
 
 **Historical proposal.** This section records the original command contract; T6.12 removed the verb and its
 `--revision`. The shared publisher now serves `--open-pr` and in-process console jobs
-([current contract](api-surface-review.md#t612-legacy-change-command-removed-offline-1-december-2026)).
+([current contract](api.md#t612-legacy-change-command-removed-offline-1-december-2026)).
 
 **Decision at the time.** `swhurl-v2 change` would make a console change and open its pull request: §23's seven steps in one process,
 with the kinds and their owned paths moved out of `changes.ACTIONS`. The deployed console keeps its pages, its forms and
@@ -2404,7 +2404,7 @@ through the kube write port, and waits until Flux reports the request handled. `
 `kubectl get/annotate/patch` are deleted and the three POSTs relay the command, as §24 originally made `proposal.py` relay
 `swhurl-v2 change` (since removed). At the time of this proposal the job lifecycle was ported beside it but **not yet wired**:
 a Go process would run no job until the cutover, with its records, drain, resume and stream arriving in step 4 (§below).
-Console jobs now carry resolved operations; the routing/jobs migration is complete ([current contract](api-surface-review.md#t610-capability-owned-console-grammar)).
+Console jobs now carry resolved operations; the routing/jobs migration is complete ([current contract](api.md#t610-capability-owned-console-grammar)).
 
 **Semantics: one action, three changes.** An action names a unit, which is a Kustomization in `flux-system`, and one of:
 
@@ -3282,11 +3282,11 @@ operator-gated live promotion unexercised ([acceptance procedure](console.md#t6-
   connectivity's pure `Connect`, `Allow` and `Egress`, so console needs no workflow edge to connectivity.
   HTTP selectors carry operation IDs and jobs carry the resolved operation, without a kind-based re-lookup.
   The completed routing/jobs contract is in the
-  [API review](api-surface-review.md#t610-capability-owned-console-grammar).
+  [API contract](api.md#t610-capability-owned-console-grammar).
 - **Shared review publisher.** `openChange`, `changeApplied`, `runChangeStep` and `changeSpec` remain behind every
   `--open-pr` and in-process console job. The legacy CLI verb and its `--revision` are deleted without aliases;
   `records render`, `status` and `verify` keep their `--revision` flags
-  ([removal contract](api-surface-review.md#t612-legacy-change-command-removed-offline-1-december-2026)).
+  ([removal contract](api.md#t612-legacy-change-command-removed-offline-1-december-2026)).
 - **The rest of the console.** `console.Server` composes every page's reads (the platform checks through
   `health`, every instance's status through `apps`), the app and instance pages and their unit actions,
   Activity, the change and new-app jobs, publishing and merge evidence; the pinned tree's source and cache are

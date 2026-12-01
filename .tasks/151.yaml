@@ -1,0 +1,22 @@
+id: 151
+title: "T6.15 v2-status: no uncommitted paths after the slice landed"
+state: done
+scope:
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check-docs
+  - git diff --check
+  - 'grep -q "^Uncommitted: none$" docs/v2-status.md'
+after: []
+reason: null
+notes:
+  - at: 2026-12-01T08:00:06.777Z
+    commit: fbc801c098ab
+    text: "Post-merge make check failed on docs/v2-status.md line 5: Uncommitted still names v2/cmd/swhurl-v2/main.go and main_test.go from task 150, but every task in the slice (143-150) is now committed and merged on main. Set the line to 'Uncommitted: none' and keep the rest of the page as is; do not add or remove claims. Only check-docs needs to pass; nothing under v2/ changes."
+  - at: 2026-12-01T08:01:01.757Z
+    commit: fbc801c098ab
+    text: "done: Changed only docs/v2-status.md: replaced the two already-committed paths with Uncommitted: none. Checks passed: make check-docs, git diff --check, and the exact-line grep. Skipped unrelated repository inspection and broader tests; documentation-only, no live changes. Changes left uncommitted."
+  - at: 2026-12-01T08:02:33.081Z
+    commit: fbc801c098ab
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R9WNM8F919VKC7A5JK2YYZ/task-151","branch":"dsa/01M8R9WNM8F919VKC7A5JK2YYZ/task-151","base":"main","onto":"fbc801c098ab9cddf7d633db99736594d7a8e963","start":"fbc801c098ab9cddf7d633db99736594d7a8e963","tree":"62777f4ee908ad78d0e03acdf8d356a103a4db7e"}'

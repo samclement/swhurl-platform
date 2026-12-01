@@ -1,0 +1,41 @@
+id: 149
+title: T6.13 Record T6 offline-complete and the operator-run live acceptance step
+state: done
+scope:
+  - docs/api-surface-review.md
+  - docs/current-state.md
+  - docs/console.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - .pi/skills/verify-swhurl-platform/features/promotion.md
+checks:
+  - make check-docs
+  - git diff --check
+after:
+  - 148
+reason: null
+notes:
+  - at: 2026-12-01T06:14:55.294Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:57.539Z
+    commit: a0141aae5b9b
+    text: "Record T6 as offline-complete, never unqualified complete: the T6 acceptance row (docs/api-surface-review.md:214) still requires one approved live promotion. Write the operator-run acceptance step (target named by the operator, one real promotion, what to verify afterwards) and record the live gate as unexercised in docs/current-state.md."
+  - at: 2026-12-01T07:52:14.317Z
+    commit: 4349adc0cccb
+    text: "done: Recorded T6.1–T6.13 as offline-complete, never live-accepted, across the API plan, v2 status and workstream registry. Added one canonical operator-run promotion acceptance procedure and linked the skill; recorded the live gate as unexercised. Offline command/console/pages tests and docs checks passed. No live actions."
+  - at: 2026-12-01T07:52:14.317Z
+    commit: 4349adc0cccb
+    text: "followup: report: Validation passed: (cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 ./console ./pages -count=1); make check-docs (0 errors, 0 warnings); git diff --check. Baseline docs check failed on stale Uncommitted: v2/; corrected to none. An intermediate gate-text mismatch was corrected and rechecked."
+  - at: 2026-12-01T07:52:14.317Z
+    commit: 4349adc0cccb
+    text: "followup: report: Removed stale T6 partial, pending migration and completion-record-next wording; moved the API page maintenance section after the T6 subsections. No runtime code or files deleted. Changes are uncommitted in the six scoped documentation/skill paths."
+  - at: 2026-12-01T07:52:14.317Z
+    commit: 4349adc0cccb
+    text: "followup: report: Skipped make check and make check-v2 for this docs-only task; prior T6 evidence retains those results. Live acceptance remains unexercised: next dependency is an operator-named existing staging/prod target and exact reviewed digest, production impact, cleanup, and separate PR-creation and merge/reconciliation approvals. Confirm the tested console includes T6; no cluster, registry, GitHub, credential, deployment or promotion action was performed."
+  - at: 2026-12-01T07:52:14.317Z
+    commit: 4349adc0cccb
+    text: "followup: Outside-scope proposal: v2/cmd/swhurl-v2/main.go:315 still says 'change remains for composite requests' in help text despite deletion of the verb. Remove that stale sentence in a separately scoped CLI help fix."
+  - at: 2026-12-01T07:53:38.864Z
+    commit: 4349adc0cccb
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R92ZYQT0CYNKV3CPNWCZNJ/task-149","branch":"dsa/01M8R92ZYQT0CYNKV3CPNWCZNJ/task-149","base":"main","onto":"4349adc0cccbfbc31f3a7768f01cd2a3f11c5307","start":"4349adc0cccbfbc31f3a7768f01cd2a3f11c5307","tree":"f9deed627b27233fc89e227c4d2ec8e1d16eb167"}'

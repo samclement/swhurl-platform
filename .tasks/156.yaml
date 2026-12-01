@@ -1,0 +1,54 @@
+id: 156
+title: T7.3 Retire docs/api-surface-review.md into docs/api.md and re-point every link
+state: done
+scope:
+  - docs/api.md
+  - docs/api-surface-review.md
+  - docs/apps.md
+  - docs/console.md
+  - docs/current-state.md
+  - docs/iteration-2-plan.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - .pi/skills/verify-swhurl-platform/SKILL.md
+  - v2/delivery/rules/declarations.go
+  - v2/apps/rules/declarations.go
+  - v2/connectivity/rules/declarations.go
+  - v2/orchestration/declarations.go
+  - v2/operations/declaration.go
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/pages/console_form.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - v2/cmd/swhurl-v2/api.go
+checks:
+  - make check
+  - make check-v2
+  - make check-docs
+after:
+  - 155
+reason: null
+notes:
+  - at: 2026-12-01T19:05:41.867Z
+    commit: fb3c0929ddc6
+    text: 'scope: added ["v2/cmd/swhurl-v2/api.go"]; reason: operator-delegated: the retired page is referenced in an api.go comment; comment-only edit so no dangling reference survives the retirement'
+  - at: 2026-12-01T19:05:42.064Z
+    commit: fb3c0929ddc6
+    text: api.go comment reference to the retired page -> approved to add v2/cmd/swhurl-v2/api.go, comment-only edit; no code, flag or output change in that file.
+  - at: 2026-12-01T19:07:49.230Z
+    commit: fb3c0929ddc6
+    text: "References in historical .tasks/*.yaml -> excluded from the no-reference requirement: task records are immutable history and outside scope. Dated docs/current-state.md entries keep their text and may have only the link re-pointed."
+  - at: 2026-12-01T19:10:11.060Z
+    commit: fb3c0929ddc6
+    text: "done: Consolidated the API contract in docs/api.md, preserving effect classes, R1–R6, D1–D7 and linked T6 anchors. Deleted the superseded review page and repointed all navigation references. Publication is done offline; T7 overall and T6 live acceptance remain open. Required checks passed; no live validation."
+  - at: 2026-12-01T19:10:11.060Z
+    commit: fb3c0929ddc6
+    text: "followup: report: Validation: make check, make check-v2 and make check-docs run by tk done; git diff --check passed. Whole-tree rg found no retired filename outside immutable history; assertion checks resolved all 36 original references and all 35 current API fragments, preserved dated-evidence prose and the generated region, and confirmed no .tasks changes. api --write to fresh and contract-bearing temp files matched exactly."
+  - at: 2026-12-01T19:10:11.060Z
+    commit: fb3c0929ddc6
+    text: "followup: report: Only Go comments changed, including the separately approved api.go path; no flags, output, document shape, runtime behavior, fixtures or dependencies changed. Removed the old review page, audit/proposed-spelling tables and superseded plan, retaining current contracts in api.md. Historical task records and dated evidence prose remain untouched; old evidence links were repaired."
+  - at: 2026-12-01T19:10:11.060Z
+    commit: fb3c0929ddc6
+    text: "followup: report: docs/v2-status.md and docs/workstreams.md now say T7.0–T7.3 publication is done offline, not T7 overall; declared-step guardrail and task 158 delivery record remain. Added one dated current-state publication entry. Status Uncommitted names v2/ accurately while this worktree is dirty; update it for the landed checkout. Next dependency: independent reviewer approval before landing. No commit, push, reconciliation, cluster action or live promotion was performed."
+  - at: 2026-12-01T19:20:35.841Z
+    commit: fb3c0929ddc6
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SFX5YGF8624VX938FWV5Z2/task-156","branch":"dsa/01M8SFX5YGF8624VX938FWV5Z2/task-156","base":"main","onto":"fb3c0929ddc67dd76375c8d9ed5a9ddbb7718e3e","start":"fb3c0929ddc67dd76375c8d9ed5a9ddbb7718e3e","tree":"c6af866c22fb9a3c64d33586e18e36b60c5a16ef"}'

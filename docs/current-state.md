@@ -2,6 +2,22 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## T7 delivered offline only (1 December 2026)
+
+- Task 158 (T7.5) records T7 as **delivered offline only**: `api --json` carries the capability
+  declarations, `api --write PATH` generates [the canonical API reference](api.md), `make check-docs`
+  rejects committed-page drift, the superseded `docs/api-surface-review.md` is retired, and the
+  [declared-step guardrail](../v2/archtest/steps_test.go) checks capability entry points and their callers.
+  Evidence: [publication](#api-reference-consolidation-and-publication-offline-1-december-2026),
+  [renderer tests](../v2/cmd/swhurl-v2/api_test.go) and
+  [guardrail failure-case tests](../v2/archtest/steps_checks_test.go).
+- The [v2 capability row](v2-status.md#where-it-stands), [workstream row](workstreams.md) and
+  [API gate table](api.md#publication-and-remaining-gate) now record delivery rather than pending work.
+- Offline verification: `make check`, `make check-docs`, `make check-v2` and `git diff --check` passed.
+- Nothing was verified live; no cluster, browser or GitHub effect is claimed. T6 remains
+  **offline-complete, not live-accepted**: its one [operator-approved live promotion](console.md#t6-live-promotion-acceptance)
+  remains unexercised. This record does not deliver T8 recipes or waive that live gate.
+
 ## Declared-step guardrail offline (1 December 2026)
 
 - Task 157 (T7.4), rebased onto `f33a6b12`, adds the reviewed [Steps contract](../v2/archtest/steps_test.go):
@@ -15,7 +31,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   and verbs, renamed publication IDs, stale bindings, method values/expressions, field chains, hidden interfaces,
   pure rules, initializer isolation and unresolved ownership. `make check`, `make check-v2`,
   `make check-docs` and `git diff --check` passed; no independent re-review was performed in this continuation.
-- Nothing was run against a cluster, deployed or reconciled. T7 delivery remains task 158; the
+- Nothing was run against a cluster, deployed or reconciled. T7 is [delivered offline only](#t7-delivered-offline-only-1-december-2026); the
   [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
 
 ## API reference consolidation and publication offline (1 December 2026)
@@ -29,8 +45,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   regeneration preserves the hand-written contracts exactly. Whole-tree navigation-reference and
   fragment checks cover the retired filename and every pre-existing linked anchor; `make check`,
   `make check-v2`, `make check-docs` and `git diff --check` passed.
-- No runtime code, CLI grammar, document shape or live state changed. T7 is not delivered overall:
-  the declared-step guardrail and task 158 delivery record remain. The
+- No runtime code, CLI grammar, document shape or live state changed. T7 is now [delivered offline only](#t7-delivered-offline-only-1-december-2026), including
+  the declared-step guardrail and delivery record. The
   [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
 
 ## API Markdown renderer and write mode offline (1 December 2026)
@@ -45,8 +61,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   file creation/replacement, exact prefix/suffix preservation across shorter, equal-length and longer files,
   malformed-marker refusal, repeatability, invalid flags, escaping and write/read failure; the focused tests and
   `make check-v2`, `make check-docs` and `make check` passed; the upstream chart download succeeded on retry.
-- Nothing was verified live, deployed or reconciled. T7 remains partial: the drift check and declared-step
-  guardrail are pending. The [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
+- Nothing was verified live, deployed or reconciled. T7 is now [delivered offline only](#t7-delivered-offline-only-1-december-2026), including
+  the drift check and declared-step guardrail. The [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
 
 ## T6 CLI help matches console composites offline (1 December 2026)
 

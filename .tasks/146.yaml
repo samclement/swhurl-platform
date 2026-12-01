@@ -1,0 +1,63 @@
+id: 146
+title: T6.10c The job runner carries the operation, not a kind
+state: done
+scope:
+  - v2/console/changes.go
+  - v2/console/jobs.go
+  - v2/console/jobs_test.go
+  - v2/cmd/swhurl-v2/console_change.go
+  - v2/cmd/swhurl-v2/console_new.go
+  - v2/cmd/swhurl-v2/console_jobs_test.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/archtest/api.txt
+  - docs/console.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/console/*_test.go
+  - v2/cmd/swhurl-v2/console*_test.go
+  - v2/cmd/swhurl-v2/promote_test.go
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./console ./cmd/swhurl-v2 -run 'Test(Jobs|ChangeWork|ConsoleJob|Resume|Activity)' -count=1
+  - make check-v2
+  - make check-docs
+  - git diff --check
+after:
+  - 144
+  - 145
+reason: null
+notes:
+  - at: 2026-12-01T06:14:54.352Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:56.551Z
+    commit: a0141aae5b9b
+    text: 'The job carries the resolved operation value, not a kind string, so openProposal cannot re-resolve an undeclared kind. Stored history must keep reading: existing job action strings ("scale", "team add"), branch names console/<id>-<app>-<env>-<sha>, pages.actionKind and pages.ConsoleFormChange kind switch all stay valid.'
+  - at: 2026-12-01T06:57:59.568Z
+    commit: 483cbaea0185
+    text: 'scope: added ["v2/console/*_test.go","v2/cmd/swhurl-v2/console*_test.go"]; reason: Reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD approved including affected tests when an approved contract change forces them (task 144, same slice); these are the caller tests migrating from ChangeProposal.Kind strings'
+  - at: 2026-12-01T06:57:59.755Z
+    commit: 483cbaea0185
+    text: "Q: add the three caller test files that migrate from ChangeProposal.Kind? A: approved - same precedent as 144 (reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD: include affected tests). Scope now carries v2/console/*_test.go and v2/cmd/swhurl-v2/console*_test.go. If a third file falls outside those globs, stop and name it rather than editing it."
+  - at: 2026-12-01T06:58:12.949Z
+    commit: 483cbaea0185
+    text: 'scope: added ["v2/cmd/swhurl-v2/promote_test.go"]; reason: Reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD precedent: a contract change includes the tests that must migrate; named by the worker as the third caller file'
+  - at: 2026-12-01T06:58:13.134Z
+    commit: 483cbaea0185
+    text: "Q: add v2/cmd/swhurl-v2/promote_test.go (third caller file outside the globs)? A: approved, exact path."
+  - at: 2026-12-01T07:04:28.591Z
+    commit: 483cbaea0185
+    text: "done: Console proposals now carry the resolved operation through job execution, reusing typedChange and deleting the duplicate proposal adapter and kind re-resolution. Stored actions, branch names and history remain unchanged. Offline checks pass; live promotion remains unexercised."
+  - at: 2026-12-01T07:04:28.591Z
+    commit: 483cbaea0185
+    text: "followup: report: Owning capability: console. Updated ChangeProposal, app/team proposal construction, new-app typed publication, API snapshot and existing caller tests. Added resolved-operation preservation and work success/failure forwarding tests. No changes to the generic job registry or persisted record format; no action rewriting, target backfill, dependency or compatibility layer added."
+  - at: 2026-12-01T07:04:28.591Z
+    commit: 483cbaea0185
+    text: "followup: report: Validation: baseline targeted Go jobs/resume/Activity/resolution suite passed; new tests first failed to compile against the old contract, then passed. With GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off, go test ./console ./cmd/swhurl-v2 -run Test(Allocation|ConsoleOperations|ConsoleRoute|ConsoleJob|ChangeWork|Jobs|Resume|Activity) -count=1 passed. make check-v2 passed (format, vet, all Go tests and architecture/API checks; rendered parity: 172 platform and 27 fixture files unchanged). make check-docs and git diff --check passed."
+  - at: 2026-12-01T07:04:28.591Z
+    commit: 483cbaea0185
+    text: "followup: report: Updated docs/console.md and the canonical API contract; overwrote the current slice and next gate in docs/v2-status.md and docs/workstreams.md; added one dated offline entry to docs/current-state.md. Next dependency: caller migration before deleting change; render/status/verify retain --revision. No live cluster, registry, GitHub, credential or deployment action, commit or push. Changes remain uncommitted. Skipped live promotion: operator-named target and cleanup approval are still required."
+  - at: 2026-12-01T07:06:00.933Z
+    commit: 483cbaea0185
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R68B2P393T9P4V0S2K0XVG/task-146","branch":"dsa/01M8R68B2P393T9P4V0S2K0XVG/task-146","base":"main","onto":"483cbaea018563e2f091e0dbe42bd7df5b11f9de","start":"483cbaea018563e2f091e0dbe42bd7df5b11f9de","tree":"236b3fb50fd100061f29d00a732b7c44838073cf"}'

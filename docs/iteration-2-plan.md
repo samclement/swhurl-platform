@@ -2240,10 +2240,10 @@ each has its own gate. They land in this order because the first three change no
    `--dev`. No new external effect: it writes nothing. Proof: table tests per page and per state, the byte
    comparison against the Python render, and a live side-by-side — the Go server on your kubeconfig beside a
    port-forward of the deployed console, every page compared by hand. Nothing deployed.
-2. **The publish path and the Flux actions** (kube write, GitHub write). Landed as `swhurl-v2 change --kind …`,
-   called through `console/v2.py` exactly as `edit` and `promote` are today, so the deployed console opens real pull
-   requests through Go while Python still serves the pages; `proposal.py`, `repos.py`'s publication and
-   `changes.py`'s GitHub parts are deleted. Two landings: the publish path first ([§24](#24-the-publish-path-in-go-step-2a-proposed-9-november-2026)),
+2. **The publish path and the Flux actions** (kube write, GitHub write). Originally landed as `swhurl-v2 change --kind …`
+   (removed in T6.12), called through `console/v2.py` as `edit` and `promote` were then. The deployed console opened real pull
+   requests through Go while Python still served the pages; `proposal.py`, `repos.py`'s publication and
+   `changes.py`'s GitHub parts were deleted. Two landings: the publish path first ([§24](#24-the-publish-path-in-go-step-2a-proposed-9-november-2026)),
    its gate a real pull request; then `swhurl-v2 unit` with the job lifecycle below, so publication is proven live
    before jobs touch it ([§25](#25-the-flux-unit-actions-in-go-step-2b-proposed-9-november-2026); the command is `unit`,
    because the guardrail forbids a non-adapter naming the `flux` command). Both commands of steps 2 and 3 read their tokens from the environment,
@@ -2274,7 +2274,11 @@ request, the tokens and their scopes, `platform/console`'s manifests and RBAC, a
 
 ## 24. The publish path in Go: step 2a (proposed 9 November 2026)
 
-**Decision.** `swhurl-v2 change` makes a console change and opens its pull request: §23's seven steps in one process,
+**Historical proposal.** This section records the original command contract; T6.12 removed the verb and its
+`--revision`. The shared publisher now serves `--open-pr` and in-process console jobs
+([current contract](api-surface-review.md#t612-legacy-change-command-removed-offline-1-december-2026)).
+
+**Decision at the time.** `swhurl-v2 change` would make a console change and open its pull request: §23's seven steps in one process,
 with the kinds and their owned paths moved out of `changes.ACTIONS`. The deployed console keeps its pages, its forms and
 its jobs; it stops downloading `main`, snapshotting, uploading and publishing — `console/proposal.py` becomes the runner
 that streams the command's lines and records the URL it prints last. This is the first step of the console port that
@@ -2306,7 +2310,7 @@ record does not state, a removal what it left out and the record does state, so 
 does not (a change merged and not yet applied) survives the next one; and only the lists a change actually alters are
 written, because `edit` refuses a setting that sets what is already there.
 
-**The command.**
+**The proposed command (since removed).**
 
     swhurl-v2 change --kind KIND (--app APPLICATION --env ENVIRONMENT | --team TEAM) --requested-by IDENTITY \
         [--repository OWNER/REPO] [--revision COMMIT] [--dry-run]
@@ -2397,9 +2401,10 @@ refused while its own change is unapplied ([current state](current-state.md)).
 **Decision.** `swhurl-v2 unit --action reconcile|suspend|resume --unit NAME` makes one of the console's three cluster
 changes: it reads the Kustomization, refuses the two root units and a reconcile of a suspended one, patches or annotates
 through the kube write port, and waits until Flux reports the request handled. `console/actions.py`'s `Flux` class and its
-`kubectl get/annotate/patch` are deleted and the three POSTs relay the command, as §24 made `proposal.py` relay
-`swhurl-v2 change`. The job lifecycle is ported beside it and **not yet wired**: a Go process runs no job until the
-cutover, so its records, drain, resume and stream arrive with step 4, where they have a live reader (§below).
+`kubectl get/annotate/patch` are deleted and the three POSTs relay the command, as §24 originally made `proposal.py` relay
+`swhurl-v2 change` (since removed). At the time of this proposal the job lifecycle was ported beside it but **not yet wired**:
+a Go process would run no job until the cutover, with its records, drain, resume and stream arriving in step 4 (§below).
+Console jobs now carry resolved operations; the routing/jobs migration is complete ([current contract](api-surface-review.md#t610-capability-owned-console-grammar)).
 
 **Semantics: one action, three changes.** An action names a unit, which is a Kustomization in `flux-system`, and one of:
 
@@ -3055,7 +3060,7 @@ and effects unchanged and its existing tests moved with the code they test.
 | 3 | notifications | incident, heartbeat and notify workflows | code moved, offline |
 | 4 | health | `verify-platform`: the report assembling other capabilities' verdicts | code moved; delivery currentness reported without a duplicate parser, offline |
 | 5 | connectivity, provisioning, apps | compilation and writers, declaration changes, app lifecycle and status; restore sequencing in recovery | complete offline; status uses delivery’s shared verdict, observation Version 6 |
-| 6 | console | view models, presentation and interaction flows; `swhurl-v2 change` first | approved 26 November 2026; moved offline: `v2/console` holds the change-kind table and the console's composition, and `orchestration` holds no console file; Offers has moved to `connectivity/rules`, and a check on who imports `pages` remains |
+| 6 | console | view models, presentation and interaction flows; originally `swhurl-v2 change` first (since removed) | approved 26 November 2026; moved offline: capability declarations supply console resolution and job execution, `v2/console` holds review metadata and composition, and `orchestration` holds no console file; Offers has moved to `connectivity/rules`, and a check on who imports `pages` remains |
 
 **Slice 1: recovery.**
 
@@ -3226,7 +3231,8 @@ v2/cmd/swhurl-v2/       status's, status-all's and restore's flags, wiring and o
   instances and updates registrations before deleting files; platform-wide regeneration remains `make v2-render`.
   Provisioning owns optional-document validation, offers placement/refusals, record files and instance-folder
   writes/pruning. Connectivity owns calls/events resolution, optional-document readers and declaration deltas
-  used by `swhurl-v2 change`. Kernel retains document types, lifecycle rules and resource generation.
+  originally used by `swhurl-v2 change` (since removed), now by typed review steps. Kernel retains document types,
+  lifecycle rules and resource generation.
 - **Stays put.** Console composition (`ConsoleChecks`, `ConsoleStatus` and interaction flows) stayed in
   `orchestration` for the separately approved console slice, which has since moved it into `console`.
 - **Checks.** `provisioning/rules` and `connectivity/rules` (including calls/events) are pure; `apps` and
@@ -3259,21 +3265,28 @@ v2/cmd/swhurl-v2/       status's, status-all's and restore's flags, wiring and o
   Slice 5 and its [ownership follow-ups](current-state.md#ownership-follow-ups-and-job-test-synchronization-offline-22-november-2026)
   are complete offline, not verified live.
 
-**Slice 6: console (approved 26 November 2026).** It starts with `swhurl-v2 change`, the console's one way to
-open a pull request.
+**Slice 6: console (approved 26 November 2026).** Console resolution and job execution come from the owning
+capabilities' declarations. Routing and jobs migration is complete; T6 is
+[offline-complete](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026), with one
+operator-gated live promotion unexercised ([acceptance procedure](console.md#t6-live-promotion-acceptance)).
 
 - **Capability declarations, console review metadata.** `console.OperationNamed` resolves the 16 existing
   operation IDs through declarations owned by apps, connectivity, delivery and orchestration. Those declarations
   alone own IDs, flags, environment scope, preconditions, refusals, results, effects and surfaces.
   `console.Change` embeds the complete `operations.Declaration` beside the console's title, ordered operations
   and unexported `steps`; it has no separate name or copied grammar fields. `console.Changes` and `ChangeNamed`
-  supply the review metadata used by Activity, branch parsing and `swhurl-v2 change`; `pages` keeps no kind list.
+  supply the review metadata used by Activity, branch parsing and in-process console jobs; `pages` keeps no kind list.
   Branch facts and flag validation read the embedded declaration. URLs, branch names and stored job actions keep
   their existing spellings. The scale form still states replicas and memory; connect still states calls and
   subscriptions. Each typed step is one call to its owning capability. Connect, disconnect and allow use
   connectivity's pure `Connect`, `Allow` and `Egress`, so console needs no workflow edge to connectivity.
-  The contract and remaining routing/jobs migration are in the
+  HTTP selectors carry operation IDs and jobs carry the resolved operation, without a kind-based re-lookup.
+  The completed routing/jobs contract is in the
   [API review](api-surface-review.md#t610-capability-owned-console-grammar).
+- **Shared review publisher.** `openChange`, `changeApplied`, `runChangeStep` and `changeSpec` remain behind every
+  `--open-pr` and in-process console job. The legacy CLI verb and its `--revision` are deleted without aliases;
+  `records render`, `status` and `verify` keep their `--revision` flags
+  ([removal contract](api-surface-review.md#t612-legacy-change-command-removed-offline-1-december-2026)).
 - **The rest of the console.** `console.Server` composes every page's reads (the platform checks through
   `health`, every instance's status through `apps`), the app and instance pages and their unit actions,
   Activity, the change and new-app jobs, publishing and merge evidence; the pinned tree's source and cache are
@@ -3293,7 +3306,8 @@ open a pull request.
 - **Remaining.** An architecture check that allows only `console` and the command to import `pages`.
 - **Checks.** `console` is layer 2 and listed in `Orchestration`, with the edges `console` → `orchestration`,
   `health` and `apps` in `WorkflowDependencies`. The command's quoted-line test also requires every kind's steps to run only its planned
-  operations, in their order, and covers every kind. `swhurl-v2 change`'s flags, refusals and output are unchanged.
+  operations, in their order, and covers every kind. Review checks cover dry-run isolation, carried files,
+  identity/base pins and record/render outcomes rather than parity with the deleted verb.
 
 ### Ownership follow-up contracts (approved 22 November 2026)
 

@@ -240,7 +240,7 @@ existing capability declaration and typed review steps; no registry or aliases w
 | Target | `--app`, `--env`; `move` takes no environment and rewrites both | `--app`, `--env staging\|prod`; `move` requires the environment only as branch context and still rewrites both |
 | Context | Explicit `--records`, `--profile`, `--out`, optional `--calls` and `--egress` | Downloaded Git base and its existing paths; local record-context flags refuse, even when empty |
 | Identity and destination | No review inputs accepted | Required nonblank, single-line `--requested-by`; optional `--repository OWNER/REPO` (default `$CONSOLE_REPO`); existing `$CONSOLE_TOKEN` credential |
-| Base | No new record concurrency field | Optional `--expect COMMIT` pins the Git base (default main HEAD), **not** an instance revision or a current-HEAD/freshness assertion; it becomes the archive revision, render provenance and commit parent. `--revision` stays on retained `change` |
+| Base | No new record concurrency field | Optional `--expect COMMIT` pins the Git base (default main HEAD), **not** an instance revision or a current-HEAD/freshness assertion; it becomes the archive revision, render provenance and commit parent. The legacy `change` verb and its `--revision` are deleted; `records render`, `status` and `verify` retain theirs |
 | Result | Existing JSON report, identities and stale-resolution/allocation notes | Existing review transcript and PR; typed edits followed by whole-tree render in a temporary copy. `--dry-run` does the same reads/edits/render but no GitHub writes |
 
 Missing/invalid review target or identity, mixed effect contexts and invalid integer syntax refuse

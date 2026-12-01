@@ -1,0 +1,43 @@
+id: 153
+title: T7.0 Widen api --json to carry the capability declarations
+state: done
+scope:
+  - v2/cmd/swhurl-v2/api.go
+  - v2/cmd/swhurl-v2/api_test.go
+  - v2/console/change.go
+  - v2/archtest/api.txt
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+checks:
+  - make check
+  - make check-v2
+after: []
+reason: null
+notes:
+  - at: 2026-12-01T17:50:44.278Z
+    commit: 26afa4084532
+    text: "released: run failed: provider errors (5 lost attempts, last OpenAI 500) before any landing; worktree preserved"
+  - at: 2026-12-01T18:09:26.962Z
+    commit: 26afa4084532
+    text: "Asked to extend scope to docs/api-surface-review.md, v2-status.md, workstreams.md, current-state.md and to bump the api document version -> no docs extension (those pages are tasks 156 and 158; tk done refuses out-of-scope edits); contract approved as proposed: additive declarations field with the existing capability-owned Declaration values, operations, version 1 and text output unchanged, one shared declaration list for publication and OperationNamed. An independent reviewer approves the change before landing."
+  - at: 2026-12-01T18:12:51.052Z
+    commit: 26afa4084532
+    text: "tk done refused: make check fails check-docs because this three-file v2 edit requires docs/v2-status.md (Uncommitted and per-change evidence) and docs/api-surface-review.md updates. Logs ../../../.tasks/logs/153-1.log. make check-v2 fails only TestPublicAPI: new console.Declarations export requires v2/archtest/api.txt update (out of scope), log ../../../.tasks/logs/153-2.log. Full command and console tests pass; all other Go packages pass. No out-of-scope edits made. Awaiting operator resolution of mandatory gates vs scope; implementation preserved."
+  - at: 2026-12-01T18:13:15.966Z
+    commit: 26afa4084532
+    text: "scope: added [\"v2/archtest/api.txt\",\"docs/v2-status.md\",\"docs/api-surface-review.md\"]; reason: operator-delegated: the task's own required checks reject the change without the new exported surface's archtest/api.txt entry and the two v2 pages that record it; workstreams.md and current-state.md stay with tasks 156/158"
+  - at: 2026-12-01T18:14:09.054Z
+    commit: 26afa4084532
+    text: "done: api --json now adds all 16 full capability declarations from a fresh shared list; operations, version 1 and exact text output stay unchanged. Added regression coverage, intended export inventory and minimal API/progress docs. Offline only; independent review before landing remains pending."
+  - at: 2026-12-01T18:14:09.054Z
+    commit: 26afa4084532
+    text: "followup: report: Regression failed before implementation (published 0 declarations, want 16). Pinned offline Go 1.26.0 targeted tests TestAPI and TestOperationNamed passed. Public API inventory updated only for the intended console.Declarations export; git diff --check passed. tk done reruns make check and make check-v2 after the approved scope amendment."
+  - at: 2026-12-01T18:14:09.054Z
+    commit: 26afa4084532
+    text: "followup: report: Deleted no commands, aliases or files; replaced the private constructor loop with a fresh declaration list shared by OperationNamed and API publication. Full JSON declaration equality and exact legacy text are tested; misuse and mutation isolation still pass. docs/v2-status.md and docs/api-surface-review.md record T7.0 as partial, not T7 delivered. workstreams/current-state/api.md remain untouched for later tasks."
+  - at: 2026-12-01T18:14:09.054Z
+    commit: 26afa4084532
+    text: "followup: report: No commits, pushes or live cluster actions. Existing Declaration JSON field names are retained. Next dependency is independent review before landing, then generated API reference/drift guardrail tasks; T6 live-promotion gate is unchanged."
+  - at: 2026-12-01T18:18:30.561Z
+    commit: 26afa4084532
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SB580DVXZMTWNJFXZ1MAQ0/task-153","branch":"dsa/01M8SB580DVXZMTWNJFXZ1MAQ0/task-153","base":"main","onto":"26afa40845325052e2d1f61e33b539a2ade2623a","start":"26afa40845325052e2d1f61e33b539a2ade2623a","tree":"9e0503bf811ac78a477f6471b25efb02371e3cfd"}'

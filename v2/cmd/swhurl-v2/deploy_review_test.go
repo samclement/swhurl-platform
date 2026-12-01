@@ -85,7 +85,7 @@ func TestDeployReviewEffects(t *testing.T) {
 			if len(publisher.Pulls) != 1 || publisher.Commits[0].Parent != base || !strings.Contains(publisher.Commits[0].Message, "Requested-by: operator@example.test") || !strings.Contains(publisher.Pulls[0].Body, "swhurl-v2 app deploy --instance v2-records/demo-orders/staging/instance.json") {
 				t.Fatalf("lost identity/base/command: %+v", publisher)
 			}
-			if change, name, env, ok := console.ParseConsoleBranch(publisher.Refs[0].Name); !ok || change.Name != "deploy" || name != "demo-orders" || env != "staging" {
+			if change, name, env, ok := console.ParseConsoleBranch(publisher.Refs[0].Name); !ok || change.ID != "deploy" || name != "demo-orders" || env != "staging" {
 				t.Fatalf("unreadable deploy branch: %+v", publisher.Refs)
 			}
 			// Independently run the unchanged single-instance record entry point, then the shared render.

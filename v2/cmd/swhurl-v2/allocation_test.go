@@ -315,7 +315,7 @@ func TestAllocationSelectorsAreTheDispatchedOnes(t *testing.T) {
 	funcs := sourceFuncs(t)
 	kindNames := []string{}
 	for _, one := range console.Changes() {
-		kindNames = append(kindNames, one.Name)
+		kindNames = append(kindNames, one.ID)
 	}
 	teamActionNames := []string{}
 	for action := range teamActions {
@@ -397,7 +397,7 @@ func TestAllocationKindsAreDeclaredByTheirOwners(t *testing.T) {
 	}
 	opened := []string{}
 	for _, one := range console.Changes() {
-		opened = append(opened, one.Name)
+		opened = append(opened, one.ID)
 	}
 	allocated := slices.Sorted(maps.Keys(kindOperations))
 	if !slices.Equal(allocated, slices.Sorted(slices.Values(opened))) ||

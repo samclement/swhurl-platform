@@ -182,15 +182,15 @@ func parityTranscript(status int, stdout, diagnostic string, publisher *githubte
 // files with the same contents. A run against main twice gives the same transcript, so a difference is a change.
 func TestChangeKindsParity(t *testing.T) {
 	for _, change := range console.Changes() {
-		if change.Name == "deploy" {
+		if change.ID == "deploy" {
 			continue // New CLI-only review has no pre-migration transcript; deploy_review_test pins record parity.
 		}
-		t.Run(change.Name, func(t *testing.T) {
-			flags, found := parityRuns[change.Name]
+		t.Run(change.ID, func(t *testing.T) {
+			flags, found := parityRuns[change.ID]
 			if !found {
-				t.Fatalf("%s is a kind with no parity run", change.Name)
+				t.Fatalf("%s is a kind with no parity run", change.ID)
 			}
-			args := append([]string{"change", "--kind", change.Name}, flags...)
+			args := append([]string{"change", "--kind", change.ID}, flags...)
 			args = append(args, "--requested-by", "operator@example.test")
 			status, stdout, diagnostic, _, publisher := parityRun(t, args...)
 			if status != 0 || len(publisher.Pulls) != 1 {
@@ -203,10 +203,10 @@ func TestChangeKindsParity(t *testing.T) {
 			if _, _, _, _, again := parityRun(t, args...); parityTranscript(status, stdout, diagnostic, again) != got {
 				t.Fatal("two runs of the same change differ, so the transcript cannot pin it")
 			}
-			golden := "testdata/change-parity/" + change.Name + ".txt"
+			golden := "testdata/change-parity/" + change.ID + ".txt"
 			// a missing golden reads as empty, so the run is written out for review rather than lost
 			if want, _ := os.ReadFile(golden); got != string(want) {
-				written := "/tmp/change-parity-" + change.Name + ".txt"
+				written := "/tmp/change-parity-" + change.ID + ".txt"
 				os.WriteFile(written, []byte(got), 0o644)
 				t.Fatalf("%s differs from main's run; wrote %s", golden, written)
 			}
@@ -291,12 +291,12 @@ func TestChangeKindFormsParity(t *testing.T) {
 		"promote":             {"promotion.html", "/apps/demo-shop/staging/promote"},
 	}
 	for _, change := range console.Changes() {
-		if change.Name == "egress" || change.Name == "deploy" {
+		if change.ID == "egress" || change.ID == "deploy" {
 			continue // CLI review only; neither has a console form.
 		}
-		form, found := forms[change.Name]
+		form, found := forms[change.ID]
 		if !found {
-			t.Errorf("%s is a kind no pinned page starts", change.Name)
+			t.Errorf("%s is a kind no pinned page starts", change.ID)
 			continue
 		}
 		page, err := os.ReadFile("testdata/" + form.golden)
@@ -304,11 +304,11 @@ func TestChangeKindFormsParity(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !strings.Contains(string(page), `method="post" action="`+form.action+`"`) {
-			t.Errorf("%s: %s renders no form posting to %s", change.Name, form.golden, form.action)
+			t.Errorf("%s: %s renders no form posting to %s", change.ID, form.golden, form.action)
 		}
 		if app := strings.TrimPrefix(form.action, "/apps/demo-shop/"); app != form.action {
-			if kind := app[strings.Index(app, "/")+1:]; kind != change.Name || !oneOf(kind, appChanges) {
-				t.Errorf("%s: %s starts %s", change.Name, form.action, kind)
+			if kind := app[strings.Index(app, "/")+1:]; kind != change.ID || !oneOf(kind, appChanges) {
+				t.Errorf("%s: %s starts %s", change.ID, form.action, kind)
 			}
 		}
 	}

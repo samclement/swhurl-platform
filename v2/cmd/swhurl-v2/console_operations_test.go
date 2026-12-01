@@ -100,7 +100,7 @@ func TestConsoleOperationsResolveIDs(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if asked.change.Name != id || asked.identity != "operator@example.test" || asked.repository != "owner/repo" || asked.request.App != "web" || asked.request.Env != "staging" {
+			if asked.change.ID != id || asked.identity != "operator@example.test" || asked.repository != "owner/repo" || asked.request.App != "web" || asked.request.Env != "staging" {
 				t.Fatalf("resolved = %+v", asked)
 			}
 		})

@@ -176,7 +176,7 @@ func (c cli) openChange(input changeInput) (string, int) {
 	if asked.change.Team() != (asked.request.Team != "") ||
 		(!asked.change.Team() && !asked.change.Allows(asked.request.Env)) {
 		return "", fail(c.diagnostic,
-			fmt.Errorf("invalid: env: %s does not name %q", asked.change.Name, asked.request.Env))
+			fmt.Errorf("invalid: env: %s does not name %q", asked.change.ID, asked.request.Env))
 	}
 	repository, status := c.repositoryTo(asked.repository)
 	if status != 0 {

@@ -2,6 +2,30 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Capability declarations own the console grammar offline (1 December 2026)
+
+- **Owning capability: console**, consuming the grammar owned by apps, connectivity, delivery and
+  orchestration. Task 144 (T6.10a), against base `af07fedbdb1e`, makes `OperationNamed` resolve all
+  16 IDs through fresh capability declarations. `Change` embeds the complete declaration beside
+  review metadata; the duplicate `Change.Name` and copied flag/environment fields are deleted.
+  The [canonical contract](api-surface-review.md#t610-capability-owned-console-grammar) retains
+  existing URLs, stored job actions, branches and both scale/connect constituent operations.
+- The baseline targeted check passed before implementation. New complete-declaration/lookup tests
+  failed to compile before the new contract existed, then passed. They cover all owners, unknown
+  and versioned IDs, complete metadata and fresh mutable slices. Existing route/job/history,
+  flag refusal, branch ownership, composite and publication parity tests remain unchanged in meaning.
+- `(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./console
+  ./cmd/swhurl-v2 -run 'Test(Change|ConsoleOperations|Operation)' -count=1)` passed.
+  The initial `make check-v2` caught the lookup switch exceeding the complexity budget; replacing
+  it with a loop over declaration functions fixed it without changing budgets. `make check-v2`
+  then passed (format, vet, full Go suite and both rendered-record comparisons, zero differences).
+  `make check-docs` passed with zero errors/warnings; `git diff --check` passed.
+  The public API snapshot records the intentional declaration embedding and new lookup.
+- No live cluster, registry, GitHub, credential or deployment action was performed. One approved
+  live promotion remains **unexercised** and operator-gated. T6 remains partial: routing, task 146's
+  `console/jobs.go` execution migration, caller migration and deletion of `change` remain. This
+  slice changes neither job execution/history nor other commands' `--revision` flags.
+
 ## Console route and job baseline pinned offline (1 December 2026)
 
 - **Owning capability: console.** Task 143 (T6.9), against base `a0141aae5b9b`, adds baseline

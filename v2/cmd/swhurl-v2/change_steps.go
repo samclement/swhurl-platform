@@ -48,7 +48,7 @@ func (s *changeSpec) request(change console.Change) (console.Request, error) {
 		request.Team = s.team
 		return request, nil
 	}
-	if change.Name == "egress" {
+	if change.ID == "egress" {
 		return request, nil // Egress is a delta, not a whole-list setting.
 	}
 	settings, err := s.settings()

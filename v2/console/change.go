@@ -17,10 +17,6 @@ import (
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
-// A change is one kind of pull request the console opens. One table owns its branch facts and typed steps, so
-// Activity reads exactly the kinds the command publishes; each kind's flags and scope are its owning capability's
-// declaration.
-
 // Operation is one of v2's own operations a change runs on its working copy. Most name the command that runs them;
 // Configure covers the settings whose commands are one each.
 type Operation string
@@ -52,21 +48,11 @@ const (
 	Team Operation = "team"
 )
 
-// Change is one kind of console change.
+// Change is a capability's declaration plus the console's review presentation and typed steps.
 type Change struct {
-	// Name is the kind, as its branch names it: console/<name>-<app or team>[-<env>]-<commit>.
-	Name string
+	operations.Declaration
 	// Title is the pull request's title; {name} and {env} are filled in and it never names a credential.
 	Title string
-	// Envs are the environments the branch may name, and none for a team's change.
-	Envs []string
-	// TargetEnv is the instance a change is to when that is not the branch's: a promotion changes production.
-	TargetEnv string
-	// BothEnvs is whether the change rewrites both of an app's environments: the app-level team change, and a
-	// promotion, which writes production's record pair beside staging's.
-	BothEnvs bool
-	// Takes are the flags the kind may state, Needs the ones it must, and Any a group it needs one of.
-	Takes, Needs, Any []string
 	// Operations are what the change runs, in this order; an operation may run more than once or not at all, as
 	// Configure runs once per SettingStep.
 	Operations []Operation
@@ -74,47 +60,70 @@ type Change struct {
 	steps stepsOf
 }
 
-// changes are every kind the console opens.
+// changes are the review metadata for every operation the console opens.
 var changes = []Change{
-	declaredChange(appsrules.NewDeclaration(), Change{Title: "v2-records: add {name}/staging",
+	declaredChange("new", Change{Title: "v2-records: add {name}/staging",
 		Operations: []Operation{Create, Configure, Connect, Subscribe, Allow, Render}, steps: newSteps}),
-	declaredChange(orchestration.TeamAddDeclaration(), Change{Title: "teams: add {name}", Operations: []Operation{Team},
+	declaredChange("team-add", Change{Title: "teams: add {name}", Operations: []Operation{Team},
 		steps: teamSteps(kernel.AddTeam)}),
-	declaredChange(orchestration.TeamEditDeclaration(), Change{Title: "teams: change {name}", Operations: []Operation{Team},
+	declaredChange("team-edit", Change{Title: "teams: change {name}", Operations: []Operation{Team},
 		steps: editTeamSteps}),
-	declaredChange(orchestration.TeamRemoveDeclaration(), Change{Title: "teams: remove {name}", Operations: []Operation{Team},
+	declaredChange("team-remove", Change{Title: "teams: remove {name}", Operations: []Operation{Team},
 		steps: teamSteps(kernel.RemoveTeam)}),
-	declaredChange(orchestration.ChannelSetDeclaration(), Change{Title: "teams: set the notification channel of {name}",
+	declaredChange("team-channel-set", Change{Title: "teams: set the notification channel of {name}",
 		Operations: []Operation{Team}, steps: teamSteps(kernel.GiveChannel)}),
-	declaredChange(orchestration.ChannelRemoveDeclaration(), Change{Title: "teams: remove the notification channel of {name}",
+	declaredChange("team-channel-remove", Change{Title: "teams: remove the notification channel of {name}",
 		Operations: []Operation{Team}, steps: teamSteps(kernel.DropChannel)}),
-	declaredChange(appsrules.ScaleDeclaration(), Change{Title: "apps: scale {name}/{env}",
+	declaredChange("scale", Change{Title: "apps: scale {name}/{env}",
 		Operations: []Operation{Configure, Render}, steps: instanceSettingSteps}),
-	declaredChange(appsrules.ExposeDeclaration(), Change{Title: "apps: change access to {name}/{env}",
+	declaredChange("expose", Change{Title: "apps: change access to {name}/{env}",
 		Operations: []Operation{Configure, Render}, steps: instanceSettingSteps}),
-	declaredChange(connectivityrules.ConnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
+	declaredChange("connect", Change{Title: "apps: change the connections of {name}/{env}",
 		Operations: []Operation{Connect, Subscribe, Render}, steps: connectionSteps}),
-	declaredChange(connectivityrules.DisconnectDeclaration(), Change{Title: "apps: change the connections of {name}/{env}",
+	declaredChange("disconnect", Change{Title: "apps: change the connections of {name}/{env}",
 		Operations: []Operation{Connect, Subscribe, Render}, steps: connectionSteps}),
-	declaredChange(connectivityrules.AllowDeclaration(), Change{Title: "apps: change who may call {name}/{env}",
+	declaredChange("allow", Change{Title: "apps: change who may call {name}/{env}",
 		Operations: []Operation{Allow, Render}, steps: allowSteps}),
-	declaredChange(connectivityrules.EgressDeclaration(), Change{Title: "apps: change outside hosts of {name}/{env}",
+	declaredChange("egress", Change{Title: "apps: change outside hosts of {name}/{env}",
 		Operations: []Operation{Egress, Render}, steps: egressSteps}),
-	declaredChange(appsrules.TeamDeclaration(), Change{Title: "apps: change the team of {name}",
+	declaredChange("team", Change{Title: "apps: change the team of {name}",
 		Operations: []Operation{Configure, Render}, steps: appSettingSteps}),
-	declaredChange(appsrules.RemoveDeclaration(), Change{Title: "apps: remove {name}/{env}",
+	declaredChange("remove", Change{Title: "apps: remove {name}/{env}",
 		Operations: []Operation{Remove, Render}, steps: removeSteps}),
-	declaredChange(deliveryrules.DeployDeclaration(), Change{Title: "apps: deploy {name}/{env}",
+	declaredChange("deploy", Change{Title: "apps: deploy {name}/{env}",
 		Operations: []Operation{Deploy, Render}, steps: deploySteps}),
-	declaredChange(deliveryrules.PromoteDeclaration(), Change{Title: "apps: promote {name}/staging to {name}/prod",
+	declaredChange("promote", Change{Title: "apps: promote {name}/staging to {name}/prod",
 		Operations: []Operation{Promote, Render}, steps: promoteSteps}),
 }
 
-// declaredChange is a kind whose name, flag grammar and scope its owning capability declares; review carries the
-// rest.
-func declaredChange(declared operations.Declaration, review Change) Change {
-	review.Name, review.Takes, review.Needs, review.Any = declared.ID, declared.Takes, declared.Needs, declared.Any
-	review.Envs, review.TargetEnv, review.BothEnvs = declared.Envs, declared.TargetEnv, declared.BothEnvs
+// OperationNamed resolves a console operation ID through its owning capability. Each call returns a fresh
+// declaration; route values, job actions and branch names retain these IDs.
+func OperationNamed(id string) (operations.Declaration, bool) {
+	for _, declare := range []func() operations.Declaration{
+		appsrules.NewDeclaration,
+		orchestration.TeamAddDeclaration, orchestration.TeamEditDeclaration, orchestration.TeamRemoveDeclaration,
+		orchestration.ChannelSetDeclaration, orchestration.ChannelRemoveDeclaration,
+		appsrules.ScaleDeclaration, appsrules.ExposeDeclaration,
+		connectivityrules.ConnectDeclaration, connectivityrules.DisconnectDeclaration,
+		connectivityrules.AllowDeclaration, connectivityrules.EgressDeclaration,
+		appsrules.TeamDeclaration, appsrules.RemoveDeclaration,
+		deliveryrules.DeployDeclaration, deliveryrules.PromoteDeclaration,
+	} {
+		declared := declare()
+		if declared.ID == id {
+			return declared, true
+		}
+	}
+	return operations.Declaration{}, false
+}
+
+// declaredChange attaches the owning declaration to the console's review metadata.
+func declaredChange(id string, review Change) Change {
+	declared, ok := OperationNamed(id)
+	if !ok {
+		panic("unknown console operation: " + id)
+	}
+	review.Declaration = declared
 	return review
 }
 
@@ -124,7 +133,7 @@ func Changes() []Change { return slices.Clone(changes) }
 // ChangeNamed reads one kind by name; false for a kind the console does not open.
 func ChangeNamed(kind string) (Change, bool) {
 	for _, one := range changes {
-		if one.Name == kind {
+		if one.ID == kind {
 			return one, true
 		}
 	}
@@ -141,16 +150,16 @@ func (c Change) Steps(request Request, tree files.Checkout) ([]Step, error) {
 func (c Change) CheckFlags(stated map[string]bool) error {
 	for _, flag := range slices.Sorted(maps.Keys(stated)) {
 		if stated[flag] && !slices.Contains(c.Takes, flag) {
-			return fmt.Errorf("invalid: --%s: %s does not take it", flag, c.Name)
+			return fmt.Errorf("invalid: --%s: %s does not take it", flag, c.ID)
 		}
 	}
 	for _, flag := range c.Needs {
 		if !stated[flag] {
-			return fmt.Errorf("invalid: --%s: %s needs it", flag, c.Name)
+			return fmt.Errorf("invalid: --%s: %s needs it", flag, c.ID)
 		}
 	}
 	if len(c.Any) > 0 && !slices.ContainsFunc(c.Any, func(flag string) bool { return stated[flag] }) {
-		return fmt.Errorf("invalid: %s needs one of --%s", c.Name, strings.Join(c.Any, ", --"))
+		return fmt.Errorf("invalid: %s needs one of --%s", c.ID, strings.Join(c.Any, ", --"))
 	}
 	return nil
 }
@@ -191,7 +200,7 @@ var consoleBranchPatterns = func() map[string]*regexp.Regexp {
 		if len(one.Envs) > 0 {
 			envs = "-(" + strings.Join(one.Envs, "|") + ")"
 		}
-		found[one.Name] = regexp.MustCompile(`^console/` + regexp.QuoteMeta(one.Name) +
+		found[one.ID] = regexp.MustCompile(`^console/` + regexp.QuoteMeta(one.ID) +
 			`-([a-z][a-z0-9-]*?)` + envs + `-[0-9a-f]{7,40}$`)
 	}
 	return found
@@ -205,7 +214,7 @@ var consoleName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 // label, so a branch the console did not open is never read as one.
 func ParseConsoleBranch(branch string) (change Change, name, env string, ok bool) {
 	for _, one := range changes {
-		found := consoleBranchPatterns[one.Name].FindStringSubmatch(branch)
+		found := consoleBranchPatterns[one.ID].FindStringSubmatch(branch)
 		if found == nil || !consoleName.MatchString(found[1]) {
 			continue
 		}
@@ -220,13 +229,13 @@ func ParseConsoleBranch(branch string) (change Change, name, env string, ok bool
 // Branch is the branch a change is pushed to. It is refused unless ParseConsoleBranch reads it back as the same
 // change, because the console writes no branch but a new one of its own.
 func (c Change) Branch(name, env, revision string) (string, error) {
-	made := "console/" + c.Name + "-" + name
+	made := "console/" + c.ID + "-" + name
 	if !c.Team() {
 		made += "-" + env
 	}
 	made += "-" + revision
 	read, readName, readEnv, ok := ParseConsoleBranch(made)
-	if !ok || read.Name != c.Name || readName != name || readEnv != env {
+	if !ok || read.ID != c.ID || readName != name || readEnv != env {
 		return "", fmt.Errorf("refusing to push %q: the console pushes only its own branches", made)
 	}
 	return made, nil
@@ -313,7 +322,7 @@ func BranchTarget(branch string) (action, target string) {
 	if !ok {
 		return "", ""
 	}
-	return change.Name, change.Target(name, env)
+	return change.ID, change.Target(name, env)
 }
 
 // PullsFor are the open pull requests that add or promote one instance.

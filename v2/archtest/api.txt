@@ -802,6 +802,7 @@ console: func NewJobs(ctx context.Context, inputs JobsInputs) *Jobs
 console: func Offers(tree map[string][]byte, rows []pages.AppRow, env string) map[string]connectivityrules.Offers
 console: func OpenPullViewOf(pr pages.OpenPull, now time.Time) *OpenPullView
 console: func OpenPulls(ctx context.Context, client github.Console, repository, token string) ([]pages.OpenPull, string)
+console: func OperationNamed(id string) (operations.Declaration, bool)
 console: func ParseConsoleBranch(branch string) (change Change, name, env string, ok bool)
 console: func PlatformOf(checks pages.Checks, units []pages.Unit) Platform
 console: func PromotionReview(app string, rows []pages.AppRow) (pages.PromotionReview, string)
@@ -822,7 +823,7 @@ console: type ActivityFacts struct {}
 console: type AllowsStep struct {App, Env string Add, Drop []string}
 console: type Bundle struct {Source Source Max int}
 console: type CallsStep struct {App, Env string Add, Drop []string}
-console: type Change struct {Name string Title string Envs []string TargetEnv string BothEnvs bool Takes, Needs, Any []string Operations []Operation}
+console: type Change struct {operations.Declaration Title string Operations []Operation}
 console: type ChangeJobView struct {ID int Title, Label, Link, Unit string Identity, State, PullLink string StartedAt, StartedClock, Ago string Finished bool FinishedClock, Took string Running bool Lines []string}
 console: type ChangeProposal struct {Request Kind, Identity, Repository string Address string}
 console: type ChangeReads struct {OpenPulls func(context.Context) ([]pages.OpenPull, string) Pull func(context.Context, int) (pages.Pull, error) Target func(ctx context.Context, commit, unit string) (pages.Render, error) Main func(context.Context) (map[string]pages.Render, error) Rows func(context.Context) (map[string]*pages.AppRow, error) Capture func(context.Context, pages.Job) Reach func(context.Context, pages.Job) Now time.Time}

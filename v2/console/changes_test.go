@@ -267,8 +267,8 @@ func TestChangeKindsBranchContract(t *testing.T) {
 				t.Fatalf("branch = %q, %v; want %q", branch, err, want)
 			}
 			parsed, name, env, ok := ParseConsoleBranch(want)
-			if !ok || parsed.Name != one.id || name != "my-app" || env != one.env {
-				t.Fatalf("parsed = %q %q %q %v", parsed.Name, name, env, ok)
+			if !ok || parsed.ID != one.id || name != "my-app" || env != one.env {
+				t.Fatalf("parsed = %q %q %q %v", parsed.ID, name, env, ok)
 			}
 			action, target := BranchTarget(want)
 			if action != one.id || target != one.target {

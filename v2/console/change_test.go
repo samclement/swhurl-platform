@@ -2,6 +2,7 @@ package console
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -18,20 +19,20 @@ import (
 func TestChangesAreWhole(t *testing.T) {
 	for _, one := range Changes() {
 		if len(one.Operations) == 0 {
-			t.Errorf("%s plans no operation", one.Name)
+			t.Errorf("%s plans no operation", one.ID)
 		}
 		for i, operation := range one.Operations {
 			if slices.Contains(one.Operations[:i], operation) {
-				t.Errorf("%s plans %s twice", one.Name, operation)
+				t.Errorf("%s plans %s twice", one.ID, operation)
 			}
 		}
 		for _, flag := range slices.Concat(one.Needs, one.Any) {
 			if !slices.Contains(one.Takes, flag) {
-				t.Errorf("%s needs --%s, which it does not take", one.Name, flag)
+				t.Errorf("%s needs --%s, which it does not take", one.ID, flag)
 			}
 		}
 		if (one.Team() && one.Operations[0] != Team) || (!one.Team() && slices.Contains(one.Operations, Team)) {
-			t.Errorf("%s plans %v for a change to %s", one.Name, one.Operations, one.Target("x", "staging"))
+			t.Errorf("%s plans %v for a change to %s", one.ID, one.Operations, one.Target("x", "staging"))
 		}
 	}
 }
@@ -41,7 +42,7 @@ func TestChangeNamed(t *testing.T) {
 		!slices.Equal(one.Operations, []Operation{Promote, Render}) {
 		t.Errorf("promote reads as %+v, %v", one, found)
 	}
-	if one, found := ChangeNamed("v2-nowhere"); found || one.Name != "" {
+	if one, found := ChangeNamed("v2-nowhere"); found || one.ID != "" {
 		t.Errorf("a kind the console does not open reads as %+v", one)
 	}
 }
@@ -101,7 +102,7 @@ func TestChangeGrammar(t *testing.T) {
 		deliveryrules.PromoteDeclaration(), deliveryrules.DeployDeclaration()}
 	names := []string{}
 	for _, one := range Changes() {
-		names = append(names, one.Name)
+		names = append(names, one.ID)
 	}
 	if len(declared) != len(names) {
 		t.Errorf("%d declarations for the %d kinds %v", len(declared), len(names), names)
@@ -113,9 +114,7 @@ func TestChangeGrammar(t *testing.T) {
 		}
 		seen[one.ID] = true
 		change, found := ChangeNamed(one.ID)
-		if !found || !slices.Equal(change.Takes, one.Takes) || !slices.Equal(change.Needs, one.Needs) ||
-			!slices.Equal(change.Any, one.Any) || !slices.Equal(change.Envs, one.Envs) ||
-			change.TargetEnv != one.TargetEnv || change.BothEnvs != one.BothEnvs {
+		if !found || !reflect.DeepEqual(change.Declaration, one) {
 			t.Errorf("%s reads as %+v, declared %+v", one.ID, change, one)
 		}
 	}
@@ -152,7 +151,7 @@ func TestDeclaredRefusalsName(t *testing.T) {
 // Renamed kinds have one spelling for lookup and new branches; stored jobs are not lookup aliases.
 func TestChangeIDsAreUnversioned(t *testing.T) {
 	for _, id := range []string{"scale", "expose", "connect", "disconnect", "allow", "team", "remove", "promote"} {
-		if change, ok := ChangeNamed(id); !ok || change.Name != id {
+		if change, ok := ChangeNamed(id); !ok || change.ID != id {
 			t.Fatalf("%s is not declared: %+v", id, change)
 		}
 		if _, ok := ChangeNamed("v2-" + id); ok {
@@ -160,6 +159,36 @@ func TestChangeIDsAreUnversioned(t *testing.T) {
 		}
 		if _, _, _, ok := ParseConsoleBranch("console/v2-" + id + "-web-staging-0123456"); ok {
 			t.Errorf("v2-%s still parses as a new branch", id)
+		}
+	}
+}
+
+// Resolution returns the complete owning declaration, never an alias or shared mutable grammar.
+func TestOperationNamed(t *testing.T) {
+	for _, change := range Changes() {
+		t.Run(change.ID, func(t *testing.T) {
+			declared, ok := OperationNamed(change.ID)
+			if !ok || !reflect.DeepEqual(declared, change.Declaration) {
+				t.Fatalf("resolved %+v, %v; review carries %+v", declared, ok, change.Declaration)
+			}
+			if err := declared.Check(); err != nil {
+				t.Fatal(err)
+			}
+			for _, values := range [][]string{declared.Takes, declared.Needs, declared.Any, declared.Envs,
+				declared.Preconditions, declared.Refusals, declared.Effects, declared.Surfaces} {
+				if len(values) > 0 {
+					values[0] = "mutated"
+				}
+			}
+			again, ok := OperationNamed(change.ID)
+			if !ok || !reflect.DeepEqual(again, change.Declaration) {
+				t.Fatalf("resolution shares mutable grammar: %+v", again)
+			}
+		})
+	}
+	for _, id := range []string{"", "unknown", "v2-scale", "v2-connect", "v2-promote", "team add", "create"} {
+		if declared, ok := OperationNamed(id); ok || !reflect.DeepEqual(declared, operations.Declaration{}) {
+			t.Errorf("%q resolved as %+v, %v", id, declared, ok)
 		}
 	}
 }

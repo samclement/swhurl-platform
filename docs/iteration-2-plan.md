@@ -328,7 +328,7 @@ An ownership map, not a directory list: a capability's directory earns a package
 | recovery | Backup eligibility and freshness, archive selection, restore sequencing and verification of the recovered data | `recovery/` and `recovery/rules/`; the backup job's verdict in `observe/backup.go`; the restore Job's rendering in `kernel/restore.go` |
 | health | Operational checks and their verdicts, and the report that assembles them for the operator | `health/` collectors and `health/rules/` platform model, catalogue and checks; service health checks elsewhere await their owning slices |
 | notifications | Incident lifecycle, routing, delivery, retry and deduplication | `notifications/` and `notifications/rules/{incident,heartbeat,notify}` |
-| console | Console view models, presentation and interaction flows; it calls capability operations for shared behaviour | `console/`: the change-kind table (each kind's branch facts, flags and planned operations), the pinned tree's source and cache (`Bundle`, `Source`, `SourceOf`, `FilterTarball`), the page readers, actions, jobs' work, flag store using the shared orchestration audit formatter, and Activity's evidence; thin HTTP handlers in `cmd/swhurl-v2/console*.go`; the page models in `pages`, which words connectivity's Offers; the job registry, flag operations and ordered decoder in `orchestration` |
+| console | Console view models, presentation and interaction flows; it calls capability operations for shared behaviour | `console/`: review metadata and typed steps over capability-owned operation declarations (`OperationNamed` resolves the grammar; `Change` carries it without copied fields), the pinned tree's source and cache (`Bundle`, `Source`, `SourceOf`, `FilterTarball`), the page readers, actions, jobs' work, flag store using the shared orchestration audit formatter, and Activity's evidence; thin HTTP handlers in `cmd/swhurl-v2/console*.go`; the page models in `pages`, which words connectivity's Offers; the job registry, flag operations and ordered decoder in `orchestration` |
 
 Two ownership contracts matter more than the directory names:
 
@@ -3262,21 +3262,18 @@ v2/cmd/swhurl-v2/       status's, status-all's and restore's flags, wiring and o
 **Slice 6: console (approved 26 November 2026).** It starts with `swhurl-v2 change`, the console's one way to
 open a pull request.
 
-- **The change-kind table.** `console.Changes` is one row per kind: pages' branch facts for it (name, title,
-  environments, target environment, both environments, owned paths), the flags it takes, needs or needs one of
-  (`CheckFlags`, from the command's former `changeShapes`), and the operations it runs, in order (`create`,
-  `configure`, `connect`, `subscribe`, `allow`, `remove`, `promote`, `render`, `team`), and the unexported `steps`
-  that turns a request (`console.Request`: the change's flags, or a console form's typed choices) into those
-  operations' typed steps. The command reads a kind only through it: it holds no list of kinds, and runs each typed
-  step (`CreateStep`, `SettingStep`, `CallsStep`, `SubscriptionsStep`, `AllowsStep`, `RemoveStep`, `PromoteStep`,
-  `RenderStep`, `TeamStep`) as one call to its owner (`apps.CreateIn`, `apps.EditIn` or `apps.SetTeamIn`,
-  `apps.RemoveIn`, `delivery.PromoteIn`, `provisioning.Render`, `orchestration.ChangeRegistryIn`), quoting the line
-  derived from the step. A step that reads the working copy reads it through `adapters/files`; connect, disconnect
-  and allow use connectivity's pure `Connect`, `Allow` and `Egress`, which return the `Declaration` and `Connections`
-  a step states, so console needs no workflow edge to connectivity, whose root package is deleted.
-- **One kind list.** Each kind's branch facts are in `console.Change` beside its flags and operations, and
-  Activity, the app page and `swhurl-v2 change` read branches through it; `pages` keeps no kind list. The split
-  in which the table looked each kind up in `pages` ended when Activity moved into `console`.
+- **Capability declarations, console review metadata.** `console.OperationNamed` resolves the 16 existing
+  operation IDs through declarations owned by apps, connectivity, delivery and orchestration. Those declarations
+  alone own IDs, flags, environment scope, preconditions, refusals, results, effects and surfaces.
+  `console.Change` embeds the complete `operations.Declaration` beside the console's title, ordered operations
+  and unexported `steps`; it has no separate name or copied grammar fields. `console.Changes` and `ChangeNamed`
+  supply the review metadata used by Activity, branch parsing and `swhurl-v2 change`; `pages` keeps no kind list.
+  Branch facts and flag validation read the embedded declaration. URLs, branch names and stored job actions keep
+  their existing spellings. The scale form still states replicas and memory; connect still states calls and
+  subscriptions. Each typed step is one call to its owning capability. Connect, disconnect and allow use
+  connectivity's pure `Connect`, `Allow` and `Egress`, so console needs no workflow edge to connectivity.
+  The contract and remaining routing/jobs migration are in the
+  [API review](api-surface-review.md#t610-capability-owned-console-grammar).
 - **The rest of the console.** `console.Server` composes every page's reads (the platform checks through
   `health`, every instance's status through `apps`), the app and instance pages and their unit actions,
   Activity, the change and new-app jobs, publishing and merge evidence; the pinned tree's source and cache are

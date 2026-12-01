@@ -362,7 +362,7 @@ func (s Server) AppChange(ctx context.Context, instance pages.Instance, one Chan
 			return nil, err.Error(), http.StatusConflict
 		}
 	}
-	return &ChangeProposal{Kind: one.Name, Identity: identity, Repository: s.Repository,
+	return &ChangeProposal{Kind: one.ID, Identity: identity, Repository: s.Repository,
 		Request: Request{App: instance.App, Env: instance.Env, Settings: settingChanges(flags),
 			Calls: flags.Calls, Subscriptions: flags.Subscriptions, DropCalls: flags.DropCalls,
 			DropSubscriptions: flags.DropSubscriptions, Allows: flags.Allows, Disallows: flags.Disallows,

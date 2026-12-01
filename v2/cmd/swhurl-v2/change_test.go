@@ -451,8 +451,8 @@ func TestChangeStepsQuoteTheirRequests(t *testing.T) {
 		}
 	}
 	for _, change := range console.Changes() {
-		if !covered[change.Name] {
-			t.Errorf("%s is a kind no case runs", change.Name)
+		if !covered[change.ID] {
+			t.Errorf("%s is a kind no case runs", change.ID)
 		}
 	}
 }

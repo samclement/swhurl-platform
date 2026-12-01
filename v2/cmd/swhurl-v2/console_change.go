@@ -57,7 +57,7 @@ func (s *consoleServer) startAppChange(w http.ResponseWriter, r *http.Request, a
 		s.failure(w, r, status, problem)
 		return
 	}
-	job, err := s.jobs.Start(ctx, one.Name, one.Target(app, env), identityOf(r), nil, console.ChangeWork(*spec, s.openProposal))
+	job, err := s.jobs.Start(ctx, one.ID, one.Target(app, env), identityOf(r), nil, console.ChangeWork(*spec, s.openProposal))
 	if err != nil {
 		if inPlace(r) {
 			s.refusalAnswer(w, r, err.Error())

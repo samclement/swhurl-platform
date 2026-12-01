@@ -65,8 +65,8 @@ func TestConsoleChanges(t *testing.T) {
 				t.Fatalf("branch = %q, %v; want %q", made, err, test.branch)
 			}
 			read, name, env, ok := ParseConsoleBranch(made)
-			if !ok || read.Name != change.Name || name != test.name || env != test.env {
-				t.Fatalf("ParseConsoleBranch(%q) = %q %q %q %v", made, read.Name, name, env, ok)
+			if !ok || read.ID != change.ID || name != test.name || env != test.env {
+				t.Fatalf("ParseConsoleBranch(%q) = %q %q %q %v", made, read.ID, name, env, ok)
 			}
 			if action, target := BranchTarget(made); action != test.kind || target != test.target {
 				t.Errorf("BranchTarget = %q %q", action, target)
@@ -110,7 +110,7 @@ func TestParseConsoleBranchRefusals(t *testing.T) {
 		"console/promote-web-prod-0123456", "console/team--staging-0123456", "console/-web-staging-0123456",
 	} {
 		if change, name, env, ok := ParseConsoleBranch(branch); ok {
-			t.Errorf("%q read as %q %q %q", branch, change.Name, name, env)
+			t.Errorf("%q read as %q %q %q", branch, change.ID, name, env)
 		}
 		if action, target := BranchTarget(branch); action != "" || target != "" {
 			t.Errorf("%q is a change: %q %q", branch, action, target)
@@ -147,17 +147,17 @@ func TestConsoleBranchRefusesWhatItCannotReadBack(t *testing.T) {
 func TestConsoleChangesAreDistinct(t *testing.T) {
 	seen := map[string]bool{}
 	for _, change := range Changes() {
-		if seen[change.Name] || change.Name == "" || change.Title == "" {
-			t.Fatalf("kind %q is stated twice or says nothing", change.Name)
+		if seen[change.ID] || change.ID == "" || change.Title == "" {
+			t.Fatalf("kind %q is stated twice or says nothing", change.ID)
 		}
-		seen[change.Name] = true
-		if found, ok := ChangeNamed(change.Name); !ok || found.Title != change.Title {
-			t.Errorf("%q is not readable by name", change.Name)
+		seen[change.ID] = true
+		if found, ok := ChangeNamed(change.ID); !ok || found.Title != change.Title {
+			t.Errorf("%q is not readable by name", change.ID)
 		}
 	}
 	for _, branch := range []string{"console/v2-egress-web-staging-0123456", "console/v2-schedule-web-staging-0123456"} {
 		if change, _, _, ok := ParseConsoleBranch(branch); ok {
-			t.Errorf("%q is a kind the console does not open: %q", branch, change.Name)
+			t.Errorf("%q is a kind the console does not open: %q", branch, change.ID)
 		}
 	}
 	if _, ok := ChangeNamed("v2-egress"); ok {

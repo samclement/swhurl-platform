@@ -1,0 +1,49 @@
+id: 159
+title: T7.4a Fix the console job-persistence ordering race exposed by the declared-step guardrail
+state: done
+scope:
+  - v2/console/jobs.go
+  - v2/console/jobs_test.go
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/api.md
+checks:
+  - make check
+  - make check-v2
+after: []
+reason: null
+notes:
+  - at: 2026-12-01T21:12:30.804Z
+    commit: c5840b374166
+    text: 'Reproduced before edits at c5840b37: go test ./console -run "Test(Jobs|AJobs|AJob|ARecord|ATarget|ANewApps)" -count=100 passed; -race same selection -count=30 passed (first race build timed out at 180s); -race -run "^TestJobsReadAnotherPodsRecords$" -count=10000 failed 7 times at jobs_test.go:340 with a nonempty in-memory Reached but a different stored Reached. Actual ordering defect: finish publishes terminal state and snapshots the job under Jobs.mu, then unlocks before saving. Reach/Capture can mutate and persist the newer job while the older terminal save is pending; that stale save can overwrite the outcomes. All mutable-job save callers use the same unlock-before-save pattern, so store write order need not match registry mutation order. No Go data-race detector report: this is a logical stale-write race.'
+  - at: 2026-12-01T21:13:27.633Z
+    commit: c5840b374166
+    text: 'scope: added ["docs/v2-status.md","docs/workstreams.md","docs/current-state.md"]; reason: operator-delegated: AGENTS.md requires the v2 progress pages for a v2 change; limited to recording a console job-persistence fix, with current-state only for one dated offline entry'
+  - at: 2026-12-01T21:13:29.020Z
+    commit: c5840b374166
+    text: Progress documentation -> approved docs/v2-status.md, docs/workstreams.md, docs/current-state.md. Record a console job-persistence fix truthfully; it is not T7 work, so do not attach it to the T7 rows or claim any delivery or live effect.
+  - at: 2026-12-01T21:20:07.281Z
+    commit: 6e4af1f84706
+    text: 'scope: added ["docs/api.md"]; reason: operator-delegated: check-docs requires an api.md edit because the Top-level API workstream owns v2/console/; limited to one factual sentence/link on serialized job persistence under the existing T6.9 console baseline'
+  - at: 2026-12-01T21:20:07.480Z
+    commit: 6e4af1f84706
+    text: docs/api.md -> approved for one factual sentence/link on serialized job persistence under the existing T6.9 console route/job baseline; no T7 status change, no delivery claim.
+  - at: 2026-12-01T21:22:56.184Z
+    commit: c5840b374166
+    text: "done: Fixed reproduced console stale-write race by keeping registry mutations and shared persistence serialized. Added regression (failed 10/10 before fix; passed 100 with -race), updated bounded console evidence/docs. make check, make check-v2 and make check-docs passed. No live/browser verification; uncommitted for independent review before landing."
+  - at: 2026-12-01T21:22:56.184Z
+    commit: c5840b374166
+    text: 'followup: report: Before edits at c5840b37, cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go test ./console -run "Test(Jobs|AJobs|AJob|ARecord|ATarget|ANewApps)" -count=100 passed. CGO_ENABLED=1 go test -race with that selection -count=30 passed; initial race-build attempt timed out after 180s. Focused -race -run "^TestJobsReadAnotherPodsRecords$" -count=10000 failed seven times at jobs_test.go:340. A pre-edit note records the logical ordering defect: finish unlocks before Save, so its older snapshot can overwrite newer Reach/Capture outcomes; no memory-race detector warning.'
+  - at: 2026-12-01T21:22:56.184Z
+    commit: c5840b374166
+    text: "followup: report: Shared save contract now requires Jobs.mu through Save; Start, liner, finish, amend and constructor settlement follow it. Removed the detached liner/amend snapshots; no record-format changes, dependencies, production retries or sleeps, and no file deletions. Blocking-store regression TestJobOutcomesSurviveAPendingTerminalSave failed 10/10 race-enabled runs against original jobs.go and passed 100 after the fix. Focused original test then passed -race -count=10000; full console package passed go test -race ./console -count=100 (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=1)."
+  - at: 2026-12-01T21:22:56.184Z
+    commit: c5840b374166
+    text: "followup: report: Validation before tk done: make check PASS (including 98 codegraph tests, shell lint, repository/docs/app/render/OTel checks); make check-v2 PASS (gofmt, go vet, whole Go suite including declared-step guardrail, rendered-output comparison); make check-docs PASS with 0 errors/0 warnings; git diff --check PASS. Initial check-docs failure required operator-approved docs/api.md scope because API and v2 workstreams overlap console paths; one T6.9 persistence-contract sentence outside generated markers resolves it. Only the console capability row and Go workstream current-slice cell changed; no API/T7 status changes."
+  - at: 2026-12-01T21:22:56.184Z
+    commit: c5840b374166
+    text: "followup: report: Remaining risk: store latency holds the registry lock and delays other registry access; write errors remain best effort and do not fail jobs. No deployment, reconciliation, cluster or browser checks; no commits made. docs/current-state.md has one dated offline persistence entry. docs/v2-status.md now links the console regression evidence. Next dependency is independent reviewer approval before landing; the T6 live acceptance and API publication/delivery gates are unchanged."
+  - at: 2026-12-01T21:48:08.117Z
+    commit: 6e4af1f84706
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SPSHQ38FJK5CNGRAPE14P4/task-159","branch":"dsa/01M8SPSHQ38FJK5CNGRAPE14P4/task-159","base":"main","onto":"6e4af1f84706bce7340862971a7866c38caec5bf","start":"6e4af1f84706bce7340862971a7866c38caec5bf","tree":"bed5b8af2a00af66476a09c4004dc498c491b9e8"}'

@@ -42,6 +42,8 @@ const (
 	Allow Operation = "allow"
 	// Remove deletes one instance and everything v2 rendered for it.
 	Remove Operation = "remove"
+	// Deploy discovers the newest published image for one staging app.
+	Deploy Operation = "deploy"
 	// Promote selects production's release from staging's record.
 	Promote Operation = "promote"
 	// Render writes what the whole tree of records derives.
@@ -102,6 +104,8 @@ var changes = []Change{
 		Operations: []Operation{Configure, Render}, steps: appSettingSteps}),
 	declaredChange(appsrules.RemoveDeclaration(), Change{Title: "apps: remove {name}/{env}",
 		Operations: []Operation{Remove, Render}, steps: removeSteps}),
+	declaredChange(deliveryrules.DeployDeclaration(), Change{Title: "apps: deploy {name}/{env}",
+		Operations: []Operation{Deploy, Render}, steps: deploySteps}),
 	declaredChange(deliveryrules.PromoteDeclaration(), Change{Title: "apps: promote {name}/staging to {name}/prod",
 		Operations: []Operation{Promote, Render}, steps: promoteSteps}),
 }

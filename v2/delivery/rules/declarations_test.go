@@ -85,3 +85,20 @@ func TestPromoteDeclarationNamesItsRefusals(t *testing.T) {
 
 // second is a call's error alone.
 func second(_ kernel.InstanceSpec, err error) error { return err }
+
+// Image discovery review is deliberately single-app, staging-only and CLI-only in this slice.
+func TestDeployDeclarationIsWhole(t *testing.T) {
+	declared := DeployDeclaration()
+	if err := declared.Check(); err != nil {
+		t.Fatal(err)
+	}
+	if declared.ID != "deploy" || len(declared.Takes)+len(declared.Needs)+len(declared.Any) != 0 ||
+		!slices.Equal(declared.Envs, []string{"staging"}) || declared.TargetEnv != "" || declared.BothEnvs ||
+		!slices.Equal(declared.Effects, []string{"review"}) || !slices.Equal(declared.Surfaces, []string{"cli"}) {
+		t.Fatalf("deploy declares %+v", declared)
+	}
+	declared.Envs[0] = "prod"
+	if DeployDeclaration().Envs[0] != "staging" {
+		t.Fatal("declarations share mutable state")
+	}
+}

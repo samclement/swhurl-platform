@@ -489,3 +489,25 @@ func teamStep(request Request, action kernel.TeamAction) TeamStep {
 	}
 	return TeamStep{Change: change}
 }
+
+// DeployStep discovers an image for one staging instance, guarding the record read from the Git base.
+type DeployStep struct{ App, Expected string }
+
+func (DeployStep) Operation() Operation { return Deploy }
+func (s DeployStep) Quote() string {
+	folder := pages.ConsoleRecordsRoot + "/" + s.App + "/staging/"
+	return "swhurl-v2 app deploy --instance " + folder + "instance.json --current-release " + folder +
+		"release.json --app " + pages.ConsoleRecordsRoot + "/" + s.App + "/app.json --profile " + profilePath +
+		" --calls " + pages.ConsoleCallsFile + " --egress " + pages.ConsoleEgressFile + " --expect " + s.Expected + " --out ."
+}
+func deploySteps(request Request, tree files.Checkout) ([]Step, error) {
+	current, err := instanceRecord(tree, request.App, "staging")
+	if err != nil {
+		return nil, err
+	}
+	expected, err := current.Revision()
+	if err != nil {
+		return nil, err
+	}
+	return []Step{DeployStep{App: request.App, Expected: string(expected)}, RenderStep{}}, nil
+}

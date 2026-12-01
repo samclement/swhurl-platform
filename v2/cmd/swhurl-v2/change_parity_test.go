@@ -182,6 +182,9 @@ func parityTranscript(status int, stdout, diagnostic string, publisher *githubte
 // files with the same contents. A run against main twice gives the same transcript, so a difference is a change.
 func TestChangeKindsParity(t *testing.T) {
 	for _, change := range console.Changes() {
+		if change.Name == "deploy" {
+			continue // New CLI-only review has no pre-migration transcript; deploy_review_test pins record parity.
+		}
 		t.Run(change.Name, func(t *testing.T) {
 			flags, found := parityRuns[change.Name]
 			if !found {
@@ -209,7 +212,7 @@ func TestChangeKindsParity(t *testing.T) {
 			}
 		})
 	}
-	if len(parityRuns) != len(console.Changes()) {
+	if len(parityRuns) != len(console.Changes())-1 {
 		t.Errorf("%d parity runs for %d kinds", len(parityRuns), len(console.Changes()))
 	}
 }
@@ -288,8 +291,8 @@ func TestChangeKindFormsParity(t *testing.T) {
 		"promote":             {"promotion.html", "/apps/demo-shop/staging/promote"},
 	}
 	for _, change := range console.Changes() {
-		if change.Name == "egress" {
-			continue // CLI review only; the console still refuses an egress form.
+		if change.Name == "egress" || change.Name == "deploy" {
+			continue // CLI review only; neither has a console form.
 		}
 		form, found := forms[change.Name]
 		if !found {
@@ -309,7 +312,7 @@ func TestChangeKindFormsParity(t *testing.T) {
 			}
 		}
 	}
-	if len(forms) != len(console.Changes())-1 {
+	if len(forms) != len(console.Changes())-2 {
 		t.Errorf("%d forms for %d kinds", len(forms), len(console.Changes()))
 	}
 }

@@ -2,6 +2,43 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Deploy offers a review effect offline (1 December 2026)
+
+- **Owning capability: delivery.** Task 142 implements reviewer-approved T6.8 against base
+  `e2e91b853e24`: `app deploy --open-pr` discovers the newest image for one staging app through
+  `delivery.DeployIn` and the existing `DeployImage`, then typed render/publication steps propose
+  only owned files. The retry found a clean worktree; there were no partial edits to preserve.
+- The [canonical contract](api-surface-review.md#t68-deploy-review-effect) requires identity,
+  rejects mixed local/review contexts before I/O, and pins the downloaded archive, render provenance
+  and commit parent with `--expect` (default main HEAD, not freshness). No-op review refuses before
+  render, so shared provenance cannot create a proposal for an already-selected image.
+- Baseline `(cd v2 && go test ./delivery ./console ./cmd/swhurl-v2 -run
+  'Test(Deploy|PromoteReview|ChangeGrammar|UnofferedReview)' -count=1)` passed. The new review
+  effect/failure tests failed before binding because deploy did not accept review context.
+  After binding, the exact **Test it yourself** command in the canonical contract passed:
+  `(cd v2 && go test ./cmd/swhurl-v2 ./delivery ./delivery/rules ./console -run
+  'Test(Deploy|ChangeKinds|ChangeSteps|ChangeGrammar|Allocation)' -count=1)`.
+  Fake registry/GitHub tests cover publication and dry runs, default/explicit Git bases, identity,
+  branch readability, record/render parity, mixed-context refusal, no-op and failed source/pin,
+  folder/record, registry setup/read, tag/metadata, write, render and publisher guards.
+  Existing change transcripts and selection/single-discovery/batch tests pass unchanged in meaning.
+- Required kube reproduction (no kube edits or timeout changes):
+  `(cd v2 && go test ./adapters/kube -run '^TestExecCancellationWhileWaitingForUpgrade$' -count=20)`
+  exited 0: `ok github.com/samclement/swhurl-platform/v2/adapters/kube 1.052s`.
+  The 20-run failure did not reproduce. Log SHA256:
+  `ef4be6cbe69ea945bbb34da29ecb4e7140d4dc10d36615ddcc640472c949b750`.
+  The command/result/hash were recorded immediately in task 142's tk notes.
+- `make check`, `make check-v2`, `make check-apps`, `make check-docs` and `git diff --check`
+  passed. The first v2 gate identified the new public symbols and a function-complexity limit;
+  the flag check now uses the existing slice-membership pattern, without changing budgets.
+  With reviewer-approved task scope, `(cd v2 && go test ./archtest -run TestPublicAPI -update)`
+  added exactly six intended API inventory entries (`DeployIn`, `DeployDeclaration`, `Deploy`,
+  `DeployStep` and its two methods); existing entries, other baselines, budgets and rules are unchanged.
+- **Nothing live changed.** Tests use fake registries, fake GitHub and temporary local files only;
+  no real credential, registry push, PR, deploy or cluster action. Record/selection/batch contracts
+  remain; no old API is deleted in this slice. T6 is partial: declaration-driven routes/jobs,
+  caller migration/deletion of `change`, batch review and live acceptance remain deferred.
+
 ## Team offers review effects offline (30 November 2026)
 
 - **Owner: the team registry workflow in orchestration.** Task 141 implements only reviewer-approved

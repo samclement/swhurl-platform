@@ -375,13 +375,13 @@ func ownerOf(declare func() operations.Declaration) string {
 	return strings.FieldsFunc(after, func(r rune) bool { return r == '/' || r == '.' })[0]
 }
 
-// Each of the 14 kinds is declared once, whole, by the capability the allocation names, and is a kind the console
+// Each kind is declared once, whole, by the capability the allocation names, and is a kind the console
 // opens; the console's own test proves it takes its grammar from that declaration and nothing else.
 func TestAllocationKindsAreDeclaredByTheirOwners(t *testing.T) {
 	declarers := []func() operations.Declaration{appsrules.NewDeclaration, appsrules.ScaleDeclaration,
 		appsrules.ExposeDeclaration, appsrules.TeamDeclaration, appsrules.RemoveDeclaration,
 		connectivityrules.ConnectDeclaration, connectivityrules.DisconnectDeclaration,
-		connectivityrules.AllowDeclaration, connectivityrules.EgressDeclaration, deliveryrules.PromoteDeclaration, orchestration.TeamAddDeclaration,
+		connectivityrules.AllowDeclaration, connectivityrules.EgressDeclaration, deliveryrules.PromoteDeclaration, deliveryrules.DeployDeclaration, orchestration.TeamAddDeclaration,
 		orchestration.TeamEditDeclaration, orchestration.TeamRemoveDeclaration, orchestration.ChannelSetDeclaration,
 		orchestration.ChannelRemoveDeclaration}
 	declared := map[string]string{}

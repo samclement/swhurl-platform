@@ -151,3 +151,36 @@ func (r deployRequest) compile(selected kernel.InstanceSpec,
 	release kernel.ReleaseBundle) (kernel.Compilation, error) {
 	return kernel.CompileWith(selected, release, r.app, r.profile, r.connections, r.egress)
 }
+
+// DeployIn discovers the newest image for one staging app in a checkout. The folder is checked before opening its
+// registry; the supplied revision guards the instance read by the review step, not the checkout's Git base.
+func DeployIn(ctx context.Context, checkout files.Checkout, application string, expected kernel.InstanceRevision,
+	images func(string) (registry.Reader, error), writer files.Writer) (Deploy, error) {
+	records, err := checkout.Instances()
+	if err != nil {
+		return Deploy{}, err
+	}
+	record, err := files.Find(records, application, deployEnvironment)
+	if err != nil {
+		return Deploy{}, err
+	}
+	one, err := describeRecords(record)
+	if err != nil {
+		return Deploy{}, err
+	}
+	inputs := DeployInputs{Instance: record.Instance, Release: record.Release, App: record.App, Expected: expected}
+	if inputs.Profile, err = files.Read(checkout.Profile, "profile"); err != nil {
+		return Deploy{}, err
+	}
+	if inputs.Calls, err = files.Optional(checkout.Calls, "calls"); err != nil {
+		return Deploy{}, err
+	}
+	if inputs.Egress, err = files.Optional(checkout.Egress, "egress"); err != nil {
+		return Deploy{}, err
+	}
+	reader, err := images(one.image)
+	if err != nil {
+		return Deploy{}, err
+	}
+	return DeployImage(ctx, inputs, reader, checkout.Root, writer)
+}

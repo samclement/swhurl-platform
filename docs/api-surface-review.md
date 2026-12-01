@@ -1,8 +1,8 @@
 # API surface review: the top-level API behind the CLI and the web UI
 
-**Status: approved design, T1–T5 delivered; T6 partial (task 141, 30 November 2026).** The 51
+**Status: approved design, T1–T5 delivered; T6 partial (task 142, 1 December 2026).** The 51
 current CLI verbs are classified by `swhurl-v2 api [--json]`; the allocation covers every verb and console route.
-The review runner's 15 change kinds are declared by their owners (14 console forms; egress is CLI-only). Derivations use `records …`, identities use `release id`
+The review runner's 16 change kinds are declared by their owners (14 console forms; egress and deploy are CLI-only). Derivations use `records …`, identities use `release id`
 and `instance id`, app settings use typed `app …` operations, and runtime flags now use `app flag set|clear` with
 no standalone `flags` alias or terminal read mode. Both runtime surfaces share the audit formatter; the console
 card remains. [Live CLI evidence](current-state.md#runtime-flags-cli-read-back-verified-live-console-deferred-30-november-2026)
@@ -20,7 +20,9 @@ T6.6 adds `create --open-pr` through the existing new-app declaration and create
 ([contract](#t66-create-review-effect), [evidence](current-state.md#create-offers-a-review-effect-offline-30-november-2026)).
 T6.7 adds `team --open-pr` on all six existing actions through the registry declarations and typed steps
 ([contract](#t67-team-review-effect), [evidence](current-state.md#team-offers-review-effects-offline-30-november-2026)).
-Next: separately approved deploy review and console runner migration. The plan below records earlier slices; [v2 status](v2-status.md) owns progress, [apps](apps.md#feature-flags)
+T6.8 adds single-staging-app `app deploy --open-pr` through delivery’s `DeployImage` and typed review/render steps
+([contract](#t68-deploy-review-effect), [evidence](current-state.md#deploy-offers-a-review-effect-offline-1-december-2026)).
+Next: separately approved console runner migration and deletion of `change`. The plan below records earlier slices; [v2 status](v2-status.md) owns progress, [apps](apps.md#feature-flags)
 the runtime contract, [console](console.md) the browser, and [commands](commands.md) the `make` reference.
 The operator approved the design on 28 November 2026 from the offline exercise at `fdb7f95e`.
 
@@ -141,7 +143,7 @@ Context, hoisted once and defaulted: `--records` (`v2-records`), `--profile` (`v
 | `app egress --grant HOST` / `--drop-grant HOST` | `edit --set egress=` | record, review |
 | `app move --team TEAM` | `edit --set team=` | record, review (both environments) |
 | `app flag set --name F --value V` / `app flag clear --name F` | `flags` | runtime |
-| `app deploy [--release FILE]` | T6.2 delivered: selection uses `--release`, discovery uses `--current-release` or `--records` ([contract](apps.md#deploy-modes)); old spellings deleted | record (selection: derivation); review planned |
+| `app deploy [--release FILE]` | Selection uses `--release`, discovery uses `--current-release` or `--records`; T6.8 adds single-app staging review ([contract](apps.md#deploy-modes)) | record (selection: derivation), review (single staging app only) |
 | `app promote` | `promote` | record, review |
 | `app status [--all]` | `status` | read |
 | `app restore --confirm …` | `restore` | cluster |
@@ -209,7 +211,7 @@ One task per slice; each is independently verifiable and leaves one spelling beh
 | **T3 · 114 Derivation noun** | `records render\|compile\|policy\|proxy\|chart`, `release id`, `instance id`; delete `render`, `compile`, `policy`, `proxy`, `chart`, `release-id`, `instance-revision`; Makefile and docs follow | `make check`, `make check-v2`, `make check-repo`, `make check-docs`, `make check-apps`; offline `records render --check`; the verification skill's doctor | T2 | The pure, offline core is single-spelled; this is the slice that proves the shape. Delivered 30 November 2026 (task 120, [evidence](current-state.md#derivation-commands-are-spelled-under-records-release-and-instance-offline-30-november-2026)): a noun and the word after it are one command key; the old spellings parse as unknown commands (exit 2), with no alias; document kinds and flags unchanged |
 | **T4 · 115 `app` settings** | Split `edit` into `app scale\|memory\|expose\|connect\|disconnect\|allow\|disallow\|subscribe\|unsubscribe\|egress\|move`; delete `edit`, `--set` and `apps.ParseSetting`; connections and grants become incremental, matching the console | Table test per operation (accepted value, refused value, effect); `make check-apps`; `records render --check`; a mapping test for every console kind | T2, T3 | Every former `--set` name has a typed operation; `docs/apps.md` rows updated. The replan of 30 November 2026 (after task 122 was cancelled) split the cutover into five independently verifiable slices; the first, the typed bindings behind the unchanged parser, landed offline (task 123, [evidence](current-state.md#typed-edit-bindings-land-behind-the-unchanged-parser-offline-30-november-2026)): `v2/apps/operations.go` binds one setting per function (`Replicas`, `Memory`, `Exposure`, `Calls`, `Allows`, `Subscriptions`, `Egress`), `ParseSetting` calls them, and tests pin typed and parsed edits to the same records, files and refusal words. The second, connectivity's typed declaration plans through the existing console callers, landed offline (task 124, [evidence](current-state.md#connectivity-plans-typed-declaration-changes-offline-30-november-2026)): `Connect` and `Allow` return whole-list results (`Connections`, `Declaration`), an unchanged list is omitted from a mixed change, a net no-op refuses `nothing_changed` before writes, and the console's typed setting step runs task 123's typed settings without re-parsing text. The third, a scale's replicas and memory, an access form's exposure and an app team's value as typed settings from the form to the step, landed offline (task 125, [evidence](current-state.md#scalar-and-team-console-plans-are-typed-offline-30-november-2026)). The fourth, the New app form's answers as typed choices kept in a versioned typed job record, read back through a version check that refuses older or mixed records without translating them or creating a repository (task 126, [evidence](current-state.md#new-app-choices-are-typed-and-versioned-offline-30-november-2026)); `orchestration.AppRepoInputs.Team` replaces its settings list, while the CLI's `--set` still supplies memory overrides, allows and egress to the staging change. The fifth, the public `app …` spellings, landed offline (task 127, [evidence](current-state.md#the-app-operations-replace-edit-offline-30-november-2026)): `apps.ParseSetting` and the `--set` bag are deleted, each operation reads its own typed flag, `edit` is gone with no alias and the command's usage prose describes the eleven operations in its place. Post-cutover console comments and team/app-repo documentation name the current operations and typed flags (task 131, [offline evidence](current-state.md#post-edit-vocabulary-matches-the-typed-operations-offline-30-november-2026)) |
 | **T5 · 116 Runtime** | `app flag set\|clear` with `--requested-by` required, read-back in `--json`, `--open-pr` refused as `effect/unoffered`, one audit line from both surfaces | Unit tests for the refusal text and the read-back; a live read-back against the store (needs approval) | T4 | Implemented offline 30 November 2026 (task 132, [evidence](current-state.md#runtime-flags-have-one-spelling-and-one-audit-format-offline-30-november-2026)): `app flag set` and `app flag clear` replace `flags` with no alias or standalone read; identity is required, JSON carries typed stored values, review is refused before I/O, and both adapters share the pure audit formatter. **CLI live acceptance passed** in task 133 on only `swhurl-try-10/staging/shout`, with independent reads and original absence restored ([evidence](current-state.md#runtime-flags-cli-read-back-verified-live-console-deferred-30-november-2026)). **T5 complete:** task 134's reviewer-approved local dev browser proved Set false/Clear, rendered state, exact audit and independent reads, with original absence independently restored ([evidence](current-state.md#runtime-flags-browser-set-and-clear-verified-against-live-nats-30-november-2026)). OAuth and deployed-image acceptance remain unverified; nothing was deployed |
-| **T6 · 117 Review as effect** | `--open-pr` on every reviewable operation; delete `change` and `select-release`; console routes move from `{kind}` to `{operation}`; the job runner takes the declaration | `make check-v2`; console tests; `--open-pr` dry run per operation; one approved live promotion | T4, T5 | Review is an effect, not a lookup. T6.1 delivered offline: `scale`, `expose`, `connect`, `disconnect`, `allow`, `team`, `remove` and `promote` replace their `v2-` IDs without aliases; declarations, lookups and parity fixtures agree, composites stay intact, historical jobs retain their pages. T6.2 delivered offline (task 136, [evidence](current-state.md#deploy-and-release-selection-share-app-deploy-offline-30-november-2026)): `app deploy` owns stdout-only release selection, single-image discovery with `--current-release`, and batch; mixed modes refuse before I/O, revision guards and no-ops remain. The two old spellings are deleted, with no aliases/registry. T6.3 delivered offline (task 137, [evidence](current-state.md#app-settings-offer-review-effects-offline-30-november-2026)): all eleven app settings offer `--open-pr` through the existing declarations/steps, with fake-GitHub dry runs and record/publication parity; egress gains delta review, and nonreviewable commands refuse the effect before I/O. `change` remains for composites. T6.4 delivered offline (task 138, [evidence](current-state.md#remove-offers-a-review-effect-offline-30-november-2026)): `remove --open-pr` reuses the existing removal declaration/step, with both-environment fake-GitHub dry runs, change/record parity and pre-I/O/dependency/source refusals. T6.5 delivered offline (task 139, [evidence](current-state.md#promote-offers-a-review-effect-offline-30-november-2026)): `promote --open-pr` reuses the promotion declaration/steps with fake-GitHub dry runs, change/record parity, Git-base propagation and reviewed-image/source refusals. T6.6 delivered offline (task 140, [evidence](current-state.md#create-offers-a-review-effect-offline-30-november-2026)): `create --open-pr` reuses the new-app declaration and create/render steps, with staging-only fake-GitHub dry runs/publication, change/record/render parity and pre-I/O/source/domain refusals. T6.7 delivered offline (task 141, [evidence](current-state.md#team-offers-review-effects-offline-30-november-2026)): all six team actions offer `--open-pr` through existing registry declarations/steps, retaining action grammar, rename-only descriptions, record JSON and registry guards; stdin-only channels, fake encryption/GitHub dry runs/publication and record parity pass. T6 remains incomplete: deploy review and console routes/jobs require separate approval; live promotion remains operator-gated |
+| **T6 · 117 Review as effect** | `--open-pr` on every reviewable operation; delete `change` and `select-release`; console routes move from `{kind}` to `{operation}`; the job runner takes the declaration | `make check-v2`; console tests; `--open-pr` dry run per operation; one approved live promotion | T4, T5 | **Partial.** T6.1–T6.2 retain unversioned IDs and the unified deploy/release-selection contract, with old spellings deleted and no aliases. T6.3–T6.7 offer review on all eleven app settings, removal, promotion, staging creation and six team actions; composites and record contracts stay intact. T6.8 (task 142) adds delivery-owned review for one staging app through `DeployImage`, with fake-registry/GitHub dry runs, publication, record/render parity, Git-base pins, no-op and failure guards ([evidence](current-state.md#deploy-offers-a-review-effect-offline-1-december-2026)). Routes/jobs migration and deletion of `change` still need approval; batch review is deferred and live promotion remains operator-gated |
 | **T7 · 118 Publish** | Generate `docs/api.md` from the declarations; a check fails when code and page disagree; a grep/guardrail rule that no adapter calls a capability outside a declared step | `make check-docs` with the new rule; `swhurl-v2 api --json` equals the page | T2, T6 | R6 holds; this page retires into `docs/api.md` |
 | **T8 · 119 Recipes** | One verification recipe per operation in the verification skill, naming both surfaces; live recipes marked and gated | Launch → doctor → recipe → cleanup for three sample operations | T7 | Acceptance criterion 5 holds |
 
@@ -241,7 +243,7 @@ before files, environment or clients are read. Runtime flags retain their exact 
 This includes stdout-only `app deploy --release` selection, derivations, reads and cluster actions.
 `change` remains the existing review entry point without this flag: composite scale/memory and
 connect/subscribe requests, console route/job dispatch and historical job pages remain intact.
-Team/deploy review, deletion of `change`, declaration-driven console routing/jobs
+Deletion of `change`, declaration-driven console routing/jobs
 and approved live promotion are still deferred; T6 is partial.
 
 ### T6.4 Remove review effect
@@ -307,7 +309,7 @@ the existing workflow's, not a second implementation.
 CLI tests use fake GitHub only: dry-run/publication parity with `change --kind new`, default/private
 and authenticated-web exposure, unchanged record JSON and record/render file parity, base pins and
 refusals. Neither effect creates an app repository. Console routes/jobs and `change` are unchanged;
-deploy review, caller migration and live acceptance remain deferred. T6 is partial.
+caller migration and live acceptance remain deferred. T6 is partial.
 
 ### T6.7 Team review effect
 
@@ -334,8 +336,38 @@ prevent publication. Record JSON and the retained console/change combined edits 
 
 Verification is offline: fake encryption and GitHub, record/review file and deletion parity, all six
 actions' dry runs/publication, default/explicit bases, pre-I/O refusals and failure guards.
-Deploy review, routes/jobs migration, deletion of `change` and all live acceptance remain deferred;
+Routes/jobs migration, deletion of `change` and all live acceptance remain deferred;
 T6 is partial.
+
+### T6.8 Deploy review effect
+
+`app deploy --open-pr --app APP --env staging --requested-by ID` discovers the newest image
+for **one staging app only** in a downloaded Git copy. The delivery capability owns its declaration
+and checkout workflow; the typed deploy step calls `DeployImage`, then the existing whole-tree
+render and publisher carry the selected instance, release, offers and owned derived files.
+There is no new registry push, release format, command alias, console route or job-runner migration.
+
+Review uses the shared [identity, repository/token and base-pin contract](#t63-app-setting-review-effects):
+`--expect COMMIT` pins the archive and commit parent (default: main HEAD), not an instance revision
+or a freshness assertion. `--dry-run` still reads the image and renders in a temporary copy but
+writes nothing to GitHub. Explicitly supplied local context (`--instance`, `--release`,
+`--current-release`, `--records`, `--profile`, `--calls`, `--egress`, `--out`), even empty,
+refuses before I/O. Record modes refuse review context, including `--env` and `--dry-run=false`.
+The existing selection, single-discovery and batch JSON, revision guards and exit contracts stay intact.
+
+A newest digest already selected refuses review with “nothing to propose” **before rendering**,
+so changing shared provenance alone cannot create a no-op PR. Record no-ops still succeed unchanged.
+Source, pin, record/folder, registry, metadata, write and render failures prevent publication;
+publisher errors propagate through the existing publisher (no new rollback guarantee).
+`change --kind deploy` uses the same typed steps; its existing composite kinds are unchanged.
+Production discovery, selection review, batch review, routes/jobs migration, deletion of `change`
+and all live work remain outside this slice. T6 is partial.
+
+**Test it yourself — run with `!`**, fake registry/GitHub only:
+
+```bash
+(cd v2 && go test ./cmd/swhurl-v2 ./delivery ./delivery/rules ./console -run 'Test(Deploy|ChangeKinds|ChangeSteps|ChangeGrammar|Allocation)' -count=1)
+```
 
 ## 9. How this page is kept
 

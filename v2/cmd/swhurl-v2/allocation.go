@@ -43,7 +43,7 @@ type kindOperation struct {
 	owner, spelling string
 }
 
-// kindOperations are the review runner's 15 kinds (egress is CLI-only). scale, connect, disconnect and allow each state two of T4's
+// kindOperations are the review runner's 16 kinds (egress and deploy are CLI-only). scale, connect, disconnect and allow each state two of T4's
 // operations in one request.
 var kindOperations = map[string]kindOperation{
 	"new":                 {"apps", "app create"},
@@ -61,6 +61,7 @@ var kindOperations = map[string]kindOperation{
 	"team":                {"apps", "app move"},
 	"remove":              {"apps", "app remove"},
 	"promote":             {"delivery", "app promote"},
+	"deploy":              {"delivery", "app deploy"},
 }
 
 // byKind selects every console kind by its own name, as change --kind does.
@@ -127,7 +128,7 @@ var commandAllocation = []allocated{
 	// change becomes --open-pr on its kind's operation.
 	{binding: "change", step: "cli.change", selectors: byKind("new", "team-add", "team-edit", "team-remove",
 		"team-channel-set", "team-channel-remove", "scale", "expose", "connect", "disconnect", "allow", "egress",
-		"team", "remove", "promote")},
+		"team", "remove", "deploy", "promote")},
 	{binding: "app-repo", step: "cli.appRepo", spelling: "repo create"},
 	{binding: "app-hooks", step: "cli.appHooks", spelling: "repo hooks"},
 	{binding: "unit", step: "cli.unit", selectors: unitSelectors},

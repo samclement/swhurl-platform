@@ -29,3 +29,26 @@ func PromoteDeclaration() operations.Declaration {
 		Surfaces: []string{"cli", "console"},
 	}
 }
+
+// DeployDeclaration discovers the newest published image for one staging instance, in the reviewed Git base.
+func DeployDeclaration() operations.Declaration {
+	return operations.Declaration{
+		ID: "deploy", Envs: []string{"staging"},
+		Preconditions: []string{
+			"who asked: the signed-in identity, or --requested-by",
+			"a GitHub repository and token to open the pull request with",
+			"one staging app in the downloaded Git base; --expect pins that base, not freshness",
+		},
+		Refusals: []string{
+			"an environment Envs does not list (the change's environment check)",
+			"a stated flag Takes does not list (the console's flag check)",
+			"no_tag_matches: the registry has no image matching the delivery policy",
+			"invalid image metadata or an unsupported declaration (DeployImage)",
+			"stale_instance: the instance changed since the working copy was read (SelectRelease)",
+			"nothing to propose: staging already selects the newest image; no render or publication",
+			"failed record, registry, render or GitHub I/O stops the review",
+		},
+		Result:  "a pull request selecting the newest image's own declaration in one staging instance and rendering what it derives",
+		Effects: []string{"review"}, Surfaces: []string{"cli"},
+	}
+}

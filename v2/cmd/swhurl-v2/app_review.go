@@ -23,6 +23,8 @@ func (r request) appReview() *changeSpec {
 		s.registryAction = kernel.TeamAction(r.action)
 	case "create":
 		s.kind, s.env, s.team, s.image, s.exposure = "new", "staging", r.team, r.image, r.exposure
+	case "app deploy":
+		s.kind = "deploy"
 	case "remove", "promote":
 		s.kind = r.command
 	case "app scale":
@@ -82,6 +84,9 @@ func (r request) appReviewTargetValid() bool {
 	if r.command == "create" {
 		return r.team != "" && r.image != ""
 	}
+	if r.command == "app deploy" {
+		return r.env == "staging"
+	}
 	if r.command == "promote" {
 		return r.env == "staging" && r.review.image != ""
 	}
@@ -91,7 +96,7 @@ func (r request) appReviewTargetValid() bool {
 // appEffectFlagAllowed refuses even explicitly empty or false flags from the other effect's context.
 func (r request) appEffectFlagAllowed(name string) bool {
 	if r.openPR {
-		if slices.Contains([]string{"records", "profile", "out", "calls", "egress"}, name) {
+		if slices.Contains([]string{"records", "profile", "out", "calls", "egress", "instance", "release", "current-release"}, name) {
 			return false
 		}
 		return !(name == "expect" && r.expected == "" || name == "repository" && r.review.repository == "")
@@ -100,9 +105,9 @@ func (r request) appEffectFlagAllowed(name string) bool {
 	case "image":
 		return r.command == "create"
 	case "expect":
-		return r.command == "promote"
+		return slices.Contains([]string{"promote", "app deploy"}, r.command)
 	case "env":
-		return r.command != "app move"
+		return !slices.Contains([]string{"app move", "app deploy"}, r.command)
 	}
 	return !slices.Contains([]string{"requested-by", "repository", "dry-run"}, name)
 }

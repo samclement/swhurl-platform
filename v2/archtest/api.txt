@@ -697,6 +697,7 @@ console: const Allow Operation = "allow"
 console: const Configure Operation = "configure"
 console: const Connect Operation = "connect"
 console: const Create Operation = "create"
+console: const Deploy Operation = "deploy"
 console: const Egress Operation = "egress"
 console: const NoJobsProblem = "This console runs no jobs: it has no cluster record, so nothing would remember them. Start it " + "with --in-cluster or --kubeconfig."
 console: const OldRecordProblem = "The record of this job is of another version, which this console cannot finish: create the " + "app again from New app."
@@ -735,6 +736,8 @@ console: func (Change) Target(name, env string) string
 console: func (Change) Team() bool
 console: func (CreateStep) Operation() Operation
 console: func (CreateStep) Quote() string
+console: func (DeployStep) Operation() Operation
+console: func (DeployStep) Quote() string
 console: func (EgressStep) Operation() Operation
 console: func (EgressStep) Quote() string
 console: func (NewAppRead) Callable() map[string]bool
@@ -825,6 +828,7 @@ console: type ChangeProposal struct {Request Kind, Identity, Repository string A
 console: type ChangeReads struct {OpenPulls func(context.Context) ([]pages.OpenPull, string) Pull func(context.Context, int) (pages.Pull, error) Target func(ctx context.Context, commit, unit string) (pages.Render, error) Main func(context.Context) (map[string]pages.Render, error) Rows func(context.Context) (map[string]*pages.AppRow, error) Capture func(context.Context, pages.Job) Reach func(context.Context, pages.Job) Now time.Time}
 console: type ChangeView struct {ID string Track pages.Track Open bool Job *ChangeJobView PR *OpenPullView}
 console: type CreateStep struct {App, Team, Image, Exposure string}
+console: type DeployStep struct {App, Expected string}
 console: type EgressStep struct {App, Env string Add, Drop []string}
 console: type FlagCards func(ctx context.Context, instance pages.Instance, declaration []producer.Flag, problem string) (orchestration.FlagCard, bool)
 console: type FlagChange struct {Name string Set bool Value string Identity string}
@@ -978,6 +982,7 @@ delivery/rules: func (ChangeScope) Validate() error
 delivery/rules: func (Changes) Validate() error
 delivery/rules: func CurrentnessOf(expected, literal, availability string, scope ChangeScope, changes *Changes) (Currentness, error)
 delivery/rules: func DecodeChanges(data []byte) (Changes, error)
+delivery/rules: func DeployDeclaration() operations.Declaration
 delivery/rules: func DeploymentHealthOf(d Deployment) DeploymentVerdict
 delivery/rules: func FluxUnitAt(object []byte, revision string) (FluxUnitState, error)
 delivery/rules: func ImageMetadataOf(tag kernel.ImageTag, declarationLabel, revisionLabel string) (kernel.Declaration, string, error)
@@ -1009,6 +1014,7 @@ delivery: func (*Refusal) Error() string
 delivery: func (Promotion) Summary() string
 delivery: func DeployAll(ctx context.Context, inputs DeployAllInputs, images func(image string) (registry.Reader, error), destination string, writer files.Writer) ([]InstanceDeploy, error)
 delivery: func DeployImage(ctx context.Context, inputs DeployInputs, images registry.Reader, destination string, writer files.Writer) (Deploy, error)
+delivery: func DeployIn(ctx context.Context, checkout files.Checkout, application string, expected kernel.InstanceRevision, images func(string) (registry.Reader, error), writer files.Writer) (Deploy, error)
 delivery: func FluxWait(ctx context.Context, inputs FluxWaitInputs) (bool, error)
 delivery: func Promote(inputs PromoteInputs, destination string, writer files.Writer) (Promotion, error)
 delivery: func PromoteIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision, writer files.Writer) (Promotion, error)

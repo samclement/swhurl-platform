@@ -889,6 +889,7 @@ and does not write records or rendered files. Delivery owns all three `app deplo
 | --- | --- | --- |
 | Select a supplied release | `--instance INSTANCE.json --release RELEASE.json --expect REVISION` | Validate the documents and reviewed instance revision; print the instance on stdout, changing only its selected release. No registry read or file write, even for a no-op |
 | Discover one staging image | `--instance INSTANCE.json --current-release RELEASE.json --app APP.json --profile PROFILE.json --expect REVISION --out DIR` | Discover from the prior release's image repository, validate, then write records and rendered files. Optional `--calls` and `--egress` documents resolve grants |
+| Review one staging image | `--open-pr --app APP --env staging --requested-by ID` | Discover and render in a downloaded Git copy, then propose its owned files as a pull request; `--dry-run` publishes nothing. No local record context is accepted |
 | Discover all staging images | `--records DIR --profile PROFILE.json --out DIR` | Read each staging instance's prior release from the tree and deliver independently; optional `--calls` and `--egress` apply as before. A refused instance keeps its image while other instances continue, and the command fails |
 
 The modes cannot be mixed. Selection refuses `--current-release`, `--records`, `--app`, `--profile`,
@@ -898,7 +899,9 @@ Empty or repeated flags, missing required inputs and extra arguments are usage e
 0; validation/refusal exits 2; I/O failure exits 1. Discovery keeps its JSON report and stderr summary;
 selection prints only the instance. `api` classifies the combined operation as `record`, its most
 state-changing mode, not as a promise that every mode writes. There are no `deploy` or `select-release`
-command aliases. Review effects are not offered in this slice.
+command aliases. Single-app staging review has its own [canonical review contract](api-surface-review.md#t68-deploy-review-effect):
+`--expect` pins a Git base rather than an instance revision, and a no-op opens no pull request.
+Production, batch and supplied-release selection review are not offered; console routes/jobs stay unchanged.
 
 **Test it yourself — run with `!`**, offline from the repository root:
 

@@ -46,6 +46,8 @@ const usage = `usage:
   swhurl-v2 records proxy --allocation EGRESS.json --profile PROFILE.json [--out DIR]
   swhurl-v2 app deploy --instance INSTANCE.json --current-release RELEASE.json --app APP.json --profile PROFILE.json \
       --expect REVISION --out DIR [--calls CALLS.json] [--egress EGRESS.json]
+  swhurl-v2 app deploy --app APPLICATION --env staging --open-pr --requested-by IDENTITY \
+      [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
   swhurl-v2 app deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 promote --app APPLICATION --env staging --image REPOSITORY@sha256:DIGEST --open-pr \
       --requested-by IDENTITY [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
@@ -137,6 +139,11 @@ promotion and is not read, an instance that refuses or fails does not stop the o
 any failed, else 2 if any refused, else 0. The --egress document is given whole to every delivery and an instance
 takes it only when the allocation records a grant for it, so a port kept for an instance with nothing to reach
 puts nothing behind the proxy.
+app deploy --open-pr instead discovers the newest image for one --app APPLICATION --env staging in a temporary
+Git copy, through the same DeployImage operation, then renders and proposes its owned files. --requested-by is
+required; --expect pins the Git base (default main HEAD), not an instance revision or freshness; --dry-run writes
+nothing to GitHub. Local context refuses before I/O. A newest digest already selected refuses with nothing to
+propose before rendering. Selection, production discovery and batch review are not offered.
 
 promote moves one app's production to the release its staging selects, from the tree both keep their records in:
 DIR/<app>/staging is the source and DIR/<app>/<env> the target, whose own configuration, grants, calls, storage and
@@ -310,7 +317,7 @@ existing declaration's typed steps, renders the tree, and opens a pull request. 
 the token is $CONSOLE_TOKEN. --expect pins the review's Git base commit (default: main HEAD), not an instance
 revision or a current-HEAD assertion. --dry-run uses the same temporary copy but writes nothing to GitHub. app move
 requires --env only for review branch context; both environments change. remove also offers this review context
-(without setting value flags); promote offers it with the reviewed --image and --env staging, targeting prod. Other commands refuse --open-pr before I/O as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
+(without setting value flags); promote offers it with the reviewed --image and --env staging, targeting prod. app deploy offers single-staging-app review as below. Other commands refuse --open-pr before I/O as effect/unoffered. change remains for composite requests; console routes/jobs are unchanged.
 
 create states a new app's first instance from the image its repository published: the image resolves through the
 registry, states its own declaration and the commit it was built from, and its records are written under --records.
@@ -916,12 +923,12 @@ func (r *request) registerAppOperationFlags(flags *flag.FlagSet, command string)
 	r.registerOut(flags)
 }
 
-// registerReviewFlags adds the review context shared by app settings, creation, removal, promotion and team actions.
+// registerReviewFlags adds the review context shared by app settings, creation, delivery, removal and team actions.
 func (r *request) registerReviewFlags(flags *flag.FlagSet) {
 	r.review = &changeSpec{}
 	flags.Var(&once{value: &r.review.requestedBy}, "requested-by", "who requested the review")
 	flags.Var(&once{value: &r.review.repository}, "repository", "review owner/repository (default: $CONSOLE_REPO)")
-	flags.Var(&once{value: &r.expected}, "expect", "review: pin Git base (default: main HEAD, not freshness); record promotion: reviewed production instance revision")
+	flags.Var(&once{value: &r.expected}, "expect", "review: pin Git base (default: main HEAD, not freshness); record delivery: reviewed instance revision")
 	flags.Var(&onceBool{value: &r.review.dryRun}, "dry-run", "apply the review in a temporary copy; write nothing to GitHub")
 }
 
@@ -1002,11 +1009,12 @@ func (r *request) registerClusterFlags(flags *flag.FlagSet, command string) bool
 func (r *request) registerDeliveryFlags(flags *flag.FlagSet, command string) bool {
 	switch command {
 	case "app deploy":
+		r.registerReviewFlags(flags)
+		flags.Var(&once{value: &r.env}, "env", "review: staging only")
 		flags.Var(&once{value: &r.currentRelease}, "current-release", "prior release file for image discovery")
 		flags.Var(&once{value: &r.records}, "records", "every v2-owned staging instance under this tree")
 		r.registerRecords(flags)
 		flags.Var(&once{value: &r.app}, "app", "app record (its team)")
-		flags.Var(&once{value: &r.expected}, "expect", "reviewed instance revision")
 		flags.Var(&once{value: &r.callFile}, "calls", "resolved connections document (optional)")
 		flags.Var(&once{value: &r.egressFile}, "egress", "egress allocation document (optional)")
 		r.registerOut(flags)

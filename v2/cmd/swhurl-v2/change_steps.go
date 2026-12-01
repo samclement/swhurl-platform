@@ -121,6 +121,15 @@ func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (s
 		return summary, err
 	}
 	switch step := step.(type) {
+	case console.DeployStep:
+		result, err := delivery.DeployIn(context.Background(), tree, step.App, kernel.InstanceRevision(step.Expected), c.registries, c.writer)
+		if err != nil {
+			return "", err
+		}
+		if !result.Changed {
+			return "", &console.Refusal{Subject: "change", Reason: "the change left no files changed; nothing to propose"}
+		}
+		return deploySummary(result), nil
 	case console.PromoteStep:
 		result, err := delivery.PromoteIn(tree, step.App, step.Env, kernel.InstanceRevision(step.Expected), c.writer)
 		return result.Summary(), err

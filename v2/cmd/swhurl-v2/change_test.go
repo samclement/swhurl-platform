@@ -415,6 +415,7 @@ func TestChangeStepsQuoteTheirRequests(t *testing.T) {
 		{kind: "egress", app: "demo-orders", env: "staging", dropGrants: []string{"old.example.test"}},
 		{kind: "remove", app: "demo-orders", env: "staging"},
 		{kind: "promote", app: "demo-orders", env: "staging"},
+		{kind: "deploy", app: "demo-orders", env: "staging"},
 		{kind: "team-add", team: "payments", description: "Payments"},
 		{kind: "team-edit", team: "payments", description: "Payments", rename: "billing"},
 		{kind: "team-remove", team: "payments"},
@@ -527,6 +528,11 @@ func stepRequests(step console.Step, tree files.Checkout, revision string) []req
 		return appOperation(request{command: "app egress", app: step.App, env: step.Env, add: step.Add, drop: step.Drop})
 	case console.RemoveStep:
 		return with(request{command: "remove", app: step.App, env: step.Env, callFile: tree.Calls})
+	case console.DeployStep:
+		folder := filepath.Join(tree.Records, step.App, "staging")
+		return []request{{command: "app deploy", instance: filepath.Join(folder, "instance.json"),
+			currentRelease: filepath.Join(folder, "release.json"), app: filepath.Join(tree.Records, step.App, "app.json"),
+			profile: tree.Profile, out: tree.Root, callFile: tree.Calls, egressFile: tree.Egress, expected: step.Expected}}
 	case console.PromoteStep:
 		return appOperation(request{command: "promote", app: step.App, env: step.Env, expected: step.Expected})
 	case console.RenderStep:
@@ -597,10 +603,13 @@ func quotedRequest(t *testing.T, line, root, revision string) request {
 	if outcome != parsed {
 		t.Fatalf("the quoted line %q does not parse", line)
 	}
-	for _, path := range []*string{&r.records, &r.profile, &r.out, &r.callFile, &r.egressFile} {
+	for _, path := range []*string{&r.records, &r.profile, &r.out, &r.callFile, &r.egressFile, &r.instance, &r.currentRelease} {
 		if *path != "" {
 			*path = filepath.Join(root, *path)
 		}
+	}
+	if r.command == "app deploy" {
+		r.app = filepath.Join(root, r.app)
 	}
 	if r.revision == "@base" {
 		r.revision = revision

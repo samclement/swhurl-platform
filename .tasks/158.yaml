@@ -1,0 +1,28 @@
+id: 158
+title: "T7.5 Record T7 delivered: workstream row, v2 status, dated evidence"
+state: done
+scope:
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - docs/api.md
+checks:
+  - make check
+  - make check-docs
+  - make check-v2
+after:
+  - 154
+  - 155
+  - 156
+  - 157
+reason: null
+notes:
+  - at: 2026-12-01T21:09:21.855Z
+    commit: c5840b374166
+    text: "done: Recorded T7 delivered offline only in v2 status, workstreams, API gate table and one dated evidence entry; removed stale pending wording and corrected the uncommitted-path header. No live verification or T8 delivery claimed; T6's approved live promotion remains unexercised."
+  - at: 2026-12-01T21:09:21.855Z
+    commit: c5840b374166
+    text: "followup: report: make check, make check-docs, make check-v2 and git diff --check passed. Initial make check/check-docs failed on the pre-existing stale Uncommitted: v2/ header; corrected to none and reran successfully. Changes remain uncommitted; no runtime code or generated API region changed, no files deleted, and no cluster, browser or GitHub effect claimed. Next gate: T6 operator-approved live promotion."
+  - at: 2026-12-01T21:19:17.044Z
+    commit: c5840b374166
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SPSBR48VPFSRKRYN54YW4C/task-158","branch":"dsa/01M8SPSBR48VPFSRKRYN54YW4C/task-158","base":"main","onto":"c5840b3741665ddd45b038fe4448ee2cd720819b","start":"c5840b3741665ddd45b038fe4448ee2cd720819b","tree":"d0f233810b7735f5f3c4a5ae0fe32ee96d9415bf"}'

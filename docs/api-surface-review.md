@@ -401,7 +401,12 @@ cannot be silently omitted when the console reads an operation.
 The declaration is the sole grammar source, not a new route vocabulary or form model. All
 [T6.9 route, job and branch contracts](#t69-console-routejob-baseline) are retained, including
 both constituent operations in the scale/connect forms. `ChangeNamed` remains the review-metadata
-lookup while routing and job execution migrate in subsequent tasks. Task 146 owns `console/jobs.go`;
+lookup; the HTTP edge now names its three app/team/channel selectors `{operation}`.
+Allocation links accepted review selectors to capability declaration functions and checks their
+complete values against `OperationNamed`, in addition to exact route/handler bindings.
+Missing, stale and misbound operation routes are rejected by allocation tests. URL values,
+public refusal sentences, unit/flag routes, stored job actions and branch names are unchanged.
+Job execution migrates in subsequent tasks. Task 146 owns `console/jobs.go`;
 this slice does not change job execution or persisted history. Deletion of `change` comes later;
 `render`, `status` and `verify` keep their `--revision` flags. Live promotion is still operator-gated
 and unexercised.
@@ -409,7 +414,7 @@ and unexercised.
 **Test it yourself — run with `!`**, offline only:
 
 ```bash
-(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./console ./cmd/swhurl-v2 -run 'Test(Change|ConsoleOperations|Operation)' -count=1)
+(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 -run 'Test(Allocation|ConsoleOperations|ConsoleRoute)' -count=1)
 ```
 
 ## 9. How this page is kept

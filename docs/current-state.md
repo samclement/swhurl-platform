@@ -2,6 +2,23 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Console operation HTTP edge and allocation offline (1 December 2026)
+
+- **Owning capability: console.** Task 145 (T6.10b), against base `762b74a5f784`, names
+  the app, team and team-channel route selectors `{operation}`. URL values, all 16 operation
+  IDs, stored job actions, branch names, public refusal sentences and scale/connect composites
+  are retained. Unit actions and flag writes are untouched.
+- Allocation now references the capability declaration functions rather than owner-name strings;
+  tests compare their IDs, owners and whole values with `console.OperationNamed`. Missing,
+  stale and misbound operation routes are rejected. The baseline targeted check passed; after
+  updating allocation first, the route check failed on all three old placeholders, then passed
+  after the HTTP edge update. Full offline `make check-v2` passed (format, vet, all Go tests,
+  guardrails and rendered parity); `make check-docs` and `git diff --check` passed.
+- No live cluster, registry, GitHub, credential or deployment action was performed. One approved
+  live promotion remains **unexercised** and operator-gated. Next: task 146's job execution
+  migration, then caller migration and deletion of `change`; other commands keep `--revision`.
+  See the [canonical contract](api-surface-review.md#t610-capability-owned-console-grammar).
+
 ## Capability declarations own the console grammar offline (1 December 2026)
 
 - **Owning capability: console**, consuming the grammar owned by apps, connectivity, delivery and

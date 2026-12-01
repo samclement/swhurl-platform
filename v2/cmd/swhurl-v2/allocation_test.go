@@ -234,6 +234,35 @@ func TestAllocationRejectsMissingStaleAndMisbound(t *testing.T) {
 	}
 }
 
+// The operation routes must not disappear, retain an old placeholder or point at another handler.
+func TestAllocationOperationRoutesRejectBrokenTargets(t *testing.T) {
+	registered := registeredRoutes(sourceFuncs(t)["consoleServer.routes"])
+	for _, binding := range []string{"POST /teams/{operation}", "POST /team-channel/{operation}",
+		"POST /apps/{app}/{env}/{operation}"} {
+		for _, fault := range []string{"missing", "stale", "misbound"} {
+			t.Run(binding+"/"+fault, func(t *testing.T) {
+				allocation := slices.Clone(routeAllocation)
+				index := slices.IndexFunc(allocation, func(one allocated) bool { return one.binding == binding })
+				if index < 0 {
+					t.Fatal("operation route missing from allocation")
+				}
+				switch fault {
+				case "missing":
+					allocation = slices.Delete(allocation, index, index+1)
+				case "stale":
+					allocation[index].binding = strings.ReplaceAll(binding, "{operation}", "{change}")
+				case "misbound":
+					allocation[index].step = "s.overview"
+				}
+				problems := allocationProblems(registered, allocation)
+				if !slices.ContainsFunc(problems, func(problem string) bool { return strings.Contains(problem, fault) }) {
+					t.Fatalf("%s route accepted: %v", fault, problems)
+				}
+			})
+		}
+	}
+}
+
 // oneOfList is the string list a step's oneOf call admits, as written in its body.
 func oneOfList(fn *ast.FuncDecl) []string {
 	var found []string
@@ -322,14 +351,14 @@ func TestAllocationSelectorsAreTheDispatchedOnes(t *testing.T) {
 		teamActionNames = append(teamActionNames, string(action))
 	}
 	admitted := map[string][]string{
-		"change":                          kindNames,
-		"unit":                            slices.Collect(maps.Keys(unitActions)),
-		"team":                            teamActionNames,
-		"POST /units/{unit}/{action}":     slices.Collect(maps.Keys(unitActions)),
-		"POST /teams/{action}":            oneOfList(funcs["consoleServer.changeTeam"]),
-		"POST /team-channel/{action}":     oneOfList(funcs["consoleServer.changeChannel"]),
-		"POST /apps/{app}/{env}/{change}": appChanges,
-		"POST /catalogue/{env}/use":       literalArguments(funcs["consoleServer.useOffer"], "s.startAppChange"),
+		"change":                             kindNames,
+		"unit":                               slices.Collect(maps.Keys(unitActions)),
+		"team":                               teamActionNames,
+		"POST /units/{unit}/{action}":        slices.Collect(maps.Keys(unitActions)),
+		"POST /teams/{operation}":            oneOfList(funcs["consoleServer.changeTeam"]),
+		"POST /team-channel/{operation}":     oneOfList(funcs["consoleServer.changeChannel"]),
+		"POST /apps/{app}/{env}/{operation}": appChanges,
+		"POST /catalogue/{env}/use":          literalArguments(funcs["consoleServer.useOffer"], "s.startAppChange"),
 	}
 	checked := map[string]bool{}
 	for _, one := range slices.Concat(commandAllocation, routeAllocation) {
@@ -405,8 +434,15 @@ func TestAllocationKindsAreDeclaredByTheirOwners(t *testing.T) {
 		t.Errorf("allocated %v, opened %v, declared %v", allocated, opened, slices.Sorted(maps.Keys(declared)))
 	}
 	for kind, operation := range kindOperations {
-		if declared[kind] != operation.owner || operation.spelling == "" {
-			t.Errorf("%s allocated to %+v, declared by %s", kind, operation, declared[kind])
+		if operation.declare == nil {
+			t.Errorf("%s has no capability declaration", kind)
+			continue
+		}
+		declaration := operation.declare()
+		resolved, found := console.OperationNamed(kind)
+		if declared[kind] != ownerOf(operation.declare) || declaration.ID != kind ||
+			!found || !reflect.DeepEqual(declaration, resolved) || operation.spelling == "" {
+			t.Errorf("%s allocated to %+v, declared by %s", kind, declaration, declared[kind])
 		}
 	}
 }
@@ -459,7 +495,7 @@ var settingOperations = map[string]string{"replicas": "app scale", "memoryMiB": 
 func TestAllocationKindsStateWhatTheirFormsWrite(t *testing.T) {
 	kinds := map[string]string{}
 	for _, route := range routeAllocation {
-		if route.binding == "POST /apps/{app}/{env}/{change}" {
+		if route.binding == "POST /apps/{app}/{env}/{operation}" {
 			for _, selected := range route.selectors {
 				kinds[selected.value] = selected.kind
 			}

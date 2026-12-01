@@ -180,6 +180,13 @@ A team or channel PR is made by `swhurl-v2 change --kind team-…`, whose `team`
 
 ### How a pull request is made
 
+The HTTP edge names the selected form operation as `POST /apps/{app}/{env}/{operation}`,
+`POST /teams/{operation}` and `POST /team-channel/{operation}`. This is a placeholder name,
+not a URL migration: app values such as `scale` and `connect`, team values `add`, `edit`,
+`remove`, and channel values `set`, `remove` stay unchanged. Unit actions and flag writes
+keep their separate routes. Allocation links each accepted review operation to its owning
+capability declaration; job actions and branch names are unchanged.
+
 Each kind of console pull request is declared by the capability that owns its meaning (its name, flags, the
 environments its branch may name and the instance it changes, in [`v2/operations`](../v2/operations/declaration.go)'s
 one shape); v2's kind table ([`console.Change`](../v2/console/change.go)) keeps only its branch, its title and the

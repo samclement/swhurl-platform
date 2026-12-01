@@ -21,8 +21,8 @@ import (
 // every one is a pull request v2 opens. The console decides which change the form asks for and refuses a form that
 // would change nothing; what the pull request carries, and every word in it, stays v2's.
 
-// changeApp is one app form's change. The checks are the console's own, in its own words and its own status codes
-// (404 for no such change or instance, 409 when it cannot write or has no records, 400 for a refused form); what is
+// changeApp dispatches one app form's operation. The checks are the console's own, in its own words and its own status codes
+// (404 for no such operation or instance, 409 when it cannot write or has no records, 400 for a refused form); what is
 // left is v2's command, run as a job whose lines and link the operator reads.
 func (s *consoleServer) changeApp(w http.ResponseWriter, r *http.Request) {
 	fields, err := formFields(r)
@@ -30,15 +30,15 @@ func (s *consoleServer) changeApp(w http.ResponseWriter, r *http.Request) {
 		s.failure(w, r, http.StatusBadRequest, "The form could not be read: "+err.Error())
 		return
 	}
-	s.startAppChange(w, r, r.PathValue("app"), r.PathValue("env"), r.PathValue("change"), fields)
+	s.startAppChange(w, r, r.PathValue("app"), r.PathValue("env"), r.PathValue("operation"), fields)
 }
 
-// startAppChange is one app change from a form already read: its request's body is spent, so the fields come with it.
-func (s *consoleServer) startAppChange(w http.ResponseWriter, r *http.Request, app, env, change string,
+// startAppChange starts one app operation from a form already read: its request's body is spent, so the fields come with it.
+func (s *consoleServer) startAppChange(w http.ResponseWriter, r *http.Request, app, env, operation string,
 	fields map[string][]string) {
-	one, _ := console.ChangeNamed(change)
+	one, _ := console.ChangeNamed(operation)
 	instance, instanceKnown := pages.Named(app, env)
-	if !instanceKnown || !oneOf(change, appChanges) {
+	if !instanceKnown || !oneOf(operation, appChanges) {
 		s.failure(w, r, http.StatusNotFound, "No such app instance or change.")
 		return
 	}
@@ -52,7 +52,7 @@ func (s *consoleServer) startAppChange(w http.ResponseWriter, r *http.Request, a
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), writeTimeout)
 	defer cancel()
-	spec, problem, status := s.reads().AppChange(ctx, instance, one, change, fields, identityOf(r))
+	spec, problem, status := s.reads().AppChange(ctx, instance, one, operation, fields, identityOf(r))
 	if status != 0 {
 		s.failure(w, r, status, problem)
 		return
@@ -255,8 +255,8 @@ var teamJobActions = map[string]string{
 // changeTeam adds, edits or removes a team: a pull request v2's own team command opens, refused before it starts when
 // the name, the description or the new name would make one nothing could apply.
 func (s *consoleServer) changeTeam(w http.ResponseWriter, r *http.Request) {
-	action, kind := r.PathValue("action"), "team-"+r.PathValue("action")
-	if !oneOf(action, []string{"add", "edit", "remove"}) {
+	operation, kind := r.PathValue("operation"), "team-"+r.PathValue("operation")
+	if !oneOf(operation, []string{"add", "edit", "remove"}) {
 		s.teamsRefusal(w, r, "no such team change")
 		return
 	}
@@ -266,8 +266,8 @@ func (s *consoleServer) changeTeam(w http.ResponseWriter, r *http.Request) {
 // changeChannel gives a team its notification channel, or removes it. The address reaches v2 on its standard input and
 // the job's redactor from the same moment, so it is never in an argument, a page or a log line.
 func (s *consoleServer) changeChannel(w http.ResponseWriter, r *http.Request) {
-	action, kind := r.PathValue("action"), "team-channel-"+r.PathValue("action")
-	if !oneOf(action, []string{"set", "remove"}) {
+	operation, kind := r.PathValue("operation"), "team-channel-"+r.PathValue("operation")
+	if !oneOf(operation, []string{"set", "remove"}) {
 		s.teamsRefusal(w, r, "no such channel change")
 		return
 	}

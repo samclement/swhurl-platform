@@ -1,5 +1,13 @@
 package main
 
+import (
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
+	connectivityrules "github.com/samclement/swhurl-platform/v2/connectivity/rules"
+	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
+	"github.com/samclement/swhurl-platform/v2/operations"
+	"github.com/samclement/swhurl-platform/v2/orchestration"
+)
+
 // The allocation is where every command the dispatcher runs, api apart, and every address the console answers goes
 // in the top-level API (docs/api-surface-review.md#6-the-proposed-api): the step it is bound to today, the noun-first
 // spelling that replaces it, or why it is not the API. Nothing reads it at run time; allocation_test.go proves it
@@ -40,28 +48,29 @@ const (
 
 // kindOperation is the capability that declares one console kind, and the operation the kind becomes.
 type kindOperation struct {
-	owner, spelling string
+	declare  func() operations.Declaration
+	spelling string
 }
 
 // kindOperations are the review runner's 16 kinds (egress and deploy are CLI-only). scale, connect, disconnect and allow each state two of T4's
 // operations in one request.
 var kindOperations = map[string]kindOperation{
-	"new":                 {"apps", "app create"},
-	"team-add":            {"orchestration", "team add"},
-	"team-edit":           {"orchestration", "team edit"},
-	"team-remove":         {"orchestration", "team remove"},
-	"team-channel-set":    {"orchestration", "team channel set"},
-	"team-channel-remove": {"orchestration", "team channel remove"},
-	"scale":               {"apps", "app scale, app memory"},
-	"expose":              {"apps", "app expose"},
-	"connect":             {"connectivity", "app connect, app subscribe"},
-	"disconnect":          {"connectivity", "app disconnect, app unsubscribe"},
-	"allow":               {"connectivity", "app allow, app disallow"},
-	"egress":              {"connectivity", "app egress"},
-	"team":                {"apps", "app move"},
-	"remove":              {"apps", "app remove"},
-	"promote":             {"delivery", "app promote"},
-	"deploy":              {"delivery", "app deploy"},
+	"new":                 {appsrules.NewDeclaration, "app create"},
+	"team-add":            {orchestration.TeamAddDeclaration, "team add"},
+	"team-edit":           {orchestration.TeamEditDeclaration, "team edit"},
+	"team-remove":         {orchestration.TeamRemoveDeclaration, "team remove"},
+	"team-channel-set":    {orchestration.ChannelSetDeclaration, "team channel set"},
+	"team-channel-remove": {orchestration.ChannelRemoveDeclaration, "team channel remove"},
+	"scale":               {appsrules.ScaleDeclaration, "app scale, app memory"},
+	"expose":              {appsrules.ExposeDeclaration, "app expose"},
+	"connect":             {connectivityrules.ConnectDeclaration, "app connect, app subscribe"},
+	"disconnect":          {connectivityrules.DisconnectDeclaration, "app disconnect, app unsubscribe"},
+	"allow":               {connectivityrules.AllowDeclaration, "app allow, app disallow"},
+	"egress":              {connectivityrules.EgressDeclaration, "app egress"},
+	"team":                {appsrules.TeamDeclaration, "app move"},
+	"remove":              {appsrules.RemoveDeclaration, "app remove"},
+	"promote":             {deliveryrules.PromoteDeclaration, "app promote"},
+	"deploy":              {deliveryrules.DeployDeclaration, "app deploy"},
 }
 
 // byKind selects every console kind by its own name, as change --kind does.
@@ -150,14 +159,14 @@ var routeAllocation = []allocated{
 	{binding: "GET /units/{unit}", step: "s.unit", excluded: excludedPage},
 	{binding: "POST /units/{unit}/{action}", step: "s.startUnit", commands: []string{"unit"}, selectors: unitSelectors},
 	{binding: "GET /teams", step: "s.teams", excluded: excludedPage},
-	{binding: "POST /teams/{action}", step: "s.changeTeam", commands: []string{"change"}, selectors: []dispatched{
+	{binding: "POST /teams/{operation}", step: "s.changeTeam", commands: []string{"change"}, selectors: []dispatched{
 		{value: "add", kind: "team-add"}, {value: "edit", kind: "team-edit"}, {value: "remove", kind: "team-remove"}}},
-	{binding: "POST /team-channel/{action}", step: "s.changeChannel", commands: []string{"change"}, selectors: []dispatched{
+	{binding: "POST /team-channel/{operation}", step: "s.changeChannel", commands: []string{"change"}, selectors: []dispatched{
 		{value: "set", kind: "team-channel-set"}, {value: "remove", kind: "team-channel-remove"}}},
 	{binding: "GET /activity", step: "s.activity", excluded: excludedJobs},
 	{binding: "GET /new", step: "s.newApp", excluded: excludedPage},
 	{binding: "GET /apps/{app}/{env}", step: "s.app", spelling: "app status", commands: []string{"status"}},
-	{binding: "POST /apps/{app}/{env}/{change}", step: "s.changeApp", commands: []string{"change"}, selectors: []dispatched{
+	{binding: "POST /apps/{app}/{env}/{operation}", step: "s.changeApp", commands: []string{"change"}, selectors: []dispatched{
 		{value: "scale", kind: "scale"}, {value: "expose", kind: "expose"},
 		{value: "connect", kind: "connect"}, {value: "disconnect", kind: "disconnect"},
 		{value: "allow", kind: "allow"}, {value: "team", kind: "team"}, {value: "promote", kind: "promote"},

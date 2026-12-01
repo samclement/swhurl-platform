@@ -1,0 +1,58 @@
+id: 157
+title: T7.4 Add the archtest rule that no adapter calls a capability outside a declared step
+state: done
+scope:
+  - v2/archtest/**
+  - docs/iteration-2-plan.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+after:
+  - 153
+reason: null
+notes:
+  - at: 2026-12-01T18:21:04.664Z
+    commit: 6cf2c81b7988
+    text: "Declared-step guard design: explicit or transitive -> explicit function-level bindings (option 1), matching the approved T7.4 plan: each permitted call into a capability package resolves to an entry in a reviewed Steps table mapping function to declaration ID, and an unlisted call is a violation. No baseline or ignore list. Requires a completeness case so the table cannot silently rot when a capability gains an entry point."
+  - at: 2026-12-01T18:22:29.564Z
+    commit: 6cf2c81b7988
+    text: Prerequisite-declaration question -> no new operations and no scope expansion. health.Platform/PlatformAll and recovery.Prepare/Restore back verbs api.go already classifies cliOnly (restore, platform health), so the Steps table resolves a permitted call to either a declaration ID or an explicitly classified cliOnly verb; both are reviewed data, unlisted still fails. Adding operations would break the frozen 16 IDs. Rule stays v2/archtest/** + iteration-2-plan.md; no dependency on a new task.
+  - at: 2026-12-01T18:23:11.987Z
+    commit: 6cf2c81b7988
+    text: "cliOnly-only resolution -> every exact api.go verb binding is permitted regardless of surfaces (cli, cliAndConsole): verify, status, app flag set/clear, app-repo and unit resolve by naming their api.go verb. Declarations stay the only route for the 16 operation IDs; no classification change, no new declarations, unlisted call still violates."
+  - at: 2026-12-01T20:38:09.210Z
+    commit: f33a6b12da2d
+    text: "Receiver-type resolution -> allowed to use Go's standard-library export metadata (go/types with go/importer); no new module, so no operator approval needed. Fail closed: a call whose receiver type cannot be resolved is a violation, never a pass. If export data cannot be produced offline in CI, report instead of adding a dependency or loosening the rule."
+  - at: 2026-12-01T20:42:28.367Z
+    commit: f33a6b12da2d
+    text: 'scope: added ["docs/v2-status.md","docs/workstreams.md","docs/current-state.md"]; reason: operator-delegated: check-docs mandates the progress and evidence updates for a landed v2 change; limited to the guardrail becoming true offline, no T7-delivered claim (task 158) and no live claims'
+  - at: 2026-12-01T20:42:28.585Z
+    commit: f33a6b12da2d
+    text: Progress/evidence pages -> approved docs/v2-status.md, docs/workstreams.md, docs/current-state.md. Record the declared-step guardrail as done offline only; T7 delivery stays task 158; nothing live.
+  - at: 2026-12-01T20:44:08.362Z
+    commit: f33a6b12da2d
+    text: "released: run hit its 3M workflow budget with the guardrail partially implemented (5 paths in the worktree, no landing); relaunching once in the same worktree"
+  - at: 2026-12-01T20:47:12.604Z
+    commit: f33a6b12da2d
+    text: "done: Added declared-steps archtest with reviewed function/caller bindings, publication resolution, completeness/stale checks and fail-closed receiver ownership. Updated guardrails and three status/evidence pages. make check, make check-v2, make check-docs and git diff --check passed. No live verification or deployment."
+  - at: 2026-12-01T20:47:12.604Z
+    commit: f33a6b12da2d
+    text: "followup: report: Regression cases cover missing callers/exports, stale bindings, unknown/renamed publication IDs, method values/expressions, field chains, hidden interfaces, pure rules, isolated initializers and unresolved ownership/export metadata. No declarations, API classifications or production code changed; no old path deleted."
+  - at: 2026-12-01T20:47:12.604Z
+    commit: f33a6b12da2d
+    text: "followup: report: Changes remain uncommitted for review. No independent re-review or cold-cache timing check in this continuation; offline metadata may compile dependencies and fails closed if unavailable. T7 delivery remains task 158 and the T6 live promotion acceptance is unexercised. docs/v2-status.md records the guardrail offline-complete without claiming T7 delivery."
+  - at: 2026-12-01T20:48:11.410Z
+    commit: f33a6b12da2d
+    text: "Operator decisions: Steps must explicitly bind capability functions AND exact transport callers to published declaration IDs or exact api.go classified verbs, regardless of surfaces; no declarations/classifications/baselines/exemptions. Approved standard-library go/types/go/importer with offline go list -deps -export metadata (may compile dependencies, never execute analyzed code), fail closed without parse-only fallback. Rebased onto main f33a6b12 without conflicts, retained task edits uncommitted. Approved scope now includes docs/v2-status.md, docs/workstreams.md and docs/current-state.md; T7 delivery remains task 158. First independent review requested methods/rules coverage, exact initializers and strict returned-only ID extraction; implemented, re-review run 01M8SNMJP2N6M4H1B112EE61VS pending. make check-v2 and make check pass; pinned offline archtest timing 3.05s excluding real guard vs 5.83s including; full check-v2 91.57s. No live actions."
+  - at: 2026-12-01T20:49:34.098Z
+    commit: f33a6b12da2d
+    text: Console job-persistence race -> not in 157; separate task created for v2/console/jobs.go. 157 keeps its scope and must not fix it in its worktree.
+  - at: 2026-12-01T20:50:47.846Z
+    commit: f33a6b12da2d
+    text: "Go replacement registry row -> approved: replace only the stale 'declared-step guardrail pending' sentence with offline-complete / task 158 pending, so the row agrees with the Top-level API row. docs/workstreams.md already in scope."
+  - at: 2026-12-01T21:04:35.395Z
+    commit: f33a6b12da2d
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SD9G0FWVMMT964DJZ3GWTM/task-157","branch":"dsa/01M8SD9G0FWVMMT964DJZ3GWTM/task-157","base":"main","onto":"f33a6b12da2deac7a6d95280303563c2333e7ed6","start":"f33a6b12da2deac7a6d95280303563c2333e7ed6","tree":"c02dd82a175340d23441093dd338e2df324ac31d"}'

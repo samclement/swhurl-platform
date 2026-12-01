@@ -1,0 +1,55 @@
+id: 143
+title: "T6.9 Baseline: pin the console route->job contract in tests"
+state: done
+scope:
+  - v2/cmd/swhurl-v2/console_operations_test.go
+  - v2/cmd/swhurl-v2/console_jobs_test.go
+  - v2/console/changes_test.go
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 ./console -run 'Test(ConsoleOperations|ConsoleJob|ChangeKinds|Branch)' -count=1
+  - make check-v2
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-01T06:14:53.456Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:55.608Z
+    commit: a0141aae5b9b
+    text: "This is the baseline task: add tests named so the check matches (TestConsoleOperations..., TestConsoleJob..., TestChangeKinds..., ...Branch...) that pin todays route value -> console resolution -> job action -> stored history contract, and prove the baseline is green before anything moves. They must fail if the implemented behaviour changes, not restate it."
+  - at: 2026-12-01T06:21:43.622Z
+    commit: a0141aae5b9b
+    text: "released: run went over its 3M-token workflow budget after 106 tool calls with no edits; stopped by the conductor"
+  - at: 2026-12-01T06:21:43.947Z
+    commit: a0141aae5b9b
+    text: "Relaunch 1 of 1: same worktree .dsa/01M8R3WB6XJ3RBECKDZZ3DQ3YP/task-143, clean at base a0141aae. Budget raised to 5M tokens (tuning, not a scope change). Previous run spent its whole budget reading; this task needs only the route table, the console resolution and the job action strings - read those by line range and write the tests."
+  - at: 2026-12-01T06:28:46.456Z
+    commit: a0141aae5b9b
+    text: 'scope: added ["docs/current-state.md"]; reason: Reviewer 01M8R4K6AC7E43X0QS1WTSFAN6 approves: dated offline baseline-test evidence entry, consistent with AGENTS.md, T6.8 and sibling tasks'
+  - at: 2026-12-01T06:28:47.264Z
+    commit: a0141aae5b9b
+    text: "Q: add docs/current-state.md for a dated baseline evidence entry, or waive? A: approved (reviewer 01M8R4K6AC7E43X0QS1WTSFAN6), recorded with tk scope; one dated offline baseline-test entry, nothing else."
+  - at: 2026-12-01T06:33:14.538Z
+    commit: a0141aae5b9b
+    text: "done: Pinned the console route/resolution/job/history baseline, all 16 ID/branch contracts, and scale/connect composites in tests. Updated canonical docs and dated offline evidence. Targeted tests, 20 repeats, check-v2, check-docs and diff checks pass. No production or live changes; live promotion remains unexercised."
+  - at: 2026-12-01T06:33:14.538Z
+    commit: a0141aae5b9b
+    text: "followup: report: Validation: pinned offline GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 ./console with -run Test(ConsoleOperations|ConsoleJob|ChangeKinds|Branch), -count=1 and -count=20; make check-v2 (gofmt, vet, full Go suite, rendered comparisons), make check-docs (0 errors/warnings), git diff --check. tk done reruns required gates."
+  - at: 2026-12-01T06:33:14.538Z
+    commit: a0141aae5b9b
+    text: "followup: report: Console capability: 13 HTTP form submissions start the existing job labels and reload persisted records through fake Kubernetes; unsupported route values/environments and token guards refuse. All 16 proposal IDs and branch targets are pinned, including promotion to prod; scale keeps replicas+memory and connect keeps calls+subscriptions. Current and legacy job pages preserve history without backfill/resume."
+  - at: 2026-12-01T06:33:14.538Z
+    commit: a0141aae5b9b
+    text: "followup: report: Deleted no production paths or aliases; renamed and extended the historical-job test to match the task test selector. Left all edits uncommitted. docs/v2-status.md links baseline evidence and advances its next gate to approved T6.10 declaration-owned console metadata; production routing/ownership still unchanged. docs/current-state.md contains exactly one approved dated baseline entry."
+  - at: 2026-12-01T06:33:14.538Z
+    commit: a0141aae5b9b
+    text: "followup: report: Skipped live cluster, GitHub, registry, credentials and deployment actions. The accepted promotion form-to-job success path was not newly exercised here (its route guard, resolver, branch/prod target and historical action are pinned); one approved live promotion remains operator-gated and unexercised. Next dependency: T6.10 metadata before routing/jobs and caller migration, then deleting only change and its --revision."
+  - at: 2026-12-01T06:35:06.310Z
+    commit: a0141aae5b9b
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R3WB6XJ3RBECKDZZ3DQ3YP/task-143","branch":"dsa/01M8R3WB6XJ3RBECKDZZ3DQ3YP/task-143","base":"main","onto":"a0141aae5b9b663e1e609e0c3eaaef88bd9989d7","start":"a0141aae5b9b663e1e609e0c3eaaef88bd9989d7","tree":"b550c66a7eda938d7f25aaa6cdae57640aab0b30"}'

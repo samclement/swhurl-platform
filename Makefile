@@ -45,7 +45,7 @@ SHELL := /usr/bin/env bash
 ## check-otel | Local | - | Render the OTel collectors; validate each config and run the log fixtures in the image its release renders (needs helm, kubectl, jq, openssl, curl and podman, or CONTAINER_RUNTIME=docker) | [CONTAINER_RUNTIME=docker]
 ## check-lint | Local | - | Lint the Python tooling and the bash that stays (needs uv)
 ## check-codegraph | Local | - | Unit tests for the code graph development aid (devtools/codegraph)
-## check-docs | Local | - | Compare the workstream registry and its status pages with Git (swhurl-v2 workstreams): state, next gate, uncommitted work, cited commits, page-per-change (needs Go 1.26.0)
+## check-docs | Local | - | Check docs/api.md against the API declarations and the workstream registry and status pages against Git (needs Go 1.26.0)
 ## v2-deps | Local | - | Download v2's approved modules with checksum verification before offline builds and checks
 ## check-v2 | Local | - | Format, vet and test the Go v2 module, its design guardrails included (needs Go 1.26.0)
 ## v2-render | Git | - | Render what the records decide when the tree disagrees with them: every compiled folder and unit, the resolution, the egress allocation and the proxy's objects, auth, NATS's users and Reloader's list (needs Go 1.26.0)
@@ -215,10 +215,18 @@ check-secrets:
 	@[ "$(DRY_RUN)" != true ] || { echo "[ERROR] make check-secrets has no dry run: DRY_RUN=true would be ignored, so nothing was done" >&2; exit 2; }; \
 	$(V2_BUILD); "$$work/swhurl-v2" check-secrets --root . --age-key-file "$${SOPS_AGE_KEY_FILE:-./age.agekey}"
 
-# The workstream record against Git (docs/workstreams.md#what-make-check-docs-enforces): swhurl-v2 reads this checkout.
+# Check the API reference without editing it, then the workstream record against Git.
 .PHONY: check-docs
 check-docs:
-	@$(V2_BUILD); "$$work/swhurl-v2" workstreams --repo-root .
+	@$(V2_BUILD); \
+	if ! { cp docs/api.md "$$work/api.md" && \
+		"$$work/swhurl-v2" api --write "$$work/api.md" && \
+		diff -u docs/api.md "$$work/api.md"; }; then \
+		printf '%s\n' '[ERROR] docs/api.md is missing, malformed or differs from the API declarations. Regenerate from the repository root:' \
+			'  (cd v2 && go run ./cmd/swhurl-v2 api --write ../docs/api.md)' >&2; \
+		exit 1; \
+	fi; \
+	"$$work/swhurl-v2" workstreams --repo-root .
 
 # swhurl-v2 decides; the script renders each path, substitutes it and parses the shell (SCHEMA=1 adds flux-schema).
 .PHONY: check-repo

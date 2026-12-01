@@ -1,0 +1,35 @@
+id: 150
+title: T6.14 Correct stale CLI help about composite requests and console routing
+state: done
+scope:
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/main_test.go
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+  - docs/console.md
+  - docs/current-state.md
+  - docs/apps.md
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 -run "Test(CommandWords|UsageNamesEveryCommand|CLI)" -count=1
+  - make check-v2
+  - make check-docs
+  - git diff --check
+  - bash -c '! grep -q "change remains for composite requests" v2/cmd/swhurl-v2/main.go && ! grep -q "console routes/jobs are unchanged" v2/cmd/swhurl-v2/main.go'
+after: []
+reason: null
+notes:
+  - at: 2026-12-01T07:53:49.010Z
+    commit: 2a90e7719039
+    text: 'Reviewer-approved slice T6.9-T6.13 landed (143 af07fedb, 144 762b74a5, 145 483cbaea, 146 a1b508e8, 147 27c9dc23, 148 4349adc0, 149 2a90e771). Task 149 followup reports the stale sentence at v2/cmd/swhurl-v2/main.go:315: "change remains for composite requests; console routes/jobs are unchanged" - both claims are now false after 148. Replace with what is: a composite request (scale replicas+memory, connect calls+subscriptions) is offered by the console form, whose routes carry operation IDs; the CLI takes the parts separately. Keep the change publisher and every --open-pr untouched. Docs the sentence contradicts must move in the same change (check-docs requires v2/ changes to move v2-status).'
+  - at: 2026-12-01T07:53:49.292Z
+    commit: 2a90e7719039
+    text: "Binding decisions from the slice's reviewer: keep the 16 IDs, branch names and stored job actions; delete nothing else; no new deps; offline checks only, no live effect."
+  - at: 2026-12-01T07:56:59.534Z
+    commit: 2a90e7719039
+    text: "done: Corrected stale CLI help about console-only scale/connect composites and operation routing/jobs. Added failing-before/passing-after regression; updated canonical docs, status row and dated evidence. All required offline checks passed; no live action, live promotion remains unexercised."
+  - at: 2026-12-01T07:56:59.534Z
+    commit: 2a90e7719039
+    text: "followup: report: Focused CLI tests, make check-v2, make check-docs, git diff --check and obsolete-claim absence checks passed. Initial check-docs failure corrected by naming dirty source paths in Uncommitted. Deleted only stale help claims; all 16 IDs, branch names, stored actions, shared publisher and --open-pr untouched. Console/delivery progress recorded; next gate is the operator-approved live promotion. Changes left uncommitted."
+  - at: 2026-12-01T07:58:23.927Z
+    commit: 2a90e7719039
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R9H3AAG4ZF09KKCXYBWWKY/task-150","branch":"dsa/01M8R9H3AAG4ZF09KKCXYBWWKY/task-150","base":"main","onto":"2a90e7719039fe7853873a5e51bff1bd888bf424","start":"2a90e7719039fe7853873a5e51bff1bd888bf424","tree":"b2d85357a718937e8faad4a66b31fed6d71b523b"}'

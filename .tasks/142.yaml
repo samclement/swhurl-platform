@@ -1,0 +1,71 @@
+id: 142
+title: T6.8 Deploy review effect
+state: done
+scope:
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/deploy*.go
+  - v2/cmd/swhurl-v2/app_review*.go
+  - v2/cmd/swhurl-v2/change*.go
+  - v2/cmd/swhurl-v2/allocation*.go
+  - v2/cmd/swhurl-v2/api*.go
+  - v2/delivery/deploy*.go
+  - v2/delivery/rules/declarations*.go
+  - v2/console/*.go
+  - v2/pages/console*.go
+  - docs/api-surface-review.md
+  - docs/apps.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - v2/archtest/api.txt
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-11-30T22:57:20.528Z
+    commit: e2e91b853e24
+    text: "Reviewer 01M8QAQ4YTY0KNPC6WB3CAQM2E approves T6.8 deploy review effect, delivery-owned, ONE staging app only: reuse DeployImage, require identity, pinned Git base, pre-I/O mixed-context refusal; preserve record/selection/batch contracts. Tests fake registry/GitHub only: dry-run/publication, parity, no-op and failure paths. Defer routes/job-runner migration, change deletion, batch review and all live work; T6 partial, mandatory progress docs/evidence. Base main, latest landing e2e91b85. No real registry/GitHub/credential/push/deploy/cluster action. Approvals route to reviewer."
+  - at: 2026-12-01T05:37:22.145Z
+    commit: e2e91b853e24
+    text: "released: Worker 01M8QATV7GT5TEKJSS6ZKYH3P6 stalled: no activity for 6.6h, pending steer undelivered; stopped. First failure of task 142, one relaunch authorised."
+  - at: 2026-12-01T05:37:22.356Z
+    commit: e2e91b853e24
+    text: Retry1 reuses .dsa/01M8QATV7GT5TEKJSS6ZKYH3P6/task-142 branch dsa/01M8QATV7GT5TEKJSS6ZKYH3P6/task-142; base main e2e91b85. Prior run stalled after ~1 min of work with no further activity and never reported; steer undelivered. Inspect existing edits and resume; reviewer still requires the T142 diff against base e2e91b85 and the kube TestExecCancellationWhileWaitingForUpgrade reproduction (count=20) with no kube edits.
+  - at: 2026-12-01T05:37:56.522Z
+    commit: e2e91b853e24
+    text: "Required kube reproduction on base e2e91b853e24 (clean starting worktree): (cd v2 && go test ./adapters/kube -run '^TestExecCancellationWhileWaitingForUpgrade$' -count=20) exited 0. Output: ok  \tgithub.com/samclement/swhurl-platform/v2/adapters/kube\t1.052s. Log SHA256 ef4be6cbe69ea945bbb34da29ecb4e7140d4dc10d36615ddcc640472c949b750. No kube files or timeouts changed."
+  - at: 2026-12-01T05:51:08.817Z
+    commit: e2e91b853e24
+    text: Reviewer diff against required base e2e91b85 is /tmp/t142-e2e91b85-review.diff (includes new untracked deploy_review_test.go), SHA256 66d26699f9f3aaede00db9a986fc68a9bc441b053d590f2877a2580beaa1ad9e. T6.8 implemented; fake-registry/GitHub targeted tests and make check/check-apps/check-docs passed. make check-v2 failed only new exported API inventory and a complexity budget; budget fixed and TestBudgets now passes. Need reviewer approval to add v2/archtest/api.txt to task scope for mechanical intended API inventory update (DeployIn, DeployDeclaration, DeployStep/Deploy operation); no baseline/rule weakening. No kube files/timeouts changed, no live work.
+  - at: 2026-12-01T05:52:30.412Z
+    commit: e2e91b853e24
+    text: 'scope: added ["v2/archtest/api.txt"]; reason: Delegated reviewer 01M8R2GPXZCHCK67P8VDGFG6NT approves only the mechanical public API snapshot for the deploy review effect: accept solely the six new entries (delivery.DeployIn, delivery/rules.DeployDeclaration, console.Deploy, console.DeployStep, DeployStep.Operation/Quote); existing entries unchanged; no baseline/budget/rule weakening.'
+  - at: 2026-12-01T05:52:30.725Z
+    commit: e2e91b853e24
+    text: "API snapshot question -> reviewer approved option 1 with conditions: only those six entries, existing entries unchanged, mechanical regeneration then inspect delta and rerun make check-v2. Scope amended."
+  - at: 2026-12-01T05:55:20.748Z
+    commit: e2e91b853e24
+    text: "Reviewer-approved inventory regeneration added exactly six symbols and zero deletions; no existing API entries, rules or budgets changed. Final full review diff: git diff --binary e2e91b85, saved /tmp/t142-e2e91b85-final.diff, SHA256 3f6b8efbbf28ff8b0aefcf8785c35aa0c5357ffd3afd26e117f018f6981e4dad. 20 files, 490 insertions/34 deletions. New test is intent-to-add only so ordinary base diff includes it; no file contents staged, no commit. All required checks passed in /tmp/t142-final-results.log; tk done will rerun. Deferred routes/job migration, change deletion, batch review and all live work; next gate remains separate approval."
+  - at: 2026-12-01T05:55:20.908Z
+    commit: e2e91b853e24
+    text: "done: Implemented T6.8: one-staging-app deploy review via delivery.DeployIn/DeployImage, pinned Git base, identity/context guards, no-op refusal before render, fake registry/GitHub tests and progress docs. Record/selection/batch preserved; six approved API inventory additions. All checks passed; kube passed 20/20. No live work; changes uncommitted."
+  - at: 2026-12-01T05:55:20.908Z
+    commit: e2e91b853e24
+    text: "followup: report: Final reviewer diff against e2e91b85: git diff --binary e2e91b85; /tmp/t142-e2e91b85-final.diff, SHA256 3f6b8efbbf28ff8b0aefcf8785c35aa0c5357ffd3afd26e117f018f6981e4dad. 20 files, 490 additions/34 deletions. New test has intent-to-add metadata only, no staged contents/commit. Removed stale deploy-review-deferred doc claims; no old commands, aliases or APIs deleted. Reviewer-approved v2/archtest/api.txt generated with (cd v2 && go test ./archtest -run TestPublicAPI -update): exactly six added symbols, zero deletions; other baselines, rules and budgets unchanged."
+  - at: 2026-12-01T05:55:20.908Z
+    commit: e2e91b853e24
+    text: "followup: report: Validation ran and passed: make check; make check-v2; make check-apps; make check-docs; git diff --check. Logs /tmp/t142-final-{check,check-v2,check-apps,check-docs}.log and /tmp/t142-final-results.log. Exact Test it yourself command run: (cd v2 && go test ./cmd/swhurl-v2 ./delivery ./delivery/rules ./console -run 'Test(Deploy|ChangeKinds|ChangeSteps|ChangeGrammar|Allocation)' -count=1). Fake registry/GitHub tests cover dry-run/publication, default/explicit bases, identity, branch readability, record/render parity, no-op and source/pin/record/folder/registry/metadata/write/render/publisher failures. Existing change transcript and selection/batch tests pass. New effect tests failed before binding and passed afterward."
+  - at: 2026-12-01T05:55:20.908Z
+    commit: e2e91b853e24
+    text: "followup: report: Required kube reproduction passed 20/20: (cd v2 && go test ./adapters/kube -run '^TestExecCancellationWhileWaitingForUpgrade$' -count=20), exit 0, package time 1.052s; /tmp/t142-kube.log SHA256 ef4be6cbe69ea945bbb34da29ecb4e7140d4dc10d36615ddcc640472c949b750. Result recorded immediately in tk. git diff --exit-code e2e91b85 -- v2/adapters/kube passed: no kube edits or widened timeouts. Prior failure did not reproduce."
+  - at: 2026-12-01T05:55:20.908Z
+    commit: e2e91b853e24
+    text: "followup: report: Delivery capability advanced offline only; docs/v2-status.md, docs/workstreams.md and docs/api-surface-review.md now say T6.8 delivered but T6 partial; docs/current-state.md has one dated evidence entry and docs/apps.md links the canonical contract. No real registry push, credential, GitHub PR, deploy, cluster or live action. Skipped live acceptance, routes/job-runner migration, deletion of change and batch review as required. Next dependency: reviewer/operator approval for the next T6 migration slice and any named live target/cleanup; publisher retains its existing partial-failure behavior with no new rollback guarantee."
+  - at: 2026-12-01T05:57:32.119Z
+    commit: e2e91b853e24
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8QATV7GT5TEKJSS6ZKYH3P6/task-142","branch":"dsa/01M8QATV7GT5TEKJSS6ZKYH3P6/task-142","base":"main","onto":"e2e91b853e24421a42a1a3c9c11f32b64520b9a2","start":"e2e91b853e24421a42a1a3c9c11f32b64520b9a2","tree":"03da95b227a76fd4870c74b6d47935996c6d251b"}'

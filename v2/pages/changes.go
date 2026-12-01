@@ -143,8 +143,8 @@ func (p Progress) Reached() bool {
 	return p.State == "live" || p.State == "zero" || p.State == "removed" || p.State == "unchecked"
 }
 
-// actionKind is a console branch's action in the stage vocabulary: v2's scale is still a scale.
-func actionKind(action string) string { return strings.TrimPrefix(action, "v2-") }
+// jobAction reads historical v2-prefixed job actions in the current stage vocabulary, without rewriting the record.
+func jobAction(action string) string { return strings.TrimPrefix(action, "v2-") }
 
 // Observed is an instance as the cluster was read: Read is false when the cluster could not be read, and Row is nil
 // when it was read without the instance (proven absent).
@@ -237,9 +237,9 @@ func Landing(action string, live Observed, target Render) Progress {
 		return Progress{State: "applying", Detail: "the HelmRelease does not match the records yet"}
 	case !live.Read:
 		return Progress{State: "unread", Detail: "the cluster could not be read"}
-	case actionKind(action) == "remove" && target.Records == "" && live.absent():
+	case jobAction(action) == "remove" && target.Records == "" && live.absent():
 		return Progress{State: "removed"}
-	case actionKind(action) == "remove":
+	case jobAction(action) == "remove":
 		return Progress{State: "removing"}
 	case live.absent():
 		return Progress{State: "creating", Detail: "not created yet"}
@@ -349,7 +349,7 @@ func endLabel(action, target string) string {
 	if !found || env == "" || strings.HasPrefix(target, "team:") {
 		return onMain
 	}
-	if actionKind(action) == "remove" {
+	if jobAction(action) == "remove" {
 		return "Removed from " + env
 	}
 	return "Live in " + env
@@ -365,7 +365,7 @@ func landingStages(action, end string) []Stage {
 		return nil
 	}
 	found := []Stage{{Key: "rollout", Label: "Applied", State: "todo"}}
-	if actionKind(action) != "remove" {
+	if jobAction(action) != "remove" {
 		found = append(found, Stage{Key: "running", Label: "Running", State: "todo"})
 	}
 	return found
@@ -403,7 +403,7 @@ type pullPath struct {
 // afterPull is the stages after a pull request, with the track's status and outcome. landed is how far a merged
 // change to an instance has got; nil when it was not judged.
 func afterPull(pull Pull, action, target string, landed *Progress) ([]Stage, string, string) {
-	action = actionKind(action)
+	action = jobAction(action)
 	end := endLabel(action, target)
 	path := pullPath{pull: pull, action: action, target: target, end: end, instance: end != onMain}
 	switch pull.State {

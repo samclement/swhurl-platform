@@ -1,8 +1,8 @@
 # API surface review: the top-level API behind the CLI and the web UI
 
-**Status: approved design, T1–T5 delivered; T6 partial (task 143, 1 December 2026).** The 51
+**Status: approved design, T1–T5 delivered; T6 partial (task 147, 1 December 2026).** The 51
 current CLI verbs are classified by `swhurl-v2 api [--json]`; the allocation covers every verb and console route.
-The review runner's 16 change kinds are declared by their owners (14 console forms; egress and deploy are CLI-only). Derivations use `records …`, identities use `release id`
+The review runner's 16 operation IDs are declared by their owners (14 console forms; egress and deploy are CLI-only). Derivations use `records …`, identities use `release id`
 and `instance id`, app settings use typed `app …` operations, and runtime flags now use `app flag set|clear` with
 no standalone `flags` alias or terminal read mode. Both runtime surfaces share the audit formatter; the console
 card remains. [Live CLI evidence](current-state.md#runtime-flags-cli-read-back-verified-live-console-deferred-30-november-2026)
@@ -22,11 +22,13 @@ T6.7 adds `team --open-pr` on all six existing actions through the registry decl
 ([contract](#t67-team-review-effect), [evidence](current-state.md#team-offers-review-effects-offline-30-november-2026)).
 T6.8 adds single-staging-app `app deploy --open-pr` through delivery’s `DeployImage` and typed review/render steps
 ([contract](#t68-deploy-review-effect), [evidence](current-state.md#deploy-offers-a-review-effect-offline-1-december-2026)).
-Next: separately approved console runner migration and deletion of `change`. The plan below records earlier slices; [v2 status](v2-status.md) owns progress, [apps](apps.md#feature-flags)
+Next: delete the legacy `change` verb (task 148), then record offline completion and the unexercised live acceptance gate (task 149). Caller migration is complete; the CLI verb remains until that deletion slice. The plan below records earlier slices; [v2 status](v2-status.md) owns progress, [apps](apps.md#feature-flags)
 the runtime contract, [console](console.md) the browser, and [commands](commands.md) the `make` reference.
 The operator approved the design on 28 November 2026 from the offline exercise at `fdb7f95e`.
 
 ## 1. Three surfaces, three vocabularies
+
+The counts below describe the original audit snapshot; delivered changes are recorded in §8.
 
 | Surface | Size | What it is | Documented at |
 | --- | --- | --- | --- |
@@ -46,30 +48,39 @@ The console is not a thin client: it is a capability in its own right. v2's laye
 | Reach | works offline, no cluster, no server | needs the live platform and a signed-in identity | **must not** — offline `records render --check` is what makes the CLI verifiable |
 | Report | JSON on stdout, human line on stderr, exit 0/1/2 | HTML page, job output, activity row | same values, different rendering |
 
-## 3. Finding: one operation vocabulary exists, and only part of the platform uses it
+## 3. One operation vocabulary, shared review execution
 
-`v2/console` already holds an operation registry: an `Operation` type naming the calls a change runs (`v2/console/change.go:25`), a `Change` type (`:44`), and a table of **14 kinds** (`:66`) — `new`, the four `team-*`, `v2-scale`, `v2-expose`, `v2-connect`, `v2-disconnect`, `v2-allow`, `v2-team`, `v2-remove`, `v2-promote` — each stating the flags it takes, the environments it may name, and the ordered operations it runs. `ChangeNamed` (`:109`) is the lookup. No kind's meaning is the console's any more: each of the 14 takes its name, flag grammar and scope (environments, target environment, both environments) from an `operations.Declaration` (`v2/operations/declaration.go`), the one shape every owning capability declares in — `new`, `v2-scale`, `v2-expose`, `v2-team` and `v2-remove` from apps (`v2/apps/rules/declarations.go`), `v2-connect`, `v2-disconnect` and `v2-allow` from connectivity (`v2/connectivity/rules/operations.go`), `v2-promote` from delivery (`v2/delivery/rules/declarations.go`), and the five `team-*` kinds from orchestration, which owns the team registry's change (`v2/orchestration/declarations.go`); apps owns only an app's team membership (`v2-team`). The table keeps each kind's title, operations and steps.
+The capability declarations are the sole grammar source: apps owns `new`, `scale`, `expose`,
+`team` and `remove`; connectivity owns `connect`, `disconnect`, `allow` and `egress`;
+delivery owns `deploy` and `promote`; orchestration owns `team-add`, `team-edit`,
+`team-remove`, `team-channel-set` and `team-channel-remove`.
+These are the 16 retained operation IDs, not CLI spellings. Egress and deploy are CLI-only;
+the other 14 have console forms. `console.OperationNamed` resolves declaration grammar;
+`console.ChangeNamed` adds review presentation and typed steps. There is no copied flag/scope
+fallback table in the console.
 
+```text
+browser → POST /apps/{app}/{env}/{operation} → resolve declaration → validate typed form
+                                                                    ↓
+                                                  ChangeProposal.Operation → job
+                                                                    ↓
+operator → operation command --open-pr → typed review input → shared review runner
+                                                                    ↓
+                              capability use cases → render scratch tree → owned files → PR
 ```
-browser ──POST /apps/{app}/{env}/{kind}──► console_change.go:26 ──► job record
-                                                                     │
-                                              console/change.go:66 ──┤ ChangeNamed
-                                                                     ▼
-                                            change_steps.go:39 (one switch)
-                                                                     │
-                     apps.EditIn · delivery.PromoteIn · provisioning.Render · team rules
-                                                                     ▲
-operator ──swhurl-v2 change --kind v2-scale─────────────────────────┘  change.go:131
-operator ──swhurl-v2 app scale --replicas 2─────────────────────────┘  app_operations.go (its own path)
-```
 
-Three gaps:
+The resolved operation is execution input, not a new persisted job format. Pages keeps string IDs
+and typed form values; it cannot import declaration types. Scale keeps replicas and memory in one
+form; connect/disconnect keep calls and subscriptions. Historical job actions are read without
+rewriting records or backfilling targets; old `v2-` labels affect stage rendering only, not new
+request lookup. Routes, stored job labels and branch spellings stay unchanged.
 
-1. **The CLI's own verbs bypass the table.** Each `app …` operation, `create`, `remove`, `promote` and `team` parses its own flags into a 29-field `request` and calls the same capability functions directly (`v2/cmd/swhurl-v2/app_operations.go`). One meaning, two decoders, two summaries. (The settings verbs were one `edit --set name=value`; task 127 cut them over to one operation per setting.)
-2. **Some console routes bypass it too.** Unit actions (`console_actions.go:60`), feature flags (`console_change.go:188`), new-app repository creation (`console_new.go:24`) and job resume (`console_new.go:77`) have their own handlers and are not kinds; `useOffer` builds its request and then goes through `ChangeNamed` (`:272`).
-3. **Operations with no registry entry at all.** `deploy`, `restore`, `destroy-data`, `app-repo`, `app-hooks`, `platform-certs`, `clickstack-bootstrap`, `clickstack-dashboards` and `flags` change state with no entry anywhere, so nothing states what they refuse or which surface may run them.
+Unit actions, runtime flags, repository creation and resume retain their separate routes and
+lifecycles. The legacy CLI `change` still exists pending task 148, but neither console jobs nor
+canonical caller recipes depend on invoking it. `records render`, `status` and `verify` keep
+`--revision`; only `change` and its own `--revision` are scheduled for deletion.
 
-## 4. What works, and what it costs today
+## 4. What worked, and what the original audit cost
 
 Working, worth keeping: refusals are typed and quotable (`refused: replicas: already_set`, `invalid: configuration.replicas: a database admits one writer`), refusal is exit 2 rather than an error, every write reports the files it touched, `--expect` guards against a stale caller, and the pure model is testable offline.
 
@@ -186,7 +197,7 @@ Context, hoisted once and defaulted: `--records` (`v2-records`), `--profile` (`v
 | Servers | `serve console`, `serve notify` | processes |
 | Build-time | `build declaration`, `build image`, `build names` | run by image builds |
 
-Every one of the 51 current verbs lands on exactly one line above; `change` disappears into `--open-pr`, and the console's 14 kinds become operation ids (`v2-scale` → `app scale` and `app memory`, `new` → `app create`, `v2-promote` → `app promote`, …).
+The table is the proposed allocation of the audit's 51 verbs, not a list of current command recipes. Review moves to `--open-pr`; the 16 existing operation IDs remain stable. For example, the console's `scale` composes the operations spelled `app scale` and `app memory` in the CLI. Current creation, removal and promotion spellings remain `create`, `remove` and `promote`; see [apps](apps.md) for runnable recipes.
 
 ## 7. Decisions
 
@@ -211,7 +222,7 @@ One task per slice; each is independently verifiable and leaves one spelling beh
 | **T3 · 114 Derivation noun** | `records render\|compile\|policy\|proxy\|chart`, `release id`, `instance id`; delete `render`, `compile`, `policy`, `proxy`, `chart`, `release-id`, `instance-revision`; Makefile and docs follow | `make check`, `make check-v2`, `make check-repo`, `make check-docs`, `make check-apps`; offline `records render --check`; the verification skill's doctor | T2 | The pure, offline core is single-spelled; this is the slice that proves the shape. Delivered 30 November 2026 (task 120, [evidence](current-state.md#derivation-commands-are-spelled-under-records-release-and-instance-offline-30-november-2026)): a noun and the word after it are one command key; the old spellings parse as unknown commands (exit 2), with no alias; document kinds and flags unchanged |
 | **T4 · 115 `app` settings** | Split `edit` into `app scale\|memory\|expose\|connect\|disconnect\|allow\|disallow\|subscribe\|unsubscribe\|egress\|move`; delete `edit`, `--set` and `apps.ParseSetting`; connections and grants become incremental, matching the console | Table test per operation (accepted value, refused value, effect); `make check-apps`; `records render --check`; a mapping test for every console kind | T2, T3 | Every former `--set` name has a typed operation; `docs/apps.md` rows updated. The replan of 30 November 2026 (after task 122 was cancelled) split the cutover into five independently verifiable slices; the first, the typed bindings behind the unchanged parser, landed offline (task 123, [evidence](current-state.md#typed-edit-bindings-land-behind-the-unchanged-parser-offline-30-november-2026)): `v2/apps/operations.go` binds one setting per function (`Replicas`, `Memory`, `Exposure`, `Calls`, `Allows`, `Subscriptions`, `Egress`), `ParseSetting` calls them, and tests pin typed and parsed edits to the same records, files and refusal words. The second, connectivity's typed declaration plans through the existing console callers, landed offline (task 124, [evidence](current-state.md#connectivity-plans-typed-declaration-changes-offline-30-november-2026)): `Connect` and `Allow` return whole-list results (`Connections`, `Declaration`), an unchanged list is omitted from a mixed change, a net no-op refuses `nothing_changed` before writes, and the console's typed setting step runs task 123's typed settings without re-parsing text. The third, a scale's replicas and memory, an access form's exposure and an app team's value as typed settings from the form to the step, landed offline (task 125, [evidence](current-state.md#scalar-and-team-console-plans-are-typed-offline-30-november-2026)). The fourth, the New app form's answers as typed choices kept in a versioned typed job record, read back through a version check that refuses older or mixed records without translating them or creating a repository (task 126, [evidence](current-state.md#new-app-choices-are-typed-and-versioned-offline-30-november-2026)); `orchestration.AppRepoInputs.Team` replaces its settings list, while the CLI's `--set` still supplies memory overrides, allows and egress to the staging change. The fifth, the public `app …` spellings, landed offline (task 127, [evidence](current-state.md#the-app-operations-replace-edit-offline-30-november-2026)): `apps.ParseSetting` and the `--set` bag are deleted, each operation reads its own typed flag, `edit` is gone with no alias and the command's usage prose describes the eleven operations in its place. Post-cutover console comments and team/app-repo documentation name the current operations and typed flags (task 131, [offline evidence](current-state.md#post-edit-vocabulary-matches-the-typed-operations-offline-30-november-2026)) |
 | **T5 · 116 Runtime** | `app flag set\|clear` with `--requested-by` required, read-back in `--json`, `--open-pr` refused as `effect/unoffered`, one audit line from both surfaces | Unit tests for the refusal text and the read-back; a live read-back against the store (needs approval) | T4 | Implemented offline 30 November 2026 (task 132, [evidence](current-state.md#runtime-flags-have-one-spelling-and-one-audit-format-offline-30-november-2026)): `app flag set` and `app flag clear` replace `flags` with no alias or standalone read; identity is required, JSON carries typed stored values, review is refused before I/O, and both adapters share the pure audit formatter. **CLI live acceptance passed** in task 133 on only `swhurl-try-10/staging/shout`, with independent reads and original absence restored ([evidence](current-state.md#runtime-flags-cli-read-back-verified-live-console-deferred-30-november-2026)). **T5 complete:** task 134's reviewer-approved local dev browser proved Set false/Clear, rendered state, exact audit and independent reads, with original absence independently restored ([evidence](current-state.md#runtime-flags-browser-set-and-clear-verified-against-live-nats-30-november-2026)). OAuth and deployed-image acceptance remain unverified; nothing was deployed |
-| **T6 · 117 Review as effect** | `--open-pr` on every reviewable operation; delete `change` and `select-release`; console routes move from `{kind}` to `{operation}`; the job runner takes the declaration | `make check-v2`; console tests; `--open-pr` dry run per operation; one approved live promotion | T4, T5 | **Partial.** T6.1–T6.2 retain unversioned IDs and the unified deploy/release-selection contract, with old spellings deleted and no aliases. T6.3–T6.7 offer review on all eleven app settings, removal, promotion, staging creation and six team actions; composites and record contracts stay intact. T6.8 (task 142) adds delivery-owned review for one staging app through `DeployImage`, with fake-registry/GitHub dry runs, publication, record/render parity, Git-base pins, no-op and failure guards ([evidence](current-state.md#deploy-offers-a-review-effect-offline-1-december-2026)). T6.9 (task 143) pins the existing console route/resolution/job/history and 16-ID branch contracts before migration ([offline evidence](current-state.md#console-route-and-job-baseline-pinned-offline-1-december-2026)). T6.10a (task 144) makes capability declarations the console’s sole grammar, with the duplicate `Change.Name` and copied fields removed ([offline evidence](current-state.md#capability-declarations-own-the-console-grammar-offline-1-december-2026)). T6.10b–c (tasks 145–146) move the HTTP selectors to `{operation}` and carry the resolved operation through job execution without re-resolution ([offline evidence](current-state.md#console-jobs-carry-resolved-operations-offline-1-december-2026)). Caller migration, then deletion of `change`, remain approved offline; batch review is deferred and live promotion remains operator-gated |
+| **T6 · 117 Review as effect** | `--open-pr` on every reviewable operation; delete `change` and `select-release`; console routes move from `{kind}` to `{operation}`; the job runner takes the declaration | `make check-v2`; console tests; `--open-pr` dry run per operation; one approved live promotion | T4, T5 | **Partial.** T6.1–T6.2 retain unversioned IDs and the unified deploy/release-selection contract, with old spellings deleted and no aliases. T6.3–T6.7 offer review on all eleven app settings, removal, promotion, staging creation and six team actions; composites and record contracts stay intact. T6.8 (task 142) adds delivery-owned review for one staging app through `DeployImage`, with fake-registry/GitHub dry runs, publication, record/render parity, Git-base pins, no-op and failure guards ([evidence](current-state.md#deploy-offers-a-review-effect-offline-1-december-2026)). T6.9 (task 143) pins the existing console route/resolution/job/history and 16-ID branch contracts before migration ([offline evidence](current-state.md#console-route-and-job-baseline-pinned-offline-1-december-2026)). T6.10a (task 144) makes capability declarations the console’s sole grammar, with the duplicate `Change.Name` and copied fields removed ([offline evidence](current-state.md#capability-declarations-own-the-console-grammar-offline-1-december-2026)). T6.10b–c (tasks 145–146) move the HTTP selectors to `{operation}` and carry the resolved operation through job execution without re-resolution ([offline evidence](current-state.md#console-jobs-carry-resolved-operations-offline-1-december-2026)). T6.11 (task 147) migrates pages, the verification skill and canonical caller recipes to typed operations. Deletion of `change` remains approved offline; batch review is deferred and live promotion remains operator-gated |
 | **T7 · 118 Publish** | Generate `docs/api.md` from the declarations; a check fails when code and page disagree; a grep/guardrail rule that no adapter calls a capability outside a declared step | `make check-docs` with the new rule; `swhurl-v2 api --json` equals the page | T2, T6 | R6 holds; this page retires into `docs/api.md` |
 | **T8 · 119 Recipes** | One verification recipe per operation in the verification skill, naming both surfaces; live recipes marked and gated | Launch → doctor → recipe → cleanup for three sample operations | T7 | Acceptance criterion 5 holds |
 
@@ -241,9 +252,10 @@ the same grant/drop command, including a drop-only edit. It adds no console form
 Other commands return exit 2 with `refused: effect/unoffered: <command> does not offer --open-pr`
 before files, environment or clients are read. Runtime flags retain their exact existing refusal.
 This includes stdout-only `app deploy --release` selection, derivations, reads and cluster actions.
-`change` remains the existing review entry point without this flag: composite scale/memory and
-connect/subscribe requests, console route/job dispatch and historical job pages remain intact.
-Caller migration and deletion of `change`, plus approved live promotion, remain; T6 is partial.
+The legacy `change` CLI remains pending deletion; console jobs now use typed operations in-process
+([caller migration](#t611-caller-migration-offline-1-december-2026)). Composite scale/memory and
+connect/subscribe requests and historical job pages remain intact. Deletion of `change` and
+approved live promotion remain. T6 is partial.
 
 ### T6.4 Remove review effect
 
@@ -260,8 +272,8 @@ Review removes only in the downloaded temporary checkout, then renders the whole
 publication; `--dry-run` performs those reads and fixture-tree effects without GitHub writes.
 Dependency and source refusals prevent publication. Both environments, last-environment app-record
 cleanup, retained environments, `change --kind remove` parity and record deletion/registration parity
-are tested through the CLI. Console routes/jobs, `change`, other review effects, batch deployment and
-stdout-only release selection are unchanged. T6 remains partial.
+are tested through the CLI. Console Uninstall now runs the same typed removal operation in-process;
+its route value, stored job action and branch spelling stay unchanged. T6 remains partial.
 
 ### T6.5 Promote review effect
 
@@ -282,8 +294,8 @@ invalid environment and mixed contexts refuse before I/O. Invalid or stale revie
 failed source reads prevent publication. Both effects keep production's own configuration, grants,
 calls, storage and broker identity, and leave staging unchanged. CLI tests cover fake-GitHub dry
 runs/publication, `change --kind promote` parity, record/render parity, explicit/default base pins
-and refusals. Console routes/jobs and `change` are unchanged; other effects and live acceptance
-remain deferred. T6 is partial.
+and refusals. Console promotion now runs the same typed operation in-process with its existing
+route value, stored job action and branch spelling. Live acceptance remains deferred. T6 is partial.
 
 ### T6.6 Create review effect
 
@@ -307,8 +319,8 @@ the existing workflow's, not a second implementation.
 
 CLI tests use fake GitHub only: dry-run/publication parity with `change --kind new`, default/private
 and authenticated-web exposure, unchanged record JSON and record/render file parity, base pins and
-refusals. Neither effect creates an app repository. Console routes/jobs and `change` are unchanged;
-caller migration and live acceptance remain deferred. T6 is partial.
+refusals. Neither effect creates an app repository. Console new-app jobs now pass the resolved
+`new` operation to the typed review runner. Live acceptance remains deferred. T6 is partial.
 
 ### T6.7 Team review effect
 
@@ -359,8 +371,8 @@ so changing shared provenance alone cannot create a no-op PR. Record no-ops stil
 Source, pin, record/folder, registry, metadata, write and render failures prevent publication;
 publisher errors propagate through the existing publisher (no new rollback guarantee).
 `change --kind deploy` uses the same typed steps; its existing composite kinds are unchanged.
-Production discovery, selection review, batch review, routes/jobs migration, deletion of `change`
-and all live work remain outside this slice. T6 is partial.
+Production discovery, selection review and batch review remain outside this review effect.
+Console jobs now carry the resolved operation; deletion of `change` and live acceptance remain. T6 is partial.
 
 **Test it yourself — run with `!`**, fake registry/GitHub only:
 
@@ -414,8 +426,8 @@ existing action strings (including `scale` and `team add`), history pages and br
 remain readable without rewriting actions or backfilling targets. Success/failure forwarding,
 resolved review metadata and pre-existing history contracts are tested offline
 ([evidence](current-state.md#console-jobs-carry-resolved-operations-offline-1-december-2026)).
-Deletion of `change` comes after caller migration;
-`render`, `status` and `verify` keep their `--revision` flags. Live promotion is still operator-gated
+Caller migration is complete in T6.11; deletion of `change` follows in task 148.
+`records render`, `status` and `verify` keep their `--revision` flags. Live promotion is still operator-gated
 and unexercised.
 
 **Test it yourself — run with `!`**, offline only:
@@ -423,6 +435,32 @@ and unexercised.
 ```bash
 (cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./console ./cmd/swhurl-v2 -run 'Test(Allocation|ConsoleOperations|ConsoleRoute|ConsoleJob|ChangeWork|Jobs|Resume|Activity)' -count=1)
 ```
+
+### T6.11 Caller migration (offline, 1 December 2026)
+
+The pages package names form selectors `operation` and retains the existing typed fields and refusal sentences.
+No declaration import crosses the pages boundary. The stage helper explicitly handles historical
+job actions; tests retain their stages without record rewriting, and reject versioned selectors
+for new app forms. Existing tests continue to pin composite scale, calls and subscriptions.
+
+Canonical [app recipes](apps.md), [journeys](journeys.md), [console execution](console.md#how-a-pull-request-is-made)
+and the [verification skill](../.pi/skills/verify-swhurl-platform/SKILL.md) use typed operation commands
+or describe in-process jobs, not a `change --kind` subprocess. Document-kind assertions such as
+`v2-edit` and `v2-promote` remain unchanged. Skill record-mode recipes remain isolated from network
+and credentials; review dry runs still need GitHub reads. This slice changes nothing live.
+
+**Test it yourself — run with `!`**, offline only:
+
+```bash
+(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./pages ./console ./cmd/swhurl-v2 -count=1)
+make check-v2
+make check-docs
+git diff --check
+```
+
+Task 148 deletes only `change` and its `--revision`; `records render`, `status` and `verify`
+retain that flag. Task 149 owns the completion evidence. The one approved live promotion
+remains operator-gated and unexercised; this offline migration does not satisfy live acceptance.
 
 ## 9. How this page is kept
 

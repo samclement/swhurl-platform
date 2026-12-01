@@ -78,7 +78,7 @@ flowchart LR
 | 1a. Choose what to build | **New app**: type, stack, name, team | `make app-repo TYPE= STACK= TEAM=` | App type, stack, team registry | [app types](apps.md#app-types), [stacks](apps.md#stacks-and-features) |
 | 1b. Create the repository from a template | same form | `swhurl-v2 app-repo` | Copier template, image webhook | [start a new app](apps.md#start-a-new-app) |
 | 1c. Wait for the first image | the job's page | the command waits; `RESUME=true` after a failed build | Image declaration label | [what happens, and when](apps.md#what-happens-and-when) |
-| 1d. Admit it to staging | the held pull request: `create`, an `edit` per connection, `records render` | `swhurl-v2 create`, `edit`, `make v2-render` | Records, render, Flux unit | [what create writes](apps.md#what-create-writes) |
+| 1d. Admit it to staging | the held pull request: `create`, typed connection operations, `records render` | `swhurl-v2 create`, `app connect`, `app subscribe`, `make v2-render` | Records, render, Flux unit | [what create writes](apps.md#what-create-writes) |
 | 1e. Merge and watch it come up | **Activity**: Prepared → Reviewed → Merged → Applied → Running | `make app-status` | Stages of a change, instance state | [stages of a change](console.md#stages-of-a-change) |
 | 1f. Keep the template current | — | Copier update pull requests in the app repository | Template revision pin | [template updates](apps.md#template-updates) |
 
@@ -220,7 +220,7 @@ flowchart LR
 
 | Sub-journey | Console | Terminal | Detail |
 | --- | --- | --- | --- |
-| 8a. Free it of dependants | remove callers' `calls` and subscribers' `subscriptions` first | `edit` | [remove an app](apps.md#remove-an-app) |
+| 8a. Free it of dependants | remove callers' `calls` and subscribers' `subscriptions` first | `swhurl-v2 app disconnect --call …`, `app unsubscribe --event …` | [remove an app](apps.md#remove-an-app) |
 | 8b. Uninstall one environment | **Uninstall** (held pull request) | `swhurl-v2 remove` | [remove an app](apps.md#remove-an-app) |
 | 8c. Clean up a throwaway | — | delete its repository and package with the cleanup tokens | [AGENTS.md](../AGENTS.md) |
 
@@ -230,8 +230,8 @@ Removal keeps the volume, and the app record goes only with its last environment
 
 | Sub-journey | Console | Terminal | Detail |
 | --- | --- | --- | --- |
-| 9a. Create, rename, describe, remove a team | **Teams** | `make team-add`, `team-edit`, `team-remove` | [teams and isolation](apps.md#teams-and-isolation) |
-| 9b. Give a team a notification channel | **Teams** | `make team-channel NAME=` | [notification channels](services.md#notification-channels) |
+| 9a. Create, rename, describe, remove a team | **Teams** | `swhurl-v2 team --action add\|describe\|rename\|remove` | [teams and isolation](apps.md#teams-and-isolation) |
+| 9b. Give a team a notification channel | **Teams** | `swhurl-v2 team --action channel\|drop-channel` (address on stdin) | [notification channels](services.md#notification-channels) |
 
 A team change never relabels an app or rewrites a grant. It is refused while anything still names the team.
 
@@ -319,7 +319,7 @@ Only v2 writes them, and Flux never applies one: Flux applies what they render. 
 | --- | --- | --- |
 | `v2-records/APP/app.json` | App identity hash, owning team | `create`; `app move --team` |
 | `v2-records/APP/ENV/release.json` | Source repo and commit; image digest; runtime (`kind`, `port`, `healthPath`, `uid`); database; telemetry; published events; description; API path; document roles; `releaseId` | `deploy` (staging), `promote` (prod), `create` |
-| `v2-records/APP/ENV/instance.json` | Selected `release`; configuration (`replicas`, `memoryMiB`); grants (`exposure`, `egress`); `calls`; `allows`; events (`key`, `subscriptions`); storage claim | `edit`, `promote`, `create`, `remove`, `mint` |
+| `v2-records/APP/ENV/instance.json` | Selected `release`; configuration (`replicas`, `memoryMiB`); grants (`exposure`, `egress`); `calls`; `allows`; events (`key`, `subscriptions`); storage claim | `app scale\|memory\|expose\|connect\|disconnect\|subscribe\|unsubscribe\|allow\|disallow\|egress`, `promote`, `create`, `remove`, `mint` |
 | `v2-records/APP/ENV/offers/` | `openapi.json`, `asyncapi.yaml`, `flags.json` as the app's repository had them | `deploy`, `promote`, `create` |
 | `v2-records/APP/ENV/events.sops.yaml` | The NATS seed (encrypted); its public half is `instance.json`'s `events.key` | `create`, `mint` |
 | `v2-records/teams.json` | Teams, descriptions, one channel each | `swhurl-v2 team` |
@@ -370,7 +370,7 @@ Names starting `SWHURL_`, `OTEL_` or `KUBERNETES_`, plus `HOST_IP` and `DATABASE
 | Render and deliver | `records render [--check]`, `records compile`, `app deploy`, `records proxy`, `release id`, `instance id` | Files only |
 | Read the cluster | `status [--all]`, `verify --scope cluster or platform`, `flags` (read) | API server, read only |
 | Act on the cluster | `unit --action reconcile, suspend or resume`, `app flag set` / `app flag clear` (required `--requested-by`), `restore --confirm` | API server, NATS |
-| Console and GitHub | `console`, `change --kind …` (one pull request per change), `app-repo` | GitHub, cluster reads |
+| Console and GitHub | `console` (typed in-process jobs), reviewable operations with `--open-pr --requested-by IDENTITY`, `app-repo` | GitHub, cluster reads |
 | Platform services | `notify-serve`, `notifications-check`, `notifications-heartbeat`, `clickstack-dashboards`, `clickstack-bootstrap` | Run as jobs or services |
 | Checks | `check-repo`, `records policy`, `names`, `declaration`, `image-declaration`, `workstreams`, `records chart` | Offline |
 

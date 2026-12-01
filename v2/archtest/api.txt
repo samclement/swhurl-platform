@@ -1829,8 +1829,8 @@ pages: func Compare(staging, prod *AppRow) string
 pages: func Condensed(entries []Entry) []Entry
 pages: func ConnectableTo(rows []AppRow, offers map[string]connectivityrules.Offers, env, app string) Connectable
 pages: func ConnectionsOf(inventory *Inventory, teams map[string]string, env string) Connections
-pages: func ConsoleFormChange(kind, name string, fields map[string][]string, declared *Inventory, teams map[string]TeamInfo) (ConsoleFormFlags, error)
-pages: func ConsoleTeamChange(kind, name string, fields map[string][]string) (ConsoleFormFlags, error)
+pages: func ConsoleFormChange(operation, name string, fields map[string][]string, declared *Inventory, teams map[string]TeamInfo) (ConsoleFormFlags, error)
+pages: func ConsoleTeamChange(operation, name string, fields map[string][]string) (ConsoleFormFlags, error)
 pages: func DecodeReport(data []byte) (Report, error)
 pages: func EgressPageOf(rows []AppRow, site Site) EgressPage
 pages: func EnvironmentNamed(name string) string

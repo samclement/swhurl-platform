@@ -2,27 +2,30 @@
 
 A web page at `https://console.<BASE_DOMAIN>` (`console.homelab.swhurl.com`) for looking at the platform and changing it without a terminal. Sign in with the same Google account as every other signed-in host. It changes the platform directly in only two ways: it reconciles, suspends and resumes a Flux unit, and it sets and clears [feature flag](apps.md#feature-flags) overrides in NATS. Besides that it keeps its own [job record](#jobs-and-restarts). Every other change is a **pull request** it opens against this repo, which follows the [review and merge policy](#review-and-merge).
 
-**It changes an instance by running v2's binary.** Every instance is [v2](v2-status.md)-owned. An app page's forms run
-one `swhurl-v2 change --kind …` in the console's pod: the command resolves `main` at one commit, applies each of the kind's
-own `app …` operations (or `remove`, `promote` or `team`) and the `records render` it needs in a scratch copy, keeps the
-files the kind owns, and opens the pull request carrying them. **Uninstall** is the `remove` kind and **Promote to production** the
-`promote` one.
-Every v2 pull request waits for a person: nothing merges a console pull request, so you review
-and merge it on GitHub. v2's refusal (exit 2) is shown verbatim, and a console image without the binary refuses with
-the command to run in your own terminal instead of failing a job ([deletion plan](v2-deletion-plan.md), phase 2). No
-instance is v1-owned any more, and v1's forms (`app-scale`, `app-expose`, `app-calls` and the rest) are gone with
-the commands behind them.
+**Forms run typed operations inside the console process.** Every instance is [v2](v2-status.md)-owned.
+The HTTP handler resolves the capability-declared operation once, validates the form and starts a job
+carrying that resolved value. The shared review runner resolves `main` at one commit, applies the
+operation's typed steps and whole-tree render in a scratch copy, then opens a pull request with only
+the files the operation owns. **Uninstall** selects `remove`; **Promote to production** selects `promote`.
+No shell command or `change --kind` invocation sits between the form and the use cases.
 
-**New app creates the first instance with v2.** The form creates the app's repository from a stack template, waits for
-its first image and runs one `swhurl-v2 change --kind new`: `create` states the app's records from that image, the form's
-choices are each an `app …` operation, and `records render` derives the rest. Its pull request's body names the repository and the
-template it came from. It waits for your review like every v2 pull request, so nothing reaches the cluster until you
-merge it ([New apps](#new-apps)).
+Every pull request waits for a person: review and merge it on GitHub. A refusal is shown verbatim;
+a failed operation opens no pull request and its scratch tree is discarded. Nothing reaches the
+cluster until merge and Flux reconciliation.
 
-What it still changes directly is what is not a record: a Flux unit's reconcile and suspension, and feature flag
-overrides in NATS.
+**New app creates the first instance with v2.** The form creates the app's repository from a stack template,
+waits for its first image, then passes the resolved `new` operation to the same typed review runner.
+Creation states the app's records from that image, the form's choices become typed settings and
+connections, and rendering derives the rest. Its pull request names the repository and template
+and waits for your review ([New apps](#new-apps)).
 
-App change jobs run the same tool as the CLI: one `swhurl-v2 change` for an instance, a new app, a team or its channel. If it cannot run or v2 refuses the change, the job fails without opening a pull request; the command's scratch tree is discarded.
+The terminal offers the same review effect through the operation's own command with
+`--open-pr --requested-by IDENTITY` ([review contract](api-surface-review.md#t63-app-setting-review-effects)).
+The console's `scale` form remains replicas **and** memory in one pull request; `connect` and
+`disconnect` retain both calls and event subscriptions. They are not reduced to the single-setting CLI spellings.
+
+What it still changes directly is what is not a record: a Flux unit's reconcile and suspension,
+and feature flag overrides in NATS. Jobs also keep their own record.
 
 ## Use it
 
@@ -89,7 +92,7 @@ Long commit SHAs and image digests are shortened to 12 characters; hover for the
 Every page names an app instance `<app>/<env>` (for example `demo-shop/staging`), linking to its app page (on the Deployments list the app is named once and the tag under Staging or Prod is that link); the Flux unit's own name (`app-hello-ts-staging`) appears only on Platform and the unit's page. Each button starts a **job**. A button in a list (Reconcile, Suspend or Resume in an opened row on Deployments and Platform, Hold on Activity) answers in its row, with a link to the job, so you stay on the list; every other button goes to the job's page. That page shows the change's [stages](#stages-of-a-change), streams its chronological output live and re-reads itself in place when the job ends; without JavaScript it refreshes every 2 seconds. One job per unit or app instance can run at a time. Jobs and their event streams live in console memory, so a console restart ends them.
 
 - **Cluster actions** make the changes `flux reconcile kustomization <unit> --with-source`, `flux suspend` and `flux resume` would, in one `swhurl-v2 unit --action …` run inside the pod against the API server (the image has no `flux` CLI, and no `kubectl` is started for them): suspend and resume set the unit's `spec.suspend`; reconcile sets the `reconcile.fluxcd.io/requestedAt` annotation on the unit's Git source and then on the unit, and resume on the unit. Each waits (up to 10 minutes) until Flux reports the request handled, then shows the revision or the unit's error. A suspended unit is not reconciled: resume it. Suspending stops Git changes reaching the unit, as `make suspend` does ([lifecycle](operations.md#lifecycle)).
-- **PR actions** run one `swhurl-v2 change --kind …` in the console's pod. It downloads `main` at one commit through GitHub's API (as its own ref read; `git` is present for Copier), applies the kind's steps in a scratch tree (`create` then the form's `app …` operations and `records render` for a new app, `app …`/`remove`/`promote` and `records render` for an instance, `team` for a team or its channel; [apps](apps.md), [commands](commands.md)), so the change follows the rules CI will check. An `app …`, `remove`, `promote` or `records render` step is one call to the use case its command makes (`v2/console/steps.go` holds the steps and derives each line the PR quotes from one), and the job shows one line per step; it commits only the files the kind owns to a new `console/<kind>-<name>[-<env>]-<commit>` branch, named by the commit it carries rather than the `main` it was made from, so a second change to the same target before `main` moves gets its own branch even when a closed PR's branch was kept (blobs, tree, commit and ref through the API; the job lists each file as `A`, `M` or `D`) and opens a PR titled `[console] …` with a `Requested-by: <email>` line. The console streams the command's output into the job, and the job's link is the pull request address the command returns. If v2 refuses (for example direct production creation), nothing is written to GitHub and the job shows its words. After merging, the push webhook has Flux apply it within seconds ([how changes reach the cluster](architecture.md#how-changes-reach-the-cluster)); `make flux-reconcile` if you want to wait for it. Set any `REPLACE_ME` Secret values with `make app-secret` on the PR branch before merging.
+- **PR actions** run the resolved operation's typed steps inside the console process. The [review runner](#how-a-pull-request-is-made) downloads `main` at one commit through GitHub's API and applies the steps in a scratch tree, so the change follows the rules CI will check. Each step calls its capability use case (`v2/console/steps.go` holds the steps and derives each line the PR quotes), and the job shows one line per step. The runner commits only the files the operation owns to a new `console/<operation>-<name>[-<env>]-<commit>` branch, named by the commit it carries rather than the `main` it was made from, so a second change to the same target before `main` moves gets its own branch even when a closed PR's branch was kept. It writes blobs, tree, commit and ref through the API, lists each file as `A`, `M` or `D`, and opens a PR titled `[console] …` with a `Requested-by: <email>` line. The job streams the runner's output and links to its returned PR address. If v2 refuses (for example direct production creation), nothing is written to GitHub and the job shows its words. After merging, the push webhook has Flux apply it within seconds ([how changes reach the cluster](architecture.md#how-changes-reach-the-cluster)); `make flux-reconcile` if you want to wait for it. Set any `REPLACE_ME` Secret values with `make app-secret` on the PR branch before merging.
 - **Runtime flag audit:** Set and Clear use the signed-in email and the same pure `orchestration.FlagAudit` formatter as the terminal operations. The card remains the read-only view; its routes and forms are unchanged. See the [runtime flag contract](apps.md#feature-flags) for receipts, read-back and the lack of review or a concurrency guard.
 - **Audit:** every job logs one JSON line per state change, in the audit words: `[AUDIT] <email> <action> <target>: started|succeeded (job N)` (with the PR's URL), or `[ERROR] … failed|interrupted`, plus `event`, `action`, `target`, `state`, `job` and, once it ended, `duration_ms`. Search `[AUDIT]` or `event:job` in ClickStack, where the console's dashboard also counts these jobs. Every request the console answers logs one line with its method, route pattern, status and duration — never the path, query, header or form value. The job list [survives a restart](#jobs-and-restarts). Old addresses `/units` and `/jobs` redirect to Platform and Activity.
 
@@ -156,13 +159,13 @@ opens the same pull request. It writes nothing to the app repository and creates
 
 ### Promotions
 
-A v2 promotion is one `swhurl-v2 change --kind promote` run, whose `promote` names production and the staging revision the review checked, and whose PR carries production's v2 records and everything `records render` derives from them: its compiled files and unit, and the shared resolution, egress, auth, NATS and Reloader documents that change. The review page shows the staging image and production's current one; it does not pre-render the diff. You merge the records and rendered files with GitHub's Merge button, and Flux applies them when it fetches `main`. Two promotions of the same app conflict in Git; close the second and promote again.
+A v2 promotion runs the resolved `promote` operation in-process, pins the staging image the review checked and targets production. Its PR carries production's v2 records and everything rendering derives from them: its compiled files and unit, and the shared resolution, egress, auth, NATS and Reloader documents that change. The review page shows the staging image and production's current one; it does not pre-render the diff. You merge the records and rendered files with GitHub's Merge button, and Flux applies them when it fetches `main`. Two promotions of the same app conflict in Git; close the second and promote again.
 
 A promotion PR carries only production's records and the files they rendered, and you merge it: no console pull request merges itself. The review page refuses to open one while Go's promotion readiness reports a problem for the reviewed image (`observation.promotion_problem`), and says why.
 
 ### Instance changes
 
-The app page's forms run v2's own binary. **Scale** sets `replicas` and `memoryMiB` (CPU and memory limits are not modelled); **Change access** sets `exposure` (the address is derived, so there is no host field); **Change team** sets the app's `team` for both environments at once, whichever tab it is opened from (its `app move` names no environment), and accepts only a registered team other than the current one; **Connect to an app** adds to the `calls` or `subscriptions` list and **Allow callers** to the `allows` list; **Remove** on a declared connection and **Uninstall** run `remove`; **Promote to production** runs `promote`. Each job runs one `swhurl-v2 change --kind …`, whose steps are the kind's own `app …` operations (or `remove`/`promote`) and then `records render` in its scratch tree; it refuses with v2's own message when the binary exits 2, and opens a PR carrying the records and the rendered files. It never writes an `apps/` v1 record for a v2 instance. A console image without the binary refuses with the exact command to run in your own terminal.
+The app page's forms pass typed values to the resolved operation. **Scale** sets `replicas` and `memoryMiB` (CPU and memory limits are not modelled); **Change access** sets `exposure` (the address is derived, so there is no host field); **Change team** sets the app's `team` for both environments at once, whichever tab it is opened from (its `app move` names no environment), and accepts only a registered team other than the current one; **Connect to an app** adds to the `calls` or `subscriptions` list and **Allow callers** to the `allows` list; **Remove** on a declared connection selects `disconnect`, while **Uninstall** selects `remove`; **Promote to production** selects `promote`. Each job calls the capability use cases and renders in its scratch tree, reporting refusals in v2's own words and opening a PR carrying only the operation's records and rendered files. It never writes an `apps/` v1 record for a v2 instance.
 
 Every v2 instance PR waits for you: nothing merges a console pull request, whichever page opened it. The console still shows whether a change is pending: the page's connections table distinguishes waiting for the target instance, waiting for call consent, **connected in Git, not yet observed live**, and a removal in Git still observed live, from the [call/event semantics](apps.md#calling-another-app). Missing, partial, unreadable or invalid Git records say **Git relation records unavailable; showing live connections only**; a missing live variable never proves that consent is absent. The Deployments list and map remain live views. Two changes to the same instance conflict in Git; close the second and make it again.
 
@@ -176,7 +179,7 @@ These PRs wait for a person's review like every other console pull request. Apar
 | Change a team | `v2-records/teams.json`, and the notification routes and channel list `swhurl-v2 team` renders from it |
 | Change a notification channel | The same, with the channel's encrypted Secret written or deleted |
 
-A team or channel PR is made by `swhurl-v2 change --kind team-…`, whose `team` command runs in its scratch tree, and carries exactly what it wrote; the address goes to its standard input and is in no message. After GitHub's Merge button, the Render workflow renders them on the newest `main`. A v2 removal carries its rendered deletions already. Activity treats an instance's records being absent as the removal target even while old generated files remain, and waits for live absence before showing Removed. Direct CLI commands still write the complete planned tree.
+A team or channel PR runs the resolved team operation in a scratch tree and carries exactly what it wrote; the address is private input to the use case and is in no message. The terminal equivalent is `swhurl-v2 team --action … --open-pr --requested-by IDENTITY`. After GitHub's Merge button, the Render workflow renders them on the newest `main`. A v2 removal carries its rendered deletions already. Activity treats an instance's records being absent as the removal target even while old generated files remain, and waits for live absence before showing Removed. Direct CLI commands still write the complete planned tree.
 
 ### How a pull request is made
 
@@ -192,20 +195,27 @@ the staging change once their image is known. Job actions and branch names are u
 the resolved value is execution input, not a new persisted job format. Existing records are
 read without action rewriting or target backfill.
 
-Each kind of console pull request is declared by the capability that owns its meaning (its name, flags, the
-environments its branch may name and the instance it changes, in [`v2/operations`](../v2/operations/declaration.go)'s
-one shape); v2's kind table ([`console.Change`](../v2/console/change.go)) keeps only its branch, its title and the
-steps it runs, and Activity reads the branches the console opened back with the same table. Where each kind, route and
-command goes in the top-level API is allocated in
-[`allocation.go`](../v2/cmd/swhurl-v2/allocation.go) ([API surface review](api-surface-review.md#8-plan)). A branch names a known kind, a valid name and
-an allowed environment or is not a console change. `swhurl-v2 change` applies exactly that kind in a scratch tree and
-publishes only the files it owns through GitHub's REST API. The console's
-[`changes.go`](../v2/console/changes.go) turns a form into the job a kind runs as, with its target and the form's
-fields read as v2's own flags by [`pages.ConsoleFormChange`](../v2/pages/console_form.go); the server's
-[`console_change.go`](../v2/cmd/swhurl-v2/console_change.go) keeps only the HTTP handlers and nothing that decides
-what a pull request is or how it is written: it runs `swhurl-v2 change` in its own process, so a job's lines are the command's and the pull request it returns is the
-job's link. Nothing cross-app is implied: a kind's pull request carries its own records and what `records render` derives from
-them.
+Each review operation's name, flag grammar and scope come from its owning capability's
+[`operations.Declaration`](../v2/operations/declaration.go).
+[`console.Change`](../v2/console/change.go) embeds that declaration and adds only review presentation
+and typed steps. `OperationNamed` supplies the grammar; `ChangeNamed` supplies review execution.
+Activity reads branches through the same declarations. A branch must name a known operation, a
+valid name and an allowed environment or it is not a console change. The 16 operation IDs and
+`console/<operation>-<name>[-<env>]-<commit>` branches are unchanged.
+
+[`pages.ConsoleFormChange`](../v2/pages/console_form.go) reads the form's typed values using string
+operation IDs; pages does not import capability declarations. The console's
+[`changes.go`](../v2/console/changes.go) builds the job proposal, and the server's
+[`console_change.go`](../v2/cmd/swhurl-v2/console_change.go) supplies the filesystem, credentials
+and diagnostics at the edge. The worker receives the resolved operation, not a kind to look up
+again. Its output lines and returned pull request URL become the job's output and link.
+Allocation in [`allocation.go`](../v2/cmd/swhurl-v2/allocation.go) checks route ownership
+([API surface review](api-surface-review.md#8-plan)). Nothing cross-app is implied: the review
+carries the operation's records and what rendering derives from them.
+
+Stored job labels remain unchanged, including historical `v2-`-prefixed actions. Page rendering
+normalizes those old labels only to choose stages; it does not rewrite records, accept aliases
+for new requests or backfill historical targets.
 
 Validate checks a console pull request like any other, every job of it: `check-repo`
 renders the registered units and substitutes them as Flux does (`swhurl-v2 check-repo`; schema validation is the
@@ -271,7 +281,7 @@ Application, Uvicorn access and action audit logs are one-line JSON. Audits reta
 - **Who:** oauth2-proxy returns the signed-in email as `X-Auth-Request-Email` (it needs `set-xauthrequest`) and Traefik copies it to the request; without it the console answers 401 (except `/healthz`). A NetworkPolicy admits only Traefik's pods, so no other pod can send a forged header. A POST must carry an `Origin` naming the console's own host (403 otherwise), so another website cannot use your sign-in cookie to start an action.
 - **What it may do in the cluster:** its ServiceAccount `console/console` may read Flux units, HelmReleases, the Git source, Flux alerts and providers, image automation objects, pods, workloads, CronJobs, backup Jobs, Ingresses, Certificates and namespaces (for an app's team label). It may patch only Kustomizations and GitRepositories in `flux-system` and its own job record, the ConfigMap `console/console-jobs` ([`rbac.yaml`](../platform/console/rbac.yaml), [`jobs-state.yaml`](../platform/console/jobs-state.yaml)). No Secrets, no `pods/exec`, nothing else writable. RBAC cannot limit which fields a patch changes; the console's code does, and refuses the root units.
 - **The repository token** could change or delete any of your repositories, so only one port uses it ([the GitHub repository writer](../v2/adapters/github/repository.go)), and it can only check whether a repository exists, create a new public one, write the first commit and add the image webhook to a repository it created in the same job, and read that repository's workflow runs. It has no delete call and refuses any other write (tested). Rendering uses Copier and `git` in the image, which only read the public template. The Teams page reads each app's public `swhurl.yaml` from `raw.githubusercontent.com` without any token.
-- **The tokens:** used in the console's own GitHub API requests (reading `main`, creating a new app's repository and its first commit) and, never as a command-line argument, given to the command the console runs in its own process for a change, which reads the tarball and writes the blob, tree, commit, branch and pull request. Redacted from all output. `main` is not protected, so the limit to `console/*` branches is the code's (tested).
+- **The tokens:** used in the console's own GitHub API requests (reading `main`, creating a new app's repository and its first commit) and, never as a command-line argument, given to the typed review runner in the console process, which reads the tarball and writes the blob, tree, commit, branch and pull request. Redacted from all output. `main` is not protected, so the limit to `console/*` branches is the code's (tested).
 - **State:** only the [job record](#jobs-and-restarts) in `console/console-jobs`. `/tmp` is a 1 GiB `emptyDir` for the scratch tree a change and a new app's Copier render create and remove.
 
 ## Run it locally

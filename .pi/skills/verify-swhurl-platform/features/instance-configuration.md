@@ -21,7 +21,7 @@ Preconditions: complete the skill's fresh Launch and Doctor. Both instances must
 
 - **Protect the database.** Attempt replicas=2 on demo-orders; require exit 2, the one-writer diagnostic and an identical complete scratch-tree file manifest.
 - **Establish scalable baseline.** Capture demo-notifier's non-secret replica count; require the expected seed value.
-- **Scale.** Run the actual `edit` command inside the isolated network namespace. Require a successful `v2-edit` report, changed identity and record/release values of 2.
+- **Scale.** Run the actual `app scale` command inside the isolated network namespace. Require a successful `v2-edit` report, changed identity and record/release values of 2.
 - **Repeat.** Submit the same value again; require exit 2, the `already_set` refusal, empty stdout and an identical complete scratch-tree file manifest.
 - **Render and re-read.** Run the complete-tree render, then a fresh `records render --check` to establish that all generated files agree. Save the assertions, then run the skill's Cleanup.
 
@@ -56,7 +56,7 @@ jq -e '.replicas == 2' "$EVIDENCE/scale.rendered.json" > "$EVIDENCE/scale.render
 if drive scale-repeat unshare -Urn "$BIN" app scale --records "$RECORDS" --app demo-notifier --env staging \
   --replicas 2 --profile "$PROFILE" --calls "$RECORDS/calls.json" \
   --egress "$SCRATCH/platform/egress/allocation.json" --out "$SCRATCH"; then
-  echo 'FAIL: repeated edit succeeded' >&2; exit 1
+  echo 'FAIL: repeated scale succeeded' >&2; exit 1
 fi
 test "$(< "$EVIDENCE/scale-repeat.exit")" = 2
 grep -Fx 'refused: replicas: already_set' "$EVIDENCE/scale-repeat.stderr"
@@ -74,7 +74,7 @@ For a separately approved browser journey, GET `/apps/demo-notifier/staging`, ex
 
 - demo-orders replicas=2 must fail with `invalid: configuration.replicas: a database admits one writer`. That instance cannot seed the successful scale case; its refusal is a required safety case, not a skipped check.
 - If either seed no longer matches the stated preconditions, fail the journey; do not silently turn this into a no-op test or invent a new app.
-- Pass the shared calls and egress inputs explicitly to preserve subscription/proxy configuration during `edit`. Run the whole-tree render before final equality; never treat a differing check as success.
+- Pass the shared calls and egress inputs explicitly to preserve subscription/proxy configuration during `app scale`. Run the whole-tree render before final equality; never treat a differing check as success.
 - Only replicas are covered here; memory, access and team edits need additional assertions before claiming coverage.
 - The CLI uses real writes to the scratch tree, not a dry run. No live resource changes, PRs or kubeconfig reads are required.
 - Offline success does not prove Helm applied the release, the browser form works, or the requested pods are Ready.

@@ -7,7 +7,23 @@ description: Verify swhurl-platform through its real swhurl-v2 CLI and web conso
 
 Read the repository's `AGENTS.md`, [feature index](features/README.md) and the chosen feature before driving anything. Resolve bundled links relative to this skill directory. Run shell commands from the repository root through Pi's `bash` tool; inspect artifacts with `read`. Invoke explicitly with `/skill:verify-swhurl-platform`; `/reload` discovers changes to this skill.
 
-The primary surface is the web console; the terminal surface is `make` and its real `swhurl-v2` binary. This is a GitOps platform, not a standalone local app. An offline CLI proof does **not** prove browser behaviour, authentication, Flux reconciliation or a running deployment.
+The primary surface is the web console; the terminal operation surface is the real `swhurl-v2` binary; `make` retains composite operator recipes. This is a GitOps platform, not a standalone local app. An offline CLI proof does **not** prove browser behaviour, authentication, Flux reconciliation or a running deployment.
+
+## Operation and review surfaces
+
+Drive the operation's own CLI spelling: `app scale`, `app connect`, `app disconnect`,
+`promote`, `create`, `remove` or `team --action …`, not `change --kind …`.
+The recipes below use record mode in isolated scratch state. Review mode adds
+`--open-pr --requested-by IDENTITY` instead of local record context
+([review contract](../../../docs/api-surface-review.md#t63-app-setting-review-effects)).
+**A review dry run still reads GitHub and needs credentials**; it is not an isolated offline recipe.
+
+Console forms resolve the operation once and pass typed input through an in-process review job.
+Their `scale` combines replicas and memory; `connect`/`disconnect` retain calls and subscriptions.
+One CLI setting recipe does not prove that composite or its browser form. Historical `v2-` report
+kinds such as `v2-edit` and `v2-promote` are document contracts, not command aliases; keep their assertions.
+One approved live promotion remains operator-gated and unexercised by this migration. Do not
+open a real PR, merge, reconcile or select a live target as part of the offline checks.
 
 ## Launch
 

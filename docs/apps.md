@@ -379,14 +379,14 @@ Set it with `--exposure` at creation, and change it later with the app page's **
 
 Every app belongs to one **team**: a name registered in v2's team registry, [`v2-records/teams.json`](../v2-records/teams.json), written as the `platform.swhurl.com/team` label on each of the app's namespaces. There is no default team: name one at creation (`--team`, or the console's team choice, where none is preselected), or `create` refuses; change it for every environment at once with the app page's **Change team** (a held pull request, offering only the registered teams) or `swhurl-v2 app move --team <team>` (it names no environment). A team is a name, not a set of people: it says who owns an app and lets you filter by owner; it grants nobody access.
 
-Manage teams on the console's **Teams** page or with `make team-add`, `make team-edit` and `make team-remove`; both run `swhurl-v2 team`. The registry and the apps that name a team must agree (`swhurl-v2 records render`, and so `make check-v2`, refuses an app record or a `team:` grant naming a team that is not registered), and a team change does not move an app or rewrite a grant: it refuses while one names the team, and the refusal names `swhurl-v2 app move --team <team>` to move an app or `swhurl-v2 app disallow --name team:<team>` to remove a grant.
+Manage teams on the console's **Teams** page or with `swhurl-v2 team --team <team> --action add|describe|rename|remove` and the action's fields. Add `--open-pr --requested-by IDENTITY` for a review instead of local record writes. The registry and the apps that name a team must agree (`swhurl-v2 records render`, and so `make check-v2`, refuses an app record or a `team:` grant naming a team that is not registered), and a team change does not move an app or rewrite a grant: it refuses while one names the team, and the refusal names `swhurl-v2 app move --team <team>` to move an app or `swhurl-v2 app disallow --name team:<team>` to remove a grant.
 
 | Change | What keeps apps from being orphaned |
 | --- | --- |
 | Rename a team | Refused while a v2 app record names it or an `allows` grants `team:<name>`: a rename relabels nothing, so move them first with each app's **Change team** (or remove those grants) |
 | Remove a team that owns apps | Refused while a v2 app record names it: move them first with each app's **Change team** |
 | Remove a team an `allows` names | Refused; remove those grants first (`swhurl-v2 app disallow --name …`) |
-| Remove a team that has a channel | Refused; remove its channel first (`make team-channel NAME=<team> REMOVE=true`), which deletes the channel's Secret |
+| Remove a team that has a channel | Refused; remove its channel first (`swhurl-v2 team --team <team> --action drop-channel`), which deletes the channel's Secret |
 | An app already naming an unregistered team | Listed first on the Teams page; register the team or move the app with its **Change team** |
 
 A team change decides the registry and the [notification routes](services.md#notification-channels) rendered from it before writing. Console PRs carry the registry, what v2 renders from it and a channel's encrypted Secret, and nothing else ([PR contents](console.md#removals-teams-and-channels)).
@@ -396,7 +396,7 @@ The CLI also offers review on all six existing team actions: for example,
 It edits a temporary Git copy, not local records. Record mode keeps its JSON report; rename preserves the
 team's description and channel. Channel addresses stay stdin-only and are never logged.
 See the [team review contract](api-surface-review.md#t67-team-review-effect) for identity, Git-base pins,
-dry runs and context refusals. Console routes/jobs and `change` remain unchanged.
+dry runs and context refusals. Console forms use the same typed team operations in-process; route values and stored job labels remain unchanged.
 
 ### Test it yourself: team review (offline fixtures only)
 
@@ -412,7 +412,7 @@ parity, rename-only descriptions, stdin-only channels, base pins and refusal pat
 
 Logs and traces already stored keep the team name they were written with; only new data carries a new name.
 
-A team can have one [notification channel](services.md#notification-channels) (`make team-channel NAME=payments`): it gets a copy of the deployment and health messages of every app the team owns. Choosing a team for a new app is therefore also choosing where its messages go; the chosen team's channel receives them.
+A team can have one [notification channel](services.md#notification-channels) (`swhurl-v2 team --team payments --action channel`, with the address on standard input): it gets a copy of the deployment and health messages of every app the team owns. Choosing a team for a new app is therefore also choosing where its messages go; the chosen team's channel receives them.
 
 Each instance carries two generated files beside its HelmRelease:
 
@@ -923,7 +923,7 @@ make flux-reconcile
 make app-status APP=<app> ENV=prod
 ```
 
-or **Review promotion** in the console, which runs the same command and opens a held pull request. The console promotes the image its review showed: if staging selects another image when you confirm, or in the commit the job runs on, it refuses with `stale_review` and opens nothing, so refresh the review. `swhurl-v2 change --kind promote` takes the same check as `--image <image>@<digest>`; without it, it promotes what staging selects. Promotion always means staging → production, and v2 needs production's records to exist already. The command refuses a release staging does not select, a stale expectation, a user change on an instance with a volume, and anything the compiler refuses. Production runs staging's release: the image and what it declares (its needs, description, API path and offered documents). A first promotion creates production's records from staging's; a later one keeps production's own settings and capacity and renders the files again, so only what the release changes differs. Resources rise to the image's minimum where it is above production's capacity; a minimum production's quota cannot hold at its replicas is refused. Equal digests are the same image regardless of tag: no files change. Different repositories require a reviewed Git edit. An older known build is labelled a rollback; database migrations are not reversed.
+or **Review promotion** in the console, which runs the typed promotion operation in-process and opens a held pull request. The console promotes the image its review showed: if staging selects another image when you confirm, or in the commit the job runs on, it refuses with `stale_review` and opens nothing, so refresh the review. The terminal review spelling is `swhurl-v2 promote --app <app> --env staging --image <image>@<digest> --open-pr --requested-by IDENTITY`; The required `--image` pins the reviewed staging image. Promotion always means staging → production, and v2 needs production's records to exist already. The command refuses a release staging does not select, a stale expectation, a user change on an instance with a volume, and anything the compiler refuses. Production runs staging's release: the image and what it declares (its needs, description, API path and offered documents). Promotion keeps production's own settings and capacity and renders the files again, so only what the release changes differs; first production creation is not modelled. Resources rise to the image's minimum where it is above production's capacity; a minimum production's quota cannot hold at its replicas is refused. Equal digests are the same image regardless of tag: no files change. Different repositories require a reviewed Git edit. An older known build is labelled a rollback; database migrations are not reversed.
 
 v2 copies nothing but the release: production's replicas, exposure, calls, subscriptions, egress, memory and volume stay its own, it has its own address, its own egress port and its own empty database, and staging must be what its records render (the command refuses a stale expectation).
 
@@ -1075,8 +1075,8 @@ All eleven app settings offer this effect; the PR includes the typed edit and th
 existing review credential). `app move` requires `--env` only in review mode as branch context, and
 still changes both environments. Optional `--expect COMMIT` pins the review's Git base, not an
 instance revision or a freshness assertion. See the canonical [review-effect contract](api-surface-review.md#t63-app-setting-review-effects)
-for accepted context, identity, destination and refusals. The console's forms and composite requests
-are unchanged; `change` remains available.
+for accepted context, identity, destination and refusals. Console forms run typed operations in-process;
+scale still combines replicas and memory, and connection forms retain calls and subscriptions.
 
 Every instance is rendered from three records and one compiled folder, which only v2 writes; Flux never applies a record:
 
@@ -1158,8 +1158,8 @@ checkout before opening the pull request. `--app`, `--env staging|prod` and a no
 identity are required; local `--records`, `--profile`, `--calls` and `--out` flags cannot be mixed in.
 Optional `--expect COMMIT` pins the Git base, not freshness; `--dry-run` still reads GitHub but writes
 nothing there. Repository/token defaults and all review context rules are the
-[canonical review contract](api-surface-review.md#t64-remove-review-effect). Console Uninstall and
-`change --kind remove` are unchanged. A real removal or review requires operator approval.
+[canonical review contract](api-surface-review.md#t64-remove-review-effect). Console Uninstall uses the
+same typed removal operation in-process and preserves its job action and branch spelling. A real removal or review requires operator approval.
 
 ### Test it yourself (offline fixtures only)
 

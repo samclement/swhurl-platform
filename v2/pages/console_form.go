@@ -8,10 +8,9 @@ import (
 	"strings"
 )
 
-// A console form's change: the fields an operator filled in, read as the flags v2's own command takes. Every refusal
-// here is the console's, decided before a job starts, in the words its forms have always used; a value the command
-// then refuses is the job's own line. The kinds are the change table's, so a form cannot ask for a change no branch
-// could carry.
+// A console form's change: typed fields for the operation resolved by the console before a job starts.
+// Pages keeps string IDs, not capability declarations; execution and branch ownership belong to the console.
+// Refusals here keep the form's words; a value the use case then refuses is the job's own line.
 
 // ConsoleFormFlags is one app form's change as v2 states it: a scale's replicas and memory and an access form's
 // exposure, calls and drops for a connection change, allows for an access change, the team an app belongs to, and the
@@ -42,21 +41,21 @@ var consoleAllow = regexp.MustCompile(`^(team:)?[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
 // the sentence names all three as v2's records do.
 var consoleExposures = []string{"private", "authenticated-web", "public"}
 
-// ConsoleFormChange reads one app form's fields as the change its kind names: "scale", "expose", "connect",
+// ConsoleFormChange reads one app form's fields as the change its operation names: "scale", "expose", "connect",
 // "disconnect", "allow", "team", "remove" or "promote". declared is the instance's own inventory from the records
 // (nil when it has none), and teams the registered teams; both are only read by the form that names them.
-func ConsoleFormChange(kind, name string, fields map[string][]string, declared *Inventory,
+func ConsoleFormChange(operation, name string, fields map[string][]string, declared *Inventory,
 	teams map[string]TeamInfo) (ConsoleFormFlags, error) {
-	if strings.HasPrefix(kind, "team-") {
-		return ConsoleTeamChange(kind, name, fields)
+	if strings.HasPrefix(operation, "team-") {
+		return ConsoleTeamChange(operation, name, fields)
 	}
-	return appChange(kind, name, fields, declared, teams)
+	return appChange(operation, name, fields, declared, teams)
 }
 
 // appChange reads one app instance's own form.
-func appChange(kind, name string, fields map[string][]string, declared *Inventory,
+func appChange(operation, name string, fields map[string][]string, declared *Inventory,
 	teams map[string]TeamInfo) (ConsoleFormFlags, error) {
-	switch kind {
+	switch operation {
 	case "scale":
 		return scaleFlags(fields)
 	case "expose":
@@ -211,14 +210,14 @@ func teamFlags(name string, fields map[string][]string, declared *Inventory, tea
 	return ConsoleFormFlags{Settings: []string{"team=" + team}, Team: team}, nil
 }
 
-// teamChange reads one team form: the name a change is to, and what it changes. A team's name and its new name are
-// DNS labels, because the branch and the registry both carry them; a channel's address is the command's to read on its
-// standard input, so it is never an argument, a page's text or a log line.
-func ConsoleTeamChange(kind, name string, fields map[string][]string) (ConsoleFormFlags, error) {
+// ConsoleTeamChange reads one team form: the name a change is to, and what it changes. A team's name and its new name are
+// DNS labels, because the branch and the registry both carry them; a channel's address stays private job input,
+// never a command-line argument, a page's text or a log line.
+func ConsoleTeamChange(operation, name string, fields map[string][]string) (ConsoleFormFlags, error) {
 	if !consoleName.MatchString(name) {
 		return ConsoleFormFlags{}, fmt.Errorf("team name: lowercase letters, digits and hyphens, at most 40 characters")
 	}
-	switch kind {
+	switch operation {
 	case "team-channel-set":
 		transport := strings.TrimSpace(field(fields, "transport"))
 		if transport == "" {
@@ -229,7 +228,7 @@ func ConsoleTeamChange(kind, name string, fields map[string][]string) (ConsoleFo
 		return ConsoleFormFlags{}, nil
 	}
 	found := ConsoleFormFlags{Description: strings.Join(strings.Fields(field(fields, "description")), " ")}
-	if kind == "team-add" {
+	if operation == "team-add" {
 		return found, nil
 	}
 	rename := strings.TrimSpace(field(fields, "rename"))

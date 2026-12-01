@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -353,5 +354,25 @@ func TestOnlyAStageThatHappenedHidesItsState(t *testing.T) {
 		if want := state == "done" || state == "reached"; settled != want {
 			t.Errorf("%s: settled = %v, want %v", state, settled, want)
 		}
+	}
+}
+
+// Persisted job actions predate the operation IDs; reading them must not rewrite history.
+func TestHistoricalJobActionsKeepTheirStages(t *testing.T) {
+	for _, action := range []string{"scale", "expose", "connect", "disconnect", "allow", "team", "remove", "promote"} {
+		t.Run(action, func(t *testing.T) {
+			pull := &Pull{State: "open", URL: pullURL}
+			current := stageJob(action, "web/prod", "succeeded")
+			historical := stageJob("v2-"+action, "web/prod", "succeeded")
+			if got, want := TrackOf(historical, pull, nil), TrackOf(current, pull, nil); !reflect.DeepEqual(got, want) {
+				t.Fatalf("historical track = %+v, want %+v", got, want)
+			}
+			if historical.Action != "v2-"+action {
+				t.Fatalf("history rewritten: %+v", historical)
+			}
+		})
+	}
+	if got := Landing("v2-remove", Observed{Read: true}, Render{}); got.State != "removed" {
+		t.Fatalf("historical removal = %+v", got)
 	}
 }

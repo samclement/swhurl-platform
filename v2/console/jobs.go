@@ -26,6 +26,7 @@ const (
 	jobLineChars   = 1_000
 	jobKeptMemory  = 50 // finished jobs kept in this process
 	jobSaveEvery   = 2 * time.Second
+	jobSaveTimeout = 5 * time.Second
 	jobForeignTTL  = 5 * time.Second
 	jobDrainPoll   = 500 * time.Millisecond
 )
@@ -41,6 +42,7 @@ type JobWork func(ctx context.Context, line func(string)) (link string, err erro
 // that runs each job and, once it has ended, by the console that sees its change merge and reach its end (Capture,
 // Reach), and the pods that are still alive. A store is best effort: a record that cannot be read or kept
 // never fails its job, so a console that cannot reach its ConfigMap still runs changes.
+// Implementations must return a write error from Save when its context is canceled.
 type JobStore interface {
 	// Load is every record the store holds, as written; anything malformed is not a job.
 	Load(ctx context.Context) ([]string, error)
@@ -90,8 +92,10 @@ type Jobs struct {
 // NewJobs is a registry with the records the store holds, and settles a job whose pod is gone.
 func NewJobs(ctx context.Context, inputs JobsInputs) *Jobs {
 	jobs := &Jobs{inputs: inputs, live: map[int]*pages.Job{}, before: map[int]pages.Job{}, ids: 1}
+	jobs.mu.Lock()
 	jobs.load(ctx)
 	jobs.settle(ctx)
+	jobs.mu.Unlock()
 	return jobs
 }
 
@@ -192,8 +196,8 @@ func (j *Jobs) Start(ctx context.Context, action, target, identity string, resum
 	j.forgetMemory()
 	forget := j.forgetStore()
 	started := *job
-	j.mu.Unlock()
 	j.save(ctx, started, forget)
+	j.mu.Unlock()
 	j.audit(JobEvent{ID: started.ID, Action: action, Target: target, Identity: identity, State: "started"})
 	go j.run(context.WithoutCancel(ctx), job, work)
 	return started, nil
@@ -216,11 +220,10 @@ func (j *Jobs) liner(ctx context.Context, job *pages.Job) func(string) {
 		if write {
 			saved = j.inputs.Now()
 		}
-		snapshot := *job
-		j.mu.Unlock()
 		if write {
-			j.save(ctx, snapshot, nil)
+			j.save(ctx, *job, nil)
 		}
+		j.mu.Unlock()
 	}
 }
 
@@ -235,8 +238,8 @@ func (j *Jobs) finish(ctx context.Context, job *pages.Job, link string, err erro
 		job.Lines = append(job.Lines, capLine(j.redact("[ERROR] "+err.Error())))
 	}
 	ended := *job
-	j.mu.Unlock()
 	j.save(ctx, ended, nil)
+	j.mu.Unlock()
 	j.audit(JobEvent{ID: ended.ID, Action: ended.Action, Target: ended.Unit, Identity: ended.Identity,
 		State: ended.State, Link: link, Duration: finished.Sub(ended.Started)})
 }
@@ -369,9 +372,8 @@ func (j *Jobs) amend(ctx context.Context, id int, change func(*pages.Job) bool) 
 	if !live {
 		j.before[id] = *job
 	}
-	kept := *job
+	j.save(ctx, *job, nil)
 	j.mu.Unlock()
-	j.save(ctx, kept, nil)
 }
 
 // Drain stops taking jobs and waits for the running ones, for the pod that is stopping; false if some outlast the
@@ -406,6 +408,7 @@ func (j *Jobs) anyRunning() bool {
 
 // save writes one job's record and deletes the ones the store no longer keeps. A failure is not the job's failure:
 // the record is for the operator reading the page afterwards, never the effect the job performs.
+// The caller holds mu through the bounded write so an older snapshot cannot overwrite a later mutation's record.
 func (j *Jobs) save(ctx context.Context, job pages.Job, forget []int) {
 	if j.inputs.Store == nil {
 		return
@@ -414,6 +417,8 @@ func (j *Jobs) save(ctx context.Context, job pages.Job, forget []int) {
 	for _, id := range forget {
 		records[id] = nil
 	}
+	ctx, cancel := context.WithTimeout(ctx, jobSaveTimeout)
+	defer cancel()
 	_ = j.inputs.Store.Save(ctx, records)
 }
 

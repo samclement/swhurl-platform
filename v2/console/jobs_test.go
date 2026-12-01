@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/samclement/swhurl-platform/v2/pages"
@@ -16,13 +17,14 @@ import (
 
 // jobRecords is a job store in memory: the records as written, which pods are alive, and every save it received.
 type jobRecords struct {
-	mu      sync.Mutex
-	records map[int]string
-	alive   map[string]bool
-	saves   []map[int]*string
-	loads   int
-	loadErr error
-	saveErr error
+	mu         sync.Mutex
+	records    map[int]string
+	alive      map[string]bool
+	saves      []map[int]*string
+	loads      int
+	loadErr    error
+	saveErr    error
+	beforeSave func(context.Context, map[int]*string) error
 }
 
 func newJobRecords() *jobRecords {
@@ -43,7 +45,12 @@ func (s *jobRecords) Load(context.Context) ([]string, error) {
 	return found, nil
 }
 
-func (s *jobRecords) Save(_ context.Context, records map[int]*string) error {
+func (s *jobRecords) Save(ctx context.Context, records map[int]*string) error {
+	if s.beforeSave != nil {
+		if err := s.beforeSave(ctx, records); err != nil {
+			return err
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.saves = append(s.saves, maps.Clone(records))
@@ -343,6 +350,142 @@ func TestJobsReadAnotherPodsRecords(t *testing.T) {
 	if twice := await(t, jobs, mine.ID, "succeeded").Reached; twice != reached {
 		t.Fatalf("reached twice: %q then %q", reached, twice)
 	}
+}
+
+// A pending terminal save cannot overwrite the target and reached time recorded after it.
+func TestJobOutcomesSurviveAPendingTerminalSave(t *testing.T) {
+	store := newJobRecords()
+	inputs, audit := jobInputs(store)
+	pending, release := make(chan struct{}), make(chan struct{})
+	var unblock sync.Once
+	releaseSave := func() { unblock.Do(func() { close(release) }) }
+	t.Cleanup(releaseSave)
+	store.beforeSave = func(_ context.Context, records map[int]*string) error {
+		for _, raw := range records {
+			if raw == nil {
+				continue
+			}
+			job, _ := decodeJob(*raw)
+			if job.State == "succeeded" && job.Target == nil && job.Reached == "" {
+				close(pending)
+				<-release
+			}
+		}
+		return nil
+	}
+	jobs := NewJobs(context.Background(), inputs)
+	started, err := jobs.Start(context.Background(), "promote", "web/prod", "x", nil,
+		func(context.Context, func(string)) (string, error) { return "https://github.com/o/r/pull/41", nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-pending:
+	case <-time.After(2 * time.Second):
+		t.Fatal("terminal save never started")
+	}
+	// The store is blocked inside the terminal Save: no later mutation may acquire the registry lock yet.
+	if jobs.mu.TryLock() {
+		jobs.mu.Unlock()
+		releaseSave()
+		audit.awaitFinished(t)
+		t.Fatal("terminal state was released before its store write completed; outcomes can overtake it")
+	}
+	target := pages.Render{Records: "records-1", Settings: "settings-1", Digest: "sha256:x"}
+	amending, amended := make(chan struct{}), make(chan struct{})
+	go func() {
+		close(amending)
+		jobs.Capture(context.Background(), started.ID, target)
+		jobs.Reach(context.Background(), started.ID)
+		close(amended)
+	}()
+	<-amending
+	releaseSave()
+	audit.awaitFinished(t)
+	select {
+	case <-amended:
+	case <-time.After(2 * time.Second):
+		t.Fatal("outcomes never saved after terminal save completed")
+	}
+	kept := store.kept(t, started.ID)
+	live, _ := jobs.Get(context.Background(), started.ID)
+	if kept.State != "succeeded" || kept.Target == nil || *kept.Target != target || kept.Reached == "" ||
+		kept.Reached != live.Reached {
+		t.Fatalf("terminal save overwrote outcomes: kept %+v, live %+v", kept, live)
+	}
+}
+
+// A stalled background save reaches its own deadline before releasing the registry, without failing the job.
+func TestJobsBoundStalledSavesAndKeepFailuresBestEffort(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		store := newJobRecords()
+		inputs, audit := jobInputs(store)
+		var failures []error
+		store.beforeSave = func(ctx context.Context, records map[int]*string) error {
+			raw := records[1]
+			if raw == nil {
+				return nil
+			}
+			job, _ := decodeJob(*raw)
+			if job.Running() {
+				return nil
+			}
+			if _, bounded := ctx.Deadline(); !bounded {
+				return errors.New("save has no deadline")
+			}
+			<-ctx.Done()
+			failures = append(failures, ctx.Err())
+			return ctx.Err()
+		}
+		jobs := NewJobs(context.Background(), inputs)
+		began := time.Now()
+		started, err := jobs.Start(context.Background(), "promote", "web/prod", "x", nil,
+			func(context.Context, func(string)) (string, error) { return "", nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		<-audit.finished
+		if elapsed := time.Since(began); elapsed != jobSaveTimeout {
+			t.Fatalf("terminal save took %s, want %s", elapsed, jobSaveTimeout)
+		}
+		// An outcome's timed-out save is lost from storage, but stays in memory and does not wedge readers.
+		jobs.Reach(context.Background(), started.ID)
+		if elapsed := time.Since(began); elapsed != 2*jobSaveTimeout {
+			t.Fatalf("terminal and outcome saves took %s, want %s", elapsed, 2*jobSaveTimeout)
+		}
+		live, _ := jobs.Get(context.Background(), started.ID)
+		if live.State != "succeeded" || live.Reached == "" || len(jobs.Recent(context.Background())) != 1 {
+			t.Fatalf("job did not finish in memory: %+v", live)
+		}
+		if kept := store.kept(t, started.ID); kept.State != "running" || kept.Reached != "" {
+			t.Fatalf("timed-out writes reached storage: %+v", kept)
+		}
+		if len(failures) != 2 || !errors.Is(failures[0], context.DeadlineExceeded) ||
+			!errors.Is(failures[1], context.DeadlineExceeded) {
+			t.Fatalf("save failures: %v", failures)
+		}
+		// An earlier caller deadline must win over the save's own limit.
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		jobs.Capture(ctx, started.ID, pages.Render{Digest: "sha256:x"})
+		if elapsed := time.Since(began); elapsed != 2*jobSaveTimeout+time.Second {
+			t.Fatalf("save ignored caller deadline: elapsed %s", elapsed)
+		}
+		if len(failures) != 3 || !errors.Is(failures[2], context.DeadlineExceeded) {
+			t.Fatalf("caller deadline failure: %v", failures)
+		}
+		if live, _ := jobs.Get(context.Background(), started.ID); live.Target == nil || store.kept(t, started.ID).Target != nil {
+			t.Fatal("failed capture must stay in memory only")
+		}
+		if _, err := jobs.Start(context.Background(), "reconcile", "gw", "x", nil,
+			func(context.Context, func(string)) (string, error) { return "", nil }); err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		if !jobs.Drain(time.Second) {
+			t.Fatal("timed-out save prevented draining")
+		}
+	})
 }
 
 // An earlier pod's record, written before the console kept outcomes, is reached and given its target here; both

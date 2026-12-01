@@ -616,6 +616,8 @@ form retains `new app and repository` (and historical resume jobs retain `finish
 `connect` carries calls and subscriptions. Stored current and versioned labels remain readable
 without rewriting history, inferring targets or resuming a job with no resumable choices.
 
+Job mutations and persistence are serialized so concurrent starts, completions and outcome amendments cannot reorder stored state; each best-effort save has a five-second deadline, so a canceled or timed-out write can leave the latest outcome absent from storage ([implementation and regression tests](current-state.md#console-job-persistence-ordering-offline-1-december-2026)).
+
 These baseline contracts remain in force after the routing and job execution migration.
 T6 is offline-complete; live promotion remains unexercised.
 

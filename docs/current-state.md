@@ -2,6 +2,30 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Console job-persistence ordering offline (1 December 2026)
+
+- At `c5840b37`, `go test -race ./console -run '^TestJobsReadAnotherPodsRecords$' -count=10000`
+  failed seven times: `Reached` was present in memory but absent in the stored record. This was a logical
+  ordering race, not a race-detector report: `finish` unlocked before saving its terminal snapshot, allowing
+  that stale save to overwrite newer `Capture` or `Reach` outcomes.
+- The [shared persistence path](../v2/console/jobs.go) keeps the registry lock through every store write,
+  preserving mutation order for starts, output, completion, settlement and outcome amendments. Each save
+  receives a five-second context deadline (or an earlier caller cancellation); the store must return when
+  canceled, and the lock stays held until it returns. Failed saves remain best effort: the job can succeed
+  in memory while its latest outcome is absent from storage after a cancellation or timeout.
+- [The ordering regression](../v2/console/jobs_test.go) blocks the terminal save on a channel, checks that
+  the registry lock cannot be acquired before that write returns, then releases it and verifies stored
+  outcomes. No scheduling window decides the result: restoring the old unlock-before-save ordering in a
+  Go overlay failed all ten race-enabled runs at the lock assertion. A virtual-time stalled-store test
+  verifies terminal and outcome saves each expire after five seconds, Get/Recent/Start/Drain still work,
+  an earlier caller deadline wins, and failed writes do not reach storage. Removing the save deadline or
+  replacing the caller context with a background context each failed all ten overlay runs. Both new tests
+  passed 1,000 race-enabled repetitions after rebasing onto `6e4af1f8`; the original failing test passed
+  10,000 and the full console package passed `go test -race ./console -count=100` (from `v2/`).
+  Overlays left the working files untouched.
+- `make check`, `make check-v2`, `make check-docs` and `git diff --check` passed after the rebase.
+  Offline verification only: no deployment, cluster, reconciliation or browser checks were performed.
+
 ## T7 delivered offline only (1 December 2026)
 
 - Task 158 (T7.5) records T7 as **delivered offline only**: `api --json` carries the capability

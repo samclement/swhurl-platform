@@ -9,7 +9,7 @@ import (
 )
 
 // appReview decodes each operation's own argv into the existing review declaration and steps. Composite scale and
-// connect requests keep their grammar on change and the console; setting commands state just one setting each.
+// connect requests keep their grammar in the console; setting commands state just one setting each.
 func (r request) appReview() *changeSpec {
 	s := *r.review
 	s.app, s.env, s.revision = r.app, r.env, r.expected

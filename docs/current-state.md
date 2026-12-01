@@ -2,6 +2,31 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Legacy change command removed offline (1 December 2026)
+
+- **Owning capability: console**, with the CLI’s shared review publisher at the edge. Task 148
+  (T6.12), against base `27c9dc23f04d`, removes the legacy `change` verb’s dispatcher, usage,
+  named inputs and flags, and its API/allocation entry. There is no alias. `--open-pr` effects
+  and in-process console jobs retain `changeSpec`, `openChange`, `changeApplied` and the typed
+  step runner. `records render`, `status` and `verify` retain `--revision`; reviews use `--expect`.
+- The legacy command and parity test files are deleted. Their shared fake-boundary fixtures
+  move into the retained review suite; app, create, remove, promote and team tests assert
+  outcomes, carried files, identity/base and dry-run isolation without invoking a deleted command.
+  `TestChangeVerbIsRefused` checks unknown-command dispatch and exit 2 before I/O. API and
+  route allocations now classify the typed operations the console actually uses; all 16 IDs,
+  scale/connect composites, branch names and historical job actions remain unchanged.
+- Baseline review-effect tests passed before edits. The pinned offline command/console/pages
+  suite passed after deletion. `make check-v2` passed (format, vet, all Go tests, architecture/API
+  guardrails, and 172 platform plus 27 fixture rendered files unchanged); `make check` passed
+  repository, app policy, collector configuration/log fixtures, lint, codegraph and docs gates.
+  Standalone `make check-apps`, `make check-docs`, the focused command-absence check and
+  `git diff --check` also passed. The API snapshot `v2/archtest/api.txt` needs no change:
+  no exported contract was removed.
+- Nothing live changed: no cluster, registry, GitHub, credential or deployment action. One
+  approved live promotion remains **unexercised** and operator-gated. Next is T6.13’s offline
+  completion record and explicit live-acceptance gate. The [v2 status](v2-status.md#where-it-stands)
+  row and [workstream registry](workstreams.md) now name the removed verb and next gate.
+
 ## Console jobs carry resolved operations offline (1 December 2026)
 
 - **Owning capability: console.** Task 146 (T6.10c), against base `483cbaea0185`,

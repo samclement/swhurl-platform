@@ -83,11 +83,6 @@ const usage = `usage:
       [--repository OWNER/REPO] [--expect BASE_COMMIT] [--dry-run]
   swhurl-v2 create --records DIR --app APPLICATION --team TEAM --image REPO:<run>-<commit> --profile PROFILE.json \
       --out DIR [--exposure GRANT]
-  swhurl-v2 change --kind KIND (--app APPLICATION --env ENVIRONMENT | --team TEAM) --requested-by IDENTITY \
-      [--repository OWNER/REPO] [--revision COMMIT] [--replicas N] [--limit MiB] [--exposure EXPOSURE] \
-      [--team TEAM] [--call APP] [--subscribe APP.EVENT] [--drop-call APP] [--drop-subscription APP.EVENT] \
-      [--allow NAME] [--disallow NAME] [--grant HOST] [--drop-grant HOST] \
-      [--description TEXT] [--rename NEW] [--transport ntfy] [--image REPO:TAG] [--preface TEXT] [--dry-run]
   swhurl-v2 app-repo --app NAME --type TYPE --team TEAM [--stack STACK] [--description TEXT] \
       [--exposure EXPOSURE] [--replicas N] [--limit MiB] [--call APP] [--subscribe APP.EVENT] [--allow NAME] \
       [--grant HOST] --requested-by IDENTITY [--repository OWNER/REPO] [--owner OWNER] [--hook-host HOST] \
@@ -587,8 +582,7 @@ func awsCredentials() (s3.Credentials, bool) {
 }
 
 // commands is every command and the step that runs it, in one table so the dispatcher and the usage check cannot
-// disagree. It is a function rather than a variable because a change runs the commands it names: a table a command's
-// own body refers to would otherwise depend on itself.
+// disagree. It is a function rather than a variable because command bodies refer to this table.
 func commands() map[string]func(cli, request) int {
 	return map[string]func(cli, request) int{
 		"release id":              func(c cli, r request) int { return c.releaseID(r.release) },
@@ -637,7 +631,6 @@ func commands() map[string]func(cli, request) int {
 		"app flag set":            cli.flags,
 		"app flag clear":          cli.flags,
 		"console":                 cli.console,
-		"change":                  cli.change,
 		"app-repo":                cli.appRepo,
 		"app-hooks":               cli.appHooks,
 		"unit":                    cli.unit,
@@ -671,7 +664,7 @@ type request struct {
 	replicas, limit                               string
 	appType, stack, owner, hookHost, contractPath string
 	resume                                        bool
-	// spec is a change's own flags; no other command reads it.
+	// spec holds app-repo inputs; review holds the inputs shared by --open-pr effects.
 	spec                                        *changeSpec
 	review                                      *changeSpec
 	action, description, rename, transport      string
@@ -866,8 +859,6 @@ func (r *request) registerRecordFlags(flags *flag.FlagSet, command string) bool 
 // registerChangeFlags is the flags of the commands that change or compile one instance's records.
 func (r *request) registerChangeFlags(flags *flag.FlagSet, command string) bool {
 	switch command {
-	case "change":
-		r.registerChangeCommand(flags)
 	case "app scale", "app memory", "app expose", "app connect", "app disconnect", "app subscribe", "app unsubscribe",
 		"app allow", "app disallow", "app egress", "app move":
 		r.registerAppOperationFlags(flags, command)
@@ -1245,7 +1236,6 @@ var requiredFlags = map[string]func(*request) []string{
 	"app flag set":            (*request).flagsNamed,
 	"app flag clear":          (*request).flagsNamed,
 	"console":                 (*request).consoleNamed,
-	"change":                  (*request).changeNamed,
 	"app-repo":                (*request).appRepoNamed,
 	"app-hooks":               func(r *request) []string { return []string{r.records, r.owner, r.hookHost} },
 	"unit":                    (*request).unitNamed,

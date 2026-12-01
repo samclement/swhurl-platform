@@ -183,8 +183,8 @@ func TestAllocationBindsEveryCommand(t *testing.T) {
 		t.Fatalf("parsed %v, dispatched %v", slices.Sorted(maps.Keys(registered)), slices.Sorted(maps.Keys(commands())))
 	}
 	delete(registered, "api")
-	if len(registered) != 51 {
-		t.Errorf("%d commands besides api, want 51", len(registered))
+	if len(registered) != 50 {
+		t.Errorf("%d commands besides api, want 50", len(registered))
 	}
 	for _, problem := range allocationProblems(registered, commandAllocation) {
 		t.Error(problem)
@@ -342,16 +342,11 @@ func stepFunc(funcs map[string]*ast.FuncDecl, step string) *ast.FuncDecl {
 // from the value: a console kind it opens, or refused because the console opens no such kind.
 func TestAllocationSelectorsAreTheDispatchedOnes(t *testing.T) {
 	funcs := sourceFuncs(t)
-	kindNames := []string{}
-	for _, one := range console.Changes() {
-		kindNames = append(kindNames, one.ID)
-	}
 	teamActionNames := []string{}
 	for action := range teamActions {
 		teamActionNames = append(teamActionNames, string(action))
 	}
 	admitted := map[string][]string{
-		"change":                             kindNames,
 		"unit":                               slices.Collect(maps.Keys(unitActions)),
 		"team":                               teamActionNames,
 		"POST /units/{unit}/{action}":        slices.Collect(maps.Keys(unitActions)),
@@ -447,8 +442,8 @@ func TestAllocationKindsAreDeclaredByTheirOwners(t *testing.T) {
 	}
 }
 
-// A route names the command that runs the same thing exactly where the classification says the console runs it, and
-// says what that command says: its spelling, or selectors the command's own allocation has.
+// A route's spelling or resolved selectors cover the commands that run the same operations, exactly where the
+// classification offers the console surface. Composite forms can cover more than one command.
 func TestAllocationRoutesRunTheirCommands(t *testing.T) {
 	byCommand := map[string]allocated{}
 	for _, one := range commandAllocation {
@@ -462,22 +457,31 @@ func TestAllocationRoutesRunTheirCommands(t *testing.T) {
 	}
 	ran := map[string]bool{}
 	for _, route := range routeAllocation {
+		spellings := strings.Split(route.spelling, ", ")
+		for _, selected := range route.selectors {
+			if selected.refused != "" {
+				continue
+			}
+			spelling := selected.spelling
+			if selected.kind != "" {
+				spelling = kindOperations[selected.kind].spelling
+			}
+			for _, one := range strings.Split(spelling, ", ") {
+				spellings = append(spellings, one)
+				if !slices.ContainsFunc(route.commands, func(name string) bool {
+					return strings.HasPrefix(one, byCommand[name].spelling)
+				}) {
+					t.Errorf("%s: selector %+v has no command for %s", route.binding, selected, one)
+				}
+			}
+		}
 		for _, name := range route.commands {
 			ran[name] = true
-			command := byCommand[name]
-			if !onConsole[name] || !slices.ContainsFunc(strings.Split(route.spelling, ", "), func(spelling string) bool {
+			command, found := byCommand[name]
+			if !found || !onConsole[name] || !slices.ContainsFunc(spellings, func(spelling string) bool {
 				return strings.HasPrefix(spelling, command.spelling)
 			}) {
-				t.Errorf("%s runs %s (%q), which the classification or its spelling %q does not say", route.binding,
-					name, route.spelling, command.spelling)
-			}
-			for _, selected := range route.selectors {
-				if !slices.ContainsFunc(command.selectors, func(own dispatched) bool {
-					return selected.refused != "" || (selected.kind != "" && own.kind == selected.kind) ||
-						(selected.spelling != "" && own == selected)
-				}) {
-					t.Errorf("%s: %+v is not a selector of %s", route.binding, selected, name)
-				}
+				t.Errorf("%s runs %s, which the classification or its spellings %v do not say", route.binding, name, spellings)
 			}
 		}
 	}

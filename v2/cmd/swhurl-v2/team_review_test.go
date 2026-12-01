@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -19,16 +18,16 @@ import (
 // Each action keeps its record grammar and JSON; review carries exactly the same registry/routes/Secrets.
 func TestTeamReviewEffects(t *testing.T) {
 	for _, test := range []struct {
-		action, team, kind string
-		values             []string
+		action, team string
+		values       []string
 	}{
-		{"add", "payments", "team-add", []string{"--description", "Payments"}},
-		{"describe", "spare", "team-edit", []string{"--description", "Spare parts"}},
-		{"describe", "spare", "team-edit", nil},
-		{"rename", "spare", "team-edit", []string{"--rename", "billing"}},
-		{"remove", "spare", "team-remove", nil},
-		{"channel", "demo", "team-channel-set", nil},
-		{"drop-channel", "ops", "team-channel-remove", nil},
+		{"add", "payments", []string{"--description", "Payments"}},
+		{"describe", "spare", []string{"--description", "Spare parts"}},
+		{"describe", "spare", nil},
+		{"rename", "spare", []string{"--rename", "billing"}},
+		{"remove", "spare", nil},
+		{"channel", "demo", nil},
+		{"drop-channel", "ops", nil},
 	} {
 		t.Run(test.action+strings.Join(test.values, ""), func(t *testing.T) {
 			args := append([]string{"team", "--team", test.team, "--action", test.action}, test.values...)
@@ -96,14 +95,6 @@ func TestTeamReviewEffects(t *testing.T) {
 			}
 			if len(p.Trees[0].Entries) != changed {
 				t.Fatalf("review carried %d entries, record changed %d", len(p.Trees[0].Entries), changed)
-			}
-			legacy := append([]string{"change", "--kind", test.kind, "--team", test.team, "--requested-by", "operator@example.test"}, test.values...)
-			if test.action == "rename" {
-				legacy = append(legacy, "--description", "spare")
-			}
-			status, _, diagnostic, _, other := parityRun(t, legacy...)
-			if status != 0 || !reflect.DeepEqual(p.Blobs, other.Blobs) || !reflect.DeepEqual(p.Trees, other.Trees) {
-				t.Fatalf("legacy parity: %d %s", status, diagnostic)
 			}
 			status, out, diagnostic, _, dry := parityRun(t, append(review, "--dry-run")...)
 			if status != 0 || !strings.Contains(out, "Dry run: would commit") || strings.Contains(out+diagnostic, teamAddress) || len(dry.Blobs)+len(dry.Trees)+len(dry.Commits)+len(dry.Refs)+len(dry.Pulls) != 0 {

@@ -191,6 +191,8 @@ creates records and renders the whole tree in a temporary Git checkout before pu
 not freshness. This does not create an app repository or deploy it. Record mode's JSON report and
 separate render step are unchanged.
 
+Review is an effect of these typed operations, not a separate `change` command.
+
 #### Test it yourself: create (offline fixtures only)
 
 Run with `!` from the repository root; GitHub, image registry and encryption are fakes, with no

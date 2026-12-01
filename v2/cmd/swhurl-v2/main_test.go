@@ -510,3 +510,18 @@ func TestCompileReadsTheOffersFolderItIsGiven(t *testing.T) {
 		t.Fatalf("the document was not written beside the manifests: %v", err)
 	}
 }
+
+// The retired verb is unknown even with formerly valid flags; it cannot reach I/O.
+func TestChangeVerbIsRefused(t *testing.T) {
+	for _, args := range [][]string{{"change"}, {"change", "--help"}, {"change", "--kind", "scale", "--app", "demo-orders", "--env", "staging", "--replicas", "3", "--requested-by", "operator@example.test"}} {
+		r, outcome := parse(args)
+		if outcome != misuse || r.command != "" {
+			t.Fatalf("%v: outcome=%v command=%q", args, outcome, r.command)
+		}
+		var out, diagnostic bytes.Buffer
+		c := cli{readFile: func(string) ([]byte, error) { t.Fatal("file I/O"); return nil, nil }, getenv: func(string) string { t.Fatal("environment I/O"); return "" }}
+		if status := runWith(args, &out, &diagnostic, c); status != 2 || out.Len() != 0 || !strings.Contains(diagnostic.String(), "usage") {
+			t.Fatalf("%v: status=%d out=%q diagnostic=%q", args, status, out.String(), diagnostic.String())
+		}
+	}
+}

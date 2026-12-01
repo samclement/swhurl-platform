@@ -1,9 +1,12 @@
 package main
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -12,10 +15,13 @@ import (
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
+	"github.com/samclement/swhurl-platform/v2/adapters/registry"
+	"github.com/samclement/swhurl-platform/v2/adapters/registry/registrytest"
+	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// Each argv reaches the same declaration and typed steps as change, both for a fake-GitHub dry run and publication.
+// Each argv reaches the same declaration and typed steps for both a fake-GitHub dry run and publication.
 // The record effect keeps its report and states the same fact; review additionally renders the whole pinned tree.
 func TestAppSettingReviewEffects(t *testing.T) {
 	tree := parityTree(t)
@@ -33,20 +39,20 @@ func TestAppSettingReviewEffects(t *testing.T) {
 	tree["v2-records/demo-orders/staging/instance.json"] = string(data)
 	tree["v2-records/demo-orders/staging/events.sops.yaml"] = "sops:\n"
 	for _, test := range []struct {
-		command, kind      string
-		flags, changeFlags []string
+		command string
+		flags   []string
 	}{
-		{"scale", "scale", []string{"--replicas", "3"}, []string{"--replicas", "3"}},
-		{"memory", "scale", []string{"--limit", "256"}, []string{"--limit", "256"}},
-		{"expose", "expose", []string{"--exposure", "authenticated-web"}, []string{"--exposure", "authenticated-web"}},
-		{"connect", "connect", []string{"--call", "billing"}, []string{"--call", "billing"}},
-		{"disconnect", "disconnect", []string{"--call", "demo-caller"}, []string{"--drop-call", "demo-caller"}},
-		{"subscribe", "connect", []string{"--event", "billing.charged"}, []string{"--subscribe", "billing.charged"}},
-		{"unsubscribe", "disconnect", []string{"--event", "demo-shop.order"}, []string{"--drop-subscription", "demo-shop.order"}},
-		{"allow", "allow", []string{"--name", "team:ops"}, []string{"--allow", "team:ops"}},
-		{"disallow", "allow", []string{"--name", "team:demo"}, []string{"--disallow", "team:demo"}},
-		{"egress", "egress", []string{"--grant", "NEW.EXAMPLE.TEST.:443", "--drop-grant", "old.example.test"}, []string{"--grant", "NEW.EXAMPLE.TEST.:443", "--drop-grant", "old.example.test"}},
-		{"move", "team", []string{"--team", "ops"}, []string{"--team", "ops"}},
+		{"scale", []string{"--replicas", "3"}},
+		{"memory", []string{"--limit", "256"}},
+		{"expose", []string{"--exposure", "authenticated-web"}},
+		{"connect", []string{"--call", "billing"}},
+		{"disconnect", []string{"--call", "demo-caller"}},
+		{"subscribe", []string{"--event", "billing.charged"}},
+		{"unsubscribe", []string{"--event", "demo-shop.order"}},
+		{"allow", []string{"--name", "team:ops"}},
+		{"disallow", []string{"--name", "team:demo"}},
+		{"egress", []string{"--grant", "NEW.EXAMPLE.TEST.:443", "--drop-grant", "old.example.test"}},
+		{"move", []string{"--team", "ops"}},
 	} {
 		t.Run(test.command, func(t *testing.T) {
 			runReview := func(args []string) (int, string, string, *githubtest.PublisherFake) {
@@ -56,20 +62,15 @@ func TestAppSettingReviewEffects(t *testing.T) {
 				return status, out, diagnostic, publisher
 			}
 			args := append([]string{"app", test.command, "--app", "demo-orders", "--env", "staging", "--open-pr", "--requested-by", "operator@example.test"}, test.flags...)
-			legacy := append([]string{"change", "--kind", test.kind, "--app", "demo-orders", "--env", "staging", "--requested-by", "operator@example.test"}, test.changeFlags...)
 			var published *githubtest.PublisherFake
 			for _, dry := range []bool{true, false} {
-				one, old := append([]string{}, args...), append([]string{}, legacy...)
+				one := append([]string{}, args...)
 				if dry {
-					one, old = append(one, "--dry-run"), append(old, "--dry-run")
+					one = append(one, "--dry-run")
 				}
 				status, out, diagnostic, publisher := runReview(one)
-				oldStatus, oldOut, oldDiagnostic, oldPublisher := runReview(old)
-				if status != 0 || oldStatus != 0 {
-					t.Fatalf("new/old status %d/%d: %s%s / %s%s", status, oldStatus, out, diagnostic, oldOut, oldDiagnostic)
-				}
-				if got, want := parityTranscript(status, out, diagnostic, publisher), parityTranscript(oldStatus, oldOut, oldDiagnostic, oldPublisher); got != want {
-					t.Fatalf("review differs from existing declaration:\n%s\nwant:\n%s", got, want)
+				if status != 0 || diagnostic != "" {
+					t.Fatalf("status=%d: %s%s", status, out, diagnostic)
 				}
 				if dry {
 					if len(publisher.Blobs)+len(publisher.Trees)+len(publisher.Commits)+len(publisher.Refs)+len(publisher.Pulls) != 0 || !strings.Contains(out, "Dry run") {
@@ -250,5 +251,189 @@ func TestAppReviewFailuresWriteNothing(t *testing.T) {
 	written, err := kernel.DecodeInstance(publishedContents(t, publisher)["v2-records/demo-orders/staging/instance.json"])
 	if err != nil || len(written.Grants.Egress) != 0 || !strings.Contains(publisher.Pulls[0].Body, "--drop-grant old.example.test") {
 		t.Fatalf("last host not dropped: %+v %v", written.Grants, err)
+	}
+}
+
+const changeRevision = "0123456789abcdef0123456789abcdef01234567"
+
+const parityReviewed = "ghcr.io/samclement/demo-orders@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+func changeTreeFiles(t *testing.T) map[string]string {
+	t.Helper()
+	return map[string]string{
+		"v2-records/demo-orders/staging/instance.json": string(fixture(t, "staging.json")),
+		"v2-records/demo-orders/staging/release.json":  string(fixture(t, "r42.json")),
+		"v2-records/demo-orders/app.json":              string(fixture(t, "app.json")),
+		"v2-records/teams.json":                        `{"schemaVersion":1,"teams":{"demo":{"description":"demo"}}}`,
+		"v2-records/calls.json":                        `{"kind":"v2-calls","version":1,"revision":"` + changeRevision + `","pairs":[]}`,
+		"platform/egress/allocation.json":              `{"kind":"v2-egress","version":1,"revision":"` + changeRevision + `","instances":[]}`,
+		"v2/testdata/profile.json":                     string(fixture(t, "profile.json")),
+	}
+}
+
+func changeTarball(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var archive bytes.Buffer
+	gzipped := gzip.NewWriter(&archive)
+	written := tar.NewWriter(gzipped)
+	for path, body := range files {
+		header := &tar.Header{Name: "owner-repo-" + changeRevision[:7] + "/" + path, Mode: 0o755,
+			Size: int64(len(body)), Typeflag: tar.TypeReg}
+		if err := written.WriteHeader(header); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := written.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := written.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gzipped.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return archive.Bytes()
+}
+
+func changeSources(t *testing.T) (*githubtest.ConsoleFake, *githubtest.PublisherFake) {
+	t.Helper()
+	source := &githubtest.ConsoleFake{Commit: changeRevision, Archive: changeTarball(t, changeTreeFiles(t))}
+	return source, githubtest.NewPublisher(githubtest.PublisherScenario())
+}
+
+func changeRun(t *testing.T, source *githubtest.ConsoleFake, publisher *githubtest.PublisherFake,
+	args ...string) (int, string, string) {
+	t.Helper()
+	var stdout, diagnostic bytes.Buffer
+	c := cli{readFile: os.ReadFile, writer: files.Disk{}, consoleSource: source, publisher: publisher,
+		stdin: strings.NewReader(""),
+		getenv: func(name string) string {
+			switch name {
+			case consoleTokenEnv:
+				return "fixture-token"
+			case consoleRepositoryEnv:
+				return "owner/repo"
+			}
+			return ""
+		}}
+	status := runWith(args, &stdout, &diagnostic, c)
+	return status, stdout.String(), diagnostic.String()
+}
+
+func parityTree(t *testing.T) map[string]string {
+	t.Helper()
+	tree := changeTreeFiles(t)
+	tree["v2-records/demo-orders/prod/instance.json"] = string(fixture(t, "prod.json"))
+	tree["v2-records/demo-orders/prod/release.json"] = string(fixture(t, "r41.json"))
+	tree["v2-records/demo-caller/app.json"] = `{"schemaVersion":1,"application":"demo-caller","team":"demo"}`
+	release := strings.ReplaceAll(string(fixture(t, "r42.json")), "demo-orders", "demo-caller")
+	tree["v2-records/demo-caller/staging/release.json"] = release
+	tree["v2-records/demo-caller/staging/instance.json"] = parityCaller(t, release)
+	tree["v2-records/teams.json"] = `{"schemaVersion":1,"teams":{"demo":{"description":"demo"},` +
+		`"ops":{"description":"ops","channel":{"name":"ops","transport":"ntfy"}},"spare":{"description":"spare"}}}`
+	tree["platform/notify/channels/channel-ops.sops.yaml"] = "address: ENC[fixture]\n"
+	dir := t.TempDir()
+	for path, body := range tree {
+		writeParityFile(t, filepath.Join(dir, path), []byte(body))
+	}
+	var stdout, diagnostic bytes.Buffer
+	if status := run([]string{"records", "render", "--records", filepath.Join(dir, "v2-records"), "--profile",
+		filepath.Join(dir, "v2/testdata/profile.json"), "--out", dir, "--revision", changeRevision},
+		&stdout, &diagnostic, os.ReadFile, files.Disk{}); status != 0 {
+		t.Fatalf("the parity tree does not render: %s", &diagnostic)
+	}
+	rendered := map[string]string{}
+	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		body, err := os.ReadFile(path)
+		relative, _ := filepath.Rel(dir, path)
+		rendered[filepath.ToSlash(relative)] = string(body)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rendered
+}
+
+func parityCaller(t *testing.T, release string) string {
+	t.Helper()
+	bundle, err := kernel.DecodeRelease([]byte(release))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := bundle.ID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := map[string]any{}
+	if err := json.Unmarshal(fixture(t, "staging.json"), &record); err != nil {
+		t.Fatal(err)
+	}
+	record["application"], record["release"], record["calls"] = "demo-caller", string(id), []string{"demo-orders"}
+	data, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func writeParityFile(t *testing.T, path string, body []byte) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func parityRun(t *testing.T, args ...string) (int, string, string, *githubtest.ConsoleFake, *githubtest.PublisherFake) {
+	t.Helper()
+	source := &githubtest.ConsoleFake{Commit: changeRevision, Archive: changeTarball(t, parityTree(t))}
+	publisher := githubtest.NewPublisher(githubtest.PublisherScenario())
+	images := registrytest.New(registrytest.Scenario{Tags: []string{createTag},
+		Images: map[string]registry.Image{createTag: {Digest: createDigest,
+			MediaType: "application/vnd.oci.image.manifest.v1+json",
+			Labels: map[string]string{"platform.swhurl.com/declaration": createLabel,
+				"org.opencontainers.image.revision": createCommit}}}})
+	var stdout, diagnostic bytes.Buffer
+	c := cli{readFile: os.ReadFile, writer: files.Disk{}, consoleSource: source, publisher: publisher,
+		stdin:      strings.NewReader(teamAddress + "\n"),
+		seed:       func() ([32]byte, error) { return [32]byte{3}, nil },
+		encrypter:  sopstest.New(),
+		registries: func(string) (registry.Reader, error) { return images, nil },
+		getenv: func(name string) string {
+			return map[string]string{consoleTokenEnv: "fixture-token", consoleRepositoryEnv: "owner/repo"}[name]
+		}}
+	status := runWith(args, &stdout, &diagnostic, c)
+	return status, stdout.String(), diagnostic.String(), source, publisher
+}
+
+func TestOpenChangeAnswersThePullRequest(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		source, publisher := changeSources(t)
+		var stdout, diagnostic bytes.Buffer
+		c := cli{out: &stdout, diagnostic: &diagnostic, readFile: os.ReadFile, writer: files.Disk{},
+			consoleSource: source, publisher: publisher, stdin: strings.NewReader(""),
+			getenv: func(name string) string {
+				return map[string]string{consoleTokenEnv: "fixture-token", consoleRepositoryEnv: "owner/repo"}[name]
+			}}
+		opened, status := c.openChange(&changeSpec{kind: "scale", app: "demo-orders", env: "staging",
+			replicas: "3", requestedBy: "operator@example.test", dryRun: dryRun})
+		want := githubtest.PublisherScenario().PullURL
+		if dryRun {
+			want = ""
+		}
+		if status != 0 || opened != want {
+			t.Errorf("dry run %v: opened %q (%d), want %q: %s", dryRun, opened, status, want, &diagnostic)
+		}
+		// each typed step reports its one line, and no command's report reaches the job's log
+		if !strings.Contains(stdout.String(), "demo-orders/staging replicas: ") ||
+			!strings.Contains(stdout.String(), "render: ") || strings.Contains(stdout.String(), `"kind"`) {
+			t.Errorf("dry run %v printed:\n%s", dryRun, &stdout)
+		}
 	}
 }

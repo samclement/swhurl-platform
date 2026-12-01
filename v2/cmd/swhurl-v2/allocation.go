@@ -73,15 +73,6 @@ var kindOperations = map[string]kindOperation{
 	"deploy":              {deliveryrules.DeployDeclaration, "app deploy"},
 }
 
-// byKind selects every console kind by its own name, as change --kind does.
-func byKind(names ...string) []dispatched {
-	found := make([]dispatched, 0, len(names))
-	for _, name := range names {
-		found = append(found, dispatched{value: name, kind: name})
-	}
-	return found
-}
-
 // commandAllocation is every command the dispatcher runs except api, which only describes them.
 var commandAllocation = []allocated{
 	{binding: "release id", step: "c.releaseID", spelling: "release id"},
@@ -134,10 +125,6 @@ var commandAllocation = []allocated{
 	{binding: "app flag set", step: "cli.flags", spelling: "app flag set"},
 	{binding: "app flag clear", step: "cli.flags", spelling: "app flag clear"},
 	{binding: "console", step: "cli.console", spelling: "serve console", excluded: excludedServer},
-	// change becomes --open-pr on its kind's operation.
-	{binding: "change", step: "cli.change", selectors: byKind("new", "team-add", "team-edit", "team-remove",
-		"team-channel-set", "team-channel-remove", "scale", "expose", "connect", "disconnect", "allow", "egress",
-		"team", "remove", "deploy", "promote")},
 	{binding: "app-repo", step: "cli.appRepo", spelling: "repo create"},
 	{binding: "app-hooks", step: "cli.appHooks", spelling: "repo hooks"},
 	{binding: "unit", step: "cli.unit", selectors: unitSelectors},
@@ -159,14 +146,14 @@ var routeAllocation = []allocated{
 	{binding: "GET /units/{unit}", step: "s.unit", excluded: excludedPage},
 	{binding: "POST /units/{unit}/{action}", step: "s.startUnit", commands: []string{"unit"}, selectors: unitSelectors},
 	{binding: "GET /teams", step: "s.teams", excluded: excludedPage},
-	{binding: "POST /teams/{operation}", step: "s.changeTeam", commands: []string{"change"}, selectors: []dispatched{
+	{binding: "POST /teams/{operation}", step: "s.changeTeam", commands: []string{"team"}, selectors: []dispatched{
 		{value: "add", kind: "team-add"}, {value: "edit", kind: "team-edit"}, {value: "remove", kind: "team-remove"}}},
-	{binding: "POST /team-channel/{operation}", step: "s.changeChannel", commands: []string{"change"}, selectors: []dispatched{
+	{binding: "POST /team-channel/{operation}", step: "s.changeChannel", commands: []string{"team"}, selectors: []dispatched{
 		{value: "set", kind: "team-channel-set"}, {value: "remove", kind: "team-channel-remove"}}},
 	{binding: "GET /activity", step: "s.activity", excluded: excludedJobs},
 	{binding: "GET /new", step: "s.newApp", excluded: excludedPage},
 	{binding: "GET /apps/{app}/{env}", step: "s.app", spelling: "app status", commands: []string{"status"}},
-	{binding: "POST /apps/{app}/{env}/{operation}", step: "s.changeApp", commands: []string{"change"}, selectors: []dispatched{
+	{binding: "POST /apps/{app}/{env}/{operation}", step: "s.changeApp", commands: []string{"app scale", "app memory", "app expose", "app connect", "app subscribe", "app disconnect", "app unsubscribe", "app allow", "app disallow", "app move", "promote", "remove"}, selectors: []dispatched{
 		{value: "scale", kind: "scale"}, {value: "expose", kind: "expose"},
 		{value: "connect", kind: "connect"}, {value: "disconnect", kind: "disconnect"},
 		{value: "allow", kind: "allow"}, {value: "team", kind: "team"}, {value: "promote", kind: "promote"},
@@ -175,7 +162,7 @@ var routeAllocation = []allocated{
 		{value: "schedule", refused: "v2 does not model a schedule"}}},
 	{binding: "POST /apps/{app}/{env}/flags/{flag}", step: "s.changeFlag", spelling: "app flag set, app flag clear",
 		commands: []string{"app flag set", "app flag clear"}},
-	{binding: "POST /catalogue/{env}/use", step: "s.useOffer", commands: []string{"change"},
+	{binding: "POST /catalogue/{env}/use", step: "s.useOffer", commands: []string{"app connect", "app subscribe"},
 		selectors: []dispatched{{value: "connect", kind: "connect"}}},
 	{binding: "POST /new/repo", step: "s.newRepo", spelling: "repo create", commands: []string{"app-repo"}},
 	{binding: "POST /jobs/{id}/resume", step: "s.resumeJob", excluded: excludedJobs},

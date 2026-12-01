@@ -31,7 +31,7 @@ func TestRemoveReviewEffects(t *testing.T) {
 				tree["clusters/home/kustomization.yaml"] += "  - app-demo-orders-prod.json\n"
 			}
 			review := []string{"remove", "--app", "demo-orders", "--env", env, "--open-pr", "--requested-by", "operator@example.test", "--expect", changeRevision}
-			legacy := []string{"change", "--kind", "remove", "--app", "demo-orders", "--env", env, "--requested-by", "operator@example.test", "--revision", changeRevision}
+
 			var published *githubtest.PublisherFake
 			for _, dry := range []bool{true, false} {
 				runReview := func(args []string) (int, string, string, *githubtest.PublisherFake) {
@@ -44,12 +44,8 @@ func TestRemoveReviewEffects(t *testing.T) {
 					return status, out, diagnostic, publisher
 				}
 				status, out, diagnostic, publisher := runReview(review)
-				oldStatus, oldOut, oldDiagnostic, oldPublisher := runReview(legacy)
-				if status != 0 || oldStatus != 0 {
-					t.Fatalf("status=%d/%d: %s%s / %s%s", status, oldStatus, out, diagnostic, oldOut, oldDiagnostic)
-				}
-				if got, want := parityTranscript(status, out, diagnostic, publisher), parityTranscript(oldStatus, oldOut, oldDiagnostic, oldPublisher); got != want {
-					t.Fatalf("review differs:\n%s\nwant:\n%s", got, want)
+				if status != 0 || diagnostic != "" {
+					t.Fatalf("status=%d: %s%s", status, out, diagnostic)
 				}
 				if dry {
 					if len(publisher.Blobs)+len(publisher.Trees)+len(publisher.Commits)+len(publisher.Refs)+len(publisher.Pulls) != 0 || !strings.Contains(out, "Dry run") {

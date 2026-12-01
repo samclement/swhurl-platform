@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -15,14 +14,8 @@ import (
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// A change is the console's one way to open a pull request. It downloads main at one commit, applies its kind's
-// steps to that copy, and publishes only the files its kind derives, so a pull request can carry nothing the
-// console did not ask for and nothing it cannot explain. What a kind takes and runs is console's table, what it may
-// carry is pages', and what the operator is told is orchestration's; this file is the command's own: its flags, its
-// working copy, and the order.
-//
-// Every line of progress goes to standard output, ending with the pull request it opened, and only a refusal goes to
-// standard error; the console reads the lines as the job's log and takes the address openChange answers.
+// Review downloads main at one commit, applies the operation's typed steps, and publishes only its derived files.
+// Progress goes to standard output and refusals to standard error; openChange returns the pull request address.
 
 const (
 	// consoleTokenEnv and consoleRepositoryEnv are where a change reads its credential and its repository. Never an
@@ -35,9 +28,7 @@ const (
 	consoleTokenMaxLength = 255
 )
 
-// changeSpec is what a change's flags state: which kind of pull request, whom it is for, and the values its kind
-// takes. It is a pointer in the request because only a change reads it, and its kind's CheckFlags keeps a kind from
-// reaching a command with a value that would mean something else there.
+// changeSpec states a review operation's inputs, identity and Git base.
 type changeSpec struct {
 	kind, app, env, team                               string
 	replicas, limit, exposure                          string
@@ -76,76 +67,6 @@ func (r repeated) String() string { return "" }
 func (r repeated) Set(value string) error {
 	*r.values = append(*r.values, value)
 	return nil
-}
-
-// registerChangeCommand adds what a change alone takes.
-func (r *request) registerChangeCommand(flags *flag.FlagSet) {
-	spec := &changeSpec{}
-	r.spec = spec
-	flags.Var(&once{value: &spec.kind}, "kind", "the kind of change, as the console names it")
-	flags.Var(&once{value: &spec.app}, "app", "the application it changes")
-	flags.Var(&once{value: &spec.env}, "env", "its environment")
-	flags.Var(&once{value: &spec.team}, "team", "the team registry's team, or a new or moved app's team")
-	flags.Var(&once{value: &spec.replicas}, "replicas", "how many pods the instance runs")
-	flags.Var(&once{value: &spec.limit}, "limit", "the memory one pod is given, in MiB")
-	flags.Var(&once{value: &spec.exposure}, "exposure", "private, authenticated-web or public")
-	flags.Var(repeated{&spec.grants}, "grant", "a host the instance may reach outside the cluster")
-	flags.Var(repeated{&spec.dropGrants}, "drop-grant", "a host the instance may no longer reach")
-	flags.Var(repeated{&spec.calls}, "call", "an app to call, beside the ones the record already states")
-	flags.Var(repeated{&spec.subscriptions}, "subscribe", "an event to receive, <app>.<event>")
-	flags.Var(repeated{&spec.dropCalls}, "drop-call", "an app to stop calling")
-	flags.Var(repeated{&spec.dropSubscriptions}, "drop-subscription", "an event to stop receiving")
-	flags.Var(repeated{&spec.allows}, "allow", "an app or team:<team> whose calls to accept")
-	flags.Var(repeated{&spec.disallows}, "disallow", "an app or team:<team> whose calls to refuse")
-	flags.Var(&once{value: &spec.description}, "description", "a team's description")
-	flags.Var(&once{value: &spec.rename}, "rename", "a team's new name")
-	flags.Var(&once{value: &spec.transport}, "transport", "a channel's transport (default: ntfy)")
-	flags.Var(&once{value: &spec.image}, "image", "a new app's first image, REPO:<run>-<commit>")
-	flags.Var(&once{value: &spec.preface}, "preface", "what a new app's pull request says before its commands")
-	flags.Var(&once{value: &spec.requestedBy}, "requested-by", "who asked for it, as the commit states them")
-	flags.Var(&once{value: &spec.repository}, "repository", "owner/repository (default: $CONSOLE_REPO)")
-	flags.Var(&once{value: &spec.revision}, "revision", "the commit to build on (default: main's head)")
-	flags.Var(&onceBool{value: &spec.dryRun}, "dry-run", "apply the change and report it; write nothing to GitHub")
-}
-
-// changeNamed is what a change must state: its kind, who asked, and the target its kind decides.
-func (r *request) changeNamed() []string {
-	spec := r.spec
-	if spec == nil || spec.kind == "" || spec.requestedBy == "" {
-		return []string{""}
-	}
-	change, found := console.ChangeNamed(spec.kind)
-	if !found {
-		// The kind sentence is the change's own refusal; nothing about its target is decided here.
-		return []string{spec.kind, spec.requestedBy}
-	}
-	target := spec.target(change)
-	if target == "" {
-		return []string{""}
-	}
-	return []string{spec.kind, target, spec.requestedBy}
-}
-
-// target is the name a kind's change is to: a registry change's team, or an app change's app. The kind decides which,
-// so a registry change's --team is read as its target and an app change's as the app's new team; a request that states
-// the other kind's target states none.
-func (s *changeSpec) target(change console.Change) string {
-	if change.Team() {
-		if s.team == "" || s.app != "" || s.env != "" {
-			return ""
-		}
-		return s.team
-	}
-	if s.app == "" || s.env == "" {
-		return ""
-	}
-	return s.app
-}
-
-// change opens the pull request one kind of change asks for.
-func (c cli) change(r request) int {
-	_, status := c.openChange(r.spec)
-	return status
 }
 
 // changeInput is one change as it was asked for: the CLI states its flags, and the console the typed request its

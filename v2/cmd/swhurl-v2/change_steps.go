@@ -87,20 +87,16 @@ func (s *changeSpec) settings() ([]console.SettingChange, error) {
 	return settings, nil
 }
 
-// typedChange is one change whose kind and request are already decided, as the console's forms state them: nothing
+// typedChange carries the resolved operation and request, as the console's forms state them: nothing
 // is decoded from flag text on the way to a step.
 type typedChange struct {
-	kind                          string
+	operation                     console.Change
 	request                       console.Request
 	repository, identity, preface string
 }
 
 func (t typedChange) input() (changeAsked, error) {
-	change, found := console.ChangeNamed(t.kind)
-	if !found {
-		return changeAsked{}, fmt.Errorf("invalid: kind: %q is not a change the console opens", t.kind)
-	}
-	return changeAsked{change: change, request: t.request, repository: t.repository, identity: t.identity,
+	return changeAsked{change: t.operation, request: t.request, repository: t.repository, identity: t.identity,
 		preface: t.preface}, nil
 }
 

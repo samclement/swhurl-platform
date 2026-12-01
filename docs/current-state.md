@@ -2,6 +2,26 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Console jobs carry resolved operations offline (1 December 2026)
+
+- **Owning capability: console.** Task 146 (T6.10c), against base `483cbaea0185`,
+  replaces `ChangeProposal.Kind` with the resolved `Operation`. App and team forms carry
+  that value through `ChangeWork` and `openProposal` into the existing typed command input;
+  new-app publication also supplies a resolved `new` operation. The duplicate
+  `proposalChange` adapter and worker-side kind re-resolution are deleted. The generic job
+  registry, stored action strings (`scale`, `team add`), all 16 IDs, branch names and
+  scale/connect composites remain unchanged. History is read without rewriting or backfill.
+- The baseline targeted tests passed. New resolved-operation tests first failed to compile
+  against the old string contract, then passed after migration. The targeted jobs, resume,
+  Activity and operation-resolution suite passed; `make check-v2` passed (format, vet, all Go
+  tests, architecture/API guardrails, 172 platform and 27 fixture rendered files unchanged).
+  `make check-docs` and `git diff --check` passed.
+- No live cluster, registry, GitHub, credential or deployment action was performed. One
+  approved live promotion remains **unexercised** and operator-gated. Next: caller migration
+  before deletion of `change`; `render`, `status` and `verify` retain `--revision`. The
+  [canonical contract](api-surface-review.md#t610-capability-owned-console-grammar) and
+  [v2 status](v2-status.md#where-it-stands) now describe resolved-operation jobs.
+
 ## Console operation HTTP edge and allocation offline (1 December 2026)
 
 - **Owning capability: console.** Task 145 (T6.10b), against base `762b74a5f784`, names

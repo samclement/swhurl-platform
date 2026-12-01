@@ -96,7 +96,11 @@ func TestConsoleOperationsRoutesStartTheirJobs(t *testing.T) {
 func TestConsoleOperationsResolveIDs(t *testing.T) {
 	for _, id := range []string{"new", "team-add", "team-edit", "team-remove", "team-channel-set", "team-channel-remove", "scale", "expose", "connect", "disconnect", "allow", "egress", "team", "remove", "deploy", "promote"} {
 		t.Run(id, func(t *testing.T) {
-			asked, err := proposalSpec(console.ChangeProposal{Kind: id, Identity: "operator@example.test", Repository: "owner/repo", Request: console.Request{App: "web", Env: "staging"}}).input()
+			operation, found := console.ChangeNamed(id)
+			if !found {
+				t.Fatal("operation is not declared")
+			}
+			asked, err := proposalSpec(console.ChangeProposal{Operation: operation, Identity: "operator@example.test", Repository: "owner/repo", Request: console.Request{App: "web", Env: "staging"}}).input()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -106,7 +110,7 @@ func TestConsoleOperationsResolveIDs(t *testing.T) {
 		})
 	}
 	for _, id := range []string{"", "schedule", "v2-scale", "unknown"} {
-		if _, err := proposalSpec(console.ChangeProposal{Kind: id}).input(); err == nil {
+		if _, found := console.ChangeNamed(id); found {
 			t.Errorf("resolved unsupported ID %q", id)
 		}
 	}

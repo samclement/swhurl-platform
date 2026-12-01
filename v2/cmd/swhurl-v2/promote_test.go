@@ -247,7 +247,8 @@ func TestPromoteProposalCarriesTheReviewedImage(t *testing.T) {
 				}
 				return ""
 			}}
-		proposal := console.ChangeProposal{Kind: "promote", Identity: "operator@example.test", Repository: "owner/repo",
+		operation, _ := console.ChangeNamed("promote")
+		proposal := console.ChangeProposal{Operation: operation, Identity: "operator@example.test", Repository: "owner/repo",
 			Request: console.Request{App: "demo-orders", Env: "staging", Image: test.image}}
 		_, status := c.openChange(proposalSpec(proposal))
 		if test.refusal == "" && (status != 0 || len(publisher.Pulls) != 1) {

@@ -168,3 +168,20 @@ func TestConsoleJobStoredActionsKeepTheirPages(t *testing.T) {
 		})
 	}
 }
+
+func TestConsoleJobProposalKeepsResolvedOperation(t *testing.T) {
+	operation, ok := console.ChangeNamed("scale")
+	if !ok {
+		t.Fatal("scale is not declared")
+	}
+	// A second lookup would discard the resolved review metadata.
+	operation.Title = "the resolved review"
+	proposal := console.ChangeProposal{Operation: operation, Identity: "operator@example.test", Repository: "owner/repo",
+		Request: console.Request{App: "web", Env: "staging"}}
+	asked, err := proposalSpec(proposal).input()
+	if err != nil || asked.change.Title != operation.Title || asked.change.ID != operation.ID ||
+		asked.identity != proposal.Identity || asked.repository != proposal.Repository ||
+		asked.request.App != "web" || asked.request.Env != "staging" {
+		t.Fatalf("resolved operation changed: %+v, %v", asked, err)
+	}
+}

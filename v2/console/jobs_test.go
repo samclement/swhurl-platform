@@ -591,3 +591,39 @@ func TestANewAppsChoicesSurviveTheStoredJob(t *testing.T) {
 		t.Fatalf("a legacy record resumed: %v", err)
 	}
 }
+
+// Work keeps the operation the HTTP edge resolved, rather than a name to look up again.
+func TestChangeWorkCarriesResolvedOperation(t *testing.T) {
+	operation, ok := ChangeNamed("scale")
+	if !ok {
+		t.Fatal("scale is not declared")
+	}
+	operation.Title = "the resolved review"
+	proposal := ChangeProposal{Operation: operation, Identity: "operator@example.test", Repository: "owner/repo",
+		Address: "channel input\n", Request: Request{App: "web", Env: "staging"}}
+	refusal := errors.New("publication refused")
+	for _, outcome := range []struct {
+		name, link string
+		err        error
+	}{{name: "opened", link: "https://github.com/owner/repo/pull/7"}, {name: "refused", err: refusal}} {
+		t.Run(outcome.name, func(t *testing.T) {
+			var lines []string
+			called := false
+			work := ChangeWork(proposal, func(ctx context.Context, got ChangeProposal, line func(string)) (string, error) {
+				called = true
+				if ctx != t.Context() || got.Operation.Title != operation.Title || got.Operation.ID != "scale" ||
+					!slices.Equal(got.Operation.Operations, operation.Operations) || got.Identity != proposal.Identity ||
+					got.Repository != proposal.Repository || got.Address != proposal.Address ||
+					got.Request.App != "web" || got.Request.Env != "staging" {
+					t.Fatalf("proposal changed: %+v", got)
+				}
+				line("Opening review")
+				return outcome.link, outcome.err
+			})
+			link, err := work(t.Context(), func(line string) { lines = append(lines, line) })
+			if !called || link != outcome.link || !errors.Is(err, outcome.err) || !slices.Equal(lines, []string{"Opening review"}) {
+				t.Fatalf("work returned %q, %v; called %v, lines %v", link, err, called, lines)
+			}
+		})
+	}
+}

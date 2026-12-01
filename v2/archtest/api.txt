@@ -825,7 +825,7 @@ console: type Bundle struct {Source Source Max int}
 console: type CallsStep struct {App, Env string Add, Drop []string}
 console: type Change struct {operations.Declaration Title string Operations []Operation}
 console: type ChangeJobView struct {ID int Title, Label, Link, Unit string Identity, State, PullLink string StartedAt, StartedClock, Ago string Finished bool FinishedClock, Took string Running bool Lines []string}
-console: type ChangeProposal struct {Request Kind, Identity, Repository string Address string}
+console: type ChangeProposal struct {Request Operation Change Identity, Repository string Address string}
 console: type ChangeReads struct {OpenPulls func(context.Context) ([]pages.OpenPull, string) Pull func(context.Context, int) (pages.Pull, error) Target func(ctx context.Context, commit, unit string) (pages.Render, error) Main func(context.Context) (map[string]pages.Render, error) Rows func(context.Context) (map[string]*pages.AppRow, error) Capture func(context.Context, pages.Job) Reach func(context.Context, pages.Job) Now time.Time}
 console: type ChangeView struct {ID string Track pages.Track Open bool Job *ChangeJobView PR *OpenPullView}
 console: type CreateStep struct {App, Team, Image, Exposure string}

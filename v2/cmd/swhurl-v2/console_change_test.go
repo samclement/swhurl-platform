@@ -173,7 +173,8 @@ func TestConsoleProposalRunsItsTypedSettings(t *testing.T) {
 		getenv: func(name string) string {
 			return map[string]string{consoleTokenEnv: "fixture-token", consoleRepositoryEnv: "owner/repo"}[name]
 		}}
-	proposal := console.ChangeProposal{Kind: "scale", Identity: "sam@example.test", Repository: "owner/repo",
+	operation, _ := console.ChangeNamed("scale")
+	proposal := console.ChangeProposal{Operation: operation, Identity: "sam@example.test", Repository: "owner/repo",
 		Request: console.Request{App: "demo-orders", Env: "staging", Settings: []console.SettingChange{
 			{Setting: apps.Replicas(3), Value: "3"}, {Setting: apps.Memory(256), Value: "256"}}}}
 	opened, status := c.openChange(proposalSpec(proposal))

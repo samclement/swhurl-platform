@@ -141,7 +141,8 @@ func (s *consoleServer) openNewApp(ctx context.Context, job console.NewAppReques
 	if status != 0 {
 		return "", errors.New(strings.TrimSpace(refusal.String()))
 	}
-	opened, status := c.openChange(typedChange{kind: "new", request: console.NewAppChange(job.Choices, found.Image),
+	operation, _ := console.ChangeNamed("new")
+	opened, status := c.openChange(typedChange{operation: operation, request: console.NewAppChange(job.Choices, found.Image),
 		repository: repository, identity: job.Identity, preface: appPreface(found)})
 	if status != 0 {
 		return "", errors.New(strings.TrimSpace(refusal.String()))

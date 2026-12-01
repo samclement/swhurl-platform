@@ -185,7 +185,12 @@ The HTTP edge names the selected form operation as `POST /apps/{app}/{env}/{oper
 not a URL migration: app values such as `scale` and `connect`, team values `add`, `edit`,
 `remove`, and channel values `set`, `remove` stay unchanged. Unit actions and flag writes
 keep their separate routes. Allocation links each accepted review operation to its owning
-capability declaration; job actions and branch names are unchanged.
+capability declaration. A validated form carries its resolved `console.Change` in
+`ChangeProposal.Operation` through `ChangeWork` to the typed command input; the worker does
+not resolve an operation name again. New-app jobs also pass the resolved `new` operation to
+the staging change once their image is known. Job actions and branch names are unchanged;
+the resolved value is execution input, not a new persisted job format. Existing records are
+read without action rewriting or target backfill.
 
 Each kind of console pull request is declared by the capability that owns its meaning (its name, flags, the
 environments its branch may name and the instance it changes, in [`v2/operations`](../v2/operations/declaration.go)'s

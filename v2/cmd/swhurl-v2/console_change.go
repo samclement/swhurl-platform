@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -130,22 +129,10 @@ func (s *consoleServer) openProposal(ctx context.Context, proposal console.Chang
 	return opened, nil
 }
 
-// proposalChange is the console's change: the typed request its form validated, with no flag text left to decode.
-type proposalChange struct{ proposal console.ChangeProposal }
-
-// proposalSpec is the console's proposal as the command runs it.
-func proposalSpec(proposal console.ChangeProposal) proposalChange {
-	return proposalChange{proposal: proposal}
-}
-
-// input is the typed change a form already validated, and the facts publishing it says.
-func (p proposalChange) input() (changeAsked, error) {
-	change, found := console.ChangeNamed(p.proposal.Kind)
-	if !found {
-		return changeAsked{}, fmt.Errorf("invalid: kind: %q is not a change the console opens", p.proposal.Kind)
-	}
-	return changeAsked{change: change, request: p.proposal.Request, repository: p.proposal.Repository,
-		identity: p.proposal.Identity}, nil
+// proposalSpec carries the operation and request the form already resolved into the command.
+func proposalSpec(proposal console.ChangeProposal) typedChange {
+	return typedChange{operation: proposal.Operation, request: proposal.Request,
+		repository: proposal.Repository, identity: proposal.Identity}
 }
 
 // command is one of v2's commands run in the console's own process: its lines are the job's, its refusal is the text
@@ -306,7 +293,7 @@ func (s *consoleServer) proposeTeam(w http.ResponseWriter, r *http.Request, kind
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), writeTimeout)
 	defer cancel()
-	proposal := console.ChangeProposal{Kind: kind, Identity: identityOf(r), Repository: s.repository,
+	proposal := console.ChangeProposal{Operation: one, Identity: identityOf(r), Repository: s.repository,
 		Request: console.Request{Team: name, Description: flags.Description, Rename: flags.Rename, Transport: flags.Transport}}
 	if flags.Address != "" {
 		proposal.Address = flags.Address + "\n"

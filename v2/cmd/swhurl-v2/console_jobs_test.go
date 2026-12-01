@@ -111,8 +111,12 @@ func TestAStoredNewAppJobResumesOnlyItsVersionedRecord(t *testing.T) {
 
 // Persisted actions are history, not requests to execute a renamed kind. Reading their pages must not
 // rewrite them, infer a rollout, or backfill targets from Git or the cluster.
-func TestHistoricalVersionedJobsKeepTheirPages(t *testing.T) {
-	for _, action := range []string{"v2-scale", "v2-expose", "v2-connect", "v2-disconnect", "v2-allow", "v2-team", "v2-remove", "v2-promote"} {
+func TestConsoleJobStoredActionsKeepTheirPages(t *testing.T) {
+	for _, action := range []string{
+		"new app and repository", "finish new app", "team add", "team edit", "team remove", "channel set", "channel remove",
+		"scale", "expose", "connect", "disconnect", "allow", "egress", "team", "remove", "deploy", "promote",
+		"v2-scale", "v2-expose", "v2-connect", "v2-disconnect", "v2-allow", "v2-team", "v2-remove", "v2-promote",
+	} {
 		t.Run(action, func(t *testing.T) {
 			fake := jobsFake(map[string]string{"job-7": `{"id":7,"action":"` + action + `","unit":"web/staging",` +
 				`"identity":"operator@example.test","started":"2026-11-09T10:00:00Z",` +
@@ -156,7 +160,7 @@ func TestHistoricalVersionedJobsKeepTheirPages(t *testing.T) {
 			if err := server.templates["job.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
 				t.Fatal(err)
 			}
-			for _, want := range []string{"V" + action[1:], "operator@example.test", "Original job output", "Merged (historical)", "https://github.com/owner/repo/pull/7"} {
+			for _, want := range []string{strings.ToUpper(action[:1]) + action[1:], "operator@example.test", "Original job output", "Merged (historical)", "https://github.com/owner/repo/pull/7"} {
 				if !strings.Contains(rendered.String(), want) {
 					t.Errorf("job page lost %q", want)
 				}

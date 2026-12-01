@@ -3,6 +3,10 @@ package console
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+
+	"github.com/samclement/swhurl-platform/v2/apps"
 	"strings"
 	"testing"
 	"time"
@@ -225,6 +229,105 @@ func TestSettingChanges(t *testing.T) {
 				applied := changes[index].Setting.Apply != nil || changes[index].Setting.AppLevel()
 				if changes[index].Setting.Name != want[0] || changes[index].Value != want[1] || !applied {
 					t.Errorf("setting %d is %+v, want %s=%s", index, changes[index], want[0], want[1])
+				}
+			}
+		})
+	}
+}
+
+// Literal IDs/branches protect the external spelling, not just agreement between two tables.
+func TestChangeKindsBranchContract(t *testing.T) {
+	cases := []struct{ id, env, target string }{
+		{"new", "staging", "my-app/staging"},
+		{"team-add", "", "team:my-app"}, {"team-edit", "", "team:my-app"},
+		{"team-remove", "", "team:my-app"}, {"team-channel-set", "", "team:my-app"},
+		{"team-channel-remove", "", "team:my-app"},
+		{"scale", "staging", "my-app/staging"}, {"expose", "prod", "my-app/prod"},
+		{"connect", "staging", "my-app/staging"}, {"disconnect", "prod", "my-app/prod"},
+		{"allow", "staging", "my-app/staging"}, {"egress", "prod", "my-app/prod"},
+		{"team", "staging", "my-app/staging"}, {"remove", "prod", "my-app/prod"},
+		{"deploy", "staging", "my-app/staging"}, {"promote", "staging", "my-app/prod"},
+	}
+	if len(Changes()) != len(cases) {
+		t.Fatalf("kinds = %d, want %d", len(Changes()), len(cases))
+	}
+	for _, one := range cases {
+		t.Run(one.id, func(t *testing.T) {
+			change, ok := ChangeNamed(one.id)
+			if !ok {
+				t.Fatal("missing kind")
+			}
+			want := "console/" + one.id + "-my-app"
+			if one.env != "" {
+				want += "-" + one.env
+			}
+			want += "-0123456"
+			branch, err := change.Branch("my-app", one.env, "0123456")
+			if err != nil || branch != want {
+				t.Fatalf("branch = %q, %v; want %q", branch, err, want)
+			}
+			parsed, name, env, ok := ParseConsoleBranch(want)
+			if !ok || parsed.Name != one.id || name != "my-app" || env != one.env {
+				t.Fatalf("parsed = %q %q %q %v", parsed.Name, name, env, ok)
+			}
+			action, target := BranchTarget(want)
+			if action != one.id || target != one.target {
+				t.Fatalf("branch target = %q %q, want %q %q", action, target, one.id, one.target)
+			}
+			if _, ok := ChangeNamed("v2-" + one.id); ok {
+				t.Fatal("versioned spelling resolved as an alias")
+			}
+		})
+	}
+	for _, branch := range []string{"console/schedule-my-app-staging-0123456", "console/deploy-my-app-prod-0123456", "console/promote-my-app-prod-0123456", "console/v2-scale-my-app-staging-0123456", "console/scale-my-app-staging-notasha", "renovate/scale-my-app-staging-0123456"} {
+		if action, target := BranchTarget(branch); action != "" || target != "" {
+			t.Errorf("foreign branch %q resolved as %q %q", branch, action, target)
+		}
+	}
+}
+
+// Scale and connect are composite browser forms: neither may lose its second operation.
+func TestChangeKindsCompositeForms(t *testing.T) {
+	dir := t.TempDir()
+	record, err := os.ReadFile("../testdata/staging.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "v2-records/demo-orders/staging/instance.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, record, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range []struct {
+		kind   string
+		fields map[string][]string
+		want   []Step
+	}{
+		{"scale", map[string][]string{"replicas": {"3"}, "memory": {"256"}}, []Step{
+			SettingStep{App: "demo-orders", Env: "staging", Setting: apps.Replicas(3), Value: "3"},
+			SettingStep{App: "demo-orders", Env: "staging", Setting: apps.Memory(256), Value: "256"}, RenderStep{}}},
+		{"connect", map[string][]string{"calls": {"billing"}, "subscribe": {"billing.charged"}}, []Step{
+			CallsStep{App: "demo-orders", Env: "staging", Add: []string{"billing"}},
+			SubscriptionsStep{App: "demo-orders", Env: "staging", Add: []string{"billing.charged"}}, RenderStep{}}},
+	} {
+		t.Run(one.kind, func(t *testing.T) {
+			flags, err := pages.ConsoleFormChange(one.kind, "demo-orders", one.fields, nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			change, ok := ChangeNamed(one.kind)
+			if !ok {
+				t.Fatal("missing kind")
+			}
+			steps, err := change.Steps(Request{App: "demo-orders", Env: "staging", Settings: settingChanges(flags), Calls: flags.Calls, Subscriptions: flags.Subscriptions}, WorkingCopy(dir))
+			if err != nil || len(steps) != len(one.want) {
+				t.Fatalf("steps = %+v, %v; want %+v", steps, err, one.want)
+			}
+			for i, step := range steps {
+				if !sameStep(step, one.want[i]) {
+					t.Errorf("step %d = %+v, want %+v", i, step, one.want[i])
 				}
 			}
 		})

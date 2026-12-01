@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Console route and job baseline pinned offline (1 December 2026)
+
+- **Owning capability: console.** Task 143 (T6.9), against base `a0141aae5b9b`, adds baseline
+  tests only; production routing, resolution and job execution remain unchanged. The
+  [canonical baseline](api-surface-review.md#t69-console-routejob-baseline) pins existing
+  form-route/job labels, persistence across console replacement, all 16 operation-ID/branch
+  spellings and targets, and both operations in each scale/connect composite.
+- Real HTTP form handlers start jobs against fake Kubernetes records and pinned local archives;
+  absent repository/tokens stop execution locally. Current and versioned stored actions retain
+  their history pages without inferred targets or automatic resumption. Unknown/versioned
+  route values, invalid environments, missing tokens and foreign branches refuse.
+- The targeted command passed offline with `GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off`:
+  `(cd v2 && go test ./cmd/swhurl-v2 ./console -run
+  'Test(ConsoleOperations|ConsoleJob|ChangeKinds|Branch)' -count=1)`.
+  The same targeted selection also passed 20 consecutive runs (`-count=20`).
+  `make check-v2` passed (format, vet, full Go suite and rendered-record comparisons);
+  `make check-docs` passed with zero errors/warnings, and `git diff --check` passed.
+- No live cluster, registry, GitHub, credential or deployment action was performed. The approved
+  live promotion remains **unexercised** and operator-gated. T6 remains partial; T6.10's
+  declaration-owned console metadata is next, before routing/jobs and caller migration and
+  deletion of `change` (not other commands' `--revision`).
+
 ## Deploy offers a review effect offline (1 December 2026)
 
 - **Owning capability: delivery.** Task 142 implements reviewer-approved T6.8 against base

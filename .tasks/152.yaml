@@ -1,0 +1,35 @@
+id: 152
+title: "T6.16 iteration-2-plan: describe the console slice as it now is"
+state: done
+scope:
+  - docs/iteration-2-plan.md
+  - docs/api-surface-review.md
+checks:
+  - make check-docs
+  - git diff --check
+  - "bash -c '! awk \"/^\\\\*\\\\*Slice 6: console/,/^### Ownership follow-up/\" docs/iteration-2-plan.md | grep -q \"swhurl-v2 change\"'"
+  - bash -c '! grep -q "remaining routing/jobs migration" docs/iteration-2-plan.md'
+after: []
+reason: null
+notes:
+  - at: 2026-12-01T08:07:27.167Z
+    commit: f2a4284da221
+    text: "Final independent reviewer REJECTED the slice on this file only: docs/iteration-2-plan.md still describes the deleted verb as present. Flagged: :3270 says review metadata is used by 'and swhurl-v2 change'; :3275 says 'The contract and remaining routing/jobs migration are in the API review' though the migration is complete; :3296 says 'swhurl-v2 change's flags, refusals and output are unchanged'. Rewrite the Slice 6 console summary to what is: console resolution and job execution come from the capability declarations; the shared publisher behind every --open-pr (openChange/changeApplied/runChangeStep/changeSpec) remains; jobs carry the resolved operation; the verb and its --revision are gone while render/status/verify keep theirs; routing and jobs migration is done, T6 is offline-complete with one operator-gated live promotion unexercised. The same file mentions the verb at 2243, 2277, 2311, 2401, 3058, 3229: those are dated decision records - keep the history but make sure none asserts in the present tense that the verb exists or that the migration is outstanding; say in your summary which you touched and why. No code changes."
+  - at: 2026-12-01T08:07:27.449Z
+    commit: f2a4284da221
+    text: "Constraints from the slice: no code edits, no new claims beyond the landed commits (af07fedb, 762b74a5, 483cbaea, a1b508e8, 27c9dc23, 4349adc0, 2a90e771, fbc801c0, f2a4284d); docs describe what is, not what was; leave the 16 IDs, composites and evidence links intact."
+  - at: 2026-12-01T08:11:56.691Z
+    commit: f2a4284da221
+    text: "done: Corrected Slice 6 to capability-owned resolution, resolved-operation jobs, retained review publishing and completed routing migration. Marked all six dated verb references as historical; corrected the API review's stale --revision row. Removed present-tense claims that the deleted verb exists. T6 remains offline-complete; live promotion is unverified."
+  - at: 2026-12-01T08:11:56.691Z
+    commit: f2a4284da221
+    text: "followup: report: Historical references touched at original lines 2243, 2277, 2311, 2401, 3058 and 3229: qualified the original landing, proposal/command example, old job-wiring state, slice-table starting point and former declaration-delta caller, preserving history without implying command availability or outstanding routing/jobs migration."
+  - at: 2026-12-01T08:11:56.691Z
+    commit: f2a4284da221
+    text: "followup: report: make check-docs passed (0 errors, 0 warnings); git diff --check and both brief-specified absence checks passed. The edit hook also reported make check-v2 passing. No implementation code was inspected or changed; no files or code were deleted. All 16 IDs, composites and existing evidence links were preserved."
+  - at: 2026-12-01T08:11:56.691Z
+    commit: f2a4284da221
+    text: "followup: report: Console capability documentation records T6 offline-complete and the remaining operator-gated live promotion; nothing live changed. docs/v2-status.md and the workstream registry were left unchanged because this task is limited to the two scoped documentation pages. No commit was made; edits remain for review. Skipped implementation/runtime checks and live acceptance; the next dependency is operator approval and execution of the documented promotion acceptance procedure."
+  - at: 2026-12-01T08:12:52.294Z
+    commit: f2a4284da221
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8RAA2MP2PRVGP0575R8EHA1/task-152","branch":"dsa/01M8RAA2MP2PRVGP0575R8EHA1/task-152","base":"main","onto":"f2a4284da2216c4eebb79c0a62f86e4dd39d4e02","start":"f2a4284da2216c4eebb79c0a62f86e4dd39d4e02","tree":"b9b46e1060d38416d55084e54fab2068ae8f239d"}'

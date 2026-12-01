@@ -1,0 +1,43 @@
+id: 154
+title: T7.1 Render docs/api.md from the api document, with a --write mode
+state: done
+scope:
+  - v2/cmd/swhurl-v2/api.go
+  - v2/cmd/swhurl-v2/api_test.go
+  - v2/cmd/swhurl-v2/main.go
+  - docs/api.md
+  - docs/v2-status.md
+  - docs/api-surface-review.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+after:
+  - 153
+reason: null
+notes:
+  - at: 2026-12-01T18:26:32.580Z
+    commit: 6cf2c81b7988
+    text: 'scope: added ["docs/v2-status.md","docs/api-surface-review.md","docs/workstreams.md","docs/current-state.md"]; reason: operator-delegated: check-docs requires the pages that record a new v2 command mode and the new canonical docs/api.md; edits limited to what the failing check names, no T7-delivered claims (task 158) and no page restructuring (task 156)'
+  - at: 2026-12-01T18:30:36.180Z
+    commit: 6cf2c81b7988
+    text: "done: Added api --write PATH and generated docs/api.md from the same document as api --json, retaining JSON/text output. All 50 command classifications and 16 declarations are rendered inside generated-region markers. Updated only approved status/evidence rows; T7 remains partial. Offline checks pass; nothing verified live."
+  - at: 2026-12-01T18:30:36.180Z
+    commit: 6cf2c81b7988
+    text: "followup: report: Validation: existing API tests passed before changes; new write tests failed before implementation; final go test ./cmd/swhurl-v2 -run '^TestAPI' -count=1 passed. make check-v2 passed (vet, full Go suite, architecture checks and rendered comparisons); make check-docs and make check passed. First make check hit upstream HTTP 618 jwt:expired; retry passed. git diff --check passed. tk done reruns both required checks."
+  - at: 2026-12-01T18:30:36.180Z
+    commit: 6cf2c81b7988
+    text: "followup: report: Replaced the anonymous JSON document with one apiDocument shared by JSON and Markdown; removed no commands, flags or declarations. Added no dependencies or live effects. Tests cover all published fields, empty grammar/scope, escaping, creation/replacement, deterministic regeneration, unrelated-file preservation, incompatible/repeated/empty flags, I/O errors and trailing-slash destination refusal."
+  - at: 2026-12-01T18:30:36.180Z
+    commit: 6cf2c81b7988
+    text: "followup: report: Updated docs/v2-status.md, docs/api-surface-review.md, the two affected workstream rows and one new dated current-state entry under the approved scope amendment. No page restructuring or T7-delivered claims. docs/api.md is fully reproducible with BEGIN/END GENERATED API markers. The status page now accurately lists the three uncommitted v2 paths."
+  - at: 2026-12-01T18:30:36.180Z
+    commit: 6cf2c81b7988
+    text: "followup: report: Test it yourself (run with ! from the repository root): (cd v2 && go run ./cmd/swhurl-v2 api --write ../docs/api.md). Inspect docs/api.md; compare api --json or plain api to their retained output."
+  - at: 2026-12-01T18:30:36.180Z
+    commit: 6cf2c81b7988
+    text: "followup: report: Skipped/unverified: no live deployment, reconciliation, cluster, browser or GitHub validation. Drift enforcement and the declared-step guardrail remain pending T7 work; T6 live promotion is still unexercised. Changes are uncommitted. Next dependency: independent reviewer approval before landing; task 156 owns review-page retirement and task 158 records T7 delivery."
+  - at: 2026-12-01T18:44:09.253Z
+    commit: 6cf2c81b7988
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SD9A0XJD3PDDEPTFBK09Y2/task-154","branch":"dsa/01M8SD9A0XJD3PDDEPTFBK09Y2/task-154","base":"main","onto":"6cf2c81b79884a7eb18ac28decb7b71841df1156","start":"6cf2c81b79884a7eb18ac28decb7b71841df1156","tree":"aba93691777892118a31bbbab9d8bd47e725add8"}'

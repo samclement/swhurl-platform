@@ -1,0 +1,49 @@
+id: 155
+title: T7.2 Make check-docs fail when the committed page differs from the declarations
+state: done
+scope:
+  - Makefile
+  - docs/contributing.md
+  - docs/commands.md
+  - docs/v2-status.md
+checks:
+  - make check
+  - make check-v2
+  - make check-docs
+after:
+  - 154
+reason: null
+notes:
+  - at: 2026-12-01T18:45:46.838Z
+    commit: 8e79ab664314
+    text: 'scope: added ["docs/v2-status.md"]; reason: operator-delegated: check-docs fails on the stale Uncommitted list left by landing task 154; one-line correction only'
+  - at: 2026-12-01T18:45:47.041Z
+    commit: 8e79ab664314
+    text: "Stale Uncommitted list in docs/v2-status.md -> approved as a one-line correction (Uncommitted: none) inside task 155; no other status-page edit."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "done: check-docs now builds once, regenerates a temporary API page, and fails with a diff and regeneration command on drift without editing the source. Updated command/contributor docs and the approved stale Uncommitted line only. Required offline checks pass; no live validation."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "followup: report: Validation: baseline make check-docs failed only on task 154’s stale Uncommitted list; the operator approved its one-line correction. Baseline drift reproduced in an isolated local clone: a stale API heading incorrectly passed. After implementation make check, make check-v2, make check-docs, git diff --check, make help and bash -n over host/*.sh and tests/fixtures/*.sh all passed. tk done reruns the three required checks."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "followup: report: python3 /tmp/task-155-check-docs-test.py passed seven integration cases through real make check-docs in an isolated clone: current page, classification drift, declaration drift, handwritten text outside markers, malformed markers, missing page and repeated current page. All cases assert expected status, unchanged source and temporary-directory cleanup; drift cases assert a diff/regeneration diagnostic. No committed API page or declarations were altered."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "followup: report: Reused V2_BUILD and api --write; no new targets, dependencies, adapters, commands, options or production files. Replaced the workstreams-only recipe with API drift enforcement followed by the existing workstream check; no APIs or files deleted. docs/v2-status.md changed solely from its stale three-file Uncommitted list to none, with no progress-row changes or new evidence entry, as explicitly approved."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "followup: report: T7 API publication now has offline drift enforcement. Nothing changed live. Next gate: independent reviewer approval before landing; task 156 owns review-page retirement, task 157 owns the declared-step guardrail and task 158 owns T7 delivery/status recording. Changes remain uncommitted."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "followup: report: Test it yourself (run with ! from the repository root): make check-docs. It checks docs/api.md without editing it and prints a diff plus the regeneration command if declarations and the generated region disagree."
+  - at: 2026-12-01T18:49:31.960Z
+    commit: 8e79ab664314
+    text: "followup: report: Skipped/unverified: no live deployment, cluster, browser, GitHub or T6 live-promotion validation; no template changes or check-templates run. The isolated integration self-check is in /tmp, not a new retained test suite. Remaining risk: live acceptance and the rest of T7 remain separate work; independent review is required before landing."
+  - at: 2026-12-01T18:57:29.200Z
+    commit: 8e79ab664314
+    text: "Review correction: copy, api --write and diff now share one conditional failure handler and identical regeneration instruction, including missing pages and malformed markers; && short-circuits failures without set -e bypassing the handler. Kept the single offline build and unchanged source. Twelve temporary-clone self-check cases passed, asserting identical instruction exactly once on each failure, unchanged page and cleanup. make check, make check-v2, make check-docs, git diff --check and required bash -n all passed again. Self-check: /tmp/task-155-check-docs-test.py; output: /tmp/task-155-review-selfcheck.log. No tk done rerun or commit. Independent re-review required before tk land."
+  - at: 2026-12-01T19:04:31.551Z
+    commit: 8e79ab664314
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SEQW9FNZB0WYP0R0ZT4ND4/task-155","branch":"dsa/01M8SEQW9FNZB0WYP0R0ZT4ND4/task-155","base":"main","onto":"8e79ab6643145ec7d183872d880e36d7529ec8fb","start":"8e79ab6643145ec7d183872d880e36d7529ec8fb","tree":"2143c583e46324230518000155b18097898b7088"}'

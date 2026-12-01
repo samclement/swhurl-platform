@@ -1,0 +1,50 @@
+id: 145
+title: "T6.10b Route {operation}: HTTP edge, allocation and console wording"
+state: done
+scope:
+  - v2/cmd/swhurl-v2/console.go
+  - v2/cmd/swhurl-v2/console_change.go
+  - v2/cmd/swhurl-v2/console_pages.go
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - docs/console.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 -run 'Test(Allocation|ConsoleOperations|ConsoleRoute)' -count=1
+  - make check-v2
+  - make check-docs
+  - git diff --check
+after:
+  - 144
+reason: null
+notes:
+  - at: 2026-12-01T06:14:54.061Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:56.238Z
+    commit: a0141aae5b9b
+    text: "HTTP edge only: POST /apps/{app}/{env}/{change} and POST /teams|team-channel/{action} keep their values, the path variable and handler wording become {operation}; allocation links the routes to the capability-owned declarations and its test rejects missing, stale and misbound targets."
+  - at: 2026-12-01T06:50:40.528Z
+    commit: 762b74a5f784
+    text: 'scope: added ["docs/current-state.md"]; reason: Settled by reviewer 01M8R4K6AC7E43X0QS1WTSFAN6 (task 143) and 01M8R55NZ35P4HYZ4E6Q3BYSBD (task 144): every task in this slice records one dated offline evidence entry in docs/current-state.md'
+  - at: 2026-12-01T06:50:40.732Z
+    commit: 762b74a5f784
+    text: "Q: add docs/current-state.md for the dated offline evidence entry? A: approved - the same entry was reviewer-approved for 143 and 144; it is part of this slice's docs convention. One dated entry for this task's evidence, nothing else."
+  - at: 2026-12-01T06:55:12.676Z
+    commit: 762b74a5f784
+    text: "done: Renamed app/team/channel HTTP placeholders to {operation}; allocation now links capability declarations and rejects missing, stale and misbound routes. URL values, all 16 IDs, jobs, branches and composites retained. Offline checks passed; no live promotion exercised."
+  - at: 2026-12-01T06:55:12.676Z
+    commit: 762b74a5f784
+    text: "followup: report: Baseline and final pinned offline targeted Go tests passed. Intermediate allocation check rejected all three old route placeholders as missing/stale. make check-v2 (format, vet, all Go tests, guardrails, render parity), make check-docs and git diff --check passed."
+  - at: 2026-12-01T06:55:12.676Z
+    commit: 762b74a5f784
+    text: "followup: report: Replaced allocation owner-name strings with capability declaration functions; no dependencies or compatibility routes added. Updated console/API docs, v2 status/workstream gates and one approved dated current-state entry. Changes remain uncommitted for review."
+  - at: 2026-12-01T06:55:12.676Z
+    commit: 762b74a5f784
+    text: "followup: report: No live cluster, registry, GitHub, credentials or deployment actions. Live promotion remains operator-gated and unexercised. Next dependency: task 146 job execution, then caller migration before deleting change; render/status/verify retain --revision."
+  - at: 2026-12-01T06:56:37.864Z
+    commit: 762b74a5f784
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R5T1AW9AN0252AVJ1SE1VS/task-145","branch":"dsa/01M8R5T1AW9AN0252AVJ1SE1VS/task-145","base":"main","onto":"762b74a5f784eabaf099ca075edce7a4049dc313","start":"762b74a5f784eabaf099ca075edce7a4049dc313","tree":"f19b7b37a80768deb349944f7fa52002a12f06f4"}'

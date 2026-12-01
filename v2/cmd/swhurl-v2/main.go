@@ -125,7 +125,7 @@ const usage = `usage:
   swhurl-v2 unit --action reconcile|suspend|resume (--unit NAME | --target kustomization/NAME|helmrelease/NAMESPACE/NAME) \
     (--kubeconfig KUBECONFIG.json | --in-cluster)
   swhurl-v2 flux-wait --kubeconfig KUBECONFIG.json
-  swhurl-v2 api [--json]
+  swhurl-v2 api [--json | --write PATH]
 
 deploy brings one staging instance, or every v2-owned one, to the newest image its repository publishes by the
 platform's tag policy, and writes the record pair and the compiled files under --out. With --records it reads
@@ -247,7 +247,11 @@ keeps the read-only card; there is no standalone flags command. A completed writ
 
 api lists every other command as one operation: its name, the effect class of what it changes (review, record,
 runtime, cluster, derivation or read) and the surfaces that run it, cli and console. --json prints the v2-api
-document (version 1). It reads nothing.
+document (version 1), including the capability declarations. --write PATH instead updates the generated Markdown
+region in the named file (for example, docs/api.md), preserving all bytes outside its markers, without stdout output.
+A missing file is created; an existing file with no markers is replaced whole. Incomplete, duplicate or reversed
+markers are refused without writing. --json and --write are mutually exclusive. It reads no records and contacts
+no services.
 
 records policy is read-only: it validates the complete records tree and team/channel availability under --out,
 then templates the explicit local --chart for every compiled instance, production included. Chart metadata
@@ -756,6 +760,8 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 		r.registerAppHooksFlags(flags)
 	case "api":
 		flags.Var(&onceBool{value: &r.json}, "json", "print the v2-api document instead of the lines")
+		r.outFlag = &once{value: &r.out}
+		flags.Var(r.outFlag, "write", "update the marked Markdown region; create missing files, replace unmarked files whole")
 	}
 	err := flags.Parse(args)
 	flags.Visit(func(f *flag.Flag) {
@@ -1242,7 +1248,12 @@ var requiredFlags = map[string]func(*request) []string{
 	"app-hooks":               func(r *request) []string { return []string{r.records, r.owner, r.hookHost} },
 	"unit":                    (*request).unitNamed,
 	"flux-wait":               func(r *request) []string { return []string{r.kubeconfig} },
-	"api":                     func(*request) []string { return []string{} },
+	"api": func(r *request) []string {
+		if r.json && r.outFlag.set {
+			return []string{""}
+		}
+		return []string{}
+	},
 }
 
 // statusNamed is what a live read needs: the instance's records, the profile, the revision to expect and exactly one

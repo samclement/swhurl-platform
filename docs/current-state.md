@@ -2,6 +2,21 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## API Markdown renderer and write mode offline (1 December 2026)
+
+- Task 154 (T7.1), against base `6cf2c81b7988`, adds a Markdown renderer to the `api` verb and
+  `api --write PATH`. It renders the same document as `api --json`: all 50 command classifications
+  and all 16 capability-owned declarations, inside generated-region markers in [the reference](api.md).
+  `--write` preserves every byte outside the generated markers; an unmarked file is replaced whole and
+  malformed markers are refused without writing. Existing JSON and default text output are unchanged;
+  `--write` and `--json` are mutually exclusive.
+- Offline evidence: [API regression tests](../v2/cmd/swhurl-v2/api_test.go) cover publication, rendering,
+  file creation/replacement, exact prefix/suffix preservation across shorter, equal-length and longer files,
+  malformed-marker refusal, repeatability, invalid flags, escaping and write/read failure; the focused tests and
+  `make check-v2`, `make check-docs` and `make check` passed; the upstream chart download succeeded on retry.
+- Nothing was verified live, deployed or reconciled. T7 remains partial: the drift check and declared-step
+  guardrail are pending. The [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
+
 ## T6 CLI help matches console composites offline (1 December 2026)
 
 - **Owning capabilities: console and delivery.** Task 150 (T6.14) corrects CLI help:

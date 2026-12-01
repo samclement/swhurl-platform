@@ -1,0 +1,18 @@
+id: 160
+title: T7.6 Correct the stale Uncommitted line that blocks check-docs after landing
+state: done
+scope:
+  - docs/v2-status.md
+checks:
+  - make check
+  - make check-docs
+after:
+  - 159
+reason: null
+notes:
+  - at: 2026-12-01T21:54:04.354Z
+    commit: 8cdfdedaa205
+    text: 'done: Changed only docs/v2-status.md:5 to "Uncommitted: none". make check passed (exit 0); make check-docs passed (exit 0; 0 errors, 0 warnings). No code or live changes; live behavior not checked.'
+  - at: 2026-12-01T21:57:22.088Z
+    commit: 8cdfdedaa205
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8SSG7XAYBB5KVM0JN0538BK/task-160","branch":"dsa/01M8SSG7XAYBB5KVM0JN0538BK/task-160","base":"main","onto":"8cdfdedaa2057e78cdadf84c9cfdac585079e8eb","start":"8cdfdedaa2057e78cdadf84c9cfdac585079e8eb","tree":"0fdee091933380a3a002b38e3dca4773ced703aa"}'

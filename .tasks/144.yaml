@@ -1,0 +1,69 @@
+id: 144
+title: T6.10a The capability declaration is the console only grammar source
+state: done
+scope:
+  - v2/console/change.go
+  - v2/console/changes.go
+  - v2/console/newapp.go
+  - v2/console/change_test.go
+  - v2/console/changes_test.go
+  - v2/cmd/swhurl-v2/console_change.go
+  - v2/cmd/swhurl-v2/change.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/console_new.go
+  - v2/archtest/api.txt
+  - docs/iteration-2-plan.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - v2/console/publish.go
+  - v2/console/publish_test.go
+  - v2/console/*_test.go
+  - v2/cmd/swhurl-v2/console*_test.go
+  - docs/current-state.md
+  - v2/cmd/swhurl-v2/change_test.go
+  - v2/cmd/swhurl-v2/change_parity_test.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - v2/cmd/swhurl-v2/deploy_review_test.go
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./console ./cmd/swhurl-v2 -run 'Test(Change|ConsoleOperations|Operation)' -count=1
+  - make check-v2
+  - make check-docs
+  - git diff --check
+after:
+  - 143
+reason: null
+notes:
+  - at: 2026-12-01T06:14:53.735Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:55.924Z
+    commit: a0141aae5b9b
+    text: "Capability declarations become the only grammar: console.OperationNamed resolves each of the 16 IDs through its owning capabilitys Declaration (appsrules/apps/connectivity/delivery/orchestration); console.Change carries the operations.Declaration value plus review metadata, and declaredChange stops copying fields out by hand. Add docs/iteration-2-plan.md (its capability map currently assigns the change-kind table to console). URL strings, branch names and stored job actions unchanged."
+  - at: 2026-12-01T06:38:50.369Z
+    commit: af07fedbdb1e
+    text: 'scope: added ["v2/console/publish.go","v2/console/publish_test.go","v2/console/*_test.go","v2/cmd/swhurl-v2/console*_test.go","docs/current-state.md"]; reason: Reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD approves dropping Change.Name: the declaration ID is the sole source of truth; include publish.go, affected tests and docs/current-state.md, exclude none'
+  - at: 2026-12-01T06:38:50.707Z
+    commit: af07fedbdb1e
+    text: "Q: expand scope to drop duplicate Change.Name (change/publish/tests/current-state)? A: approved by reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD - declaration ID is the sole source of truth; scope now carries console/publish.go, console/publish_test.go, console/*_test.go, cmd/swhurl-v2/console*_test.go and docs/current-state.md. v2/console/jobs.go stays out (task 146 owns it)."
+  - at: 2026-12-01T06:39:10.841Z
+    commit: af07fedbdb1e
+    text: 'scope: added ["v2/cmd/swhurl-v2/change_test.go","v2/cmd/swhurl-v2/change_parity_test.go","v2/cmd/swhurl-v2/allocation_test.go"]; reason: Reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD approved dropping Change.Name and including affected tests; these existing tests reference Change.Name and must migrate to the declaration ID.'
+  - at: 2026-12-01T06:40:58.338Z
+    commit: af07fedbdb1e
+    text: 'scope: added ["v2/cmd/swhurl-v2/deploy_review_test.go"]; reason: Reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD approved dropping Change.Name and including affected tests; compilation identified one remaining Change.Name reference in the deploy review test.'
+  - at: 2026-12-01T06:47:19.708Z
+    commit: af07fedbdb1e
+    text: "done: Console grammar now comes only from capability declarations: OperationNamed resolves all 16 IDs and Change embeds the complete declaration. Removed Change.Name/copied fields, migrated callers/tests and updated API/docs. Targeted tests, make check-v2, make check-docs and diff checks passed offline. No live effects; live promotion unexercised."
+  - at: 2026-12-01T06:47:19.708Z
+    commit: af07fedbdb1e
+    text: "followup: report: Baseline and final command passed: cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./console ./cmd/swhurl-v2 -run 'Test(Change|ConsoleOperations|Operation)' -count=1. New full-declaration tests first failed to compile before implementation; now check all owners, unknown/versioned IDs and fresh slices. The initial 16-case lookup failed the complexity budget; a loop over capability declaration functions fixed it without changing budgets. make check-v2 passed format, vet, the full Go suite and both rendered-record comparisons with zero differences. make check-docs passed with zero errors/warnings; git diff --check passed. API snapshot intentionally updated through TestPublicAPI -update."
+  - at: 2026-12-01T06:47:19.708Z
+    commit: af07fedbdb1e
+    text: "followup: report: Deleted the duplicate Change.Name and copied Takes/Needs/Any/Envs/TargetEnv/BothEnvs fields; retained all existing operation IDs, URLs, branch names, stored actions and both constituent operations of scale/connect. Updated docs/v2-status.md capability row and gate, workstream rows, canonical contracts and one dated docs/current-state.md evidence entry. Scope expansion for declaration-ID callers/tests and dated evidence was reviewer-approved. No dependency, alias, budget relaxation or compatibility shim added."
+  - at: 2026-12-01T06:47:19.708Z
+    commit: af07fedbdb1e
+    text: "followup: report: Changes remain uncommitted for review. No live cluster, registry, GitHub, credential or deployment action was taken. Approved live promotion remains operator-gated and unexercised. Routing migration is next; task 146 owns console/jobs.go and its declaration-driven execution migration (not changed here), followed by caller migration and deletion of change only; render/status/verify retain --revision."
+  - at: 2026-12-01T06:48:49.026Z
+    commit: af07fedbdb1e
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R5116EGSMENGQPCSP3F1SB/task-144","branch":"dsa/01M8R5116EGSMENGQPCSP3F1SB/task-144","base":"main","onto":"af07fedbdb1e044498b29582bc363d05ba2d87a0","start":"af07fedbdb1e044498b29582bc363d05ba2d87a0","tree":"a16de27dc9f52bb6b698a9f350d62352c18324ee"}'

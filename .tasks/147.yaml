@@ -1,0 +1,56 @@
+id: 147
+title: "T6.11 Migrate the remaining callers: pages, skill, canonical docs"
+state: done
+scope:
+  - v2/pages/console_form.go
+  - v2/pages/changes.go
+  - v2/pages/console_form_test.go
+  - v2/pages/changes_test.go
+  - v2/archtest/api.txt
+  - .pi/skills/verify-swhurl-platform/SKILL.md
+  - .pi/skills/verify-swhurl-platform/features/*.md
+  - docs/apps.md
+  - docs/journeys.md
+  - docs/console.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./pages ./console ./cmd/swhurl-v2 -count=1
+  - make check-v2
+  - make check-docs
+  - git diff --check
+after:
+  - 146
+reason: null
+notes:
+  - at: 2026-12-01T06:14:54.660Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:56.878Z
+    commit: a0141aae5b9b
+    text: v2/pages may import only kernel and connectivity/rules (v2/archtest/rules_test.go:173), so it keeps string IDs; do not move a declaration type into pages or kernel. Migrate the verify-swhurl-platform skill and canonical docs here, not in a separate docs task.
+  - at: 2026-12-01T07:23:39.735Z
+    commit: a1b508e8198e
+    text: "released: run went over its 5M-token workflow budget with 13 files changed; stopped by the conductor, edits kept"
+  - at: 2026-12-01T07:23:39.945Z
+    commit: a1b508e8198e
+    text: "Relaunch 1 of 1: same worktree .dsa/01M8R6SRN1NFXCET35KC3TXXXS/task-147 with partial edits kept (13 files: pages/console_form.go, pages/changes.go and their tests, archtest/api.txt, skill + feature docs, docs/apps/journeys/console/api-surface-review/v2-status/workstreams). Budget raised to 8M. Inspect the existing edits first, finish them, then run the checks; do not restart from scratch."
+  - at: 2026-12-01T07:30:32.851Z
+    commit: a1b508e8198e
+    text: "done: Completed pages, verification skill and canonical caller migration to operation vocabulary and in-process review jobs. Preserved 16 IDs, composites, history and document kinds; added selector/history regression coverage. All four required offline checks passed. No live changes; browser and live promotion unverified."
+  - at: 2026-12-01T07:30:32.851Z
+    commit: a1b508e8198e
+    text: "followup: report: Validation: cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./pages ./console ./cmd/swhurl-v2 -count=1; make check-v2 (gofmt, vet, full Go suite, render checks: 172 and 27 files, zero differences); make check-docs (zero errors/warnings); git diff --check. Passed separately and rerun by tk done."
+  - at: 2026-12-01T07:30:32.851Z
+    commit: a1b508e8198e
+    text: "followup: report: Resumed the existing 13-file diff, corrected the remaining PR/promotion/instance subprocess descriptions, removed obsolete missing-binary fallback prose and deferred-caller claims, and corrected required --image in the promotion review recipe against parser/tests. Pages keeps string IDs and existing error text; API snapshot follows parameter renames. No compatibility aliases or new dependencies."
+  - at: 2026-12-01T07:30:32.851Z
+    commit: a1b508e8198e
+    text: "followup: report: Console capability advanced offline only; docs/v2-status.md and docs/workstreams.md now mark T6.11 caller migration complete. Task 148 deletes only change and its --revision; records render/status/verify retain theirs. Task 149 owns completion evidence; current-state.md was not changed. Work remains uncommitted for review."
+  - at: 2026-12-01T07:30:32.851Z
+    commit: a1b508e8198e
+    text: "followup: report: Skipped browser/authentication, the full scratch-state skill journey and all live GitHub/cluster/registry/credential actions. Offline tests do not establish live acceptance; one approved live promotion remains operator-gated and unexercised."
+  - at: 2026-12-01T07:32:31.645Z
+    commit: a1b508e8198e
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R6SRN1NFXCET35KC3TXXXS/task-147","branch":"dsa/01M8R6SRN1NFXCET35KC3TXXXS/task-147","base":"main","onto":"a1b508e8198e80472cf33d07e5d1b6c2afa893f3","start":"a1b508e8198e80472cf33d07e5d1b6c2afa893f3","tree":"6596289e409fe39aed7b68543155607748e16829"}'

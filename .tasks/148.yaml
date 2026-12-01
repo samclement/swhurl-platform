@@ -1,0 +1,66 @@
+id: 148
+title: T6.12 Delete the change verb and the spellings only it kept
+state: done
+scope:
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/main_test.go
+  - v2/cmd/swhurl-v2/change.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/change_test.go
+  - v2/cmd/swhurl-v2/change_parity_test.go
+  - v2/cmd/swhurl-v2/api.go
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - v2/cmd/swhurl-v2/app_review.go
+  - v2/cmd/swhurl-v2/app_review_test.go
+  - v2/cmd/swhurl-v2/create_review_test.go
+  - v2/cmd/swhurl-v2/remove_review_test.go
+  - v2/cmd/swhurl-v2/promote_review_test.go
+  - v2/cmd/swhurl-v2/team_review_test.go
+  - v2/archtest/api.txt
+  - docs/apps.md
+  - docs/console.md
+  - docs/api-surface-review.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/cmd/swhurl-v2/api_test.go
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make check-docs
+  - git diff --check
+  - bash -c 'f=v2/cmd/swhurl-v2/main.go; ! grep -qE "^[[:space:]]+\"change\":[[:space:]]+cli\.change," "$f" && ! grep -qE "^[[:space:]]*case \"change\":" "$f" && ! grep -qE "^  swhurl-v2 change " "$f" && ! grep -q "\"change\"" v2/cmd/swhurl-v2/allocation.go'
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off go test ./cmd/swhurl-v2 ./console ./pages -count=1
+after:
+  - 147
+reason: null
+notes:
+  - at: 2026-12-01T06:14:54.978Z
+    commit: a0141aae5b9b
+    text: "Reviewer 01M8R3MW63B3AX0D27DZ5CZJ7M APPROVED this slice (offline T6.9-T6.13). Binding decisions: keep the 16 existing operation IDs as route values, job actions and branch names - only ownership/resolution moves to the capability declarations, no renaming. scale and connect stay console-form composites; preserve both constituent operations. Delete only the change verb and its --revision (render/status/verify keep --revision). Offline-complete only: one approved live promotion stays operator-gated and must be recorded as unexercised. Run checks offline with the pinned toolchain (GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off) and inspect Make recipes before executing them. Repo root is /home/sam/ghq/github.com/samclement/swhurl-platform; no live cluster, registry, GitHub or credential action."
+  - at: 2026-12-01T06:14:57.203Z
+    commit: a0141aae5b9b
+    text: 'Delete only the change verb: its flag registration, usage line, dispatch entry and named-inputs entry, change_test.go, change_parity_test.go, the api/allocation row. Do NOT delete the shared publisher openChange/changeApplied/runChangeStep, changeSpec or the whole change.go: every --open-pr review depends on it. Include the five review tests (app_review_test.go, create_review_test.go, remove_review_test.go, promote_review_test.go, team_review_test.go): replace legacy-command comparisons with retained outcome assertions and keep shared fixtures. Reviewer refused a blanket "change" grep; instead add TestChangeVerbIsRefused in main_test.go (dispatch of "change" is refused as unknown) and rely on the dispatch/help/allocation absence checks already in this tasks checks.'
+  - at: 2026-12-01T07:37:36.825Z
+    commit: 27c9dc23f04d
+    text: 'scope: added ["v2/cmd/swhurl-v2/api_test.go"]; reason: Reviewer 01M8R55NZ35P4HYZ4E6Q3BYSBD precedent: a contract change includes the tests that must migrate; api_test.go pins the API operation count, which drops by one when the change verb is deleted'
+  - at: 2026-12-01T07:37:37.055Z
+    commit: 27c9dc23f04d
+    text: "Q: add v2/cmd/swhurl-v2/api_test.go to update two fixed API operation counts 51 -> 50? A: approved, exact path; mechanical count update only."
+  - at: 2026-12-01T07:43:42.825Z
+    commit: 27c9dc23f04d
+    text: "done: Deleted legacy change dispatch, flags, help and API/allocation entry; retained shared --open-pr publisher and typed operations. Replaced legacy test comparisons with outcome assertions and moved shared fixtures. Updated canonical/status docs. Offline checks pass; no live actions or promotion exercised. Changes uncommitted."
+  - at: 2026-12-01T07:43:42.825Z
+    commit: 27c9dc23f04d
+    text: "followup: report: Baseline review-effect tests passed. make check, make check-v2, make check-apps, make check-docs, git diff --check, focused command-absence checks and pinned offline go test ./cmd/swhurl-v2 ./console ./pages -count=1 passed. make check-v2 includes formatting, vet, all Go tests, API/architecture guardrails and unchanged 172 platform/27 fixture rendered files. adapters/kube untouched."
+  - at: 2026-12-01T07:43:42.825Z
+    commit: 27c9dc23f04d
+    text: "followup: report: Deleted change_test.go and change_parity_test.go; retained openChange/changeApplied/runChangeStep/changeSpec and shared fake-boundary fixtures. API count is 50; approved api_test.go scope addition changes only its two 51-to-50 assertions. v2/archtest/api.txt unchanged because no exported API changed. All 16 IDs, composites, branch names, stored actions/history and render/status/verify --revision retained."
+  - at: 2026-12-01T07:43:42.825Z
+    commit: 27c9dc23f04d
+    text: "followup: report: Console capability advanced through T6.12 offline. docs/v2-status.md row and docs/workstreams.md now identify deleted legacy verb, with one dated docs/current-state.md evidence entry; apps, console and API contract docs match. Next dependency is task 149 (T6.13 offline-completion/live-gate record). One approved live promotion remains operator-gated and unexercised; no cluster/GitHub/credential actions, commit or push. Test it yourself: run with ! make check-v2 and make check-docs (both were run successfully)."
+  - at: 2026-12-01T07:46:08.664Z
+    commit: 27c9dc23f04d
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8R8AAXRENFE2C05PTXJNFD4/task-148","branch":"dsa/01M8R8AAXRENFE2C05PTXJNFD4/task-148","base":"main","onto":"27c9dc23f04dbe4ab572b1d2a41613a38e4094d9","start":"27c9dc23f04dbe4ab572b1d2a41613a38e4094d9","tree":"abfdf74be0517020f3bed53046905f30f0b83e95"}'

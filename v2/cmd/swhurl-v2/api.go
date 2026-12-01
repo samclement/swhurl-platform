@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/samclement/swhurl-platform/v2/console"
+	"github.com/samclement/swhurl-platform/v2/operations"
 )
 
 // apiKind names the api --json document.
@@ -81,14 +84,15 @@ var apiOperations = []apiOperation{
 	{"flux-wait", "read", cliOnly},
 }
 
-// api prints the classification, one "ID EFFECT SURFACES" line per operation, or with --json the v2-api document.
+// api prints the command classification; --json also publishes the capability declarations in the v2-api document.
 func (c cli) api(r request) int {
 	if r.json {
 		data, err := json.MarshalIndent(struct {
-			Kind       string         `json:"kind"`
-			Version    int            `json:"version"`
-			Operations []apiOperation `json:"operations"`
-		}{apiKind, 1, apiOperations}, "", "  ")
+			Kind         string                   `json:"kind"`
+			Version      int                      `json:"version"`
+			Operations   []apiOperation           `json:"operations"`
+			Declarations []operations.Declaration `json:"declarations"`
+		}{apiKind, 1, apiOperations, console.Declarations()}, "", "  ")
 		if err != nil {
 			return fail(c.diagnostic, err)
 		}

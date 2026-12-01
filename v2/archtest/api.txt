@@ -788,6 +788,7 @@ console: func ConsoleChanges(ctx context.Context, jobs []pages.Job, reads Change
 console: func ConsoleJobs(ctx context.Context, data kube.Data, reader kube.Reader, now time.Time) []pages.Job
 console: func ConsoleRenders(tree map[string][]byte) (map[string]pages.Render, error)
 console: func ConsoleTeamInput(file string) bool
+console: func Declarations() []operations.Declaration
 console: func DesiredVariables(tree map[string][]byte, app, env string) ([]pages.NamedValue, bool)
 console: func FilterTarball(content []byte, prefixed bool) (map[string][]byte, error)
 console: func Finishable(job pages.Job) bool

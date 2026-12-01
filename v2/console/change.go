@@ -96,20 +96,24 @@ var changes = []Change{
 		Operations: []Operation{Promote, Render}, steps: promoteSteps}),
 }
 
+// Declarations returns fresh declarations from the owning capabilities for lookup and API publication.
+func Declarations() []operations.Declaration {
+	return []operations.Declaration{
+		appsrules.NewDeclaration(),
+		orchestration.TeamAddDeclaration(), orchestration.TeamEditDeclaration(), orchestration.TeamRemoveDeclaration(),
+		orchestration.ChannelSetDeclaration(), orchestration.ChannelRemoveDeclaration(),
+		appsrules.ScaleDeclaration(), appsrules.ExposeDeclaration(),
+		connectivityrules.ConnectDeclaration(), connectivityrules.DisconnectDeclaration(),
+		connectivityrules.AllowDeclaration(), connectivityrules.EgressDeclaration(),
+		appsrules.TeamDeclaration(), appsrules.RemoveDeclaration(),
+		deliveryrules.DeployDeclaration(), deliveryrules.PromoteDeclaration(),
+	}
+}
+
 // OperationNamed resolves a console operation ID through its owning capability. Each call returns a fresh
 // declaration; route values, job actions and branch names retain these IDs.
 func OperationNamed(id string) (operations.Declaration, bool) {
-	for _, declare := range []func() operations.Declaration{
-		appsrules.NewDeclaration,
-		orchestration.TeamAddDeclaration, orchestration.TeamEditDeclaration, orchestration.TeamRemoveDeclaration,
-		orchestration.ChannelSetDeclaration, orchestration.ChannelRemoveDeclaration,
-		appsrules.ScaleDeclaration, appsrules.ExposeDeclaration,
-		connectivityrules.ConnectDeclaration, connectivityrules.DisconnectDeclaration,
-		connectivityrules.AllowDeclaration, connectivityrules.EgressDeclaration,
-		appsrules.TeamDeclaration, appsrules.RemoveDeclaration,
-		deliveryrules.DeployDeclaration, deliveryrules.PromoteDeclaration,
-	} {
-		declared := declare()
+	for _, declared := range Declarations() {
 		if declared.ID == id {
 			return declared, true
 		}

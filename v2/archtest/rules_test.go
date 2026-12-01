@@ -3,8 +3,9 @@
 // (section "Guardrails") lists the same rules; TestRulesDocumented keeps the two in step.
 //
 // The package is test files only, so it is not part of v2, cannot be imported and is not itself
-// subject to the rules it checks. It uses the standard library only and parses source; it never
-// builds or runs the code it checks.
+// subject to the rules it checks. It uses the standard library only. Most rules parse source;
+// declared-steps also obtains offline Go export metadata (which may compile dependencies)
+// to resolve receiver ownership. No rule executes the code it checks.
 package archtest
 
 import (
@@ -30,6 +31,9 @@ type Rule struct {
 }
 
 var Rules = []Rule{
+	{"declared-steps", "every exported capability entry point and transport reference has an explicit Steps binding to a declared operation step or an exact verb the API document classifies; unresolvable receivers and type errors fail closed",
+		"bind the capability function and exact caller in Steps (archtest/steps_test.go) to an existing published declaration ID or api.go verb; do not add exceptions",
+		"capability-map"},
 	{"approved-modules", "v2 imports only the Go standard library, its own packages and the approved modules in Modules, each from the adapters it was approved for; go.mod requires exactly those modules at their approved versions",
 		"remove the import, or ask the operator to approve the module and add it to Modules (archtest/rules_test.go) with the adapters that may import it",
 		"third-party-modules"},

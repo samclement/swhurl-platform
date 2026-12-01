@@ -2,6 +2,22 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Declared-step guardrail offline (1 December 2026)
+
+- Task 157 (T7.4), rebased onto `f33a6b12`, adds the reviewed [Steps contract](../v2/archtest/steps_test.go):
+  exported capability functions, methods and pure rules, plus their exact CLI/HTTP and adapter callers,
+  resolve to a published declaration ID or an exact verb from `api.go`. No declaration or classification changed.
+- Go's standard-library type checker resolves receiver ownership using offline compiler export metadata;
+  missing metadata and unresolved types fail closed, with no parse-only fallback. Metadata acquisition may
+  compile dependencies but never executes analyzed code. `make check-v2` passed, including the real-tree
+  guard and its regression cases (`archtest`: 18.107 s for the whole package, not a cold-cache bound).
+- [Failure-case tests](../v2/archtest/steps_checks_test.go) cover unlisted calls and exports, unknown declarations
+  and verbs, renamed publication IDs, stale bindings, method values/expressions, field chains, hidden interfaces,
+  pure rules, initializer isolation and unresolved ownership. `make check`, `make check-v2`,
+  `make check-docs` and `git diff --check` passed; no independent re-review was performed in this continuation.
+- Nothing was run against a cluster, deployed or reconciled. T7 delivery remains task 158; the
+  [T6 live promotion gate](console.md#t6-live-promotion-acceptance) remains unexercised.
+
 ## API reference consolidation and publication offline (1 December 2026)
 
 - Task 156 (T7.3), against base `fb3c0929ddc6`, makes [the API reference](api.md) canonical:

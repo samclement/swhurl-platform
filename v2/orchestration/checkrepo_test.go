@@ -2,6 +2,7 @@ package orchestration
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/git/gittest"
 	"github.com/samclement/swhurl-platform/v2/adapters/manifests"
 	"github.com/samclement/swhurl-platform/v2/checkrepo"
+	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 )
 
 const (
@@ -33,11 +35,11 @@ const (
 )
 
 // tree is a minimal checkout that passes every check: the bootstrap folders, one shared unit that substitutes the
-// settings and decrypts its one Secret, the two tables the docs keep in step, and a compiled file.
+// settings and decrypts its one Secret, the three tables the docs keep in step, and a compiled file.
 func tree() map[string]string {
 	return map[string]string{
 		"README.md":              "# Readme\n\n[ok](README.md) [a folder](platform) [a heading](docs/apps.md#apps) [a site](https://example.com)\n",
-		"docs/apps.md":           appsTable,
+		"docs/apps.md":           appsTable + promotionTable(),
 		"docs/architecture.md":   unitsTable,
 		"v2/contract/names.json": catalogue,
 		"clusters/home/flux-system/kustomization.yaml":                       kustomization,
@@ -100,7 +102,7 @@ func TestTheMinimalTreePassesEveryCheckInOrder(t *testing.T) {
 			t.Errorf("%s: %q, %q", result.Check, result.Okay, result.Problems)
 		}
 	}
-	want := []string{"docs-links", "flux-units-table", "app-interface-table", "emitted-names", "sops-secrets",
+	want := []string{"docs-links", "flux-units-table", "app-interface-table", "promotion-facts-table", "emitted-names", "sops-secrets",
 		"platform-settings", "render-paths"}
 	if !slices.Equal(checks, want) {
 		t.Errorf("checks %q, want %q", checks, want)
@@ -189,9 +191,35 @@ func TestTheInterfaceTableChecksMissingExtraDuplicateAndDescription(t *testing.T
 		strings.Replace(appsTable, row, strings.Replace(row, "App name", "Other", 1), 1): "SWHURL_APP: description differs",
 	} {
 		files := tree()
-		files["docs/apps.md"] = changed
+		files["docs/apps.md"] = changed + promotionTable()
 		files["README.md"] = "# Readme\n"
 		expectProblem(t, checkTree(t, files), "app-interface-table", "docs/apps.md app interface table differs from registry: "+problem)
+	}
+}
+
+func promotionTable() string {
+	table := "<!-- promotion-facts -->\n| Record | Field | First production | Existing production |\n| --- | --- | --- | --- |\n"
+	for _, fact := range deliveryrules.ProductionFacts {
+		table += fmt.Sprintf("| `%s` | `%s` | %s | %s |\n", fact.Record, fact.Field, fact.First, fact.Existing)
+	}
+	return table + "<!-- /promotion-facts -->\n"
+}
+
+func TestThePromotionTableChecksMissingExtraDuplicateAndTreatments(t *testing.T) {
+	row := "| `instance` | `configuration.memoryMiB` | copied | kept |\n"
+	for _, drift := range []struct{ name, table, problem string }{
+		{"missing", strings.Replace(promotionTable(), row, "", 1), "instance.configuration.memoryMiB: missing"},
+		{"extra", strings.Replace(promotionTable(), row, row+strings.Replace(row, "memoryMiB", "extra", 1), 1), "instance.configuration.extra: extra"},
+		{"duplicate", strings.Replace(promotionTable(), row, row+row, 1), "instance.configuration.memoryMiB: duplicate"},
+		{"first treatment", strings.Replace(promotionTable(), row, strings.Replace(row, "copied", "fresh", 1), 1), "instance.configuration.memoryMiB: treatment differs"},
+		{"existing treatment", strings.Replace(promotionTable(), row, strings.Replace(row, "kept", "copied", 1), 1), "instance.configuration.memoryMiB: treatment differs"},
+		{"release treatment", strings.Replace(promotionTable(), "`runtime.uid` | replaced | replaced; UID change refused with volume", "`runtime.uid` | replaced | replaced", 1), "release.runtime.uid: treatment differs"},
+	} {
+		t.Run(drift.name, func(t *testing.T) {
+			files := tree()
+			files["docs/apps.md"] = appsTable + drift.table
+			expectProblem(t, checkTree(t, files), "promotion-facts-table", "docs/apps.md promotion facts table differs from delivery: "+drift.problem)
+		})
 	}
 }
 

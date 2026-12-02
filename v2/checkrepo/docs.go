@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 )
 
 // link is a Markdown link's target; any whitespace, Unicode separators included, ends it.
@@ -24,6 +26,11 @@ var interfaceRow = regexp.MustCompile("(?m)^\\| `([^`]+)` \\| ([^|]+) \\| ([^|]+
 
 // The app interface table lies between these two markers in docs/apps.md.
 const interfaceStart, interfaceEnd = "<!-- app-interface -->", "<!-- /app-interface -->"
+
+// The promotion facts table mirrors delivery's per-record-leaf treatments, not promotion policy.
+const promotionStart, promotionEnd = "<!-- promotion-facts -->", "<!-- /promotion-facts -->"
+
+var promotionRow = regexp.MustCompile("^\\| `([^`]+)` \\| `([^`]+)` \\| ([^|]+) \\| ([^|]+) \\|$")
 
 // checkLinks is every relative Markdown link naming a file or folder the checkout holds and, for a Markdown file, a
 // heading it has. A link to a file Git ignores is broken: no other checkout holds it.
@@ -195,6 +202,80 @@ func checkInterfaceTable(r Repository) Result {
 		result.Okay = fmt.Sprintf("%s lists the %d app interface entries", appsDoc, len(rows))
 	}
 	return result
+}
+
+// checkPromotionTable compares the documented first and later production treatments with delivery's facts.
+func checkPromotionTable(r Repository) Result {
+	result := Result{Check: promotionFactsTable}
+	text, held := r.Text[appsDoc]
+	if !held {
+		result.Problems = []string{appsDoc + " is missing, so its promotion facts table cannot be compared with delivery"}
+		return result
+	}
+	_, section, _ := strings.Cut(text, promotionStart)
+	section, _, closed := strings.Cut(section, promotionEnd)
+	if strings.Count(text, promotionStart) != 1 || strings.Count(text, promotionEnd) != 1 || !closed {
+		result.Problems = []string{appsDoc + " needs exactly one ordered promotion-facts marker pair"}
+		return result
+	}
+	rows, malformed := promotionRows(section)
+	for _, problem := range malformed {
+		result.Problems = append(result.Problems, appsDoc+" promotion facts table: "+problem)
+	}
+	for _, problem := range promotionProblems(rows) {
+		result.Problems = append(result.Problems, appsDoc+" promotion facts table differs from delivery: "+problem)
+	}
+	if len(result.Problems) == 0 {
+		result.Okay = fmt.Sprintf("%s lists the %d promotion facts", appsDoc, len(rows))
+	}
+	return result
+}
+
+// promotionRows reads the four cells of each fact without silently ignoring malformed rows.
+func promotionRows(section string) ([][]string, []string) {
+	var rows [][]string
+	var problems []string
+	for _, line := range strings.Split(section, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || line == "| Record | Field | First production | Existing production |" || line == "| --- | --- | --- | --- |" {
+			continue
+		}
+		if row := promotionRow.FindStringSubmatch(line); row != nil {
+			rows = append(rows, row)
+		} else {
+			problems = append(problems, "malformed row: "+line)
+		}
+	}
+	return rows, problems
+}
+
+// promotionProblems is every missing, extra, duplicate or differently treated record leaf, sorted.
+func promotionProblems(rows [][]string) []string {
+	facts := map[string]deliveryrules.ProductionFact{}
+	for _, fact := range deliveryrules.ProductionFacts {
+		facts[fact.Record+"."+fact.Field] = fact
+	}
+	seen := map[string]int{}
+	var problems []string
+	for _, row := range rows {
+		name := row[1] + "." + row[2]
+		seen[name]++
+		if fact, listed := facts[name]; !listed {
+			problems = append(problems, name+": extra")
+		} else if (deliveryrules.ProductionFact{Record: row[1], Field: row[2], First: row[3], Existing: row[4]}) != fact {
+			problems = append(problems, name+": treatment differs")
+		}
+		if seen[name] > 1 {
+			problems = append(problems, name+": duplicate")
+		}
+	}
+	for name := range facts {
+		if seen[name] == 0 {
+			problems = append(problems, name+": missing")
+		}
+	}
+	slices.Sort(problems)
+	return slices.Compact(problems)
 }
 
 // interfaceProblems is each name missing from the rows, extra, listed twice or described differently, sorted.

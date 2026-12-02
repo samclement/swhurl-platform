@@ -3,6 +3,7 @@ package checkrepo
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -102,5 +103,29 @@ func TestCheckSecretsCoversJSONManifests(t *testing.T) {
 		"platform/p/secret.json: Git-managed Secret must be a .sops.yaml or .sops.yml file"}
 	if !slices.Equal(result.Problems, want) || result.Okay != "" {
 		t.Errorf("problems %q (okay %q), want %q", result.Problems, result.Okay, want)
+	}
+}
+
+func TestPromotionTableMarkersAndMalformedRows(t *testing.T) {
+	missing := checkPromotionTable(Repository{})
+	if len(missing.Problems) != 1 || !strings.Contains(missing.Problems[0], "docs/apps.md is missing") || missing.Okay != "" {
+		t.Fatalf("missing document: %+v", missing)
+	}
+	start, end := "<!-- promotion-facts -->", "<!-- /promotion-facts -->"
+	for name, text := range map[string]string{
+		"absent": "# Apps", "missing end": start, "missing start": end,
+		"reversed": end + start, "duplicate start": start + start + end,
+		"duplicate end": start + end + end,
+	} {
+		t.Run(name, func(t *testing.T) {
+			result := checkPromotionTable(Repository{Text: map[string]string{appsDoc: text}})
+			if len(result.Problems) != 1 || !strings.Contains(result.Problems[0], "marker pair") || result.Okay != "" {
+				t.Fatalf("malformed markers: %+v", result)
+			}
+		})
+	}
+	result := checkPromotionTable(Repository{Text: map[string]string{appsDoc: start + "\n| `unknown` | malformed |\n" + end}})
+	if !slices.Contains(result.Problems, "docs/apps.md promotion facts table: malformed row: | `unknown` | malformed |") || result.Okay != "" {
+		t.Fatalf("malformed row: %+v", result)
 	}
 }

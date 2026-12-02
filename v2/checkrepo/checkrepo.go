@@ -1,6 +1,7 @@
-// Package checkrepo decides what `make check-repo` checks in this checkout: its documentation links, the two tables
-// the docs keep in step with Git, the platform names v2's compiled tree gives apps, the SOPS structure of every
-// Git-managed Secret, the platform settings, and which folders Flux renders with what each substitutes. Each check is a
+// Package checkrepo decides what `make check-repo` checks in this checkout: its documentation links, the tables
+// the docs keep in step with Git and delivery rules, the platform names v2's compiled tree gives apps, the SOPS
+// structure of every Git-managed Secret, the platform settings, and which folders Flux renders with what each
+// substitutes. Each check is a
 // function of the file text and decoded manifests it is given; rendering and schema validation are not decided here
 // (v2/check-repo.sh runs them over the paths this package lists), so nothing here starts a process.
 package checkrepo
@@ -31,13 +32,14 @@ const (
 
 // The checks, in the order they run and report.
 const (
-	docsLinks         = "docs-links"
-	fluxUnitsTable    = "flux-units-table"
-	appInterfaceTable = "app-interface-table"
-	emittedNames      = "emitted-names"
-	sopsSecrets       = "sops-secrets"
-	platformSettings  = "platform-settings"
-	renderPaths       = "render-paths"
+	docsLinks           = "docs-links"
+	fluxUnitsTable      = "flux-units-table"
+	appInterfaceTable   = "app-interface-table"
+	promotionFactsTable = "promotion-facts-table"
+	emittedNames        = "emitted-names"
+	sopsSecrets         = "sops-secrets"
+	platformSettings    = "platform-settings"
+	renderPaths         = "render-paths"
 )
 
 // bootstrap is what Flux renders before any unit: the root units' folder and the sources it reads.
@@ -125,7 +127,7 @@ func Check(r Repository, names Names) Report {
 	if len(render.Problems) == 0 {
 		render.Okay = pathsOkay(len(paths))
 	}
-	results := []Result{checkLinks(r), checkUnitTable(r, found.units), checkInterfaceTable(r), checkEmitted(r, names),
+	results := []Result{checkLinks(r), checkUnitTable(r, found.units), checkInterfaceTable(r), checkPromotionTable(r), checkEmitted(r, names),
 		checkSecrets(r, found.units), settingsResult, render}
 	for i := range results {
 		results[i].Problems = compact(results[i].Problems)

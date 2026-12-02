@@ -536,7 +536,7 @@ calls, storage and broker identity. When both production records are absent, del
 copies staging's instance facts, with a fresh broker key and its own empty sized volume, and the workflow
 encrypts the seed before writing the new pair and compiled files. Broken or unreadable production records
 are not absence. The [first-production contract](apps.md#console-promotion-what-happens-and-when) owns the
-inheritance and storage details. Both effects leave staging unchanged; record creation reports `before: null`. CLI tests cover fake-GitHub dry
+inheritance and storage details. The [promotion facts table](apps.md#console-promotion-what-happens-and-when) is checked against delivery by `make check-repo`, which rejects drift. Both effects leave staging unchanged; record creation reports `before: null`. CLI tests cover fake-GitHub dry
 runs/publication, record/render parity, explicit/default base pins
 and refusals. Console promotion now runs the same typed operation in-process with its existing
 route value, stored job action and branch spelling. T6 is offline-complete; live promotion acceptance remains unexercised.

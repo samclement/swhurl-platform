@@ -167,8 +167,10 @@ var Layers = map[string]int{
 // declaration; connectivity reads its documents into kernel's model types and writes the resolution its own call and
 // event resolvers decide; pages words connectivity's offered documents; apps, connectivity and delivery state their
 // declared requests in operations' one declaration shape (docs/iteration-2-plan.md#capability-map).
+// checkrepo compares the documented promotion table with delivery's descriptive facts.
 var PureDependencies = map[string][]string{
 	"observe":            {"recovery/rules", "delivery/rules"},
+	"checkrepo":          {"delivery/rules"},
 	"health/rules":       {"observe", "recovery/rules", "kernel"},
 	"delivery/rules":     {"kernel", "operations"},
 	"provisioning/rules": {"kernel", "connectivity/rules"},

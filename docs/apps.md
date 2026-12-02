@@ -1056,6 +1056,47 @@ The review captures the staging image, but its health check is advisory. A new p
 
 Production initially copies staging's replica count, memory, exposure, calls, allowed callers, subscriptions and egress grants, and selects the same release. It gets a fresh broker identity and encrypted `events.sops.yaml`, never staging's seed. A configured volume copies the stated size but clears staging's claim name: production starts with its own empty volume, not staging's database or data. A staging claim without a stated size is refused. Review the inherited access and environment-local connections before merging; the app's team is shared, and routing and delivery settings come from the platform profile. A first database production also needs an egress allocation covering production's backup grant; an unsuitable supplied allocation is refused rather than bypassed.
 
+The table below states every JSON leaf in the instance and release records. **First production** starts from staging; **existing production** keeps production's own instance settings and selects staging's release. `copied` means inherited from staging, `kept` means retained from production, and `replaced` means selected with staging's release, not edited separately. `same app` is required in both cases; `empty only` means nonempty bindings are unsupported. `make check-repo` compares these cells verbatim with delivery's [promotion facts](../v2/delivery/rules/productionfacts.go), whose [tests](../v2/delivery/rules/productionfacts_test.go) check the actual promotion rules.
+
+<!-- promotion-facts -->
+| Record | Field | First production | Existing production |
+| --- | --- | --- | --- |
+| `instance` | `schemaVersion` | copied | kept |
+| `instance` | `application` | copied | kept |
+| `instance` | `environment` | prod | kept |
+| `instance` | `release` | copied | replaced |
+| `instance` | `configuration.replicas` | copied | kept |
+| `instance` | `configuration.memoryMiB` | copied | kept |
+| `instance` | `grants.exposure` | copied | kept |
+| `instance` | `grants.egress` | copied | kept |
+| `instance` | `bindings` | empty only | empty only |
+| `instance` | `storage.sizeMiB` | copied; size required for unsized claim | kept |
+| `instance` | `storage.claimName` | cleared for new volume | kept |
+| `instance` | `calls` | copied | kept |
+| `instance` | `allows` | copied | kept |
+| `instance` | `events.key` | fresh | kept |
+| `instance` | `events.subscriptions` | copied | kept |
+| `release` | `schemaVersion` | replaced | replaced |
+| `release` | `application` | same app | same app |
+| `release` | `source.repository` | replaced | replaced |
+| `release` | `source.commit` | replaced | replaced |
+| `release` | `artifact.image` | replaced | replaced |
+| `release` | `artifact.digest` | replaced | replaced |
+| `release` | `artifact.mediaType` | replaced | replaced |
+| `release` | `artifact.platform` | replaced | replaced |
+| `release` | `runtime.kind` | replaced | replaced |
+| `release` | `runtime.port` | replaced | replaced |
+| `release` | `runtime.healthPath` | replaced | replaced |
+| `release` | `runtime.uid` | replaced | replaced; UID change refused with volume |
+| `release` | `database` | replaced | replaced |
+| `release` | `telemetry` | replaced | replaced |
+| `release` | `publishes` | replaced | replaced |
+| `release` | `description` | replaced | replaced |
+| `release` | `apiPath` | replaced | replaced |
+| `release` | `documents` | replaced | replaced |
+| `release` | `releaseId` | replaced | replaced |
+<!-- /promotion-facts -->
+
 The [local promotion recipe](#promote-to-production) edits this checkout; the console or the [promotion review effect](api.md#t65-promote-review-effect) opens a held PR instead.
 
 A promotion is always merged by a person (no v2 pull request is auto-merged). For a routed app, review the production address derived from the profile and environment. An app that publishes or receives [events](#events) gets its production events key (`events.sops.yaml`), generated and already encrypted, so nothing is left to set. An app that [calls another app](#calling-another-app) already in production also changes that app's allowed callers and network policy once `main` renders it; the review page, the job log and the PR name the apps.

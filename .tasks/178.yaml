@@ -1,0 +1,29 @@
+id: 178
+title: Render only the volume the promotion will actually carry
+state: done
+scope:
+  - v2/cmd/swhurl-v2/console/templates/promotion.html
+  - v2/cmd/swhurl-v2/console_app_test.go
+  - v2/cmd/swhurl-v2/testdata/promotion.html
+checks:
+  - cd v2 && go test -count=1 ./cmd/swhurl-v2 -run 'TestPromotionFirstProductionPage|TestPromotionIsByteIdentical'
+  - grep -q 'Production keeps no volume' v2/cmd/swhurl-v2/console/templates/promotion.html
+after:
+  - 177
+reason: null
+notes:
+  - at: 2026-12-02T17:57:06.974Z
+    commit: 9b0bf13da51c
+    text: "done: Promotion renders a size input/help only for unsized staging claims; otherwise first production states its carried size or no volume. Reused task 177's staging fixture in a three-case render test. Existing-production golden unchanged. Targeted tests and make check-v2 pass; no live changes."
+  - at: 2026-12-02T17:57:06.974Z
+    commit: 9b0bf13da51c
+    text: "followup: report: Regression test first failed for no-volume and stated-size cases, then passed after template change. Validation: cd v2 && go test -count=1 ./cmd/swhurl-v2 -run 'TestPromotionFirstProductionPage|TestPromotionIsByteIdentical'; make check-v2 (all Go suites and render comparisons pass); git diff --check. tk done also runs its registered checks."
+  - at: 2026-12-02T17:57:06.974Z
+    commit: 9b0bf13da51c
+    text: "followup: report: Console capability now presents delivery's reviewed storage facts without reimplementing its rules. Removed unconditional first-production size input/help; no APIs or dependencies added. docs/v2-status.md and docs/workstreams.md unchanged: task 180 owns documentation. Next gate: review and land this task, then documentation in task 180. Changes left uncommitted."
+  - at: 2026-12-02T17:57:06.974Z
+    commit: 9b0bf13da51c
+    text: "followup: report: Skipped browser/live promotion, GitHub publication and whole-repository make check. Remaining risk: no interactive browser verification; deterministic template rendering and existing-production byte-identical golden passed."
+  - at: 2026-12-02T17:58:34.303Z
+    commit: 9b0bf13da51c
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VY809RYP0F1KE05R0MP393/task-178","branch":"dsa/01M8VY809RYP0F1KE05R0MP393/task-178","base":"main","onto":"9b0bf13da51c0af5bd9b1b1baf41559781b49135","start":"9b0bf13da51c0af5bd9b1b1baf41559781b49135","tree":"0907643c8dee7ea67909ff3f53c506c92b417a81"}'

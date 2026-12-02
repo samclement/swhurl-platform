@@ -1,0 +1,35 @@
+id: 165
+title: State production's first instance as delivery's pure rule
+state: done
+scope:
+  - v2/delivery/rules/firstproduction.go
+  - v2/delivery/rules/firstproduction_test.go
+  - v2/delivery/rules/declarations.go
+  - v2/delivery/rules/declarations_test.go
+  - v2/archtest/api.txt
+  - v2/archtest/steps_test.go
+checks:
+  - cd v2 && go test ./delivery/rules -run 'Test(StartProduction|PromoteDeclaration)' -count=1
+  - cd v2 && go test ./archtest -run 'Test(PublicAPI|DeclaredSteps|Layers|Pure|Places)' -count=1
+  - make check-v2
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T07:15:29.665Z
+    commit: f2a4a0bc9290
+    text: "StartProduction inheritance contract: wholesale copy of staging's instance (configuration, exposure, calls, allows, subscriptions, grants.egress), storage size copied but claim-only storage with no stated size refused, fresh broker public key, no claim name -> operator-approved wholesale copy, not the worker's narrower proposal to clear egress and subscriptions"
+  - at: 2026-12-02T07:15:37.844Z
+    commit: f2a4a0bc9290
+    text: "Approved contract: StartProduction(staging, key) copies all staging instance facts including egress/subscriptions; changes environment to prod and broker key; clears claimName, copies volume size, refuses claim-only storage without size. No invented size; callers own seed encryption. Workflow/entry points/docs remain tasks 166–169."
+  - at: 2026-12-02T07:17:07.111Z
+    commit: f2a4a0bc9290
+    text: "done: Added delivery's pure StartProduction rule: copy staging facts, isolate production claim/key, refuse claim-only storage without size. Tests cover copies, absence, aliases and refusals; declaration/API/steps registered. Targeted tests, architectural checks and make check-v2 passed. No live changes; workflow wiring awaits task 166."
+  - at: 2026-12-02T07:17:07.111Z
+    commit: f2a4a0bc9290
+    text: "followup: report: Baseline promotion declaration tests passed; new tests first failed with undefined StartProduction, then passed. Ran cd v2 && go test ./delivery/rules -run 'Test(StartProduction|PromoteDeclaration)' -count=1 and go test ./archtest -run 'Test(PublicAPI|DeclaredSteps|Layers|Pure|Places)' -count=1 successfully. Public API golden regenerated for the one new export with go test ./archtest -run TestPublicAPI -update."
+  - at: 2026-12-02T07:17:07.111Z
+    commit: f2a4a0bc9290
+    text: "followup: report: No production code deleted. No new dependencies, I/O, workflow or entrypoint changes. Fresh supplied key required; seed encryption remains caller-owned. Documentation/status pages unchanged within this task's scope: task 169 owns their update. No cluster, GitHub or browser behavior verified."
+  - at: 2026-12-02T07:19:11.358Z
+    commit: f2a4a0bc9290
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8TSA0G3SCH72MV92PYHEQJG/task-165","branch":"dsa/01M8TSA0G3SCH72MV92PYHEQJG/task-165","base":"main","onto":"f2a4a0bc92908e85abfced59a4266927b3dd548a","start":"f2a4a0bc92908e85abfced59a4266927b3dd548a","tree":"03ce47aa265e57db0758d12c3b097d0e4ec88ea3"}'

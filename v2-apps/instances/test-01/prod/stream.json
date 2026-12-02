@@ -1,0 +1,1 @@
+{"apiVersion":"jetstream.nats.io/v1beta2","kind":"Stream","metadata":{"name":"prod-test-01","namespace":"test-01-prod"},"spec":{"discard":"old","maxAge":"168h","maxBytes":67108864,"name":"prod-test-01","preventDelete":true,"replicas":1,"retention":"limits","storage":"file","subjects":["prod.test-01.>"]}}

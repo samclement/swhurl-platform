@@ -17,3 +17,4 @@ resources:
   - app-test-01-staging.json
   - app-test-02-staging.json
   - app-demo-notifier-prod.json
+  - app-test-01-prod.json

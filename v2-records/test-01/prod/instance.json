@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "application": "test-01",
+  "environment": "prod",
+  "release": "rel-sha256:c8bbca90790995f25bda2ede7d6f63249fe680233c87dd54267c81a5794186cf",
+  "configuration": {
+    "replicas": 1,
+    "memoryMiB": 128
+  },
+  "grants": {
+    "exposure": "private"
+  },
+  "bindings": {},
+  "storage": {},
+  "events": {
+    "key": "UAQX5EWCG2N73MIZO6A66DZX2AS6ZQ3IG2S2FEVC6ULU5RT5TMNKATTJ",
+    "subscriptions": [
+      "demo-orders.created"
+    ]
+  }
+}

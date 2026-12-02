@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: test-01-events
+    namespace: test-01-prod
+stringData:
+    SWHURL_EVENTS_SEED: ENC[AES256_GCM,data:K4wOvtCholQHBWcz9fm2Iaybpe6tFcyfCDrn1HAIStNKC6KiAqme8nNL/ipkt8dYHvK9G5nyShSiyA==,iv:5hB0qHQ6umYVRWmb60nmt2WDb9NqTbZHtwXp2A+BVR8=,tag:aK+21BzHp0+qcKI8l5rVZg==,type:str]
+type: Opaque
+sops:
+    age:
+        - recipient: age1u79dp6zjkal33l7rguzqxy66rwykhq90msrw47tf0vy4mu2jh3hsrkmn7h
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBXMzhRaDByT29oQlJuTDBX
+            RjhPNXhCbWhib2NmZlR0cHErY2krclBVaTJvCnZINy9teHJucnlacTFvd2VvdVpD
+            Z3NBM0xmU1pnQS9waU53Q2NlaEhlTVkKLS0tIEpwMXErZS9YT0JYSmRVK0U4TTVz
+            dkFucjBtTitnZmQycVMxaHpaYnJoZjgKUmgiG7OJYITwhI9cUdLovawuhMDiDXu1
+            QQ82I6TBHyFdemUL2RI/vioOC/GSjSkaUY4cKjwvSHP7fBvOFa+SZg==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-02T18:13:44Z"
+    mac: ENC[AES256_GCM,data:aNCcFzNmx3DvG78vZoQoiaK4GWjQKttoB2zMArd1yZvK6e7kV2lQ7pp5t8O+I+U/xJ2MPvpRMplQoaFfndkthZAKVgZsCYb5RenEWIVIWYx4jAEQ67BxWhLrnmAXwhxQzmjFy3WWDDqemCs13r8guJNbiiPTQPxis1gZ04X56Ok=,iv:+ZZPshDeha1R9RXKqscPOPEWTgWZbAprtTyx+ay9Ifo=,tag:smyN3m5dOnFp6ZooMvS+Ig==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.12.1

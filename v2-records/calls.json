@@ -1,7 +1,7 @@
 {
   "kind": "v2-calls",
   "version": 1,
-  "revision": "fe4448423f40207ac44db2fb422b98063f499474",
+  "revision": "a6eb04263b9cbca31e3118d2ac35ac79c09538b0",
   "pairs": [
     {
       "caller": "demo-shop",
@@ -50,6 +50,16 @@
       "stream": "staging-demo-orders",
       "consumer": "demo-notifier_created",
       "subject": "staging.demo-orders.created",
+      "object": "demo-orders-created"
+    },
+    {
+      "subscriber": "test-01",
+      "publisher": "demo-orders",
+      "event": "created",
+      "environment": "prod",
+      "stream": "prod-demo-orders",
+      "consumer": "test-01_created",
+      "subject": "prod.demo-orders.created",
       "object": "demo-orders-created"
     },
     {

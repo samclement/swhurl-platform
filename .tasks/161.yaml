@@ -1,0 +1,17 @@
+id: 161
+title: Make the two exec-cancellation tests cancel only after the server has entered its handler
+state: done
+scope:
+  - v2/adapters/kube/exec_test.go
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=1 GOMAXPROCS=2 go test -race -count=60 -run 'TestExecUpgradeRefusalsAndCancellation|TestExecCancellationWhileWaitingForUpgrade' ./adapters/kube/
+  - make check-v2
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T00:42:17.963Z
+    commit: 734b79aa7766
+    text: "done: Replaced 50ms wall-clock timeouts in TestExecUpgradeRefusalsAndCancellation and TestExecCancellationWhileWaitingForUpgrade with context.WithCancel triggered from each server handler (after stdin on the upgraded test). Verified with 60x -race GOMAXPROCS=2 test runs and make check-v2; no live cluster checks needed."
+  - at: 2026-12-02T00:43:43.377Z
+    commit: 134c46bbc151
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8T253JNC0A1GJHH5K4ZGH3R/task-161","branch":"dsa/01M8T253JNC0A1GJHH5K4ZGH3R/task-161","base":"main","onto":"134c46bbc1515ec7d1d4560585fcb4523382c2a5","start":"734b79aa77663f51f48b04572f36082ec4a37ae4","tree":"8df83a1001d081a6e4636b2fa8f2374af5074964"}'

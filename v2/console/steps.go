@@ -226,7 +226,7 @@ func (s RemoveStep) Quote() string {
 }
 
 // PromoteStep selects staging's release: an empty Expected creates production; otherwise its record must match.
-type PromoteStep struct{ App, Env, Expected string }
+type PromoteStep struct{ App, Env, Expected, VolumeSize string }
 
 func (PromoteStep) Operation() Operation { return Promote }
 
@@ -235,6 +235,9 @@ func (s PromoteStep) Quote() string {
 		" --profile " + profilePath
 	if s.Expected != "" {
 		line += " --expect=" + s.Expected
+	}
+	if s.VolumeSize != "" {
+		line += " --volume-size=" + s.VolumeSize
 	}
 	return line + " --out . --calls " + pages.ConsoleCallsFile + " --egress " + pages.ConsoleEgressFile
 }
@@ -264,6 +267,9 @@ type Request struct {
 	Allows, Disallows                                  []string
 	Grants, DropGrants                                 []string
 	Description, Rename, Transport, Image              string
+	VolumeSize                                         string
+	// TargetRevision is nil without a target review; an empty value reviews absence.
+	TargetRevision *string
 	// RegistryAction selects a single CLI action; the console keeps its combined edit.
 	RegistryAction kernel.TeamAction
 }
@@ -401,7 +407,8 @@ func removeSteps(request Request, _ files.Checkout) ([]Step, error) {
 // instance a promotion changes, so a production changed since the working copy was read refuses rather than being
 // overwritten, and production's files come from the render beside staging's. A request that names the image it was
 // reviewed at is refused when staging selects another in the working copy; one that names none promotes what staging
-// selects, as the command always has. An absent production record leaves the creation step without an expectation.
+// selects, as the command always has. A reviewed target pins production's revision or absence before planning; an
+// absent production record leaves the creation step without an expectation.
 func promoteSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if request.Image != "" {
 		data, err := files.Read(kernel.ReleaseRecordPath(tree.Records, request.App, "staging"), "release")
@@ -421,19 +428,35 @@ func promoteSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if err != nil {
 		return nil, err
 	}
-	step := PromoteStep{App: request.App, Env: "prod"}
-	if data != nil {
-		current, err := kernel.DecodeInstance(data)
-		if err != nil {
-			return nil, err
-		}
-		expected, err := current.Revision()
-		if err != nil {
-			return nil, err
-		}
-		step.Expected = string(expected)
+	expected, err := productionRevision(data)
+	if err != nil {
+		return nil, err
 	}
+	if err := staleTarget(expected, request.TargetRevision); err != nil {
+		return nil, err
+	}
+	step := PromoteStep{App: request.App, Env: "prod", Expected: expected, VolumeSize: request.VolumeSize}
 	return []Step{step, RenderStep{}}, nil
+}
+
+// productionRevision distinguishes a reviewed absence from the identity of an existing record.
+func productionRevision(data []byte) (string, error) {
+	if data == nil {
+		return "", nil
+	}
+	current, err := kernel.DecodeInstance(data)
+	if err != nil {
+		return "", err
+	}
+	revision, err := current.Revision()
+	return string(revision), err
+}
+
+func staleTarget(current string, reviewed *string) error {
+	if reviewed == nil || current == *reviewed {
+		return nil
+	}
+	return &Refusal{Subject: "production", Reason: "stale_review: production changed since review; refresh the staging app page and review production before promotion"}
 }
 
 // staleReview refuses a promotion whose staging selects another image than the one a person reviewed (image@digest):

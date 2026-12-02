@@ -807,7 +807,7 @@ console: func OpenPulls(ctx context.Context, client github.Console, repository, 
 console: func OperationNamed(id string) (operations.Declaration, bool)
 console: func ParseConsoleBranch(branch string) (change Change, name, env string, ok bool)
 console: func PlatformOf(checks pages.Checks, units []pages.Unit) Platform
-console: func PromotionReview(app string, rows []pages.AppRow) (pages.PromotionReview, string)
+console: func PromotionReview(app string, rows []pages.AppRow, tree map[string][]byte) (pages.PromotionReview, string)
 console: func Publish(ctx context.Context, inputs PublishInputs, publisher github.Publisher, note func(string)) (Published, error)
 console: func PullTrack(pull pages.Pull, branch string) pages.Track
 console: func PullsFor(pulls []pages.OpenPull, instance pages.Instance) []pages.PendingPull
@@ -849,14 +849,14 @@ console: type OpenPullView struct {Number int URL, Branch, Title, Opened, Opened
 console: type Operation string
 console: type Overview struct {Checks pages.Checks AppCount int Units []pages.Unit Problems []pages.Problem Updating []pages.Problem}
 console: type Platform struct {Checks pages.Checks Units []pages.Unit Problems []pages.Problem Updating []pages.Problem Groups []pages.Group Unhealthy []pages.Unit Elsewhere []pages.Unit Layers []Layer Revision string}
-console: type PromoteStep struct {App, Env, Expected string}
+console: type PromoteStep struct {App, Env, Expected, VolumeSize string}
 console: type PublishInputs struct {Change Change Name, Env string Identity string Revision string Before []files.TreeFile After []files.TreeFile Commands []string Preface string Repository string Token string DryRun bool}
 console: type Published struct {Branch string Paths []string Status map[string]string URL string}
 console: type Redactor struct {}
 console: type Refusal struct {Subject, Reason string}
 console: type RemoveStep struct {App, Env string}
 console: type RenderStep struct {}
-console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string RegistryAction kernel.TeamAction}
+console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string VolumeSize string TargetRevision *string RegistryAction kernel.TeamAction}
 console: type Server struct {Bundle *Bundle Reader kube.Reader Collector kube.Collector Data kube.Data Compare func(from, to string) ([]string, bool, error) Now func() time.Time Repository string GitHub bool Stacks func(ctx context.Context, apps []string) map[string]string Jobs func(ctx context.Context) []pages.Job Flags FlagCards}
 console: type SettingChange struct {Setting apps.Setting Value string}
 console: type SettingStep struct {App, Env string Setting apps.Setting Value string}
@@ -1902,7 +1902,7 @@ pages: type ConnectableEvent struct {Name, App, Team, Says string}
 pages: type Connection struct {Role string `json:"role"` App string `json:"app,omitempty"` Event string `json:"event,omitempty"` Host string `json:"host,omitempty"` Outcome string `json:"outcome,omitempty"` Reason string `json:"reason,omitempty"`}
 pages: type ConnectionRow struct {Role, App, Event, Team, Status string}
 pages: type Connections struct {Address, API string Calls, Callers, Publishes, Subscribes, Egress []string Subscribers [][2]string Rows []ConnectionRow Offers string ProxyPort int32}
-pages: type ConsoleFormFlags struct {Settings []string Replicas, MemoryMiB *int32 Exposure, Team string Calls, Subscriptions []string DropCalls, DropSubscriptions []string Allows, Disallows []string Image string Description, Rename string Transport, Address string}
+pages: type ConsoleFormFlags struct {Settings []string Replicas, MemoryMiB *int32 Exposure, Team string Calls, Subscriptions []string DropCalls, DropSubscriptions []string Allows, Disallows []string Image string VolumeSize string TargetRevision *string Description, Rename string Transport, Address string}
 pages: type Currentness struct {State string `json:"state"` Reason string `json:"reason"` AppliedRevision string `json:"appliedRevision"`}
 pages: type Database struct {Kind string `json:"kind"` Path string `json:"path"`}
 pages: type EgressEnvironment struct {Env string Rows []EgressRow}
@@ -1940,7 +1940,7 @@ pages: type ProblemRow struct {Pod, Container, Reason, Message string}
 pages: type Progress struct {State string Detail string Applied bool Newer string}
 pages: type Promotion struct {Ready bool `json:"ready"` Reason string `json:"reason"`}
 pages: type PromotionPage struct {App string PRs []PendingPull Review *PromotionReview}
-pages: type PromotionReview struct {App string Problem string Outcome string Image string Previous string}
+pages: type PromotionReview struct {App string Problem string Outcome string Image string Previous string TargetRevision string VolumeSizeHelp string}
 pages: type Pull struct {Number int URL string State string Checks string ChecksURL string Plan string When string Commit string}
 pages: type Render struct {Records string Settings string Digest string Release bool Runs string}
 pages: type Report struct {State ReportState `json:"state"` Verdict string `json:"verdict"` Currentness Currentness `json:"currentness"` Promotion Promotion `json:"promotion"` Live Live `json:"live"` Findings []Finding `json:"findings"` Problems []ProblemRow `json:"problems"` Routes []Route `json:"routes"` Certificates []Certificate `json:"certificates"` Target ReportTarget `json:"target"`}

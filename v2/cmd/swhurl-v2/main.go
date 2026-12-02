@@ -530,8 +530,8 @@ func runWith(args []string, out, diagnostic io.Writer, c cli) int {
 		return 2
 	}
 	c.out, c.diagnostic = out, diagnostic
-	if r.openPR && r.volumeSizeSet {
-		return fail(diagnostic, fmt.Errorf("refused: volume-size: console/review support arrives with the reviewed-target change; use record-mode promote"))
+	if r.openPR && r.volumeSizeSet && r.volumeSize == "" {
+		return fail(diagnostic, fmt.Errorf("invalid: volume-size: expected a positive signed-32-bit MiB size"))
 	}
 	if r.openPR {
 		if r.review != nil {
@@ -1034,7 +1034,7 @@ func (r *request) registerDeliveryFlags(flags *flag.FlagSet, command string) boo
 	case "promote":
 		r.registerReviewFlags(flags)
 		flags.Var(&once{value: &r.review.image}, "image", "the digest-pinned image reviewed in staging (review only)")
-		flags.Var(&once{value: &r.volumeSize}, "volume-size", "record only: MiB for a first production from an unsized staging claim")
+		flags.Var(&once{value: &r.volumeSize}, "volume-size", "MiB for a first production from an unsized staging claim")
 		flags.Var(&once{value: &r.records}, "records", "the tree both instances keep their records in")
 		flags.Var(&once{value: &r.app}, "app", "application")
 		flags.Var(&once{value: &r.env}, "env", "record: prod; review: staging (targets prod)")

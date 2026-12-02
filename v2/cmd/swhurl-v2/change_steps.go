@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
@@ -43,7 +44,13 @@ func (s *changeSpec) request(change console.Change) (console.Request, error) {
 	request := console.Request{App: s.app, Env: s.env, Calls: s.calls,
 		Subscriptions: s.subscriptions, DropCalls: s.dropCalls, DropSubscriptions: s.dropSubscriptions,
 		Allows: s.allows, Disallows: s.disallows, Grants: s.grants, DropGrants: s.dropGrants, Description: s.description, Rename: s.rename,
-		Transport: s.transport, Image: s.image, RegistryAction: s.registryAction}
+		Transport: s.transport, Image: s.image, VolumeSize: s.volumeSize, RegistryAction: s.registryAction}
+	if s.volumeSize != "" {
+		size, err := strconv.ParseInt(s.volumeSize, 10, 32)
+		if err != nil || size <= 0 {
+			return console.Request{}, fmt.Errorf("invalid: volume-size: expected a positive signed-32-bit MiB size")
+		}
+	}
 	if change.Team() {
 		request.Team = s.team
 		return request, nil
@@ -127,7 +134,7 @@ func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (s
 		}
 		return deploySummary(result), nil
 	case console.PromoteStep:
-		result, err := c.promoteIn(tree, step.App, step.Env, step.Expected, "")
+		result, err := c.promoteIn(tree, step.App, step.Env, step.Expected, step.VolumeSize)
 		return result.Summary(), err
 	case console.RenderStep:
 		result, err := provisioning.Render(tree, revision, c.writer)

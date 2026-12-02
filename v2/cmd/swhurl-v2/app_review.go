@@ -26,7 +26,7 @@ func (r request) appReview() *changeSpec {
 	case "app deploy":
 		s.kind = "deploy"
 	case "remove", "promote":
-		s.kind = r.command
+		s.kind, s.volumeSize = r.command, r.volumeSize
 	case "app scale":
 		s.kind, s.replicas = "scale", r.replicas
 	case "app memory":

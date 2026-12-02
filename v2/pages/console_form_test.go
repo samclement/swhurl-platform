@@ -88,7 +88,7 @@ func TestConsoleFormChange(t *testing.T) {
 		{name: "removal needs nothing", operation: "remove", fields: form(map[string]string{})},
 		{name: "a promotion needs the image reviewed", operation: "promote", fields: form(map[string]string{}),
 			problem: "refresh the staging app page and review the image before promotion"},
-		{name: "a promotion", operation: "promote", fields: form(map[string]string{"image": "ghcr.io/x/y:1-abcdefg@sha256:abc"})},
+		{name: "a promotion", operation: "promote", fields: form(map[string]string{"image": "ghcr.io/x/y:1-abcdefg@sha256:abc", "target-revision": ""}), want: pages.ConsoleFormFlags{TargetRevision: new(string)}},
 		{name: "a new team", operation: "team-add", fields: form(map[string]string{"description": "  The   shop  team "}),
 			want: pages.ConsoleFormFlags{Description: "The shop team"}},
 		{name: "a renamed team", operation: "team-edit", fields: form(map[string]string{"rename": "store"}),
@@ -118,5 +118,33 @@ func TestConsoleFormChange(t *testing.T) {
 				t.Fatalf("flags = %+v, want %+v", found, one.want)
 			}
 		})
+	}
+}
+
+func TestPromotionFormCarriesReviewedTargetAndVolumeSize(t *testing.T) {
+	for _, size := range []string{"", "1", "2048", "2147483647", "0", "-1", "2147483648", "bad"} {
+		t.Run("size="+size, func(t *testing.T) {
+			fields := form(map[string]string{"image": "reviewed", "target-revision": "revision", "volume-size": size})
+			got, err := pages.ConsoleFormChange("promote", "web", fields, nil, nil)
+			valid := size == "" || size == "1" || size == "2048" || size == "2147483647"
+			if !valid {
+				if err == nil || !strings.Contains(err.Error(), "volume-size") {
+					t.Fatalf("got %+v, %v", got, err)
+				}
+				return
+			}
+			if err != nil || got.VolumeSize != size || got.TargetRevision == nil || *got.TargetRevision != "revision" {
+				t.Fatalf("got %+v, %v", got, err)
+			}
+		})
+	}
+	for _, target := range [][]string{nil, {}, {"one", "two"}} {
+		fields := form(map[string]string{"image": "reviewed"})
+		if target != nil {
+			fields["target-revision"] = target
+		}
+		if _, err := pages.ConsoleFormChange("promote", "web", fields, nil, nil); err == nil {
+			t.Fatalf("accepted target %v", target)
+		}
 	}
 }

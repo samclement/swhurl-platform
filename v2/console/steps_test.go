@@ -388,3 +388,63 @@ func TestPromoteStepsFirstProduction(t *testing.T) {
 		t.Fatal("unreadable production became a creation")
 	}
 }
+
+// A reviewed absence, revision or later disappearance is checked against the planning checkout, not just the POST.
+func TestPromoteStepsKeepReviewedProduction(t *testing.T) {
+	dir := t.TempDir()
+	tree := WorkingCopy(dir)
+	path := filepath.Join(tree.Records, "demo-orders/prod/instance.json")
+	body, err := os.ReadFile("../testdata/prod.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := productionRevision(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := "another-revision"
+	absent := ""
+	for _, test := range []struct {
+		name     string
+		present  bool
+		reviewed *string
+		refused  bool
+	}{
+		{"still absent", false, &absent, false},
+		{"created since review", true, &absent, true},
+		{"unchanged", true, &current, false},
+		{"changed", true, &other, true},
+		{"removed since review", false, &current, true},
+		{"CLI has no target review", true, nil, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if test.present {
+				if err := os.WriteFile(path, body, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+			steps, err := promoteSteps(Request{App: "demo-orders", TargetRevision: test.reviewed, VolumeSize: "2048"}, tree)
+			if test.refused {
+				if err == nil || !strings.Contains(err.Error(), "stale_review") || len(steps) != 0 {
+					t.Fatalf("steps=%v err=%v", steps, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			step := steps[0].(PromoteStep)
+			if step.VolumeSize != "2048" || !strings.Contains(step.Quote(), "--volume-size=2048") {
+				t.Fatalf("size lost: %+v", step)
+			}
+			if test.present && step.Expected != current {
+				t.Fatalf("target lost: %+v", step)
+			}
+		})
+	}
+}

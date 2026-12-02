@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"github.com/samclement/swhurl-platform/v2/adapters/kube"
+	"html"
 	"os"
 	"strings"
 	"testing"
@@ -353,7 +356,7 @@ func TestPromotionFirstProductionPage(t *testing.T) {
 	staging := pages.AppRow{Instance: pages.Instance{App: "web", Env: "staging"},
 		Inventory: &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: "sha256:a"}},
 		Report:    &pages.Report{Promotion: pages.Promotion{Ready: true}}}
-	review, problem := console.PromotionReview("web", []pages.AppRow{staging})
+	review, problem := console.PromotionReview("web", []pages.AppRow{staging}, nil)
 	if problem != "" {
 		t.Fatal(problem)
 	}
@@ -362,7 +365,7 @@ func TestPromotionFirstProductionPage(t *testing.T) {
 	if err := server.templates["promotion.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="image" value="ghcr.io/o/web@sha256:a"`} {
+	for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="image" value="ghcr.io/o/web@sha256:a"`, `name="target-revision" value=""`, `name="volume-size"`, html.EscapeString(review.VolumeSizeHelp)} {
 		if !strings.Contains(rendered.String(), want) {
 			t.Errorf("first production page lacks %q", want)
 		}
@@ -425,5 +428,141 @@ func TestPromotionFirstReviewEffects(t *testing.T) {
 		if strings.HasPrefix(path, "v2-records/demo-orders/staging/") {
 			t.Errorf("first promotion changed staging: %s", path)
 		}
+	}
+}
+
+// Submit compares production with the page's pinned record before a job can start, including both absence races.
+func TestPromotionSubmitKeepsReviewedProduction(t *testing.T) {
+	body := fixture(t, "prod.json")
+	current, err := kernel.DecodeInstance(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision, err := current.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name, reviewed   string
+		present, refused bool
+	}{
+		{"still absent", "", false, false},
+		{"created since review", "", true, true},
+		{"unchanged", string(revision), true, false},
+		{"changed", "another-revision", true, true},
+		{"removed since review", string(revision), false, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tree := changeTreeFiles(t)
+			tree["v2-records/demo-orders/staging/instance.json"] = strings.Replace(string(body), `"prod"`, `"staging"`, 1)
+			tree["v2-records/demo-orders/staging/release.json"] = string(fixture(t, "r41.json"))
+			if test.present {
+				tree["v2-records/demo-orders/prod/instance.json"] = string(body)
+				tree["v2-records/demo-orders/prod/release.json"] = string(fixture(t, "r41.json"))
+			}
+			api := &bulkStatusAPI{}
+			api.add("demo-orders-staging")
+			endpoint := api.serve(t)
+			cluster, err := kube.NewAPI(endpoint.URL, endpoint.Client(), "test-token")
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := &githubtest.ConsoleFake{Commit: observedRevision, Archive: changeTarball(t, tree)}
+			server := console.Server{Bundle: &console.Bundle{Source: console.SourceOf{Console: source, Repository: "owner/repo", Token: "token"}}, Reader: cluster, Collector: cluster, Now: time.Now}
+			change, _ := console.ChangeNamed("promote")
+			fields := map[string][]string{"image": {"ghcr.io/samclement/demo-orders@" + compiledDigest}, "target-revision": {test.reviewed}, "volume-size": {"2048"}}
+			proposal, problem, status := server.AppChange(context.Background(), pages.Instance{App: "demo-orders", Env: "staging"}, change, "promote", fields, "operator@example.test")
+			if test.refused {
+				if status != 409 || !strings.Contains(problem, "stale_review") || proposal != nil {
+					t.Fatalf("status=%d problem=%s proposal=%+v", status, problem, proposal)
+				}
+			} else if status != 0 || proposal == nil || proposal.TargetRevision == nil || *proposal.TargetRevision != test.reviewed || proposal.VolumeSize != "2048" {
+				t.Fatalf("status=%d problem=%s proposal=%+v", status, problem, proposal)
+			}
+		})
+	}
+}
+
+func TestPromotionFirstVolumeReviewEffects(t *testing.T) {
+	for _, surface := range []string{"cli", "console job"} {
+		t.Run(surface, func(t *testing.T) {
+			tree := changeTreeFiles(t)
+			staging, err := kernel.DecodeInstance([]byte(tree["v2-records/demo-orders/staging/instance.json"]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			release, err := kernel.DecodeRelease(fixture(t, "r43.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			staging.Release, staging.Storage, staging.Configuration.Replicas = release.ReleaseID, kernel.Storage{ClaimName: "staging-data"}, 1
+			body, err := kernel.EncodeInstance(staging)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree["v2-records/demo-orders/staging/instance.json"] = string(body)
+			tree["v2-records/demo-orders/staging/release.json"] = string(fixture(t, "r43.json"))
+			source := &githubtest.ConsoleFake{Commit: changeRevision, Archive: changeTarball(t, tree)}
+			publisher := githubtest.NewPublisher(githubtest.PublisherScenario())
+			encrypter := sopstest.New()
+			var out, diagnostic bytes.Buffer
+			c := cli{out: &out, diagnostic: &diagnostic, readFile: os.ReadFile, writer: files.Disk{}, consoleSource: source, publisher: publisher,
+				encrypter: encrypter, seed: func() ([32]byte, error) { return [32]byte{3}, nil },
+				getenv: func(name string) string {
+					if name == consoleTokenEnv {
+						return "fixture-token"
+					}
+					if name == consoleRepositoryEnv {
+						return "owner/repo"
+					}
+					return ""
+				}}
+			image := release.Artifact.Image + "@" + release.Artifact.Digest
+			if surface == "cli" {
+				args := []string{"promote", "--app", "demo-orders", "--env", "staging", "--image", image, "--open-pr", "--requested-by", "operator@example.test", "--volume-size", "2048"}
+				if status := runWith(args, &out, &diagnostic, c); status != 0 {
+					t.Fatalf("exit %d: %s", status, &diagnostic)
+				}
+			} else {
+				flags, err := pages.ConsoleFormChange("promote", "demo-orders", map[string][]string{"image": {image}, "target-revision": {""}, "volume-size": {"2048"}}, nil, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				change, _ := console.ChangeNamed("promote")
+				proposal := console.ChangeProposal{Operation: change, Identity: "operator@example.test", Request: console.Request{App: "demo-orders", Env: "staging", Image: image, VolumeSize: flags.VolumeSize, TargetRevision: flags.TargetRevision}}
+				work := console.ChangeWork(proposal, func(_ context.Context, proposal console.ChangeProposal, _ func(string)) (string, error) {
+					link, status := c.openChange(proposalSpec(proposal))
+					if status != 0 {
+						return "", fmt.Errorf("exit %d: %s", status, &diagnostic)
+					}
+					return link, nil
+				})
+				if _, err := work(context.Background(), func(string) {}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if len(publisher.Pulls) != 1 || len(encrypter.Calls) != 1 {
+				t.Fatalf("pulls=%d encryptions=%d", len(publisher.Pulls), len(encrypter.Calls))
+			}
+			carried := publishedContents(t, publisher)
+			production, err := kernel.DecodeInstance(carried["v2-records/demo-orders/prod/instance.json"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if production.Storage.SizeMiB != 2048 || production.Storage.ClaimName != "" {
+				t.Fatalf("storage=%+v", production.Storage)
+			}
+			if !bytes.Contains(carried["v2-apps/instances/demo-orders/prod/helmrelease.json"], []byte("2048Mi")) {
+				t.Fatal("new volume was not compiled")
+			}
+			if !strings.Contains(publisher.Pulls[0].Body, "--volume-size=2048") {
+				t.Fatal("review transcript lost size")
+			}
+			for path := range carried {
+				if strings.HasPrefix(path, "v2-records/demo-orders/staging/") {
+					t.Fatalf("changed staging: %s", path)
+				}
+			}
+		})
 	}
 }

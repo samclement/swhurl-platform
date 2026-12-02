@@ -345,7 +345,7 @@ func TestPromotionFormWithoutProduction(t *testing.T) {
 	if problem, refused := appFormRefusal("promote", change, "staging", row); !refused || problem != "staging not ready" {
 		t.Fatalf("unready staging: %q, %v", problem, refused)
 	}
-	review, problem := PromotionReview("web", []pages.AppRow{*row})
+	review, problem := PromotionReview("web", []pages.AppRow{*row}, nil)
 	if problem != "" || review.Problem != "staging not ready" {
 		t.Fatalf("unready review: %+v, %q", review, problem)
 	}

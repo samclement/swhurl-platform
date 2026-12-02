@@ -458,15 +458,15 @@ func TestPromoteVolumeSizeDoesNotResizeExistingProduction(t *testing.T) {
 	}
 }
 
-func TestPromoteReviewRefusesRecordOnlyVolumeSizeBeforeIO(t *testing.T) {
-	for _, size := range []string{"2048", ""} {
+func TestPromoteReviewRefusesInvalidVolumeSizeBeforeIO(t *testing.T) {
+	for _, size := range []string{"0", "-1", "2147483648", "bad", ""} {
 		t.Run("size="+size, func(t *testing.T) {
 			var stdout, diagnostic bytes.Buffer
 			writer, encrypter := filestest.New(), sopstest.New()
 			status := runWithEncrypter([]string{"promote", "--app", recordsFixture, "--env", "staging", "--image", "ghcr.io/samclement/demo-orders@sha256:" + strings.Repeat("b", 64), "--open-pr", "--requested-by", "test", "--volume-size", size},
 				&stdout, &diagnostic, func(string) ([]byte, error) { t.Fatal("refused review read a file"); return nil, nil }, writer, encrypter,
 				func() ([32]byte, error) { t.Fatal("refused review requested randomness"); return [32]byte{}, nil })
-			if status != 2 || writer.Writes != 0 || len(encrypter.Calls) != 0 || !strings.Contains(diagnostic.String(), "refused: volume-size:") || !strings.Contains(diagnostic.String(), "reviewed-target change") {
+			if status != 2 || writer.Writes != 0 || len(encrypter.Calls) != 0 || (size != "" && !strings.Contains(diagnostic.String(), "invalid: volume-size:")) {
 				t.Fatalf("review size: status=%d %s", status, &diagnostic)
 			}
 		})

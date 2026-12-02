@@ -1,6 +1,10 @@
 package console_test
 
 import (
+	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
+	"github.com/samclement/swhurl-platform/v2/kernel"
+	"os"
+	"slices"
 	"testing"
 
 	"github.com/samclement/swhurl-platform/v2/console"
@@ -78,7 +82,7 @@ func TestPromotionReviewNeedsStagingRecords(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			review, problem := console.PromotionReview("web", test.rows)
+			review, problem := console.PromotionReview("web", test.rows, nil)
 			if problem != test.problem {
 				t.Fatalf("problem = %q, want %q", problem, test.problem)
 			}
@@ -95,5 +99,34 @@ func TestPromotionReviewNeedsStagingRecords(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPromotionReviewCarriesProductionIdentityAndDeclaration(t *testing.T) {
+	body, err := os.ReadFile("../testdata/prod.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	instance, err := kernel.DecodeInstance(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision, err := instance.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := []pages.AppRow{{Instance: pages.Instance{App: "demo-orders", Env: "staging"}, Inventory: &pages.Inventory{}},
+		{Instance: pages.Instance{App: "demo-orders", Env: "prod"}, Inventory: &pages.Inventory{}}}
+	tree := map[string][]byte{"v2-records/demo-orders/prod/instance.json": body}
+	review, problem := console.PromotionReview("demo-orders", rows, tree)
+	if problem != "" || review.TargetRevision != string(revision) {
+		t.Fatalf("review=%+v problem=%s", review, problem)
+	}
+	if !slices.Contains(deliveryrules.PromoteDeclaration().Preconditions, review.VolumeSizeHelp) || review.VolumeSizeHelp == "" {
+		t.Fatalf("volume size help is not the declaration: %q", review.VolumeSizeHelp)
+	}
+	tree["v2-records/demo-orders/prod/instance.json"] = []byte("broken")
+	if _, problem := console.PromotionReview("demo-orders", rows, tree); problem == "" {
+		t.Fatal("malformed production treated as absence")
 	}
 }

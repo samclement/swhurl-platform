@@ -36,7 +36,7 @@ type changeSpec struct {
 	calls, subscriptions, dropCalls, dropSubscriptions []string
 	allows, disallows                                  []string
 	description, rename, transport                     string
-	image, preface                                     string
+	image, preface, volumeSize                         string
 	requestedBy, repository, revision                  string
 	dryRun                                             bool
 	registryAction                                     kernel.TeamAction
@@ -51,7 +51,7 @@ func (s *changeSpec) given(change console.Change) map[string]bool {
 		"drop-call": len(s.dropCalls) > 0, "drop-subscription": len(s.dropSubscriptions) > 0,
 		"allow": len(s.allows) > 0, "disallow": len(s.disallows) > 0,
 		"description": s.description != "", "rename": s.rename != "", "transport": s.transport != "",
-		"image": s.image != "", "preface": s.preface != "",
+		"image": s.image != "", "preface": s.preface != "", "volume-size": s.volumeSize != "",
 	}
 	if !change.Team() && s.team != "" {
 		stated["team"] = true

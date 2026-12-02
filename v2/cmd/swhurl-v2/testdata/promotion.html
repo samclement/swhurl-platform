@@ -51,6 +51,7 @@
 </dl>
 <form class="wizard promotion-form" method="post" action="/apps/demo-shop/staging/promote">
 <input type="hidden" name="image" value="ghcr.io/samclement/demo-shop@sha256:d84bdb34d4eeef4034d77e5403f850e35bc4a51b1143e3a83510e1aaad839748">
+<input type="hidden" name="target-revision" value="">
 <p class="muted">You merge it on GitHub: no console pull request merges itself. It already carries what <code>swhurl-v2 records render</code> derives, so Flux applies it when it is merged.</p>
 
 <button class="primary">Promote to production</button>

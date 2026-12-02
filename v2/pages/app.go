@@ -468,11 +468,13 @@ type PromotionPage struct {
 
 // PromotionReview is what a promotion would change, and why it cannot be opened.
 type PromotionReview struct {
-	App      string
-	Problem  string
-	Outcome  string // create, same or update
-	Image    string
-	Previous string
+	App            string
+	Problem        string
+	Outcome        string // create, same or update
+	Image          string
+	Previous       string
+	TargetRevision string
+	VolumeSizeHelp string
 }
 
 // PromotionOf computes the review of staging's image against production's.

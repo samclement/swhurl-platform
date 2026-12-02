@@ -362,12 +362,24 @@ func (s Server) AppChange(ctx context.Context, instance pages.Instance, one Chan
 		if image, err = reviewedImage(fields, row); err != nil {
 			return nil, err.Error(), http.StatusConflict
 		}
+		if err := reviewedProduction(tree[kernel.InstanceRecordPath(kernel.RecordsRoot, instance.App, "prod")], flags.TargetRevision); err != nil {
+			return nil, err.Error(), http.StatusConflict
+		}
 	}
 	return &ChangeProposal{Operation: one, Identity: identity, Repository: s.Repository,
 		Request: Request{App: instance.App, Env: instance.Env, Settings: settingChanges(flags),
 			Calls: flags.Calls, Subscriptions: flags.Subscriptions, DropCalls: flags.DropCalls,
 			DropSubscriptions: flags.DropSubscriptions, Allows: flags.Allows, Disallows: flags.Disallows,
-			Image: image}}, "", 0
+			Image: image, VolumeSize: flags.VolumeSize, TargetRevision: flags.TargetRevision}}, "", 0
+}
+
+// reviewedProduction compares the page's target with the pinned tree read at submission.
+func reviewedProduction(data []byte, reviewed *string) error {
+	current, err := productionRevision(data)
+	if err != nil {
+		return err
+	}
+	return staleTarget(current, reviewed)
 }
 
 // settingChanges is the typed settings a form's change states: the values the form read, with the line each one's

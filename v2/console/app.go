@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
 	"github.com/samclement/swhurl-platform/v2/pages"
@@ -71,12 +72,23 @@ func FlagDocument(instance pages.Instance) string {
 }
 
 // PromotionReview is staging's image against production's, or why the promotion cannot be reviewed.
-func PromotionReview(app string, rows []pages.AppRow) (pages.PromotionReview, string) {
+func PromotionReview(app string, rows []pages.AppRow, tree map[string][]byte) (pages.PromotionReview, string) {
 	staging, prod := promotionRows(app, rows)
 	if staging == nil {
 		return pages.PromotionReview{}, "its records are not in Git, so what it declares is unknown"
 	}
-	return pages.PromotionOf(app, staging, prod), ""
+	review := pages.PromotionOf(app, staging, prod)
+	revision, err := productionRevision(tree[kernel.InstanceRecordPath(kernel.RecordsRoot, app, "prod")])
+	if err != nil {
+		return pages.PromotionReview{}, err.Error()
+	}
+	review.TargetRevision = revision
+	for _, precondition := range deliveryrules.PromoteDeclaration().Preconditions {
+		if strings.HasPrefix(precondition, "--volume-size ") {
+			review.VolumeSizeHelp = precondition
+		}
+	}
+	return review, ""
 }
 
 // promotionRows is one app's staging and production rows, each only when its records declare it.

@@ -158,12 +158,12 @@ func (s *consoleServer) promotion(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, http.StatusOK, "promotion.html", page)
 		return
 	}
-	_, rows, err := s.readRows(ctx)
+	tree, rows, err := s.readRows(ctx)
 	if err != nil {
 		s.failure(w, r, http.StatusBadGateway, err.Error())
 		return
 	}
-	review, problem := console.PromotionReview(app, rows)
+	review, problem := console.PromotionReview(app, rows, tree)
 	if problem != "" {
 		s.failure(w, r, http.StatusConflict, problem)
 		return

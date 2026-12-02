@@ -27,6 +27,8 @@ type ConsoleFormFlags struct {
 	DropCalls, DropSubscriptions []string
 	Allows, Disallows            []string
 	Image                        string
+	VolumeSize                   string
+	TargetRevision               *string
 	Description, Rename          string
 	Transport, Address           string // a channel's transport and the address the command reads on its standard input
 }
@@ -71,12 +73,29 @@ func appChange(operation, name string, fields map[string][]string, declared *Inv
 	case "remove":
 		return ConsoleFormFlags{}, nil
 	case "promote":
-		if strings.TrimSpace(field(fields, "image")) == "" {
-			return ConsoleFormFlags{}, fmt.Errorf("refresh the staging app page and review the image before promotion")
-		}
-		return ConsoleFormFlags{}, nil
+		return promoteFlags(fields)
 	}
 	return ConsoleFormFlags{}, fmt.Errorf("no such change")
+}
+
+// promoteFlags carries the page's explicit target review and any stated volume size.
+func promoteFlags(fields map[string][]string) (ConsoleFormFlags, error) {
+	if strings.TrimSpace(field(fields, "image")) == "" {
+		return ConsoleFormFlags{}, fmt.Errorf("refresh the staging app page and review the image before promotion")
+	}
+	target, present := fields["target-revision"]
+	if !present || len(target) != 1 {
+		return ConsoleFormFlags{}, fmt.Errorf("refresh the staging app page and review production before promotion")
+	}
+	size := strings.TrimSpace(field(fields, "volume-size"))
+	if size != "" {
+		value, err := strconv.ParseInt(size, 10, 32)
+		if err != nil || value <= 0 {
+			return ConsoleFormFlags{}, fmt.Errorf("invalid: volume-size: expected a positive signed-32-bit MiB size")
+		}
+	}
+	reviewed := target[0]
+	return ConsoleFormFlags{TargetRevision: &reviewed, VolumeSize: size}, nil
 }
 
 // scaleFlags is a replicas and memory change. CPU requests and limits are not modelled, and one of the two values

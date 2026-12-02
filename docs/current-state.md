@@ -2,6 +2,81 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## A promotion adds no database volume: test-01 live (2 December 2026)
+
+- **Owning capabilities: delivery and console.** Two first-time console promotions ran and merged
+  on `main` on 2 December 2026—`demo-notifier` before the tasks 176–178 console image deployed and
+  `test-01` after. They are recorded separately below so neither promotion's outcome is attributed
+  to the other's review form.
+- **Post-deploy case — `test-01` (PR #122, merged at `7a8f33d4`, reviewed on
+  `src-d488f9a8c7b773ff`):** the operator promoted `test-01/staging` to a first-time
+  `test-01/prod` through the console in PR #122
+  (`[console] apps: promote test-01/staging to test-01/prod (#122)`), merged to `main` at
+  `7a8f33d4` (`7a8f33d451d54143750ba2290dc2727e3cc58bbe`, 18:14:20 UTC). Commit `a6eb0426`
+  (`deploy: console image src-d488f9a8c7b773ff (Validate)`, 18:12:31 UTC) had deployed
+  `src-d488f9a8c7b773ff` after the tasks 176–180 slice pushed at `dd76990b` and immediately before
+  PR #122 merged, so `test-01`'s review ran on `src-d488f9a8c7b773ff` and included tasks 176–178
+  (no volume-size input when staging has no volume).
+- **`test-01` records and storage outcome (`main` at `7a8f33d4`):**
+  [test-01/staging/release.json](../v2-records/test-01/staging/release.json) and
+  [test-01/prod/release.json](../v2-records/test-01/prod/release.json) record the same worker
+  release `rel-sha256:c8bbca90790995f25bda2ede7d6f63249fe680233c87dd54267c81a5794186cf`
+  (`ghcr.io/samclement/test-01@sha256:fc47a80d04d770ff6b98a8ed46893965d5178aeb397ed0a2dd8303fa6942c0a2`,
+  source commit `15069189d272bcf5f862e895bbb4bdacac649f67`).
+  [test-01/staging/instance.json](../v2-records/test-01/staging/instance.json) has `"storage": {}`
+  (no volume, no claim, no stated size); [test-01/prod/instance.json](../v2-records/test-01/prod/instance.json)
+  likewise has `"storage": {}` (no storage added), inheriting staging's `replicas: 1`,
+  `memoryMiB: 128`, private exposure and `demo-orders.created` subscription with a fresh broker
+  identity and SOPS-encrypted `events.sops.yaml`. The rendered
+  [helmrelease.json](../v2-apps/instances/test-01/prod/helmrelease.json) mounts only `tmp`
+  (`emptyDir`) and `tokens` (`projected`), with no database volume.
+- **Pre-deploy contrast case — `demo-notifier` (PR #121, merged at `95a283ee`, older form):**
+  the operator also promoted `demo-notifier/staging` to a first-time `demo-notifier/prod` through
+  the console in PR #121 (`[console] apps: promote demo-notifier/staging to demo-notifier/prod
+  (#121)`), merged to `main` at `95a283ee` (`95a283ee8b2f47a1527000005720d3ce29186f6c`, 14:34:52
+  UTC). Because it merged before `a6eb0426` deployed `src-d488f9a8c7b773ff`, its review ran on
+  the older console image (`src-50dad2a510b514ec`, deployed by `fe444842`) and cannot be cited as
+  evidence of the tasks 176–178 review page. From its own records,
+  [demo-notifier/staging/release.json](../v2-records/demo-notifier/staging/release.json) and
+  [demo-notifier/prod/release.json](../v2-records/demo-notifier/prod/release.json) record worker
+  release `rel-sha256:2a88508d04e9fd5272533bc9c40c74291372c46a89c8839c271e6c90f8381c2f`
+  (`ghcr.io/samclement/demo-notifier@sha256:0c026eb13f5fb1041ff1086edec28d39ff14947578f7bdc24ab3178edb741d82`,
+  source commit `e521f21bd3bfac38c4e83d7d057aea76d373c55b`), both
+  [demo-notifier/staging/instance.json](../v2-records/demo-notifier/staging/instance.json) and
+  [demo-notifier/prod/instance.json](../v2-records/demo-notifier/prod/instance.json) have
+  `"storage": {}` (no volume in staging, none added in prod), and rendered
+  [helmrelease.json](../v2-apps/instances/demo-notifier/prod/helmrelease.json) mounts only `tmp`
+  (`emptyDir`) and `tokens` (`projected`), with no database volume.
+- **Live cluster checks (read-only on 2 December 2026):**
+  - `test-01/prod` (`2026-12-02T18:17:58Z`): `make app-status APP=test-01 ENV=prod` reported
+    `State healthy`, `Applied main@sha1:7a8f33d451d54143750ba2290dc2727e3cc58bbe`,
+    `Current applied/revision_matches`, image
+    `sha256:fc47a80d04d770ff6b98a8ed46893965d5178aeb397ed0a2dd8303fa6942c0a2`, `Replicas 1 wanted`,
+    all findings green (`unit reconciled`, `unit.revision applied`, `release settled`,
+    `workload present`, `image running`, `ready ready`, `replicas as_intended`) and
+    `Route none: the records expose no route`. `kubectl get pvc -n test-01-prod` returned
+    `No resources found in test-01-prod namespace.`, `kubectl get kustomization -n flux-system
+    app-test-01-prod -o wide` reported `READY True` at `7a8f33d4`, `kubectl get pods -n
+    test-01-prod -o wide` showed `test-01-6ff7568875-cglpn` `1/1 Running` (`0` restarts), and the
+    running console pod `console-7b4788dc8b-ld6mn` carried
+    `ghcr.io/samclement/swhurl-console:src-d488f9a8c7b773ff@sha256:80c19c23dc44fca2f679bea2df0ac16c1fec32a1442a5d7dffcae0dc6b384f7b`
+    with `platform-console` reconciled to `7a8f33d4`.
+  - `demo-notifier/prod` (`2026-12-02T18:20:17Z`): `make app-status APP=demo-notifier ENV=prod`
+    reported `State healthy`, `Applied main@sha1:7a8f33d451d54143750ba2290dc2727e3cc58bbe`,
+    `Current applied/revision_matches`, image
+    `sha256:0c026eb13f5fb1041ff1086edec28d39ff14947578f7bdc24ab3178edb741d82`, `Replicas 1 wanted`,
+    all findings green and `Route none: the records expose no route`; `kubectl get pvc -n
+    demo-notifier-prod` returned `No resources found in demo-notifier-prod namespace.`.
+- **Not captured and remaining limits:** `make flux-reconcile` and `make verify-platform` were
+  not captured during this task (Flux had already reconciled both units to `7a8f33d4`), and the
+  signed-in browser review screens themselves are not stored in Git beyond PR #121 merging before
+  `a6eb0426` and PR #122 merging after `a6eb0426` deployed `src-d488f9a8c7b773ff`. This proves
+  the no-volume first-production path (`storage: {}`) live (with `test-01` on the updated console
+  form); live first-production paths with a stated staging volume size or an unsized staging
+  claim, live CLI `--volume-size` refusal, and the
+  [T6 existing-production live promotion gate](console.md#t6-live-promotion-acceptance) remain
+  unexercised.
+
 ## First production allocation and reviewed-target guards offline (2 December 2026)
 
 - **Owning capabilities: delivery and console.** Tasks 170–173, present at `43d1abce6b41`,

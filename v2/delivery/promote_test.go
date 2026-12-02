@@ -3,6 +3,7 @@ package delivery
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -153,7 +154,7 @@ func TestPromoteFirstCreatesProductionAndKeepsStaging(t *testing.T) {
 	}
 	writer, encrypter := files.New(), sopstest.New()
 	seed := [32]byte{2}
-	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", seed, writer, encrypter)
+	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", seed, 0, writer, encrypter)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +220,7 @@ func TestPromoteFirstCreatesProductionAndKeepsStaging(t *testing.T) {
 		t.Fatal(err)
 	}
 	second, unused := filestest.New(), sopstest.New()
-	repeated, err := PromoteFirstIn(checkout, "demo-orders", "prod", revision, [32]byte{3}, second, unused)
+	repeated, err := PromoteFirstIn(checkout, "demo-orders", "prod", revision, [32]byte{3}, 0, second, unused)
 	if err != nil || repeated.Changed || second.Writes != 0 || len(unused.Calls) != 0 {
 		t.Fatalf("repeat: changed %v, writes %d, error %v", repeated.Changed, second.Writes, err)
 	}
@@ -281,7 +282,7 @@ func TestPromoteFirstInRefusesBrokenExistingProduction(t *testing.T) {
 				}
 			}
 			writer, encrypter := filestest.New(), sopstest.New()
-			_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, writer, encrypter)
+			_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, 0, writer, encrypter)
 			if err == nil || writer.Writes != 0 || len(encrypter.Calls) != 0 {
 				t.Fatalf("broken production: writes %d, encryptions %d, error %v", writer.Writes, len(encrypter.Calls), err)
 			}
@@ -307,7 +308,7 @@ func TestPromoteFirstStartsItsOwnSizedVolume(t *testing.T) {
 		t.Fatal(err)
 	}
 	inputs.StagingRelease = fixture(t, "r43.json")
-	inputs.Egress = []byte(`{"kind":"v2-egress","version":1,"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","instances":[{"application":"demo-orders","environment":"prod","port":30111,"grants":["backup.example.com:443"]}]}`)
+	inputs.Egress = nil
 	writer, encrypter := filestest.New(), sopstest.New()
 	result, err := promote(inputs, t.TempDir(), kernel.NewUserKey([32]byte{2}), writer, encrypter)
 	if err != nil {
@@ -319,6 +320,13 @@ func TestPromoteFirstStartsItsOwnSizedVolume(t *testing.T) {
 	helm := writer.Contents["v2-apps/instances/demo-orders/prod/helmrelease.json"]
 	if !bytes.Contains(helm, []byte("1024Mi")) || bytes.Contains(helm, []byte("staging-data")) {
 		t.Fatal("production's own volume was not compiled")
+	}
+	profile, err := kernel.DecodeProfile(inputs.Profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(helm, []byte(profile.Backup.Host())) || !bytes.Contains(helm, []byte("HTTP_PROXY")) {
+		t.Fatal("first database compilation omitted its profile-derived backup allocation")
 	}
 	staging.Storage.SizeMiB = 0
 	if inputs.StagingInstance, err = kernel.EncodeInstance(staging); err != nil {
@@ -374,7 +382,7 @@ func TestPromoteFirstInKeepsExistingRefusals(t *testing.T) {
 			}
 			oldWriter, newWriter, encrypter := filestest.New(), filestest.New(), sopstest.New()
 			_, before := PromoteIn(checkout, "demo-orders", "prod", inputs.Expected, oldWriter)
-			_, after := PromoteFirstIn(checkout, "demo-orders", "prod", inputs.Expected, [32]byte{2}, newWriter, encrypter)
+			_, after := PromoteFirstIn(checkout, "demo-orders", "prod", inputs.Expected, [32]byte{2}, 0, newWriter, encrypter)
 			if before == nil || after == nil || before.Error() != after.Error() || oldWriter.Writes != 0 || newWriter.Writes != 0 || len(encrypter.Calls) != 0 {
 				t.Fatalf("existing refusal changed: before %v, after %v", before, after)
 			}
@@ -390,7 +398,7 @@ func TestPromoteFirstInDoesNotReplaceAnUnreadableRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	writer, encrypter := filestest.New(), sopstest.New()
-	_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, writer, encrypter)
+	_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, 0, writer, encrypter)
 	var failure *files.Error
 	if !errors.As(err, &failure) || failure.Code != files.IO || writer.Writes != 0 || len(encrypter.Calls) != 0 {
 		t.Fatalf("unreadable production: %v", err)
@@ -401,8 +409,190 @@ func TestPromoteFirstInReportsWriteFailure(t *testing.T) {
 	checkout := promotionCheckout(t)
 	writer := filestest.New()
 	writer.Fail = errors.New("write failed")
-	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, writer, sopstest.New())
+	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, 0, writer, sopstest.New())
 	if !errors.Is(err, writer.Fail) || !result.Changed || writer.Writes != 1 {
 		t.Fatalf("write failure: changed %v, writes %d, error %v", result.Changed, writer.Writes, err)
+	}
+}
+
+func TestPromoteFirstDerivesEgressBeforeCompiling(t *testing.T) {
+	inputs := promoteInputs(t)
+	inputs.Instance, inputs.Release, inputs.Expected = nil, nil, ""
+	staging, err := kernel.DecodeInstance(inputs.StagingInstance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	staging.Grants.Egress = []string{"api.example.com:443"}
+	inputs.StagingInstance, err = kernel.EncodeInstance(staging)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := filestest.New()
+	_, err = promote(inputs, t.TempDir(), kernel.NewUserKey([32]byte{2}), writer, sopstest.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	helm := writer.Contents["v2-apps/instances/demo-orders/prod/helmrelease.json"]
+	if !bytes.Contains(helm, []byte("HTTP_PROXY")) || !bytes.Contains(helm, []byte("api.example.com:443")) {
+		t.Fatalf("production compiled without its declared egress: %s", helm)
+	}
+}
+
+func TestPromoteExistingMissingAllocation(t *testing.T) {
+	for _, grants := range []bool{false, true} {
+		t.Run(fmt.Sprint(grants), func(t *testing.T) {
+			inputs := promoteInputs(t)
+			prod, err := kernel.DecodeInstance(inputs.Instance)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if grants {
+				prod.Grants.Egress = []string{"api.example.com:443"}
+			}
+			inputs.Instance, err = kernel.EncodeInstance(prod)
+			if err != nil {
+				t.Fatal(err)
+			}
+			inputs.Expected, err = prod.Revision()
+			if err != nil {
+				t.Fatal(err)
+			}
+			writer := filestest.New()
+			_, err = Promote(inputs, t.TempDir(), writer)
+			if grants {
+				if err == nil || !strings.Contains(err.Error(), "records render") || writer.Writes != 0 {
+					t.Fatalf("missing allocation: writes=%d error=%v", writer.Writes, err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPromoteFirstInAllocatesAgainstTheWholeTree(t *testing.T) {
+	checkout := promotionCheckout(t)
+	staging, err := kernel.DecodeInstance(fixture(t, "staging.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	staging.Grants.Egress = []string{"api.example.com:443"}
+	body, err := kernel.EncodeInstance(staging)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writePromotionFile(t, checkout, "v2-records/demo-orders/staging/instance.json", body)
+	release, err := kernel.DecodeRelease(fixture(t, "r42.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	release.Application, release.ReleaseID = "aaa", ""
+	releaseBytes, err := kernel.EncodeRelease(release)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release, err = kernel.DecodeRelease(releaseBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	staging.Application, staging.Environment, staging.Release = "aaa", "prod", release.ReleaseID
+	other, err := kernel.EncodeInstance(staging)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, err := kernel.DecodeApp(fixture(t, "app.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Application, app.AppID = "aaa", ""
+	appBytes, err := kernel.EncodeApp(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writePromotionFile(t, checkout, "v2-records/aaa/app.json", appBytes)
+	writePromotionFile(t, checkout, "v2-records/aaa/prod/instance.json", other)
+	writePromotionFile(t, checkout, "v2-records/aaa/prod/release.json", releaseBytes)
+	allocation := []byte(`{"kind":"v2-egress","version":1,"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","instances":[{"application":"demo-orders","environment":"staging","port":30101,"grants":["api.example.com:443"]}]}`)
+	writePromotionFile(t, checkout, "platform/egress/allocation.json", allocation)
+	writer := filestest.New()
+	_, err = PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, 0, writer, sopstest.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// staging keeps 30101, aaa/prod takes 30102, and the new production takes 30103, as a whole-tree render would.
+	if !bytes.Contains(writer.Contents["v2-apps/instances/demo-orders/prod/helmrelease.json"], []byte(":30103")) {
+		t.Fatal("production did not reserve the previous port and the other instance's new port")
+	}
+	for path := range writer.Contents {
+		if strings.Contains(path, "/staging/") || strings.Contains(path, "/aaa/") || path == "platform/egress/allocation.json" {
+			t.Fatalf("promotion overwrote another instance or the shared allocation: %s", path)
+		}
+	}
+}
+
+func TestPromoteFirstInAllocationFailuresHaveNoEffects(t *testing.T) {
+	for _, test := range []struct {
+		name, document string
+		directory      bool
+	}{
+		{"malformed", `{`, false},
+		{"unsupported", `{"kind":"v2-egress","version":2}`, false},
+		{"unreadable", "", true},
+		{"duplicate ports", `{"kind":"v2-egress","version":1,"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","instances":[{"application":"other","environment":"staging","port":30101,"grants":["api.example.com:443"]},{"application":"another","environment":"staging","port":30101,"grants":["api.example.com:443"]}]}`, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			checkout := promotionCheckout(t)
+			path := "platform/egress/allocation.json"
+			if test.directory {
+				if err := os.MkdirAll(filepath.Join(checkout.Root, path), 0755); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				writePromotionFile(t, checkout, path, []byte(test.document))
+			}
+			writer, encrypter := filestest.New(), sopstest.New()
+			_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, 0, writer, encrypter)
+			if err == nil || writer.Writes != 0 || len(encrypter.Calls) != 0 {
+				t.Fatalf("allocation failure: error=%v writes=%d encryptions=%d", err, writer.Writes, len(encrypter.Calls))
+			}
+		})
+	}
+}
+
+func TestPromoteExistingDatabaseNeedsAnAllocationEvenForANoOp(t *testing.T) {
+	inputs := promoteInputs(t)
+	prod, err := kernel.DecodeInstance(inputs.Instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release, err := kernel.DecodeRelease(fixture(t, "r43.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod.Release, prod.Storage, prod.Configuration.Replicas = release.ReleaseID, kernel.Storage{SizeMiB: 1024}, 1
+	inputs.Instance, err = kernel.EncodeInstance(prod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod.Environment = "staging"
+	inputs.StagingInstance, err = kernel.EncodeInstance(prod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs.Release, inputs.StagingRelease = fixture(t, "r43.json"), fixture(t, "r43.json")
+	prod.Environment = "prod"
+	inputs.Expected, err = prod.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := filestest.New()
+	_, err = Promote(inputs, t.TempDir(), writer)
+	if err == nil || !strings.Contains(err.Error(), "records render") || writer.Writes != 0 {
+		t.Fatalf("missing database allocation: %v; writes=%d", err, writer.Writes)
+	}
+	inputs.Egress = []byte(`{"kind":"v2-egress","version":1,"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","instances":[{"application":"demo-orders","environment":"prod","port":30111,"grants":["backup.example.com:443"]}]}`)
+	result, err := Promote(inputs, t.TempDir(), writer)
+	if err != nil || result.Changed || writer.Writes != 0 {
+		t.Fatalf("allocated database no-op: %v changed=%v writes=%d", err, result.Changed, writer.Writes)
 	}
 }

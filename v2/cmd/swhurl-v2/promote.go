@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/delivery"
@@ -44,10 +45,13 @@ type promoteIdentity struct {
 }
 
 func (c cli) promote(r request) int {
+	if r.volumeSizeSet && r.volumeSize == "" {
+		return fail(c.diagnostic, fmt.Errorf("invalid: volume-size: expected a positive signed-32-bit MiB size"))
+	}
 	if c.appTreeRefused(r.out) {
 		return 2
 	}
-	result, err := c.promoteIn(r.checkout(), r.app, r.env, r.expected)
+	result, err := c.promoteIn(r.checkout(), r.app, r.env, r.expected, r.volumeSize)
 	if err != nil {
 		for _, outcome := range result.Written {
 			fmt.Fprintf(c.out, "%s %s\n", outcome.State, outcome.Path)
@@ -85,7 +89,14 @@ func describeRelease(release kernel.ReleaseBundle) promoteRelease {
 }
 
 // promoteIn supplies a first production's identity; an expected revision can only update an existing instance.
-func (c cli) promoteIn(tree files.Checkout, app, env, expected string) (delivery.Promotion, error) {
+func (c cli) promoteIn(tree files.Checkout, app, env, expected, volumeSize string) (delivery.Promotion, error) {
+	var size int64
+	if volumeSize != "" {
+		var err error
+		if size, err = strconv.ParseInt(volumeSize, 10, 32); err != nil || size <= 0 {
+			return delivery.Promotion{}, fmt.Errorf("invalid: volume-size: expected a positive signed-32-bit MiB size")
+		}
+	}
 	var seed [32]byte
 	if expected == "" {
 		var err error
@@ -93,5 +104,5 @@ func (c cli) promoteIn(tree files.Checkout, app, env, expected string) (delivery
 			return delivery.Promotion{}, &files.Error{Code: files.IO, Path: "randomness", Reason: "cannot read a seed"}
 		}
 	}
-	return delivery.PromoteFirstIn(tree, app, env, kernel.InstanceRevision(expected), seed, c.writer, c.encrypter)
+	return delivery.PromoteFirstIn(tree, app, env, kernel.InstanceRevision(expected), seed, int32(size), c.writer, c.encrypter)
 }

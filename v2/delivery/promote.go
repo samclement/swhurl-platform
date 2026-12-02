@@ -3,9 +3,11 @@ package delivery
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/sops"
+	connectivityrules "github.com/samclement/swhurl-platform/v2/connectivity/rules"
 	"github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/provisioning"
@@ -15,13 +17,17 @@ import (
 // PromoteInputs is one promotion's documents: the two instances v2 owns — staging, whose release moves, and
 // production, whose own facts stay — the app record, the platform profile, the two optional documents, the documents
 // staging offers (which production inherits with the release), and the revision of production the caller reviewed.
-// A first promotion supplies neither production record and no expected revision.
+// A first promotion supplies neither production record and no expected revision. VolumeSize states a new volume
+// size only for staging with an unsized claim. OtherEgress holds every other instance's allocation facts, excluding
+// this app's staging and production; their facts come from the pair being promoted.
 type PromoteInputs struct {
 	StagingInstance, StagingRelease []byte
 	Instance, Release, App, Profile []byte
 	Calls, Egress                   []byte
 	Offers                          []kernel.File
 	Expected                        kernel.InstanceRevision
+	VolumeSize                      int32
+	OtherEgress                     []kernel.EgressFacts
 }
 
 // Promotion is what one promotion produced: both releases, the selected instance, the compilation and the files.
@@ -93,11 +99,14 @@ func promote(inputs PromoteInputs, destination string, pair kernel.UserKey, writ
 		return Promotion{}, err
 	}
 	result := Promotion{Staging: request.candidate, Before: request.current, Release: request.current}
-	selected, err := request.selectProduction(inputs.Expected, pair.Public)
+	selected, err := request.selectProduction(inputs.Expected, pair.Public, inputs.VolumeSize)
 	if err != nil {
 		return result, err
 	}
 	result.Instance = selected
+	if request.egress, err = request.productionEgress(selected, inputs); err != nil {
+		return result, err
+	}
 	if selected.Release == request.spec.Release {
 		_, err := kernel.CompileWith(selected, request.current, request.app, request.profile,
 			request.connections, request.egress)
@@ -117,14 +126,17 @@ func promote(inputs PromoteInputs, destination string, pair kernel.UserKey, writ
 	return result, err
 }
 
-func (r promotionRequest) selectProduction(expected kernel.InstanceRevision, key string) (kernel.InstanceSpec, error) {
+func (r promotionRequest) selectProduction(expected kernel.InstanceRevision, key string, volumeSize int32) (kernel.InstanceSpec, error) {
 	target, current := r.spec, r.current
+	if target.Application != "" && volumeSize != 0 {
+		return kernel.InstanceSpec{}, &Refusal{"volume-size", "only_an_unsized_first_production_volume_needs_a_size"}
+	}
 	if target.Application == "" {
 		if expected != "" {
 			return kernel.InstanceSpec{}, &Refusal{"expected", "production_no_longer_exists"}
 		}
 		var err error
-		if target, err = rules.StartProduction(r.staging, key); err != nil {
+		if target, err = rules.StartProduction(r.staging, key, volumeSize); err != nil {
 			return kernel.InstanceSpec{}, err
 		}
 		if expected, err = target.Revision(); err != nil {
@@ -133,6 +145,39 @@ func (r promotionRequest) selectProduction(expected kernel.InstanceRevision, key
 		current = r.candidate
 	}
 	return rules.SelectPromotion(r.staging, target, current, r.candidate, expected)
+}
+
+// productionEgress keeps existing production's allocation, or allocates the prospective tree before compilation.
+func (r promotionRequest) productionEgress(selected kernel.InstanceSpec, inputs PromoteInputs) (*kernel.Egress, error) {
+	previous := kernel.EgressDocument{}
+	var err error
+	if inputs.Egress != nil {
+		if previous, err = connectivityrules.DecodeEgressDocument(inputs.Egress); err != nil {
+			return nil, err
+		}
+	}
+	if r.spec.Application != "" {
+		if len(selected.Grants.Egress) > 0 || r.current.Database != "" {
+			if _, err := previous.EgressOf(selected.Application, selected.Environment); err != nil {
+				return nil, &Refusal{"egress", "production needs an allocation; run records render; if it still omits this instance, that is a render bug"}
+			}
+		}
+		return r.egress, nil
+	}
+	facts := append(slices.Clone(inputs.OtherEgress),
+		kernel.EgressFacts{Application: r.staging.Application, Environment: r.staging.Environment,
+			Grants: r.staging.Grants.Egress, Database: r.candidate.Database != ""},
+		kernel.EgressFacts{Application: selected.Application, Environment: selected.Environment,
+			Grants: selected.Grants.Egress, Database: r.candidate.Database != ""})
+	allocations, err := kernel.Allocate(facts, previous.Instances, r.profile.Backup.Host())
+	if err != nil {
+		return nil, err
+	}
+	allocated, err := (kernel.EgressDocument{Instances: allocations}).EgressOf(selected.Application, selected.Environment)
+	if err != nil || len(allocated.Grants) == 0 {
+		return nil, nil
+	}
+	return allocated, nil
 }
 
 func (r promotionRequest) productionDocuments(selected kernel.InstanceSpec, compiled kernel.Compilation,
@@ -171,7 +216,7 @@ func PromoteIn(checkout files.Checkout, application, environment string, expecte
 // PromoteFirstIn reads a promotion from a checkout and can start production when no target pair exists.
 // It keeps the same folder checks as PromoteIn, and never treats broken or unreadable records as absence.
 func PromoteFirstIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision,
-	seed [32]byte, writer files.Writer, encrypter sops.Encrypter) (Promotion, error) {
+	seed [32]byte, volumeSize int32, writer files.Writer, encrypter sops.Encrypter) (Promotion, error) {
 	inputs, err := promotionIn(checkout, application, environment,
 		func(records []files.InstanceRecords, app, env string) (files.InstanceRecords, error) {
 			return productionIn(checkout, records, app, env)
@@ -179,7 +224,7 @@ func PromoteFirstIn(checkout files.Checkout, application, environment string, ex
 	if err != nil {
 		return Promotion{}, err
 	}
-	inputs.Expected = expected
+	inputs.Expected, inputs.VolumeSize = expected, volumeSize
 	return promote(inputs, checkout.Root, kernel.NewUserKey(seed), writer, encrypter)
 }
 
@@ -194,7 +239,7 @@ func promotionIn(checkout files.Checkout, application, environment string,
 	if inputs.Calls, err = files.Optional(checkout.Calls, "calls"); err != nil {
 		return PromoteInputs{}, err
 	}
-	if inputs.Egress, err = files.Optional(checkout.Egress, "egress"); err != nil {
+	if inputs.Egress, err = promotionAllocation(checkout); err != nil {
 		return PromoteInputs{}, err
 	}
 	records, err := checkout.Instances()
@@ -211,9 +256,38 @@ func promotionIn(checkout files.Checkout, application, environment string,
 	}
 	inputs.StagingInstance, inputs.StagingRelease = staging.Instance, staging.Release
 	inputs.Instance, inputs.Release, inputs.App = target.Instance, target.Release, staging.App
+	if target.Instance == nil {
+		if inputs.OtherEgress, err = otherPromotionEgress(records, application, environment); err != nil {
+			return PromoteInputs{}, err
+		}
+	}
 	inputs.Offers, err = files.ReadOffers(filepath.Join(checkout.Records, application, deployEnvironment,
 		files.OffersFolder))
 	return inputs, err
+}
+
+// promotionAllocation reads the named allocation, or the one the tree holds; absence is not a read failure.
+func promotionAllocation(checkout files.Checkout) ([]byte, error) {
+	if checkout.Egress != "" {
+		return files.Read(checkout.Egress, "egress")
+	}
+	return checkout.Present(provisioningrules.AllocationPath, "egress")
+}
+
+func otherPromotionEgress(records []files.InstanceRecords, application, environment string) ([]kernel.EgressFacts, error) {
+	var facts []kernel.EgressFacts
+	for _, record := range records {
+		if record.Application == application && (record.Environment == deployEnvironment || record.Environment == environment) {
+			continue
+		}
+		spec, release, err := provisioningrules.FolderHolds(record.Application, record.Environment, record.Instance, record.Release)
+		if err != nil {
+			return nil, err
+		}
+		facts = append(facts, kernel.EgressFacts{Application: spec.Application, Environment: spec.Environment,
+			Grants: spec.Grants.Egress, Database: release.Database != ""})
+	}
+	return facts, nil
 }
 
 // productionIn distinguishes an absent production pair from a broken or unreadable one.

@@ -324,14 +324,14 @@ Preconditions, refusals and results retain the owning capability's wording.
 
 | Field | Value |
 | --- | --- |
-| Takes | image |
+| Takes | image<br>volume-size |
 | Needs | — |
 | Any | — |
 | Envs | staging |
 | TargetEnv | prod |
 | BothEnvs | true |
-| Preconditions | who asked: the signed-in identity, or --requested-by<br>a GitHub repository and token to open the pull request with<br>first production needs a fresh broker identity and a stated size for any new volume |
-| Refusals | an environment Envs does not list (the change&#39;s environment check)<br>a stated flag Takes does not list, the first by name (the console&#39;s flag check)<br>stale_review: staging selects another image than the --image a person reviewed (the console&#39;s promote steps)<br>wrong_release or wrong_application: the candidate is not staging&#39;s release, or crosses apps (SelectPromotion)<br>unsupported: a volume&#39;s user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)<br>invalid: invalid staging facts, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)<br>stale_instance: production&#39;s record changed since the working copy was read (kernel&#39;s SelectRelease) |
+| Preconditions | who asked: the signed-in identity, or --requested-by<br>a GitHub repository and token to open the pull request with<br>first production needs a fresh broker identity and a stated size for any new volume<br>--volume-size MIB states a positive size once for first production from an unsized staging claim; staging&#39;s stated size cannot be overridden, and no storage needs no size; record mode only until the reviewed-target console transport arrives<br>first production derives allocation before compilation; existing production needing egress must already have an allocation entry |
+| Refusals | an environment Envs does not list (the change&#39;s environment check)<br>a stated flag Takes does not list, the first by name (the console&#39;s flag check)<br>stale_review: staging selects another image than the --image a person reviewed (the console&#39;s promote steps)<br>wrong_release or wrong_application: the candidate is not staging&#39;s release, or crosses apps (SelectPromotion)<br>unsupported: a volume&#39;s user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)<br>invalid: invalid staging facts, an inapplicable or negative volume size, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)<br>stale_instance: production&#39;s record changed since the working copy was read (kernel&#39;s SelectRelease)<br>egress: existing production declares hosts or keeps a database but has no allocation entry; run records render; continued omission is a render bug<br>volume-size: a size was stated for existing production, or --open-pr was asked before the reviewed-target console transport arrives |
 | Result | a pull request whose commit selects staging&#39;s release in production&#39;s record and renders what it derives |
 | Effects | review |
 | Surfaces | cli<br>console |

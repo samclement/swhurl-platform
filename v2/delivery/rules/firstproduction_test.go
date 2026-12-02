@@ -3,6 +3,7 @@ package rules
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/samclement/swhurl-platform/v2/kernel"
@@ -17,7 +18,7 @@ func TestStartProductionCopiesStagingFacts(t *testing.T) {
 	staging.Events = kernel.Events{Key: kernel.NewUserKey([32]byte{1}).Public, Subscriptions: []string{"orders.created"}}
 	key := kernel.NewUserKey([32]byte{2}).Public
 	before := staging
-	got, err := StartProduction(staging, key)
+	got, err := StartProduction(staging, key, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +37,7 @@ func TestStartProductionKeepsAbsence(t *testing.T) {
 	staging := instance(t, "staging.json")
 	staging.Storage, staging.Events = kernel.Storage{}, kernel.Events{}
 	staging.Calls, staging.Allows, staging.Grants.Egress = nil, nil, nil
-	got, err := StartProduction(staging, kernel.NewUserKey([32]byte{2}).Public)
+	got, err := StartProduction(staging, kernel.NewUserKey([32]byte{2}).Public, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +63,7 @@ func TestStartProductionRefusals(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			staging, supplied := instance(t, "staging.json"), key
 			test.change(&staging, &supplied)
-			got, err := StartProduction(staging, supplied)
+			got, err := StartProduction(staging, supplied, 0)
 			var own *Error
 			var model *kernel.Error
 			code, field := "", ""
@@ -74,6 +75,39 @@ func TestStartProductionRefusals(t *testing.T) {
 			}
 			if code != test.code || field != test.field || !reflect.DeepEqual(got, kernel.InstanceSpec{}) {
 				t.Fatalf("got %+v, %v; want %s %s and zero result", got, err, test.code, test.field)
+			}
+		})
+	}
+}
+
+func TestFirstProductionVolumeSize(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		storage kernel.Storage
+		size    int32
+		want    int32
+		reason  string
+	}{
+		{"claim with stated size", kernel.Storage{ClaimName: "staging-data"}, 2048, 2048, ""},
+		{"keep staging size", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, 0, 1024, ""},
+		{"no storage", kernel.Storage{}, 0, 0, ""},
+		{"missing size", kernel.Storage{ClaimName: "staging-data"}, 0, 0, "--volume-size MIB"},
+		{"negative size", kernel.Storage{ClaimName: "staging-data"}, -1, 0, "must be positive"},
+		{"not a resize", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, 2048, 0, "already states a size"},
+		{"not new storage", kernel.Storage{}, 2048, 0, "storage needs no size"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			staging := instance(t, "staging.json")
+			staging.Storage = test.storage
+			got, err := StartProduction(staging, kernel.NewUserKey([32]byte{2}).Public, test.size)
+			if test.reason != "" {
+				if err == nil || !strings.Contains(err.Error(), test.reason) || !reflect.DeepEqual(got, kernel.InstanceSpec{}) {
+					t.Fatalf("got %+v, %v; want refusal", got, err)
+				}
+				return
+			}
+			if err != nil || got.Storage.SizeMiB != test.want || got.Storage.ClaimName != "" || staging.Storage != test.storage {
+				t.Fatalf("production storage %+v; staging storage %+v; error %v", got.Storage, staging.Storage, err)
 			}
 		})
 	}

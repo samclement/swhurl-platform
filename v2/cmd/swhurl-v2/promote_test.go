@@ -361,3 +361,114 @@ func TestPromoteFirstFailuresWriteNothing(t *testing.T) {
 		})
 	}
 }
+
+func TestPromoteFirstVolumeSize(t *testing.T) {
+	for _, test := range []struct {
+		name, size         string
+		supplied, succeeds bool
+	}{
+		{"stated", "2048", true, true},
+		{"missing", "", false, false},
+		{"empty", "", true, false},
+		{"zero", "0", true, false},
+		{"negative", "-1", true, false},
+		{"fraction", "1.5", true, false},
+		{"overflow", "2147483648", true, false},
+		{"not a size", "bad", true, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := promoteTree(t)
+			if err := os.RemoveAll(filepath.Join(root, recordsFixture, "prod")); err != nil {
+				t.Fatal(err)
+			}
+			staging, err := kernel.DecodeInstance(fixture(t, "staging.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			release, err := kernel.DecodeRelease(fixture(t, "r43.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			staging.Release, staging.Storage, staging.Configuration.Replicas = release.ReleaseID, kernel.Storage{ClaimName: "staging-data"}, 1
+			body, err := kernel.EncodeInstance(staging)
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeParityFile(t, filepath.Join(root, recordsFixture, "staging", "instance.json"), body)
+			writeParityFile(t, filepath.Join(root, recordsFixture, "staging", "release.json"), fixture(t, "r43.json"))
+			writer, encrypter := filestest.New(), sopstest.New()
+			var stdout, diagnostic bytes.Buffer
+			args := []string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod", "--profile", "../../testdata/profile.json", "--out", t.TempDir()}
+			if test.supplied {
+				args = append(args, "--volume-size", test.size)
+			}
+			status := runWithEncrypter(args, &stdout, &diagnostic, os.ReadFile, writer, encrypter,
+				func() ([32]byte, error) { return [32]byte{3}, nil })
+			if !test.succeeds {
+				if status == 0 || writer.Writes != 0 || len(encrypter.Calls) != 0 || !strings.Contains(diagnostic.String(), "volume-size") {
+					t.Fatalf("bad size: status=%d writes=%d encryptions=%d %s", status, writer.Writes, len(encrypter.Calls), &diagnostic)
+				}
+				return
+			}
+			if status != 0 {
+				t.Fatalf("exit %d: %s", status, &diagnostic)
+			}
+			production, err := kernel.DecodeInstance(writer.Contents["v2-records/demo-orders/prod/instance.json"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if production.Storage.SizeMiB != 2048 || production.Storage.ClaimName != "" {
+				t.Fatalf("production storage %+v", production.Storage)
+			}
+			helm := writer.Contents["v2-apps/instances/demo-orders/prod/helmrelease.json"]
+			profile, err := kernel.DecodeProfile(fixture(t, "profile.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Contains(helm, []byte("2048Mi")) || bytes.Contains(helm, []byte("staging-data")) || !bytes.Contains(helm, []byte(profile.Backup.Host())) || !bytes.Contains(helm, []byte("HTTP_PROXY")) {
+				t.Fatal("new volume or backup allocation was not compiled")
+			}
+			for _, name := range []string{"instance.json", "release.json", "events.sops.yaml"} {
+				writeParityFile(t, filepath.Join(root, recordsFixture, "prod", name), writer.Contents["v2-records/demo-orders/prod/"+name])
+			}
+			allocation := filepath.Join(t.TempDir(), "allocation.json")
+			document := map[string]any{"kind": "v2-egress", "version": 1, "revision": strings.Repeat("a", 40),
+				"instances": []map[string]any{{"application": recordsFixture, "environment": "prod", "port": 30101, "grants": []string{profile.Backup.Host()}}}}
+			allocated, err := json.Marshal(document)
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeParityFile(t, allocation, allocated)
+			again, report, detail, repeated := promote(t, root, "--egress", allocation)
+			if again != 0 || report.Changed || repeated.Writes != 0 {
+				t.Fatalf("recorded size was not reusable without the flag: %d %s", again, detail)
+			}
+			retained, err := os.ReadFile(filepath.Join(root, recordsFixture, "staging", "instance.json"))
+			if err != nil || !bytes.Equal(retained, body) {
+				t.Fatalf("staging changed: %v", err)
+			}
+		})
+	}
+}
+
+func TestPromoteVolumeSizeDoesNotResizeExistingProduction(t *testing.T) {
+	status, _, diagnostic, writer := promote(t, promoteTree(t), "--volume-size", "2048")
+	if status == 0 || writer.Writes != 0 || !strings.Contains(diagnostic, "volume-size") {
+		t.Fatalf("existing volume-size: status=%d writes=%d %s", status, writer.Writes, diagnostic)
+	}
+}
+
+func TestPromoteReviewRefusesRecordOnlyVolumeSizeBeforeIO(t *testing.T) {
+	for _, size := range []string{"2048", ""} {
+		t.Run("size="+size, func(t *testing.T) {
+			var stdout, diagnostic bytes.Buffer
+			writer, encrypter := filestest.New(), sopstest.New()
+			status := runWithEncrypter([]string{"promote", "--app", recordsFixture, "--env", "staging", "--image", "ghcr.io/samclement/demo-orders@sha256:" + strings.Repeat("b", 64), "--open-pr", "--requested-by", "test", "--volume-size", size},
+				&stdout, &diagnostic, func(string) ([]byte, error) { t.Fatal("refused review read a file"); return nil, nil }, writer, encrypter,
+				func() ([32]byte, error) { t.Fatal("refused review requested randomness"); return [32]byte{}, nil })
+			if status != 2 || writer.Writes != 0 || len(encrypter.Calls) != 0 || !strings.Contains(diagnostic.String(), "refused: volume-size:") || !strings.Contains(diagnostic.String(), "reviewed-target change") {
+				t.Fatalf("review size: status=%d %s", status, &diagnostic)
+			}
+		})
+	}
+}

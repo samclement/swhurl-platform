@@ -994,7 +994,7 @@ delivery/rules: func PromotionReadiness(input Readiness) PromotionDecision
 delivery/rules: func ReleaseHealthOf(d Deployment) DeploymentVerdict
 delivery/rules: func RequestedImage(release map[string]any) string
 delivery/rules: func SelectPromotion(staging, target kernel.InstanceSpec, current, candidate kernel.ReleaseBundle, expected kernel.InstanceRevision) (kernel.InstanceSpec, error)
-delivery/rules: func StartProduction(staging kernel.InstanceSpec, key string) (kernel.InstanceSpec, error)
+delivery/rules: func StartProduction(staging kernel.InstanceSpec, key string, volumeSize int32) (kernel.InstanceSpec, error)
 delivery/rules: type ChangeScope struct {Files, Folders []string}
 delivery/rules: type Changes struct {Kind string `json:"kind"` Version int `json:"version"` Comparisons []Comparison `json:"comparisons"`}
 delivery/rules: type Code string
@@ -1021,7 +1021,7 @@ delivery: func DeployImage(ctx context.Context, inputs DeployInputs, images regi
 delivery: func DeployIn(ctx context.Context, checkout files.Checkout, application string, expected kernel.InstanceRevision, images func(string) (registry.Reader, error), writer files.Writer) (Deploy, error)
 delivery: func FluxWait(ctx context.Context, inputs FluxWaitInputs) (bool, error)
 delivery: func Promote(inputs PromoteInputs, destination string, writer files.Writer) (Promotion, error)
-delivery: func PromoteFirstIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision, seed [32]byte, writer files.Writer, encrypter sops.Encrypter) (Promotion, error)
+delivery: func PromoteFirstIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision, seed [32]byte, volumeSize int32, writer files.Writer, encrypter sops.Encrypter) (Promotion, error)
 delivery: func PromoteIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision, writer files.Writer) (Promotion, error)
 delivery: type Deploy struct {Tag string Release kernel.ReleaseBundle Instance kernel.InstanceSpec Compilation kernel.Compilation Written []files.Outcome Changed bool}
 delivery: type DeployAllInputs struct {Records []files.InstanceRecords Profile, Calls, Egress []byte}
@@ -1030,7 +1030,7 @@ delivery: type FluxWaitInputs struct {Reader kube.Reader Timeout time.Duration P
 delivery: type FluxWaitLevel string
 delivery: type FluxWaitLine struct {Level FluxWaitLevel Text string}
 delivery: type InstanceDeploy struct {Application, Environment string Deploy Deploy Err error}
-delivery: type PromoteInputs struct {StagingInstance, StagingRelease []byte Instance, Release, App, Profile []byte Calls, Egress []byte Offers []kernel.File Expected kernel.InstanceRevision}
+delivery: type PromoteInputs struct {StagingInstance, StagingRelease []byte Instance, Release, App, Profile []byte Calls, Egress []byte Offers []kernel.File Expected kernel.InstanceRevision VolumeSize int32 OtherEgress []kernel.EgressFacts}
 delivery: type Promotion struct {Staging kernel.ReleaseBundle Before kernel.ReleaseBundle Release kernel.ReleaseBundle Instance kernel.InstanceSpec Compilation kernel.Compilation Changed bool Written []files.Outcome}
 delivery: type Refusal struct {Subject, Reason string}
 health/rules: const CheckBad CheckLevel = "bad"

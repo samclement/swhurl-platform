@@ -15,7 +15,7 @@ func TestPromoteDeclarationIsWhole(t *testing.T) {
 	if err := declared.Check(); err != nil {
 		t.Error(err)
 	}
-	if declared.ID != "promote" || !slices.Equal(declared.Takes, []string{"image"}) || len(declared.Needs) != 0 ||
+	if declared.ID != "promote" || !slices.Equal(declared.Takes, []string{"image", "volume-size"}) || len(declared.Needs) != 0 ||
 		len(declared.Any) != 0 || !slices.Equal(declared.Envs, []string{"staging"}) || declared.TargetEnv != "prod" ||
 		!declared.BothEnvs || !slices.Equal(declared.Effects, []string{"review"}) ||
 		!slices.Equal(declared.Surfaces, []string{"cli", "console"}) {
@@ -108,7 +108,7 @@ func TestPromoteDeclarationNamesFirstProductionRefusals(t *testing.T) {
 	key := kernel.NewUserKey([32]byte{2}).Public
 	claim := staging
 	claim.Storage = kernel.Storage{ClaimName: "data"}
-	for _, err := range []error{second(StartProduction(staging, "")), second(StartProduction(claim, key))} {
+	for _, err := range []error{second(StartProduction(staging, "", 0)), second(StartProduction(claim, key, 0))} {
 		var refused *Error
 		if !errors.As(err, &refused) {
 			t.Fatalf("expected delivery refusal: %v", err)

@@ -51,7 +51,7 @@ const usage = `usage:
   swhurl-v2 app deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 promote --app APPLICATION --env staging --image REPOSITORY@sha256:DIGEST --open-pr \
       --requested-by IDENTITY [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
-  swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json [--expect REVISION] \
+  swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json [--expect REVISION] [--volume-size MIB] \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
       [--calls CALLS.json] [--out DIR]
@@ -144,13 +144,17 @@ promote moves one app's production to the release its staging selects, from the 
 DIR/<app>/staging is the source and DIR/<app>/<env> the target, whose own configuration, grants, calls, storage and
 broker identity stay unchanged when production already exists. For a first production, omit --expect: it creates
 production from staging with a fresh broker identity and its own storage, not staging data, and reports before as
-null. Existing production requires its reviewed instance revision with --expect; an expectation for absent production
-refuses instead of recreating it. It refuses a candidate that is not the release staging selects, a target that is not
+null. A staging claim without a size requires --volume-size MIB (record mode only); its new size is recorded once
+as production's own. A stated staging size is retained and needs no flag. Existing production requires its reviewed
+instance revision with --expect; an expectation for absent production refuses instead of recreating it. It refuses a candidate that is not the release staging selects, a target that is not
 production, another application, a user that changes on an instance with a volume, a stale --expect, and everything
-records compile refuses. Its --egress document is given whole, and production takes it only when the allocation
-records a grant for it, exactly as a delivery does, so what a promotion writes equals what the whole-tree render
-writes. A release already selected is a no-op that writes nothing. A promotion's direction is not decided from the
-records — a release states no build order — so a person reads a rollback from the two releases it states.
+records compile refuses. It reads --egress, or platform/egress/allocation.json under --out when unnamed. First
+production derives its allocation against the prospective tree before compiling, preserving existing ports and
+adding the profile's backup grant for a database. Existing production that needs egress refuses a missing allocation
+entry and names records render as the repair; stateless production without grants needs none. A release already
+selected is a no-op that writes nothing. After a first production, run records render before committing: it writes
+shared allocation and proxy files from the new records. A promotion's direction is not decided from the records —
+a release states no build order — so a person reads a rollback from the two releases it states.
 promote --open-pr instead names --env staging and requires --image REPOSITORY@sha256:DIGEST and --requested-by.
 It uses the existing promotion declaration/steps to target production in a temporary Git base, refuses if staging
 no longer selects the reviewed image, then renders the tree and opens a pull request. Review --expect pins that
@@ -526,6 +530,9 @@ func runWith(args []string, out, diagnostic io.Writer, c cli) int {
 		return 2
 	}
 	c.out, c.diagnostic = out, diagnostic
+	if r.openPR && r.volumeSizeSet {
+		return fail(diagnostic, fmt.Errorf("refused: volume-size: console/review support arrives with the reviewed-target change; use record-mode promote"))
+	}
 	if r.openPR {
 		if r.review != nil {
 			_, status := c.openChange(r.appReview())
@@ -651,7 +658,7 @@ func commands() map[string]func(cli, request) int {
 // request is one parsed command line: the command, the files, revision, credentials and source it
 // names, and where to write.
 type request struct {
-	reviewedDigestSet                                  bool
+	reviewedDigestSet, volumeSizeSet                   bool
 	command, instance, release, expected, profile, out string
 	currentRelease                                     string
 	revision, kubeconfig, source                       string
@@ -660,6 +667,7 @@ type request struct {
 	from                                               string
 	archive                                            bool
 	app, callFile                                      string
+	volumeSize                                         string
 	unit                                               string
 	env, maxAge                                        string
 	previous, egressFile, allocation                   string
@@ -770,6 +778,9 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 	flags.Visit(func(f *flag.Flag) {
 		if value, ok := f.Value.(*once); r.command == "app deploy" && ok && *value.value == "" {
 			err = errors.New("empty deploy input")
+		}
+		if f.Name == "volume-size" {
+			r.volumeSizeSet = true
 		}
 		if f.Name == "reviewed-digest" {
 			r.reviewedDigestSet = true
@@ -1023,6 +1034,7 @@ func (r *request) registerDeliveryFlags(flags *flag.FlagSet, command string) boo
 	case "promote":
 		r.registerReviewFlags(flags)
 		flags.Var(&once{value: &r.review.image}, "image", "the digest-pinned image reviewed in staging (review only)")
+		flags.Var(&once{value: &r.volumeSize}, "volume-size", "record only: MiB for a first production from an unsized staging claim")
 		flags.Var(&once{value: &r.records}, "records", "the tree both instances keep their records in")
 		flags.Var(&once{value: &r.app}, "app", "application")
 		flags.Var(&once{value: &r.env}, "env", "record: prod; review: staging (targets prod)")

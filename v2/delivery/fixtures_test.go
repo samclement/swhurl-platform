@@ -45,3 +45,14 @@ func promotionCheckout(t *testing.T) files.Checkout {
 	}
 	return files.Checkout{Root: root, Records: filepath.Join(root, "v2-records"), Profile: filepath.Join(root, "profile.json")}
 }
+
+func writePromotionFile(t *testing.T, checkout files.Checkout, path string, body []byte) {
+	t.Helper()
+	target := filepath.Join(checkout.Root, path)
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, body, 0644); err != nil {
+		t.Fatal(err)
+	}
+}

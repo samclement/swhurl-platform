@@ -55,7 +55,7 @@ var Steps = map[string]Step{
 	"connectivity/rules.ConnectDeclaration":           {[]string{"operation:connect"}, []string{"cmd/swhurl-v2.var(kindOperations)"}},
 	"connectivity/rules.ConnectionsOf":                {[]string{"operation:connect", "operation:disconnect", "operation:allow", "verb:records render", "verb:status"}, nil},
 	"connectivity/rules.DecodeConnectionsDocument":    {[]string{"operation:connect", "operation:disconnect", "operation:allow", "verb:records render", "verb:status"}, []string{"cmd/swhurl-v2.cli.statusSharedDocuments"}},
-	"connectivity/rules.DecodeEgressDocument":         {[]string{"operation:egress", "verb:records render", "verb:status"}, []string{"cmd/swhurl-v2.cli.allocation", "cmd/swhurl-v2.cli.statusSharedDocuments"}},
+	"connectivity/rules.DecodeEgressDocument":         {[]string{"operation:egress", "operation:promote", "verb:records render", "verb:status"}, []string{"cmd/swhurl-v2.cli.allocation", "cmd/swhurl-v2.cli.statusSharedDocuments"}},
 	"connectivity/rules.DisconnectDeclaration":        {[]string{"operation:disconnect"}, []string{"cmd/swhurl-v2.var(kindOperations)"}},
 	"connectivity/rules.Egress":                       {[]string{"operation:egress", "verb:records render", "verb:status"}, []string{"cmd/swhurl-v2.cli.appEgress", "cmd/swhurl-v2.cli.runEgress"}},
 	"connectivity/rules.EgressDeclaration":            {[]string{"operation:egress"}, []string{"cmd/swhurl-v2.var(kindOperations)"}},

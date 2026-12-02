@@ -9,7 +9,7 @@ import "github.com/samclement/swhurl-platform/v2/operations"
 func PromoteDeclaration() operations.Declaration {
 	return operations.Declaration{
 		ID:        "promote",
-		Takes:     []string{"image"},
+		Takes:     []string{"image", "volume-size"},
 		Envs:      []string{"staging"},
 		TargetEnv: "prod",
 		BothEnvs:  true,
@@ -17,6 +17,8 @@ func PromoteDeclaration() operations.Declaration {
 			"who asked: the signed-in identity, or --requested-by",
 			"a GitHub repository and token to open the pull request with",
 			"first production needs a fresh broker identity and a stated size for any new volume",
+			"--volume-size MIB states a positive size once for first production from an unsized staging claim; staging's stated size cannot be overridden, and no storage needs no size; record mode only until the reviewed-target console transport arrives",
+			"first production derives allocation before compilation; existing production needing egress must already have an allocation entry",
 		},
 		Refusals: []string{
 			"an environment Envs does not list (the change's environment check)",
@@ -24,8 +26,10 @@ func PromoteDeclaration() operations.Declaration {
 			"stale_review: staging selects another image than the --image a person reviewed (the console's promote steps)",
 			"wrong_release or wrong_application: the candidate is not staging's release, or crosses apps (SelectPromotion)",
 			"unsupported: a volume's user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)",
-			"invalid: invalid staging facts, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)",
+			"invalid: invalid staging facts, an inapplicable or negative volume size, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)",
 			"stale_instance: production's record changed since the working copy was read (kernel's SelectRelease)",
+			"egress: existing production declares hosts or keeps a database but has no allocation entry; run records render; continued omission is a render bug",
+			"volume-size: a size was stated for existing production, or --open-pr was asked before the reviewed-target console transport arrives",
 		},
 		Result:   "a pull request whose commit selects staging's release in production's record and renders what it derives",
 		Effects:  []string{"review"},

@@ -127,7 +127,7 @@ func (c cli) runStep(step console.Step, tree files.Checkout, revision string) (s
 		}
 		return deploySummary(result), nil
 	case console.PromoteStep:
-		result, err := c.promoteIn(tree, step.App, step.Env, step.Expected)
+		result, err := c.promoteIn(tree, step.App, step.Env, step.Expected, "")
 		return result.Summary(), err
 	case console.RenderStep:
 		result, err := provisioning.Render(tree, revision, c.writer)

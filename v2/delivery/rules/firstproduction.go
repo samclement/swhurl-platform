@@ -8,22 +8,23 @@ import (
 
 // StartProduction copies staging's reviewed facts into its first production instance.
 // Production owns its claim and broker identity: the caller supplies a fresh public key
-// and encrypts its seed. A migrated claim without a size cannot specify a new volume.
+// and encrypts its seed. A migrated claim without a size needs the caller's volumeSize for its new volume.
 // The result owns its lists; a refusal returns the zero value.
-func StartProduction(staging kernel.InstanceSpec, key string) (kernel.InstanceSpec, error) {
+func StartProduction(staging kernel.InstanceSpec, key string, volumeSize int32) (kernel.InstanceSpec, error) {
 	if _, err := staging.Revision(); err != nil {
 		return kernel.InstanceSpec{}, err
 	}
 	if staging.Environment != "staging" {
 		return kernel.InstanceSpec{}, refuse(Invalid, "environment", "a first promotion takes staging's instance")
 	}
-	if staging.Storage.ClaimName != "" && staging.Storage.SizeMiB == 0 {
-		return kernel.InstanceSpec{}, refuse(Unsupported, "storage.sizeMiB", "a new production volume needs a stated size; a staging claim cannot be shared")
+	var err error
+	if staging.Storage, err = firstProductionStorage(staging.Storage, volumeSize); err != nil {
+		return kernel.InstanceSpec{}, err
 	}
 	if key == "" || key == staging.Events.Key {
 		return kernel.InstanceSpec{}, refuse(Invalid, "events.key", "production needs a fresh broker public key")
 	}
-	staging.Environment, staging.Events.Key, staging.Storage.ClaimName = "prod", key, ""
+	staging.Environment, staging.Events.Key = "prod", key
 	if _, err := staging.Revision(); err != nil {
 		return kernel.InstanceSpec{}, err
 	}
@@ -31,4 +32,27 @@ func StartProduction(staging kernel.InstanceSpec, key string) (kernel.InstanceSp
 	staging.Grants.Egress = slices.Clone(staging.Grants.Egress)
 	staging.Events.Subscriptions = slices.Clone(staging.Events.Subscriptions)
 	return staging, nil
+}
+
+func firstProductionStorage(storage kernel.Storage, volumeSize int32) (kernel.Storage, error) {
+	unsizedClaim := storage.ClaimName != "" && storage.SizeMiB == 0
+	if volumeSize < 0 {
+		return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "--volume-size must be positive")
+	}
+	if volumeSize != 0 {
+		if storage.SizeMiB != 0 {
+			return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "staging already states a size; --volume-size cannot override it")
+		}
+		if storage.ClaimName == "" {
+			return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "production storage needs no size: staging has no volume; omit --volume-size")
+		}
+	}
+	if unsizedClaim {
+		if volumeSize == 0 {
+			return kernel.Storage{}, refuse(Unsupported, "storage.sizeMiB", "a new production volume needs a stated size: use --volume-size MIB; a staging claim cannot be shared")
+		}
+		storage.SizeMiB = volumeSize
+	}
+	storage.ClaimName = ""
+	return storage, nil
 }

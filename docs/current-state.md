@@ -2,6 +2,55 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## First production allocation and reviewed-target guards offline (2 December 2026)
+
+- **Owning capabilities: delivery and console.** Tasks 170–173, present at `43d1abce6b41`,
+  complete the first-production contracts below. Task 174 aligns the [app recipe and inheritance
+  contract](apps.md#promote-to-production), [console review](console.md#promotions), v2 delivery
+  row and both affected workstream rows. This entry supersedes the allocation and unsized-claim
+  limits in the [earlier first-production record](#first-production-promotion-offline-2-december-2026).
+- **Allocation before compilation:** [delivery regressions](../v2/delivery/promote_test.go) prove
+  first production derives declared egress and database backup access from the prospective tree,
+  preserves existing ports and reserves ports for other instances before compiling. Shared allocation
+  and proxy files remain `records render`'s output, not promotion's. Malformed, unreadable,
+  unsupported and duplicate-port allocations refuse before writes or encryption. Existing production
+  needing declared egress or database backups refuses a missing allocation and names `records render`,
+  including on a database no-op; stateless production without grants legitimately needs no entry.
+- **Independent storage, explicit size:** [pure rules](../v2/delivery/rules/firstproduction_test.go)
+  and [CLI tests](../v2/cmd/swhurl-v2/promote_test.go) cover `--volume-size MIB` for first production
+  from a staging claim with no size. The positive signed-32-bit MiB input becomes production's own
+  size once, with no staging claim or data copied. Invalid, empty, overflow and inapplicable sizes
+  refuse; a stated staging size cannot be overridden, and existing production cannot be resized.
+  The [review transport tests](../v2/cmd/swhurl-v2/console_app_test.go) exercise both CLI review and
+  console publication with a new 2048 MiB volume, retained transcript input and unchanged staging.
+- **The reviewed destination survives the job boundary:** [page/form tests](../v2/pages/console_form_test.go),
+  [submission tests](../v2/cmd/swhurl-v2/console_app_test.go) and [planning tests](../v2/console/steps_test.go)
+  cover production appearing, disappearing or changing after review. The form and typed job carry its
+  reviewed revision or explicit absence and the optional size. Submission and planning refuse
+  `stale_review` rather than silently switching between creation and update; the reviewed staging
+  image guard remains. Missing/invalid reviewed-target input is rejected; existing production still
+  has its instance revision guard.
+- **Checked documentation:** [delivery's facts tests](../v2/delivery/rules/productionfacts_test.go)
+  cover all 34 instance/release JSON leaves for first and later promotion. `make check-repo` compares
+  both treatment columns of the [inheritance table](apps.md#console-promotion-what-happens-and-when)
+  with those facts. [Repository checks](../v2/checkrepo/checkrepo_test.go) and
+  [orchestration tests](../v2/orchestration/checkrepo_test.go) reject missing, extra, duplicate,
+  changed or malformed table facts; CLI coverage checks the drift failure exit.
+- **Fresh offline validation:** `cd v2 && go test ./delivery/... ./console ./pages ./cmd/swhurl-v2
+  ./checkrepo ./orchestration
+  -count=1` passed all seven packages. `make check-repo` passed the 34-fact table check and all
+  34 active render entrypoints; `make check-docs` and `git diff --check` passed. The initial docs
+  check found the inherited stale `Uncommitted: v2/` marker after code had landed; task 174 changes
+  it to `none`, matching this documentation-only tree. No runtime code, dependencies or files were deleted;
+  obsolete manual-allocation and unconditional unsized-claim refusal guidance was removed.
+- **Limits and next gate:** test adapters, not live GitHub/SOPS or browser acceptance. No commit,
+  push, PR, deployment, reconciliation, credential rotation or data change was performed here.
+  Real first-production encryption, rollout, certificate, backup and dashboard behavior remain
+  unexercised; full `make check` and `make check-v2` were not rerun by this documentation task.
+  The [T6 live promotion gate](console.md#t6-live-promotion-acceptance) still needs an operator-named
+  existing staging/production target and digest, impact and cleanup, plus separate PR-creation and
+  merge/reconciliation approvals. First-production offline tests do not satisfy that gate.
+
 ## First production promotion offline (2 December 2026)
 
 - **Delivered scope:** tasks 165–168, present at `a4120a8f`, make delivery's first-production rule
@@ -13,7 +62,8 @@ What has been verified on the live cluster, and when: current facts first, then 
 - **Inheritance and isolation:** [StartProduction and its tests](../v2/delivery/rules/firstproduction_test.go)
   copy staging's configuration, exposure, calls, allowed callers, subscriptions and egress grants;
   production selects staging's release but gets a fresh broker identity and encrypted seed.
-  Storage copies its stated size, not staging's claim or data; a claim with no size refuses.
+  Storage copies its stated size, not staging's claim or data; the unsized-claim refusal at this
+  baseline is superseded by the [explicit-size input above](#first-production-allocation-and-reviewed-target-guards-offline-2-december-2026).
   [Workflow tests](../v2/delivery/promote_test.go) verify the new record pair, offered documents,
   encrypted seed in records and compiled output, independent sized volume and unchanged staging.
   Production's backup/egress allocation must still satisfy compilation.

@@ -36,9 +36,12 @@ type broker struct {
 }
 
 // start runs a server whose users are the console, with the permissions the platform renders for it, and an
-// administrator; a port of -1 is any free one.
+// administrator; a port of 0 is any free one.
 func start(t *testing.T, port int, storeDir string) *broker {
 	t.Helper()
+	if port == 0 {
+		port = server.RANDOM_PORT // NATS treats 0 as its default port, not an ephemeral one.
+	}
 	opts := &server.Options{Host: "127.0.0.1", Port: port, JetStream: true, StoreDir: storeDir, NoLog: true,
 		NoSigs: true, Nkeys: []*server.NkeyUser{consoleUser(t), {Nkey: admin.Public}}}
 	running, err := server.NewServer(opts)
@@ -141,7 +144,7 @@ func natsgoPair(key kernel.UserKey) (natsgo.Option, error) {
 // open is the contract's store: the console signed in to a fresh broker that holds staging's bucket.
 func open(t *testing.T) nats.KV {
 	t.Helper()
-	running := start(t, -1, t.TempDir())
+	running := start(t, 0, t.TempDir())
 	bucket(t, running.url())
 	return signIn(t, running.url())
 }
@@ -174,8 +177,8 @@ func TestAMissingBucketIsNotAnEmptyOne(t *testing.T) {
 // the same store reads what was stored before. A long-lived caller, the console, never holds a dead connection.
 func TestTheStoreReconnectsAfterTheServerRestarts(t *testing.T) {
 	dir := t.TempDir()
-	port := freePort(t)
-	running := start(t, port, dir)
+	running := start(t, 0, dir)
+	port := running.server.Addr().(*net.TCPAddr).Port
 	bucket(t, running.url())
 	store := signIn(t, running.url())
 	if err := store.Put(context.Background(), natstest.StoredKey, []byte("true"), nil); err != nil {
@@ -238,7 +241,7 @@ func TestConcurrentCallsGetTheirOwnAnswers(t *testing.T) {
 // A seed the server does not know is refused, and the refusal says so: a failed sign-in is never an empty store.
 // A value that is not a seed is refused without repeating it.
 func TestOpenRefusesWhatCannotSignIn(t *testing.T) {
-	running := start(t, -1, t.TempDir())
+	running := start(t, 0, t.TempDir())
 	stranger := kernel.NewUserKey([32]byte{9})
 	if _, err := nats.Open(context.Background(), running.url(), stranger.Seed, kernel.ConsoleInbox); err == nil ||
 		!strings.Contains(strings.ToLower(err.Error()), "authorization violation") {
@@ -277,7 +280,7 @@ func TestASilentServerTimesOut(t *testing.T) {
 	}
 }
 
-// freePort is a loopback port nothing listens on now, so a restarted server can take the same one.
+// freePort is a loopback port nothing listens on now, for testing an unreachable server.
 func freePort(t *testing.T) int {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")

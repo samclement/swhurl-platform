@@ -356,7 +356,10 @@ func TestPromotionFirstProductionPage(t *testing.T) {
 	staging := pages.AppRow{Instance: pages.Instance{App: "web", Env: "staging"},
 		Inventory: &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: "sha256:a"}},
 		Report:    &pages.Report{Promotion: pages.Promotion{Ready: true}}}
-	review, problem := console.PromotionReview("web", []pages.AppRow{staging}, nil)
+	tree := map[string][]byte{"v2-records/web/staging/instance.json": []byte(`{"schemaVersion":1,"application":"web","environment":"staging",
+"release":"rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5",
+"configuration":{"replicas":1,"memoryMiB":128},"grants":{"exposure":"private"},"bindings":{}}`)}
+	review, problem := console.PromotionReview("web", []pages.AppRow{staging}, tree)
 	if problem != "" {
 		t.Fatal(problem)
 	}

@@ -71,13 +71,20 @@ func FlagDocument(instance pages.Instance) string {
 	return kernel.RecordFolder(kernel.RecordsRoot, instance.App, instance.Env) + "/offers/" + kernel.DocumentRoles["flags"]
 }
 
-// PromotionReview is staging's image against production's, or why the promotion cannot be reviewed.
+// PromotionReview is staging's image and storage against production's, or why the promotion cannot be reviewed.
 func PromotionReview(app string, rows []pages.AppRow, tree map[string][]byte) (pages.PromotionReview, string) {
 	staging, prod := promotionRows(app, rows)
 	if staging == nil {
 		return pages.PromotionReview{}, "its records are not in Git, so what it declares is unknown"
 	}
 	review := pages.PromotionOf(app, staging, prod)
+	path := kernel.InstanceRecordPath(kernel.RecordsRoot, app, "staging")
+	instance, err := kernel.DecodeInstance(tree[path])
+	if err != nil {
+		return pages.PromotionReview{}, fmt.Sprintf("cannot read %s: %v", path, err)
+	}
+	review.StagingVolumeSizeMiB = instance.Storage.SizeMiB
+	review.NeedsVolumeSize = review.Outcome == "create" && deliveryrules.FirstProductionNeedsVolumeSize(instance.Storage)
 	revision, err := productionRevision(tree[kernel.InstanceRecordPath(kernel.RecordsRoot, app, "prod")])
 	if err != nil {
 		return pages.PromotionReview{}, err.Error()

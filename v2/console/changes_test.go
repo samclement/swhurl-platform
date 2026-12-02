@@ -345,7 +345,10 @@ func TestPromotionFormWithoutProduction(t *testing.T) {
 	if problem, refused := appFormRefusal("promote", change, "staging", row); !refused || problem != "staging not ready" {
 		t.Fatalf("unready staging: %q, %v", problem, refused)
 	}
-	review, problem := PromotionReview("web", []pages.AppRow{*row}, nil)
+	tree := map[string][]byte{"v2-records/web/staging/instance.json": []byte(`{"schemaVersion":1,"application":"web","environment":"staging",
+"release":"rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5",
+"configuration":{"replicas":1,"memoryMiB":128},"grants":{"exposure":"private"},"bindings":{}}`)}
+	review, problem := PromotionReview("web", []pages.AppRow{*row}, tree)
 	if problem != "" || review.Problem != "staging not ready" {
 		t.Fatalf("unready review: %+v, %q", review, problem)
 	}

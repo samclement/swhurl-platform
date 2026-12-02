@@ -335,16 +335,30 @@ func TestExecUpgradeRefusalsAndCancellation(t *testing.T) {
 			}
 		})
 	}
-	served := make(chan struct{})
-	executor := wsServer(t, func(c net.Conn, _ *http.Request) { defer close(served); io.Copy(io.Discard, c) })
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	request := execRequest(t)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	start := time.Now()
-	_, err := executor.Exec(ctx, execRequest(t))
-	if err == nil || time.Since(start) > time.Second {
+	cancelled := make(chan time.Time, 1)
+	served := make(chan struct{})
+	executor := wsServer(t, func(c net.Conn, _ *http.Request) {
+		defer close(served)
+		receiveStdin(t, c, request.Stdin)
+		cancelled <- time.Now()
+		cancel()
+		io.Copy(io.Discard, c)
+	})
+	_, err := executor.Exec(ctx, request)
+	var elapsed time.Duration
+	select {
+	case start := <-cancelled:
+		elapsed = time.Since(start)
+		<-served
+	default:
+		t.Fatal("upgrade handler was not entered before Exec returned")
+	}
+	if err == nil || elapsed > time.Second {
 		t.Fatal("cancellation did not unblock upgraded connection")
 	}
-	<-served
 }
 
 func TestExecRejectsMalformedTerminalStatus(t *testing.T) {
@@ -392,19 +406,23 @@ func TestExecDiscardsStderrAndRejectsUnfinishedFragment(t *testing.T) {
 }
 
 func TestExecCancellationWhileWaitingForUpgrade(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	done := make(chan struct{})
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done(); close(done) }))
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+		<-r.Context().Done()
+		close(done)
+	}))
 	defer server.Close()
 	api, _ := kube.NewAPI(server.URL, server.Client(), "")
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-	defer cancel()
 	_, err := api.Exec(ctx, execRequest(t))
 	if err == nil {
 		t.Fatal("withheld upgrade passed")
 	}
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second): // the server sees the closed connection late when the whole suite runs in parallel
+	case <-time.After(5 * time.Second):
 		t.Fatal("withheld upgrade not cancelled")
 	}
 }

@@ -120,3 +120,10 @@ func readRecord(tree map[string][]byte, file string) (bool, error) {
 	tree[file] = body
 	return true, nil
 }
+
+// FindOptional is one instance's records, or false when the tree names no such instance.
+// Like Find, it does not interpret the record bytes; a malformed record is still present.
+func FindOptional(records []InstanceRecords, application, environment string) (InstanceRecords, bool) {
+	record, err := Find(records, application, environment)
+	return record, err == nil
+}

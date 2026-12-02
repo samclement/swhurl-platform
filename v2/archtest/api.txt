@@ -92,6 +92,7 @@ adapters/files: func (Disk) Remove(dir, path string) ([]Outcome, error)
 adapters/files: func (Disk) Write(dir string, docs []kernel.File) ([]Outcome, error)
 adapters/files: func Empty(path, what string) (bool, error)
 adapters/files: func Find(records []InstanceRecords, application, environment string) (InstanceRecords, error)
+adapters/files: func FindOptional(records []InstanceRecords, application, environment string) (InstanceRecords, bool)
 adapters/files: func New() Writer
 adapters/files: func Optional(path, what string) ([]byte, error)
 adapters/files: func Read(path, what string) ([]byte, error)
@@ -1020,6 +1021,7 @@ delivery: func DeployImage(ctx context.Context, inputs DeployInputs, images regi
 delivery: func DeployIn(ctx context.Context, checkout files.Checkout, application string, expected kernel.InstanceRevision, images func(string) (registry.Reader, error), writer files.Writer) (Deploy, error)
 delivery: func FluxWait(ctx context.Context, inputs FluxWaitInputs) (bool, error)
 delivery: func Promote(inputs PromoteInputs, destination string, writer files.Writer) (Promotion, error)
+delivery: func PromoteFirstIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision, seed [32]byte, writer files.Writer, encrypter sops.Encrypter) (Promotion, error)
 delivery: func PromoteIn(checkout files.Checkout, application, environment string, expected kernel.InstanceRevision, writer files.Writer) (Promotion, error)
 delivery: type Deploy struct {Tag string Release kernel.ReleaseBundle Instance kernel.InstanceSpec Compilation kernel.Compilation Written []files.Outcome Changed bool}
 delivery: type DeployAllInputs struct {Records []files.InstanceRecords Profile, Calls, Egress []byte}

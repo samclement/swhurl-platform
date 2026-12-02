@@ -134,3 +134,20 @@ func TestReadRecordsFailure(t *testing.T) {
 		t.Fatalf("unreadable record: %v", err)
 	}
 }
+
+func TestFindOptionalDistinguishesAbsenceFromAnExistingRecord(t *testing.T) {
+	got, found := files.FindOptional(wantRecords, "web", "prod")
+	if !found || !reflect.DeepEqual(got, wantRecords[1]) {
+		t.Fatalf("existing production: %+v, found %v", got, found)
+	}
+	for _, records := range [][]files.InstanceRecords{nil, wantRecords} {
+		got, found := files.FindOptional(records, "absent", "prod")
+		if found || !reflect.DeepEqual(got, files.InstanceRecords{}) {
+			t.Fatalf("absent production: %+v, found %v", got, found)
+		}
+	}
+	broken := files.InstanceRecords{Application: "web", Environment: "prod", Instance: []byte("malformed")}
+	if got, found := files.FindOptional([]files.InstanceRecords{broken}, "web", "prod"); !found || !reflect.DeepEqual(got, broken) {
+		t.Fatal("lookup interpreted an existing record as absence")
+	}
+}

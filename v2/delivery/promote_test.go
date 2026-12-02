@@ -1,12 +1,17 @@
 package delivery
 
 import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/files/filestest"
+	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
@@ -138,3 +143,266 @@ func TestPromoteRefusesAStaleRevision(t *testing.T) {
 }
 
 var _ files.Writer = filestest.New()
+
+func TestPromoteFirstCreatesProductionAndKeepsStaging(t *testing.T) {
+	checkout := promotionCheckout(t)
+	stagingPath := filepath.Join(checkout.Records, "demo-orders", "staging", "instance.json")
+	before, err := os.ReadFile(stagingPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer, encrypter := files.New(), sopstest.New()
+	seed := [32]byte{2}
+	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", seed, writer, encrypter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Changed || !reflect.DeepEqual(result.Before, kernel.ReleaseBundle{}) {
+		t.Fatal("first production must be changed with no prior release")
+	}
+	staging, err := kernel.DecodeInstance(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := staging
+	want.Environment, want.Events.Key, want.Storage.ClaimName = "prod", kernel.NewUserKey(seed).Public, ""
+	if !reflect.DeepEqual(result.Instance, want) {
+		t.Fatalf("first production facts differ: %+v", result.Instance)
+	}
+	read := func(path string) []byte {
+		t.Helper()
+		body, err := os.ReadFile(filepath.Join(checkout.Root, path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+	release, err := kernel.DecodeRelease(read("v2-records/demo-orders/prod/release.json"))
+	if err != nil || release.ReleaseID != result.Staging.ReleaseID {
+		t.Fatalf("production release: %v", err)
+	}
+	instance, err := kernel.DecodeInstance(read("v2-records/demo-orders/prod/instance.json"))
+	if err != nil || !reflect.DeepEqual(instance, want) {
+		t.Fatalf("production record: %v", err)
+	}
+	if !bytes.Contains(read("v2-apps/instances/demo-orders/prod/helmrelease.json"), []byte(release.Artifact.Digest)) {
+		t.Fatal("compiled production does not select staging's digest")
+	}
+	for _, path := range []string{"v2-records/demo-orders/prod/events.sops.yaml", "v2-apps/instances/demo-orders/prod/events.sops.yaml"} {
+		if !bytes.Equal(read(path), encrypter.Output) {
+			t.Errorf("missing encrypted seed at %s", path)
+		}
+	}
+	for _, path := range []string{"v2-records/demo-orders/prod/offers/openapi.json", "v2-apps/instances/demo-orders/prod/offers/openapi.json"} {
+		if string(read(path)) != "{}" {
+			t.Errorf("staging's offered document was not inherited at %s", path)
+		}
+	}
+	if len(encrypter.Calls) != 1 || !bytes.Contains(encrypter.Calls[0].Document, []byte(kernel.NewUserKey(seed).Seed)) {
+		t.Fatal("production's own seed was not encrypted")
+	}
+	if !strings.HasSuffix(result.Written[0].Path, "/events.sops.yaml") {
+		t.Fatal("seed must be written before production's record")
+	}
+	for _, outcome := range result.Written {
+		if strings.Contains(outcome.Path, "/staging/") {
+			t.Fatalf("wrote staging: %s", outcome.Path)
+		}
+	}
+	after, err := os.ReadFile(stagingPath)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("staging changed")
+	}
+
+	revision, err := result.Instance.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, unused := filestest.New(), sopstest.New()
+	repeated, err := PromoteFirstIn(checkout, "demo-orders", "prod", revision, [32]byte{3}, second, unused)
+	if err != nil || repeated.Changed || second.Writes != 0 || len(unused.Calls) != 0 {
+		t.Fatalf("repeat: changed %v, writes %d, error %v", repeated.Changed, second.Writes, err)
+	}
+	if !strings.Contains(result.Summary(), "created") {
+		t.Fatalf("first production summary: %s", result.Summary())
+	}
+}
+
+func TestPromoteFirstRefusesBeforeWriting(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		change func(*PromoteInputs, *sopstest.Fake)
+		want   string
+	}{
+		{"partial instance", func(i *PromoteInputs, _ *sopstest.Fake) { i.Instance = fixture(t, "prod.json") }, "invalid: document"},
+		{"partial release", func(i *PromoteInputs, _ *sopstest.Fake) { i.Release = fixture(t, "r41.json") }, "invalid: document"},
+		{"wrong candidate", func(i *PromoteInputs, _ *sopstest.Fake) { i.StagingRelease = fixture(t, "r41.json") }, "not the release staging selects"},
+		{"prior revision", func(i *PromoteInputs, _ *sopstest.Fake) {
+			i.Expected = kernel.InstanceRevision("inst-sha256:" + strings.Repeat("0", 64))
+		}, "production"},
+		{"bad calls", func(i *PromoteInputs, _ *sopstest.Fake) { i.Calls = []byte("broken") }, "calls"},
+		{"encryption", func(_ *PromoteInputs, e *sopstest.Fake) { e.Err = errors.New("encryption failed") }, "encryption failed"},
+		{"unchecked ciphertext", func(_ *PromoteInputs, e *sopstest.Fake) { e.Output = []byte("plaintext") }, "ciphertext holds no encrypted value"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			inputs := promoteInputs(t)
+			inputs.Instance, inputs.Release, inputs.Expected = nil, nil, ""
+			writer, encrypter := filestest.New(), sopstest.New()
+			test.change(&inputs, encrypter)
+			_, err := promote(inputs, t.TempDir(), kernel.NewUserKey([32]byte{2}), writer, encrypter)
+			if err == nil || !strings.Contains(err.Error(), test.want) || writer.Writes != 0 {
+				t.Fatalf("writes %d, error %v; want %s", writer.Writes, err, test.want)
+			}
+		})
+	}
+}
+
+func TestPromoteFirstInRefusesBrokenExistingProduction(t *testing.T) {
+	for _, test := range []struct {
+		name              string
+		instance, release []byte
+	}{
+		{"malformed instance", []byte("broken"), fixture(t, "r41.json")},
+		{"missing release", fixture(t, "prod.json"), nil},
+		{"release alone", nil, fixture(t, "r41.json")},
+		{"malformed release", fixture(t, "prod.json"), []byte("broken")},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			checkout := promotionCheckout(t)
+			folder := filepath.Join(checkout.Records, "demo-orders", "prod")
+			if err := os.MkdirAll(folder, 0755); err != nil {
+				t.Fatal(err)
+			}
+			for name, body := range map[string][]byte{"instance.json": test.instance, "release.json": test.release} {
+				if body != nil {
+					if err := os.WriteFile(filepath.Join(folder, name), body, 0644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			writer, encrypter := filestest.New(), sopstest.New()
+			_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, writer, encrypter)
+			if err == nil || writer.Writes != 0 || len(encrypter.Calls) != 0 {
+				t.Fatalf("broken production: writes %d, encryptions %d, error %v", writer.Writes, len(encrypter.Calls), err)
+			}
+		})
+	}
+}
+
+func TestPromoteFirstStartsItsOwnSizedVolume(t *testing.T) {
+	inputs := promoteInputs(t)
+	inputs.Instance, inputs.Release, inputs.Expected = nil, nil, ""
+	staging, err := kernel.DecodeInstance(inputs.StagingInstance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := kernel.DecodeRelease(fixture(t, "r43.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	staging.Release, staging.Storage = candidate.ReleaseID, kernel.Storage{SizeMiB: 1024, ClaimName: "staging-data"}
+	staging.Configuration.Replicas = 1
+	staging.Events.Key = kernel.NewUserKey([32]byte{1}).Public
+	if inputs.StagingInstance, err = kernel.EncodeInstance(staging); err != nil {
+		t.Fatal(err)
+	}
+	inputs.StagingRelease = fixture(t, "r43.json")
+	inputs.Egress = []byte(`{"kind":"v2-egress","version":1,"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","instances":[{"application":"demo-orders","environment":"prod","port":30111,"grants":["backup.example.com:443"]}]}`)
+	writer, encrypter := filestest.New(), sopstest.New()
+	result, err := promote(inputs, t.TempDir(), kernel.NewUserKey([32]byte{2}), writer, encrypter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Instance.Storage.SizeMiB != 1024 || result.Instance.Storage.ClaimName != "" || result.Instance.Events.Key == staging.Events.Key {
+		t.Fatal("production reused staging's volume or broker identity")
+	}
+	helm := writer.Contents["v2-apps/instances/demo-orders/prod/helmrelease.json"]
+	if !bytes.Contains(helm, []byte("1024Mi")) || bytes.Contains(helm, []byte("staging-data")) {
+		t.Fatal("production's own volume was not compiled")
+	}
+	staging.Storage.SizeMiB = 0
+	if inputs.StagingInstance, err = kernel.EncodeInstance(staging); err != nil {
+		t.Fatal(err)
+	}
+	refused, unused := filestest.New(), sopstest.New()
+	_, err = promote(inputs, t.TempDir(), kernel.NewUserKey([32]byte{2}), refused, unused)
+	if err == nil || !strings.Contains(err.Error(), "stated size") || refused.Writes != 0 || len(unused.Calls) != 0 {
+		t.Fatalf("unsized staging claim: writes %d, error %v", refused.Writes, err)
+	}
+}
+
+func TestPromoteFirstInKeepsExistingRefusals(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		change func(*PromoteInputs)
+	}{
+		{"stale revision", func(i *PromoteInputs) { i.Expected = kernel.InstanceRevision("inst-sha256:" + strings.Repeat("0", 64)) }},
+		{"candidate not selected", func(i *PromoteInputs) { i.StagingRelease = fixture(t, "r41.json") }},
+		{"volume cannot carry release", func(i *PromoteInputs) {
+			staging, err := kernel.DecodeInstance(i.StagingInstance)
+			if err != nil {
+				t.Fatal(err)
+			}
+			candidate, err := kernel.DecodeRelease(fixture(t, "r43.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			staging.Release = candidate.ReleaseID
+			if i.StagingInstance, err = kernel.EncodeInstance(staging); err != nil {
+				t.Fatal(err)
+			}
+			i.StagingRelease = fixture(t, "r43.json")
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			inputs := promoteInputs(t)
+			test.change(&inputs)
+			checkout := promotionCheckout(t)
+			folder := filepath.Join(checkout.Records, "demo-orders", "prod")
+			if err := os.MkdirAll(folder, 0755); err != nil {
+				t.Fatal(err)
+			}
+			for path, body := range map[string][]byte{
+				filepath.Join(folder, "instance.json"):                                     inputs.Instance,
+				filepath.Join(folder, "release.json"):                                      inputs.Release,
+				filepath.Join(checkout.Records, "demo-orders", "staging", "instance.json"): inputs.StagingInstance,
+				filepath.Join(checkout.Records, "demo-orders", "staging", "release.json"):  inputs.StagingRelease,
+			} {
+				if err := os.WriteFile(path, body, 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			oldWriter, newWriter, encrypter := filestest.New(), filestest.New(), sopstest.New()
+			_, before := PromoteIn(checkout, "demo-orders", "prod", inputs.Expected, oldWriter)
+			_, after := PromoteFirstIn(checkout, "demo-orders", "prod", inputs.Expected, [32]byte{2}, newWriter, encrypter)
+			if before == nil || after == nil || before.Error() != after.Error() || oldWriter.Writes != 0 || newWriter.Writes != 0 || len(encrypter.Calls) != 0 {
+				t.Fatalf("existing refusal changed: before %v, after %v", before, after)
+			}
+		})
+	}
+}
+
+func TestPromoteFirstInDoesNotReplaceAnUnreadableRecord(t *testing.T) {
+	checkout := promotionCheckout(t)
+	// A directory where the release belongs fails even when there is no instance record.
+	release := filepath.Join(checkout.Records, "demo-orders", "prod", "release.json")
+	if err := os.MkdirAll(release, 0755); err != nil {
+		t.Fatal(err)
+	}
+	writer, encrypter := filestest.New(), sopstest.New()
+	_, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, writer, encrypter)
+	var failure *files.Error
+	if !errors.As(err, &failure) || failure.Code != files.IO || writer.Writes != 0 || len(encrypter.Calls) != 0 {
+		t.Fatalf("unreadable production: %v", err)
+	}
+}
+
+func TestPromoteFirstInReportsWriteFailure(t *testing.T) {
+	checkout := promotionCheckout(t)
+	writer := filestest.New()
+	writer.Fail = errors.New("write failed")
+	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, writer, sopstest.New())
+	if !errors.Is(err, writer.Fail) || !result.Changed || writer.Writes != 1 {
+		t.Fatalf("write failure: changed %v, writes %d, error %v", result.Changed, writer.Writes, err)
+	}
+}

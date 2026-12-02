@@ -1,0 +1,26 @@
+id: 162
+title: Start the restart test's broker on port 0 and restart it on the port it actually bound
+state: done
+scope:
+  - v2/adapters/nats/nats_test.go
+checks:
+  - cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=1 go test -race -count=40 -run 'TestTheStoreReconnectsAfterTheServerRestarts|TestOpenRefusesWhatCannotSignIn' ./adapters/nats/
+  - make check-v2
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T00:24:44.474Z
+    commit: 734b79aa7766
+    text: "done: The restart test starts NATS on an ephemeral port and restarts on its actual bound port. The helper accepts 0 and maps it to NATS RANDOM_PORT; callers and comments match. NATS race tests, the 40-repeat regression check and check-v2 passed. Test-only; nothing live changed."
+  - at: 2026-12-02T00:24:44.474Z
+    commit: 734b79aa7766
+    text: "followup: report: Baseline: cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=1 go test -race -count=1 -run 'TestTheStoreReconnectsAfterTheServerRestarts|TestOpenRefusesWhatCannotSignIn' ./adapters/nats/ passed. After editing: the same environment with go test -race ./adapters/nats/ passed; git diff --check passed. tk done runs both required checks."
+  - at: 2026-12-02T00:24:44.474Z
+    commit: 734b79aa7766
+    text: "followup: report: Console capability test infrastructure only; removed restart test's close-before-bind port selection, retaining freePort solely for the unreachable-server case. No production code, documentation, dependencies or live resources changed. docs/v2-status.md unchanged within the test-file-only scope; no product capability gate moved. Changes left uncommitted for review."
+  - at: 2026-12-02T00:24:44.474Z
+    commit: 734b79aa7766
+    text: "followup: report: Not checked: live cluster behavior (test-only change). Residual risk: another process can still claim the port while the broker is deliberately shut down; the initial port-selection race is removed. Next dependency: review the uncommitted test diff."
+  - at: 2026-12-02T00:28:29.861Z
+    commit: 872818c8e44b
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8T253NJ8NCRTC646FAVRH86/task-162","branch":"dsa/01M8T253NJ8NCRTC646FAVRH86/task-162","base":"main","onto":"872818c8e44b403986b574bbe7529283bac8de24","start":"734b79aa77663f51f48b04572f36082ec4a37ae4","tree":"782f363de7cf4522db53b986a7fbc39bffd8d688"}'

@@ -1,0 +1,41 @@
+id: 177
+title: Carry whether a size is needed and what staging states into the review
+state: done
+scope:
+  - v2/console/app.go
+  - v2/console/app_test.go
+  - v2/pages/app.go
+  - v2/archtest/api.txt
+  - v2/console/changes_test.go
+  - v2/cmd/swhurl-v2/console_app_test.go
+checks:
+  - cd v2 && go test -count=1 ./console -run TestPromotion
+  - cd v2 && go test -count=1 ./archtest -run TestPublicAPI
+after:
+  - 176
+reason: null
+notes:
+  - at: 2026-12-02T17:46:52.712Z
+    commit: 1f6e1d21d086
+    text: 'scope: added ["v2/console/changes_test.go","v2/cmd/swhurl-v2/console_app_test.go"]; reason: fixture-only update of existing PromotionReview callers (nil tree -> valid staging record) so a review that rejects missing/invalid staging storage leaves make check-v2 green; task 178, which owns the page rewrite, is sequenced after 177'
+  - at: 2026-12-02T17:46:53.049Z
+    commit: 1f6e1d21d086
+    text: "May I expand task 177's scope to v2/console/changes_test.go and v2/cmd/swhurl-v2/console_app_test.go for fixture-only updates to their existing PromotionReview callers? -> Yes, both (option 1), with limits. Fixture-only: give callers that pass a nil tree a valid staging record so the package compiles and passes. Add ONE small helper that builds that tree and use it from both files, so task 178's three-case table reuses it instead of inventing a second fixture. Do not rewrite TestPromotionFirstProductionPage, TestPromotionIsByteIdentical or testdata/promotion.html: task 178 owns that page render and its golden, and it runs after you."
+  - at: 2026-12-02T17:48:12.718Z
+    commit: 1f6e1d21d086
+    text: "One shared helper across console and main? -> No: they are different Go packages, so option 1, inline fixtures in each existing test file. My earlier 'one shared helper' instruction was wrong across package boundaries. Do not create a test-support package or extra file for this; task 178 extracts its own local helper when it adds the three-case table."
+  - at: 2026-12-02T17:52:07.692Z
+    commit: 11565758cfd0
+    text: "done: Promotion review now validates staging records and carries NeedsVolumeSize (using delivery's predicate only for creation) and StagingVolumeSizeMiB. Added storage/error tables, updated API snapshot and three existing callers' fixtures. Targeted checks and make check-v2 passed; no live verification."
+  - at: 2026-12-02T17:52:07.692Z
+    commit: 11565758cfd0
+    text: "followup: report: Validation: baseline cd v2 && go test -count=1 ./console -run TestPromotion and go test -count=1 ./archtest -run TestPublicAPI passed. New tests first failed on missing fields, then failed on missing size/verdict and invalid-record rejection before implementation. After implementation the same targeted checks passed. Updated API snapshot with go test -count=1 ./archtest -run '^TestPublicAPI$' -update; checked it again without -update. cd v2 && go test -count=1 ./cmd/swhurl-v2 -run 'TestPromotionFirstProductionPage|TestPromotionIsByteIdentical' passed. make check-v2 passed gofmt, vet, all Go tests and render comparisons (186 repository + 27 fixture files, zero differences). git diff --check passed."
+  - at: 2026-12-02T17:52:07.692Z
+    commit: 11565758cfd0
+    text: "followup: report: Console capability advanced offline: the review carries validated staging size facts and delivery's FirstProductionNeedsVolumeSize verdict, gated to Outcome=create. Tests exercise no volume, stated size, unsized and sized migrated claims for first production and an existing-production update, plus absent, malformed, negative-size and invalid-claim staging records. Errors return a zero review with the staging path. Existing production identity and help-declaration checks remain. Replaced nil-tree fixtures with valid records; no runtime paths, files, data or dependencies were deleted or added."
+  - at: 2026-12-02T17:52:07.692Z
+    commit: 11565758cfd0
+    text: "followup: report: Next dependency is task 178: use Review.NeedsVolumeSize and Review.StagingVolumeSizeMiB in the promotion template and three-case page test; the template, TestPromotionIsByteIdentical and golden file are unchanged. Task 180 owns guides and docs/v2-status.md/docs/workstreams.md, which this turn did not edit. No changes applied live, commits, pushes or reconciliation performed. Skipped browser, GitHub publication, live promotion and whole-repository make check. Remaining risk: page rendering still shows the previous unconditional first-production size field until task 178 lands."
+  - at: 2026-12-02T17:53:22.751Z
+    commit: 1f6e1d21d086
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VXP4DA1P1GB0D3VH175BNJ/task-177","branch":"dsa/01M8VXP4DA1P1GB0D3VH175BNJ/task-177","base":"main","onto":"1f6e1d21d0864f357be990a0496c9792d3d0472a","start":"11565758cfd07beca8f8092ba3bce90f86f07461","tree":"fad47e3e5969aa8adaf5f3881e5d39e928a3d02b"}'

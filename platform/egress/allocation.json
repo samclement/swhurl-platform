@@ -1,7 +1,7 @@
 {
   "kind": "v2-egress",
   "version": 1,
-  "revision": "b67eeeef384f7d4a6e49693448d4c81f7ca990a9",
+  "revision": "fe4448423f40207ac44db2fb422b98063f499474",
   "instances": [
     {
       "application": "demo-orders",

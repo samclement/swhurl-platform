@@ -34,8 +34,13 @@ func StartProduction(staging kernel.InstanceSpec, key string, volumeSize int32) 
 	return staging, nil
 }
 
+// FirstProductionNeedsVolumeSize reports whether staging has a claim but no stated size for production's new volume.
+// The storage facts must come from a valid staging instance.
+func FirstProductionNeedsVolumeSize(storage kernel.Storage) bool {
+	return storage.ClaimName != "" && storage.SizeMiB == 0
+}
+
 func firstProductionStorage(storage kernel.Storage, volumeSize int32) (kernel.Storage, error) {
-	unsizedClaim := storage.ClaimName != "" && storage.SizeMiB == 0
 	if volumeSize < 0 {
 		return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "--volume-size must be positive")
 	}
@@ -44,10 +49,10 @@ func firstProductionStorage(storage kernel.Storage, volumeSize int32) (kernel.St
 			return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "staging already states a size; --volume-size cannot override it")
 		}
 		if storage.ClaimName == "" {
-			return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "production storage needs no size: staging has no volume; omit --volume-size")
+			return kernel.Storage{}, refuse(Invalid, "storage.sizeMiB", "--volume-size cannot add a volume: staging has no volume; omit --volume-size")
 		}
 	}
-	if unsizedClaim {
+	if FirstProductionNeedsVolumeSize(storage) {
 		if volumeSize == 0 {
 			return kernel.Storage{}, refuse(Unsupported, "storage.sizeMiB", "a new production volume needs a stated size: use --volume-size MIB; a staging claim cannot be shared")
 		}

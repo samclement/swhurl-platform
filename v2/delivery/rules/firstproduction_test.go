@@ -82,26 +82,33 @@ func TestStartProductionRefusals(t *testing.T) {
 
 func TestFirstProductionVolumeSize(t *testing.T) {
 	for _, test := range []struct {
-		name    string
-		storage kernel.Storage
-		size    int32
-		want    int32
-		reason  string
+		name      string
+		storage   kernel.Storage
+		size      int32
+		want      int32
+		needsSize bool
+		reason    string
 	}{
-		{"claim with stated size", kernel.Storage{ClaimName: "staging-data"}, 2048, 2048, ""},
-		{"keep staging size", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, 0, 1024, ""},
-		{"no storage", kernel.Storage{}, 0, 0, ""},
-		{"missing size", kernel.Storage{ClaimName: "staging-data"}, 0, 0, "--volume-size MIB"},
-		{"negative size", kernel.Storage{ClaimName: "staging-data"}, -1, 0, "must be positive"},
-		{"not a resize", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, 2048, 0, "already states a size"},
-		{"not new storage", kernel.Storage{}, 2048, 0, "storage needs no size"},
+		{"claim with stated size", kernel.Storage{ClaimName: "staging-data"}, 2048, 2048, true, ""},
+		{"keep staging size", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, 0, 1024, false, ""},
+		{"keep size without claim", kernel.Storage{SizeMiB: 1024}, 0, 1024, false, ""},
+		{"no storage", kernel.Storage{}, 0, 0, false, ""},
+		{"missing size", kernel.Storage{ClaimName: "staging-data"}, 0, 0, true, "--volume-size MIB"},
+		{"negative size", kernel.Storage{ClaimName: "staging-data"}, -1, 0, true, "must be positive"},
+		{"not a resize", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, 2048, 0, false, "already states a size"},
+		{"not an override without claim", kernel.Storage{SizeMiB: 1024}, 1024, 0, false, "already states a size"},
+		{"not new storage", kernel.Storage{}, 2048, 0, false, "--volume-size cannot add a volume: staging has no volume; omit --volume-size"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			staging := instance(t, "staging.json")
 			staging.Storage = test.storage
+			if got := FirstProductionNeedsVolumeSize(test.storage); got != test.needsSize {
+				t.Fatalf("needs size = %v, want %v", got, test.needsSize)
+			}
 			got, err := StartProduction(staging, kernel.NewUserKey([32]byte{2}).Public, test.size)
 			if test.reason != "" {
-				if err == nil || !strings.Contains(err.Error(), test.reason) || !reflect.DeepEqual(got, kernel.InstanceSpec{}) {
+				var refused *Error
+				if !errors.As(err, &refused) || refused.Field != "storage.sizeMiB" || !strings.Contains(err.Error(), test.reason) || !reflect.DeepEqual(got, kernel.InstanceSpec{}) {
 					t.Fatalf("got %+v, %v; want refusal", got, err)
 				}
 				return

@@ -1,0 +1,42 @@
+id: 167
+title: Make a first promotion reachable from the command
+state: done
+scope:
+  - v2/cmd/swhurl-v2/promote.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/promote_test.go
+  - v2/cmd/swhurl-v2/promote_review_test.go
+  - v2/cmd/swhurl-v2/app_review_test.go
+  - v2/archtest/steps_test.go
+checks:
+  - cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Promote|AppReview|Change)' -count=1
+  - make check-v2
+after:
+  - 166
+reason: null
+notes:
+  - at: 2026-12-02T07:41:26.060Z
+    commit: "186481841145"
+    text: 'scope: added ["v2/archtest/steps_test.go"]; reason: promotion step bindings accompany the command wiring; tasks 165 and 166 carried the same registry for this workflow, so make check-v2 validates it'
+  - at: 2026-12-02T07:43:27.314Z
+    commit: "186481841145"
+    text: "done: Wired local promotion and review-step execution to PromoteFirstIn with seed/encrypter dependencies. First production omits --expect and reports before:null; existing production still requires its reviewed revision. Added first-promotion, refusal and repeat/no-op tests and updated promotion step bindings. Offline checks passed; no live deployment or real first-promotion SOPS exercised."
+  - at: 2026-12-02T07:43:27.314Z
+    commit: "186481841145"
+    text: "followup: report: Validation: the new first-promotion tests failed against the old parser/workflow before implementation; cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Promote|AppReview|Change)' -count=1 passed after wiring; cd v2 && go test ./archtest -run '^TestDeclaredSteps$' -count=1 passed after the approved registry update; make check-v2 passed (gofmt, go vet, all Go tests, render checks: 186 platform files and 27 fixture files, zero differences); git diff --check passed."
+  - at: 2026-12-02T07:43:27.314Z
+    commit: "186481841145"
+    text: "followup: report: Removed the parser requirement for --expect and replaced both command calls to the existing-production-only workflow with one shared dependency-wiring method. Existing-production report shape is unchanged; first production explicitly uses JSON before:null and a creation note. Removed stale PromoteIn caller bindings and bound PromoteFirstIn to cli.promoteIn without changing architecture rules or api.txt."
+  - at: 2026-12-02T07:43:27.314Z
+    commit: "186481841145"
+    text: "followup: report: Delivery advanced offline only; nothing was applied, committed or pushed. Tests verify independent broker identity/encrypted seed, staging left untouched, repeat/no-op without new randomness or encryption, absent reviewed production refusal, incomplete production refusal, omitted expectation on existing production refusal, and sanitized randomness/encryption failures with no writes."
+  - at: 2026-12-02T07:43:27.314Z
+    commit: "186481841145"
+    text: "followup: report: Test it yourself (run with !): cd v2 && go test ./cmd/swhurl-v2 -run 'TestPromote' -count=1. Next gate: task 168 must construct the first-production review step when production is absent; only its executor is ready here. Canonical docs and docs/v2-status.md/docs/workstreams.md remain task 169 scope; this turn changed CLI help, not those pages."
+  - at: 2026-12-02T07:43:27.314Z
+    commit: "186481841145"
+    text: "followup: report: Skipped live cluster/deployment, a real first-promotion SOPS run and end-to-end absent-production console review; those were not verified. Review-step construction still refuses an absent target until task 168, and a first database production still requires an appropriate supplied egress allocation. Changes remain uncommitted for review."
+  - at: 2026-12-02T07:44:56.579Z
+    commit: "186481841145"
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8TTW9GHTQGBH2W5B1ANGNR9/task-167","branch":"dsa/01M8TTW9GHTQGBH2W5B1ANGNR9/task-167","base":"main","onto":"186481841145db34498e9e24008f797ed83ff2da","start":"186481841145db34498e9e24008f797ed83ff2da","tree":"d7274525c9c4024b701df37dee18b4d84461503b"}'

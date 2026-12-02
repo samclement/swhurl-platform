@@ -1,0 +1,20 @@
+id: 164
+title: Record the exec-test flake cause and fix as dated evidence
+state: done
+scope:
+  - docs/current-state.md
+checks:
+  - make check-docs
+after:
+  - 161
+reason: null
+notes:
+  - at: 2026-12-02T00:48:44.023Z
+    commit: 2a927ebf3449
+    text: "done: Recorded dated exec-test flake cause, handler-driven cancellation fix and task 161 verification in docs/current-state.md; replaced stale unresolved-flake wording with a link. make check-docs and git diff --check passed. No code/live changes; Go suites were not rerun."
+  - at: 2026-12-02T00:48:44.023Z
+    commit: 2a927ebf3449
+    text: "followup: report: Task 161 owns the prior 60 race-enabled repetitions (GOMAXPROCS=2) and make check-v2 results. This docs-only task ran make check-docs with zero errors/warnings and git diff --check successfully; no live exec, deployment or cluster checks. No files deleted, no new gate or runtime risk introduced; existing live acceptance gates remain unchanged."
+  - at: 2026-12-02T00:49:57.169Z
+    commit: 2a927ebf3449
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8T3A9FKZWENHEWWBWQ65088/task-164","branch":"dsa/01M8T3A9FKZWENHEWWBWQ65088/task-164","base":"main","onto":"2a927ebf344971271f63dbe6efdd7700913ee203","start":"2a927ebf344971271f63dbe6efdd7700913ee203","tree":"cb39b7ae060b3a3aa8564c6ee57900919fc47a4f"}'

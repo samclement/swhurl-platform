@@ -1,0 +1,25 @@
+id: 163
+title: Give the OTel fixture collector a readiness budget separate from its flush budget
+state: done
+scope:
+  - platform/otel/check.sh
+checks:
+  - bash -n platform/otel/check.sh && make check-otel
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T00:24:54.539Z
+    commit: 734b79aa7766
+    text: "done: Separated fixture collector readiness and flush deadlines: each gets 30 seconds, with flushing timed from successful OTLP submission. Updated the inline contract; only platform/otel/check.sh changed. bash -n and make check-otel passed; no live changes."
+  - at: 2026-12-02T00:24:54.539Z
+    commit: 734b79aa7766
+    text: "followup: report: A temporary Bash harness exercised the actual fixtures function with tool-boundary fakes. Slow startup (28 seconds) plus later flushing reproduced the original failure before the edit and passed after it. Readiness timeout, flush timeout and failed OTLP submission also passed; assertions verified zero submissions before readiness and exactly one otherwise. No permanent test files added outside scope."
+  - at: 2026-12-02T00:24:54.539Z
+    commit: 734b79aa7766
+    text: "followup: report: Validation passed: bash -n platform/otel/check.sh && make check-otel (both rendered collector configs accepted; 6 event and 77 node fixtures passed with collector 0.163.2), git diff --check, and bash -n for all host/*.sh and tests/fixtures/*.sh. tk done reruns its required checks."
+  - at: 2026-12-02T00:24:54.539Z
+    commit: 734b79aa7766
+    text: "followup: report: No paths or error handling deleted. Changes remain uncommitted for review. Full make check, Docker and live cluster behavior were not checked. A slow fixture can now consume both 30-second budgets plus the existing submission/cleanup overhead; neither phase was given an unbounded wait."
+  - at: 2026-12-02T00:26:58.793Z
+    commit: 734b79aa7766
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8T253RBDJEMNB5JG85J3BR5/task-163","branch":"dsa/01M8T253RBDJEMNB5JG85J3BR5/task-163","base":"main","onto":"734b79aa77663f51f48b04572f36082ec4a37ae4","start":"734b79aa77663f51f48b04572f36082ec4a37ae4","tree":"a5525bab8aea392f3f245e4098992a3c5ea87189"}'

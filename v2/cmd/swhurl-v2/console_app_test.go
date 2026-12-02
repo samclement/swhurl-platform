@@ -5,10 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
+	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
 	"github.com/samclement/swhurl-platform/v2/console"
+	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
 	"github.com/samclement/swhurl-platform/v2/pages"
 )
@@ -338,4 +343,87 @@ func TestNewAppIsByteIdentical(t *testing.T) {
 		t.Fatal(err)
 	}
 	compareGolden(t, rendered, "new-repo.html")
+}
+
+func TestPromotionFirstProductionPage(t *testing.T) {
+	server, err := newConsoleServer(consoleConfig{Dev: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	staging := pages.AppRow{Instance: pages.Instance{App: "web", Env: "staging"},
+		Inventory: &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: "sha256:a"}},
+		Report:    &pages.Report{Promotion: pages.Promotion{Ready: true}}}
+	review, problem := console.PromotionReview("web", []pages.AppRow{staging})
+	if problem != "" {
+		t.Fatal(problem)
+	}
+	data := promotionData{shell: fixtureShell("/apps/web/staging/promotion", "Promote web"), PromotionPage: pages.PromotionPage{App: "web", Review: &review}}
+	var rendered bytes.Buffer
+	if err := server.templates["promotion.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="image" value="ghcr.io/o/web@sha256:a"`} {
+		if !strings.Contains(rendered.String(), want) {
+			t.Errorf("first production page lacks %q", want)
+		}
+	}
+	if strings.Contains(rendered.String(), " disabled") {
+		t.Fatal("first promotion button disabled")
+	}
+}
+
+// The console's planner and executor together publish a first production without a target revision.
+func TestPromotionFirstReviewEffects(t *testing.T) {
+	tree := parityTree(t)
+	for path := range tree {
+		if strings.HasPrefix(path, "v2-records/demo-orders/prod/") || strings.HasPrefix(path, "v2-apps/instances/demo-orders/prod/") {
+			delete(tree, path)
+		}
+	}
+	source := &githubtest.ConsoleFake{Commit: changeRevision, Archive: changeTarball(t, tree)}
+	publisher := githubtest.NewPublisher(githubtest.PublisherScenario())
+	encrypter := sopstest.New()
+	var out, diagnostic bytes.Buffer
+	c := cli{readFile: os.ReadFile, writer: files.Disk{}, consoleSource: source, publisher: publisher,
+		encrypter: encrypter, seed: func() ([32]byte, error) { return [32]byte{3}, nil },
+		getenv: func(name string) string {
+			switch name {
+			case consoleTokenEnv:
+				return "fixture-token"
+			case consoleRepositoryEnv:
+				return "owner/repo"
+			}
+			return ""
+		}}
+	args := []string{"promote", "--app", "demo-orders", "--env", "staging", "--image", parityReviewed, "--open-pr", "--requested-by", "operator@example.test"}
+	if status := runWith(args, &out, &diagnostic, c); status != 0 {
+		t.Fatalf("first review exited %d: %s", status, &diagnostic)
+	}
+	if len(publisher.Pulls) != 1 || len(encrypter.Calls) != 1 {
+		t.Fatalf("pulls=%d encryptions=%d", len(publisher.Pulls), len(encrypter.Calls))
+	}
+	if strings.Contains(publisher.Pulls[0].Body, "--expect") {
+		t.Fatal("first production quotes a target revision")
+	}
+	carried := publishedContents(t, publisher)
+	for _, path := range []string{"v2-records/demo-orders/prod/instance.json", "v2-records/demo-orders/prod/release.json", "v2-records/demo-orders/prod/events.sops.yaml", "v2-apps/instances/demo-orders/prod/helmrelease.json"} {
+		if len(carried[path]) == 0 {
+			t.Errorf("first promotion did not carry %s", path)
+		}
+	}
+	prod, err := kernel.DecodeInstance(carried["v2-records/demo-orders/prod/instance.json"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prod.Events.Key != kernel.NewUserKey([32]byte{3}).Public {
+		t.Fatal("production lacks its independent broker identity")
+	}
+	if !bytes.Equal(carried["v2-records/demo-orders/prod/events.sops.yaml"], encrypter.Output) {
+		t.Fatal("encrypted production seed missing")
+	}
+	for path := range carried {
+		if strings.HasPrefix(path, "v2-records/demo-orders/staging/") {
+			t.Errorf("first promotion changed staging: %s", path)
+		}
+	}
 }

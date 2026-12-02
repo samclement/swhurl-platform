@@ -52,10 +52,9 @@ func TestSettings(t *testing.T) {
 	}
 }
 
-// A promotion is reviewed only between two instances whose records are in Git: an instance the cluster is still
-// removing, or one the records do not declare, is not a side of it.
-func TestPromotionReviewNeedsBothRecords(t *testing.T) {
-	declared := &pages.Inventory{}
+// A promotion needs staging records; absent production is a creation, not a refusal.
+func TestPromotionReviewNeedsStagingRecords(t *testing.T) {
+	declared := &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: "sha256:a"}}
 	row := func(env string, inventory *pages.Inventory, removed string) pages.AppRow {
 		return pages.AppRow{Instance: pages.Instance{App: "web", Env: env}, Inventory: inventory, Removed: removed}
 	}
@@ -69,10 +68,12 @@ func TestPromotionReviewNeedsBothRecords(t *testing.T) {
 		{"staging being removed", []pages.AppRow{row("staging", declared, "gone"), row("prod", declared, "")},
 			"its records are not in Git, so what it declares is unknown"},
 		{"no production", []pages.AppRow{row("staging", declared, "")},
-			"v2 has no first promotion: production has no records yet"},
+			""},
 		{"another app's production", []pages.AppRow{row("staging", declared, ""),
 			{Instance: pages.Instance{App: "api", Env: "prod"}, Inventory: declared}},
-			"v2 has no first promotion: production has no records yet"},
+			""},
+		{"production being removed", []pages.AppRow{row("staging", declared, ""), row("prod", declared, "gone")}, ""},
+		{"production without records", []pages.AppRow{row("staging", declared, ""), row("prod", nil, "")}, ""},
 		{"both", []pages.AppRow{row("staging", declared, ""), row("prod", declared, "")}, ""},
 	}
 	for _, test := range cases {
@@ -81,8 +82,17 @@ func TestPromotionReviewNeedsBothRecords(t *testing.T) {
 			if problem != test.problem {
 				t.Fatalf("problem = %q, want %q", problem, test.problem)
 			}
-			if test.problem == "" && review.App != "web" {
+			if test.problem == "" && (review.App != "web" || review.Image != "ghcr.io/o/web@sha256:a") {
 				t.Fatalf("review = %+v", review)
+			}
+			if test.problem == "" {
+				if test.name == "both" {
+					if review.Outcome != "same" || review.Previous != review.Image {
+						t.Fatalf("same-image review = %+v", review)
+					}
+				} else if review.Outcome != "create" || review.Previous != "" {
+					t.Fatalf("first production review = %+v", review)
+				}
 			}
 		})
 	}

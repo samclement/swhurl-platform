@@ -333,3 +333,23 @@ func TestChangeKindsCompositeForms(t *testing.T) {
 		})
 	}
 }
+
+func TestPromotionFormWithoutProduction(t *testing.T) {
+	change, _ := ChangeNamed("promote")
+	row := &pages.AppRow{Instance: pages.Instance{App: "web", Env: "staging"}, Inventory: &pages.Inventory{},
+		Report: &pages.Report{Promotion: pages.Promotion{Ready: true}}}
+	if problem, refused := appFormRefusal("promote", change, "staging", row); refused {
+		t.Fatalf("first promotion refused: %s", problem)
+	}
+	row.Report.Promotion = pages.Promotion{Reason: "staging_not_ready"}
+	if problem, refused := appFormRefusal("promote", change, "staging", row); !refused || problem != "staging not ready" {
+		t.Fatalf("unready staging: %q, %v", problem, refused)
+	}
+	review, problem := PromotionReview("web", []pages.AppRow{*row})
+	if problem != "" || review.Problem != "staging not ready" {
+		t.Fatalf("unready review: %+v, %q", review, problem)
+	}
+	if problem, refused := appFormRefusal("promote", change, "prod", row); !refused || problem != "promote from the staging instance" {
+		t.Fatalf("wrong environment: %q, %v", problem, refused)
+	}
+}

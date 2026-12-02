@@ -225,15 +225,18 @@ func (s RemoveStep) Quote() string {
 		" --profile " + profilePath + " --calls " + pages.ConsoleCallsFile + " --out ."
 }
 
-// PromoteStep selects an instance's release from staging's record, if the instance's record is still Expected.
+// PromoteStep selects staging's release: an empty Expected creates production; otherwise its record must match.
 type PromoteStep struct{ App, Env, Expected string }
 
 func (PromoteStep) Operation() Operation { return Promote }
 
 func (s PromoteStep) Quote() string {
-	return "swhurl-v2 promote --records " + pages.ConsoleRecordsRoot + " --app " + s.App + " --env=" + s.Env +
-		" --profile " + profilePath + " --expect=" + s.Expected + " --out . --calls " + pages.ConsoleCallsFile +
-		" --egress " + pages.ConsoleEgressFile
+	line := "swhurl-v2 promote --records " + pages.ConsoleRecordsRoot + " --app " + s.App + " --env=" + s.Env +
+		" --profile " + profilePath
+	if s.Expected != "" {
+		line += " --expect=" + s.Expected
+	}
+	return line + " --out . --calls " + pages.ConsoleCallsFile + " --egress " + pages.ConsoleEgressFile
 }
 
 // RenderStep writes what the whole tree of records derives, recording the change's base commit.
@@ -398,7 +401,7 @@ func removeSteps(request Request, _ files.Checkout) ([]Step, error) {
 // instance a promotion changes, so a production changed since the working copy was read refuses rather than being
 // overwritten, and production's files come from the render beside staging's. A request that names the image it was
 // reviewed at is refused when staging selects another in the working copy; one that names none promotes what staging
-// selects, as the command always has.
+// selects, as the command always has. An absent production record leaves the creation step without an expectation.
 func promoteSteps(request Request, tree files.Checkout) ([]Step, error) {
 	if request.Image != "" {
 		data, err := files.Read(kernel.ReleaseRecordPath(tree.Records, request.App, "staging"), "release")
@@ -413,15 +416,24 @@ func promoteSteps(request Request, tree files.Checkout) ([]Step, error) {
 			return nil, err
 		}
 	}
-	current, err := instanceRecord(tree, request.App, "prod")
+	records := files.Checkout{Root: tree.Records}
+	data, err := records.Present(filepath.Join(request.App, "prod", kernel.InstanceRecordName), "instance")
 	if err != nil {
 		return nil, err
 	}
-	expected, err := current.Revision()
-	if err != nil {
-		return nil, err
+	step := PromoteStep{App: request.App, Env: "prod"}
+	if data != nil {
+		current, err := kernel.DecodeInstance(data)
+		if err != nil {
+			return nil, err
+		}
+		expected, err := current.Revision()
+		if err != nil {
+			return nil, err
+		}
+		step.Expected = string(expected)
 	}
-	return []Step{PromoteStep{App: request.App, Env: "prod", Expected: string(expected)}, RenderStep{}}, nil
+	return []Step{step, RenderStep{}}, nil
 }
 
 // staleReview refuses a promotion whose staging selects another image than the one a person reviewed (image@digest):

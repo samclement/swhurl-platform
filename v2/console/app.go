@@ -76,9 +76,6 @@ func PromotionReview(app string, rows []pages.AppRow) (pages.PromotionReview, st
 	if staging == nil {
 		return pages.PromotionReview{}, "its records are not in Git, so what it declares is unknown"
 	}
-	if prod == nil {
-		return pages.PromotionReview{}, "v2 has no first promotion: production has no records yet"
-	}
 	return pages.PromotionOf(app, staging, prod), ""
 }
 

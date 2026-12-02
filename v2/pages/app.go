@@ -470,7 +470,7 @@ type PromotionPage struct {
 type PromotionReview struct {
 	App      string
 	Problem  string
-	Outcome  string // same or update
+	Outcome  string // create, same or update
 	Image    string
 	Previous string
 }
@@ -478,11 +478,13 @@ type PromotionReview struct {
 // PromotionOf computes the review of staging's image against production's.
 func PromotionOf(app string, staging, prod *AppRow) PromotionReview {
 	review := PromotionReview{App: app, Image: staging.ImageReference(), Outcome: "update"}
-	if prod != nil {
+	if prod == nil {
+		review.Outcome = "create"
+	} else {
 		review.Previous = prod.ImageReference()
-	}
-	if review.Image == review.Previous {
-		review.Outcome = "same"
+		if review.Image == review.Previous {
+			review.Outcome = "same"
+		}
 	}
 	if staging.Report != nil && !staging.Report.Promotion.Ready {
 		review.Problem = strings.ReplaceAll(staging.Report.Promotion.Reason, "_", " ")

@@ -165,7 +165,6 @@ func TestStepsRefuse(t *testing.T) {
 			"io: instance: cannot read the record of web/staging"},
 		{"allow", Request{App: "web", Env: "prod", Allows: []string{"orders"}},
 			"io: instance: cannot read the record of web/prod"},
-		{"promote", Request{App: "web", Env: "staging"}, "io: instance: cannot read the record of web/prod"},
 	} {
 		change, _ := ChangeNamed(test.kind)
 		if _, err := change.Steps(test.request, tree); err == nil || err.Error() != test.want {
@@ -196,16 +195,25 @@ func TestPromoteStepsRefuseAStagingThatMoved(t *testing.T) {
 	place("prod/instance.json", "prod.json")
 	place("staging/release.json", "r41.json")
 	tree := WorkingCopy(dir)
+	current, err := instanceRecord(tree, "demo-orders", "prod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected, err := current.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
 	change, _ := ChangeNamed("promote")
 	reviewed := "ghcr.io/samclement/demo-orders@sha256:" + strings.Repeat("a", 64)
 	for _, request := range []Request{{App: "demo-orders", Env: "staging", Image: reviewed},
 		{App: "demo-orders", Env: "staging"}} {
-		if steps, err := change.Steps(request, tree); err != nil || len(steps) != 2 {
+		want := []Step{PromoteStep{App: "demo-orders", Env: "prod", Expected: string(expected)}, RenderStep{}}
+		if steps, err := change.Steps(request, tree); err != nil || !reflect.DeepEqual(steps, want) {
 			t.Fatalf("%+v runs %v, %v", request, steps, err)
 		}
 	}
 	place("staging/release.json", "r42.json")
-	_, err := change.Steps(Request{App: "demo-orders", Env: "staging", Image: reviewed}, tree)
+	_, err = change.Steps(Request{App: "demo-orders", Env: "staging", Image: reviewed}, tree)
 	want := "refused: image: stale_review: staging selects ghcr.io/samclement/demo-orders@sha256:" +
 		strings.Repeat("b", 64) + ", not the reviewed " + reviewed +
 		": refresh the staging app page and review the image before promotion"
@@ -218,7 +226,7 @@ func TestPromoteStepsRefuseAStagingThatMoved(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "v2-records", "demo-orders", "staging", "release.json")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := change.Steps(Request{App: "demo-orders", Env: "staging", Image: reviewed}, tree); err == nil {
+	if _, err = change.Steps(Request{App: "demo-orders", Env: "staging", Image: reviewed}, tree); err == nil {
 		t.Fatal("a reviewed promotion without staging's release was not refused")
 	}
 }
@@ -327,4 +335,56 @@ func sameStep(got, want Step) bool {
 	actual, isSetting := got.(SettingStep)
 	return isSetting && actual.App == declared.App && actual.Env == declared.Env &&
 		actual.Setting.Name == declared.Setting.Name && actual.Value == declared.Value
+}
+
+func TestPromoteStepsFirstProduction(t *testing.T) {
+	dir := t.TempDir()
+	tree := WorkingCopy(dir)
+	change, _ := ChangeNamed("promote")
+	release := filepath.Join(tree.Records, "demo-orders/staging/release.json")
+	data, err := os.ReadFile("../testdata/r41.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(release), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(release, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	request := Request{App: "demo-orders", Env: "staging", Image: "ghcr.io/samclement/demo-orders@sha256:" + strings.Repeat("a", 64)}
+	steps, err := change.Steps(request, tree)
+	want := []Step{PromoteStep{App: "demo-orders", Env: "prod"}, RenderStep{}}
+	if err != nil || !reflect.DeepEqual(steps, want) {
+		t.Fatalf("first promotion: %v, %v", steps, err)
+	}
+	if strings.Contains(steps[0].Quote(), "--expect") {
+		t.Fatalf("first promotion quotes an expectation: %s", steps[0].Quote())
+	}
+	request.Image = strings.ReplaceAll(request.Image, "aaaa", "bbbb")
+	if _, err := change.Steps(request, tree); err == nil || !strings.Contains(err.Error(), "stale_review") {
+		t.Fatalf("stale first promotion: %v", err)
+	}
+	request.Image = ""
+	prod := filepath.Join(tree.Records, "demo-orders/prod/instance.json")
+	if err := os.MkdirAll(filepath.Dir(prod), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, malformed := range []string{"", "not json"} {
+		if err := os.WriteFile(prod, []byte(malformed), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := change.Steps(request, tree); err == nil {
+			t.Fatal("malformed production became a creation")
+		}
+	}
+	if err := os.Remove(prod); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(prod, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := change.Steps(request, tree); err == nil {
+		t.Fatal("unreadable production became a creation")
+	}
 }

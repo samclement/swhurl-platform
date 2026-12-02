@@ -346,7 +346,7 @@ func (s Server) AppChange(ctx context.Context, instance pages.Instance, one Chan
 	if row == nil || row.Inventory == nil {
 		return nil, "its records are not in Git, so what it declares is unknown", http.StatusConflict
 	}
-	if problem, refused := appFormRefusal(change, one, instance.Env, row, rows); refused {
+	if problem, refused := appFormRefusal(change, one, instance.Env, row); refused {
 		return nil, problem, http.StatusBadRequest
 	}
 	teams, _ := TeamRegistry(tree)
@@ -402,10 +402,9 @@ func reviewedImage(fields map[string][]string, staging *pages.AppRow) (string, e
 }
 
 // appFormRefusal is what a change refuses before its fields are read: a change a page does not offer, an environment
-// the kind does not name, and the two things a form cannot ask for at all. A promotion also needs production to exist
-// and staging to be promotable, which is the cluster's answer rather than the form's.
-func appFormRefusal(change string, one Change, env string, row *pages.AppRow,
-	rows []pages.AppRow) (string, bool) {
+// the kind does not name, and the two things a form cannot ask for at all. A promotion also needs staging to be
+// promotable, which is the cluster's answer rather than the form's.
+func appFormRefusal(change string, one Change, env string, row *pages.AppRow) (string, bool) {
 	switch change {
 	case "egress":
 		return "the console offers no egress form: grant a host with `swhurl-v2 app egress --app " + row.Instance.App +
@@ -419,23 +418,10 @@ func appFormRefusal(change string, one Change, env string, row *pages.AppRow,
 	if change != "promote" {
 		return "", false
 	}
-	if !declaredIn(rows, row.Instance.App, "prod") {
-		return "v2 has no first promotion: production has no records yet", true
-	}
 	if row.Report != nil && !row.Report.Promotion.Ready {
 		return strings.ReplaceAll(row.Report.Promotion.Reason, "_", " "), true
 	}
 	return "", false
-}
-
-// declaredIn is whether one environment of an app has records the console could see.
-func declaredIn(rows []pages.AppRow, app, env string) bool {
-	for _, row := range rows {
-		if row.Instance.App == app && row.Instance.Env == env && row.Inventory != nil {
-			return true
-		}
-	}
-	return false
 }
 
 // offered refuses a connection the form did not offer: a call to an app that is not a web app in that environment, or

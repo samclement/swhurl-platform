@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "application": "demo-notifier",
+  "environment": "prod",
+  "release": "rel-sha256:2a88508d04e9fd5272533bc9c40c74291372c46a89c8839c271e6c90f8381c2f",
+  "configuration": {
+    "replicas": 1,
+    "memoryMiB": 384
+  },
+  "grants": {
+    "exposure": "private"
+  },
+  "bindings": {},
+  "storage": {},
+  "events": {
+    "key": "UDDSRQWXF5KTSCMZWQ37AJDGTWL3G7BU2D3HV6AHHZRZRQR63FDKJ4PD",
+    "subscriptions": [
+      "demo-orders.created"
+    ]
+  }
+}

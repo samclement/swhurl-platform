@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: demo-notifier-events
+    namespace: demo-notifier-prod
+stringData:
+    SWHURL_EVENTS_SEED: ENC[AES256_GCM,data:NnQB1ifasx75VGuitt8W5jfXTUwDyjsaJy8/OdFxyLjhQc+vnMddOtlkdbJ9OKlngr/4jXfzD7HS/A==,iv:phM7x/buiU6oAl2mnoectxH+yc+3vXzxhdbU5Exs3VQ=,tag:cXI/nGhg/Or368gIGz3mmA==,type:str]
+type: Opaque
+sops:
+    age:
+        - recipient: age1u79dp6zjkal33l7rguzqxy66rwykhq90msrw47tf0vy4mu2jh3hsrkmn7h
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSByY1BKWHhTUU9LMUtNcU1U
+            UmpHazUwNkMvc3pBN1dMbmQ0K3VXN0VhekJBCkFYR1BGbExZZFdoQk9PRWIwTGxn
+            d3lRdkNiMjRnK0YweURmNkYvS012aUUKLS0tIE5XdXRpZmFRVTNOOHdaMVJjL2Jh
+            U0pySGlZMDdPLzIxWnVlUmo0c2p3c0kKG6qTg1hp/LE4MwPEP/uDJw7xVqanrKo/
+            kBGbY124dxxFh73gIIf52rIJ0I96q7RfxJtQXCNMc5CJp0xMqJJCyw==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-02T13:31:33Z"
+    mac: ENC[AES256_GCM,data:gUPcEMLPfGy8Bep8bVe/bjEnVP/uVR8T4pjko1x94s9P0NQCAmAJH61mN6sVZzADvQoTVqugq6HtVy15wEIG0E9LLtAPSPqxrvG3HcpOCDVu+V1kIUSNsq8Z8goWnl/vXb5qBVSU4X7JRjmO03RwECChxED+wkkQQctPyK3YjBE=,iv:hW7WFhSvt2N2yydEzUoAw9GnisO7s2ZEmhl24+Oh2BY=,tag:FD6QYvh58J5SY28oUDLDxA==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.12.1

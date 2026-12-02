@@ -1,0 +1,33 @@
+id: 182
+title: Record the operator's live test-01 promotion
+state: done
+scope:
+  - docs/current-state.md
+checks:
+  - "grep -q '^## A promotion adds no database volume: test-01 live (' docs/current-state.md"
+  - make check-docs
+after:
+  - 180
+reason: null
+notes:
+  - at: 2026-12-02T18:16:54.982Z
+    commit: 7a8f33d451d5
+    text: "Facts verified in Git on main (7a8f33d4), use these rather than inventing: the promotion is PR #122 '[console] apps: promote test-01/staging to test-01/prod (#122)', merged at 7a8f33d4. The console image that served that review is the one deployed by commit a6eb0426 'deploy: console image src-d488f9a8c7b773ff (Validate)', which is immediately before the promotion merge and after our slice pushed at dd76990b - so the review the operator used DID include tasks 176-178; say that, and name the tag src-d488f9a8c7b773ff. The earlier demo-notifier promotion (PR #121, merge 95a283ee) merged BEFORE a6eb0426 and therefore ran on an older console image: mention it in one sentence as the contrast case, do not claim it showed the new form. Read the reviewed digest and the storage facts from the records on main: v2-records/test-01/staging/release.json and instance.json, and v2-records/test-01/prod/instance.json - staging's stated size, whether prod has storage, and the image digest are facts those files own. Do not edit an anchor other than the one the check greps. If a live outcome (flux reconcile, verify-platform, app-status, PVC absence) is not recorded in Git, query it read-only with the app-status target if available, and otherwise write plainly that it was not captured at the time rather than asserting it."
+  - at: 2026-12-02T18:19:33.420Z
+    commit: 7a8f33d451d5
+    text: "Operator clarification: BOTH promotions ran and are merged - demo-notifier (PR #121, merge 95a283ee) and test-01 (PR #122, merge 7a8f33d4). The entry should record both: demo-notifier as the pre-deploy case (merged before the console image a6eb0426, so its review could not have shown the new form) and test-01 as the post-deploy case (reviewed on src-d488f9a8c7b773ff, which includes tasks 176-178). State the storage outcome for each from its own records; do not merge them into one claim or attribute the new form to the earlier one."
+  - at: 2026-12-02T18:19:56.695Z
+    commit: 7a8f33d451d5
+    text: "done: Recorded live test-01 first-production promotion (PR #122, 7a8f33d4) in docs/current-state.md under the required heading, with console image src-d488f9a8c7b773ff (a6eb0426), demo-notifier (#121) contrast, record digest/storage facts, and read-only cluster status (healthy, no PVCs). make flux-reconcile and make verify-platform were not run."
+  - at: 2026-12-02T18:19:56.695Z
+    commit: 7a8f33d451d5
+    text: "followup: report: Checks passed: grep -q '^## A promotion adds no database volume: test-01 live (' docs/current-state.md; make check-docs (0 errors, 0 warnings); git diff --check. Read-only live checks at 2026-12-02T18:17:58Z: make app-status APP=test-01 ENV=prod (healthy, main@sha1:7a8f33d4, image sha256:fc47a80d...), kubectl get pvc -n test-01-prod (none), kubectl get kustomization app-test-01-prod (Ready True at 7a8f33d4), kubectl get pods -n test-01-prod (1/1 Running) and console pod image src-d488f9a8c7b773ff."
+  - at: 2026-12-02T18:19:56.695Z
+    commit: 7a8f33d451d5
+    text: "followup: report: Scope kept to docs/current-state.md (no deletions, no other anchors edited, no cluster mutations). Skipped make flux-reconcile, make verify-platform, and full make check. Remaining limits: live stated-size and unsized-claim first-production paths, live --volume-size refusal, and T6 existing-production promotion gate remain unexercised; docs/v2-status.md and docs/workstreams.md were outside scope and do not yet link the new entry."
+  - at: 2026-12-02T18:21:30.217Z
+    commit: 7a8f33d451d5
+    text: "report: Folded operator clarification into docs/current-state.md so both merged first-production promotions are recorded as two separate facts: demo-notifier (PR #121, 95a283ee) pre-deploy on src-50dad2a510b514ec (not evidence of tasks 176-178 review form) with storage: {} in v2-records/demo-notifier/{staging,prod}/instance.json and read-only healthy/no-PVC check at 2026-12-02T18:20:17Z; test-01 (PR #122, 7a8f33d4) post-deploy on src-d488f9a8c7b773ff (a6eb0426, carrying tasks 176-178) with storage: {} in v2-records/test-01/{staging,prod}/instance.json and read-only healthy/no-PVC check at 2026-12-02T18:17:58Z. Re-verified grep check, make check-docs (0 errors, 0 warnings), and git diff --check."
+  - at: 2026-12-02T18:23:09.477Z
+    commit: 7a8f33d451d5
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VZJX3AQHMSQQNM4P37NMA0/task-182","branch":"dsa/01M8VZJX3AQHMSQQNM4P37NMA0/task-182","base":"main","onto":"7a8f33d451d54143750ba2290dc2727e3cc58bbe","start":"7a8f33d451d54143750ba2290dc2727e3cc58bbe","tree":"a796a2d2e6bb05015ab5a37c10f6451c88879c5d"}'

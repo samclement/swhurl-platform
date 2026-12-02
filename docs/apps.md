@@ -60,7 +60,7 @@ All web addresses require sign-in: `https://staging-demo-shop.homelab.swhurl.com
 
 From nothing to a running staging app in a few minutes (about two for TypeScript; a little longer for Kotlin, whose build also compiles and tests): `make app-repo` runs `swhurl-v2 app-repo`, which creates the app's GitHub repository from a template, waits for its first image and opens one pull request carrying the app's staging records and what they render. Merge it and Flux deploys the instance; every push to the app's `main` then deploys to staging on its own.
 
-**In the console:** **New app** runs the same command and holds the same pull request for your review — `create`, an `app connect` or `app subscribe` for each call or subscription chosen under **Connects to**, then `records render` — so nothing reaches the cluster until you merge it ([console](console.md#new-apps)). A new app has no production path today: v2 promotes into an environment that already exists and does not create one, so a first production waits for that capability ([not yet modelled](v2-status.md#deferred-features)).
+**In the console:** **New app** runs the same command and holds the same pull request for your review — `create`, an `app connect` or `app subscribe` for each call or subscription chosen under **Connects to**, then `records render` — so nothing reaches the cluster until you merge it ([console](console.md#new-apps)). Once staging is ready, [promotion](#promote-to-production) creates its first production instance with independent credentials and storage.
 
 ### What happens, and when
 
@@ -915,25 +915,34 @@ Production, batch and supplied-release selection review are not offered; console
 
 ## Promote to production
 
-Try staging, then run **in your own terminal**:
+Try staging, then use **Review promotion** in the console, or run **in your own terminal** with `swhurl-v2` on `PATH` and `sops` available. For a first production (both production records absent):
 
 ```bash
 swhurl-v2 promote --records v2-records --app <app> --env prod \
-  --profile v2/testdata/profile.json --egress platform/egress/allocation.json \
-  --expect "$(swhurl-v2 instance id v2-records/<app>/prod/instance.json)" --out .
+  --profile v2/testdata/profile.json --out .
+make v2-render
 make check
+make check-v2
 git add v2-records v2-apps clusters/home && git commit -m "apps: promote <app> to prod" && git push
 make flux-reconcile
 make app-status APP=<app> ENV=prod
 ```
 
-or **Review promotion** in the console, which runs the typed promotion operation in-process and opens a held pull request. The console promotes the image its review showed: if staging selects another image when you confirm, or in the commit the job runs on, it refuses with `stale_review` and opens nothing, so refresh the review. The terminal review spelling is `swhurl-v2 promote --app <app> --env staging --image <image>@<digest> --open-pr --requested-by IDENTITY`; The required `--image` pins the reviewed staging image. Promotion always means staging → production, and v2 needs production's records to exist already. The command refuses a release staging does not select, a stale expectation, a user change on an instance with a volume, and anything the compiler refuses. Production runs staging's release: the image and what it declares (its needs, description, API path and offered documents). Promotion keeps production's own settings and capacity and renders the files again, so only what the release changes differs; first production creation is not modelled. Resources rise to the image's minimum where it is above production's capacity; a minimum production's quota cannot hold at its replicas is refused. Equal digests are the same image regardless of tag: no files change. Different repositories require a reviewed Git edit. An older known build is labelled a rollback; database migrations are not reversed.
+For existing production, add `--expect "$(swhurl-v2 instance id v2-records/<app>/prod/instance.json)"` to guard the record you reviewed. Supply `--calls CALLS.json` / `--egress EGRESS.json` when needed; a supplied allocation must cover production's grants, including its backup grant for a database. The command edits files only; inspect the diff before committing.
 
-v2 copies nothing but the release: production's replicas, exposure, calls, subscriptions, egress, memory and volume stay its own, it has its own address, its own egress port and its own empty database, and staging must be what its records render (the command refuses a stale expectation).
+**Review promotion** in the console runs the typed promotion operation in-process and opens a held pull request. The console promotes the image its review showed: if staging selects another image when you confirm, or in the commit the job runs on, it refuses with `stale_review` and opens nothing, so refresh the review. The terminal review spelling is `swhurl-v2 promote --app <app> --env staging --image <image>@<digest> --open-pr --requested-by IDENTITY`; The required `--image` pins the reviewed staging image. Promotion always means staging → production; it creates production when its record pair is absent. The command refuses a release staging does not select, a stale expectation, a user change on an instance with a volume, and anything the compiler refuses. Production runs staging's release: the image and what it declares (its needs, description, API path and offered documents). Later promotions keep production's own settings and capacity and render the files again, so only what the release changes differs. Resources rise to the image's minimum where it is above production's capacity; a minimum production's quota cannot hold at its replicas is refused. Equal digests are the same image regardless of tag: no files change. Different repositories require a reviewed Git edit. An older known build is labelled a rollback; database migrations are not reversed.
 
-Production gets independent, initially empty storage. Startup applies database migrations normally. Staging data, PV bindings and credential values are never copied. A public app needs a distinct production host; signed-in apps use the generated production address (`<app>.homelab.swhurl.com`). Runtime configuration changes are edits on production's own records, and the render writes what they decide.
+For the first production, [the inheritance contract](#console-promotion-what-happens-and-when) states which staging facts are copied and which are isolated. On later promotions, production's replicas, exposure, calls, subscriptions, egress, memory, broker identity and existing volume stay its own.
 
-To guard the exact production you reviewed, pass production's own instance revision (`swhurl-v2 instance id v2-records/<app>/prod/instance.json`): a record that moved since is refused rather than overwritten. `--expect` is an instance revision, not a commit.
+Production gets independent, initially empty storage. Startup applies database migrations normally. Staging data, PV bindings and credential values are never copied. Routed apps use the generated production address (`<app>.homelab.swhurl.com` with the current profile), distinct from staging. Runtime configuration changes are edits on production's own records, and the render writes what they decide.
+
+To guard the exact production you reviewed, pass production's own instance revision (`swhurl-v2 instance id v2-records/<app>/prod/instance.json`): a record that moved since is refused rather than overwritten. Record-mode `--expect` is an instance revision, not a commit; review-mode `--expect COMMIT` instead pins the Git base. Record creation reports JSON `before: null`; later promotion reports the previous release and an already-selected release is a no-op. The CLI does not check live staging readiness; the console does.
+
+**Test it yourself — run with `!`**, offline from the repository root:
+
+```bash
+(cd v2 && go test ./delivery/rules ./delivery ./console ./cmd/swhurl-v2 -run 'Test(StartProduction|Promot)' -count=1)
+```
 
 ### Roll back to an older release
 
@@ -1003,7 +1012,7 @@ The console fetches each distinct applied→pinned-main comparison once per requ
 
 ### Console promotion: what happens, and when
 
-For example, promoting `weather-api/staging` selects its current healthy, digest-pinned image and proposes that image for `weather-api/prod`. The console's **Review promotion** page shows the selected image, production's image and Go's readiness warning; it does not pre-render a diff. Submitting **Promote to production** pins fresh main and asks Go again, this time with the submitted reviewed digest. Go requires currentness (applied or proved unaffected), healthy staging, the reviewed digest still selected and only that digest proved running. A refusal or unavailable evidence cannot start a proposal job. An accepted submission starts a job running `swhurl-v2 promote` and `records render` in a fresh scratch copy, preserving the clone's `--expect` check and opening a held PR with records and rendered files. This is a submission-time observation, not a guarantee of staging health at a later manual merge. The job finishing means the PR exists; it does not mean production has deployed.
+For example, promoting `weather-api/staging` selects its current healthy, digest-pinned image and proposes that image for `weather-api/prod`. The console's **Review promotion** page shows the selected image, production's image (or **Not created yet**) and Go's readiness warning; it does not pre-render a diff. Submitting **Promote to production** pins fresh main and asks Go again, this time with the submitted reviewed digest. Go requires currentness (applied or proved unaffected), healthy staging, the reviewed digest still selected and only that digest proved running. A refusal or unavailable evidence cannot start a proposal job. An accepted submission starts a job running `swhurl-v2 promote` and `records render` in a fresh scratch copy, guarding existing production with `--expect` or omitting it to create absent production and opening a held PR with records and rendered files. This is a submission-time observation, not a guarantee of staging health at a later manual merge. The job finishing means the PR exists; it does not mean production has deployed.
 
 ```mermaid
 sequenceDiagram
@@ -1025,13 +1034,13 @@ sequenceDiagram
   Console->>Platform: Pin fresh main and read status inputs
   Console->>Cluster: Go readiness for submitted reviewed digest
   Note over Console,Cluster: Refuse before starting a proposal job if unready or unavailable
-  Console->>Platform: Scratch promote with --expect, then render; open held PR
+  Console->>Platform: Scratch promote (expect revision only if prod exists), render; open held PR
   Platform->>Validate: PR event runs Validate on records and rendered files
   Validate-->>Platform: Checks pass
   Operator->>Platform: Merge the PR on GitHub (the gate merges no v2 kind)
   Note over Operator,Platform: A held PR waits for the operator; readiness is not rechecked at manual merge
   Platform->>Flux: Merge push to main invokes Receiver (or source poll)
-  Flux->>Prod: Apply promotion to the existing production instance
+  Flux->>Prod: Create or update the production instance
   opt App has a route
     Prod->>CM: New Ingress requests TLS certificate
     CM->>Prod: HTTP-01 through Traefik and certificate saved in prod TLS Secret
@@ -1043,11 +1052,15 @@ sequenceDiagram
 
 The review captures the staging image, but its health check is advisory. A new promotion job checks readiness once after preparing the change and before writing any blob, commit, branch or PR to GitHub; it fails without publication if staging stopped being healthy and current, runs another image, or cannot be read. Failed preparation never reaches that check or writes to GitHub. Reusing an existing PR does not prepare or check again. It also refuses the same digest (tags may differ while the digest is the same) and refuses a changed image repository. A known older `<run>-<sha>` image is called out as a rollback; database migrations are not rolled back. After the PR is open, a newer staging build or another app/tooling change on `main` does not refuse it: the PR carries records, and `main` renders them when it is merged.
 
-**Creating a production is not modelled by v2.** `swhurl-v2 promote` moves a production whose records already exist (its `v2-records/<app>/prod/` pair and compiled folder), and the console's **Promote to production** runs it; nothing creates the first one. A first production needs its record pair and compiled folder written, which no command does yet: a promotion refuses an environment with no record ([the deferred list](v2-status.md#deferred-features)). A first promotion creates production's address, credentials and settings, which a person reviews, so it is never automatic.
+**First production:** when both production records are absent, `swhurl-v2 promote` creates `v2-records/<app>/prod/instance.json` and `release.json`, the offered documents and compiled production files. The console review says **Create app/prod** and **Not created yet**; it still pins the staging image you reviewed and opens a PR for a person to merge. Missing staging, an incomplete, invalid or unreadable production pair, or an expectation for production that has disappeared is a refusal, not permission to recreate it.
 
-A promotion is always merged by a person (no v2 pull request is auto-merged). For a public app, review the chosen distinct host. An app that publishes or receives [events](#events) gets its production events key (`events.sops.yaml`), generated and already encrypted, so nothing is left to set. An app that [calls another app](#calling-another-app) already in production also changes that app's allowed callers and network policy once `main` renders it; the review page, the job log and the PR name the apps.
+Production initially copies staging's replica count, memory, exposure, calls, allowed callers, subscriptions and egress grants, and selects the same release. It gets a fresh broker identity and encrypted `events.sops.yaml`, never staging's seed. A configured volume copies the stated size but clears staging's claim name: production starts with its own empty volume, not staging's database or data. A staging claim without a stated size is refused. Review the inherited access and environment-local connections before merging; the app's team is shared, and routing and delivery settings come from the platform profile. A first database production also needs an egress allocation covering production's backup grant; an unsuitable supplied allocation is refused rather than bypassed.
 
-After merge, the platform push webhook starts Flux's fetch/reconcile chain (the `GitRepository` polls every minute if the webhook is missed). For first production, Flux creates the new `app-<app>-prod` unit, which waits for `infra-base` and `platform-oauth2-proxy` when the app is signed in. It applies the production Namespace and HelmRelease, then Helm creates the production Deployment and, for web apps, Service; routed apps also get an Ingress. The storage claim is provisioned independently when configured. A routed first production Ingress causes cert-manager to request a certificate asynchronously: the issuer is copied from staging (default `letsencrypt-prod`), HTTP-01 uses Traefik for Let's Encrypt, and the resulting TLS Secret is used by Traefik. Certificate issuance does not hold the app Helm readiness check open. Private apps/workers have no Ingress and request no certificate.
+The [local promotion recipe](#promote-to-production) edits this checkout; the console or the [promotion review effect](api.md#t65-promote-review-effect) opens a held PR instead.
+
+A promotion is always merged by a person (no v2 pull request is auto-merged). For a routed app, review the production address derived from the profile and environment. An app that publishes or receives [events](#events) gets its production events key (`events.sops.yaml`), generated and already encrypted, so nothing is left to set. An app that [calls another app](#calling-another-app) already in production also changes that app's allowed callers and network policy once `main` renders it; the review page, the job log and the PR name the apps.
+
+After merge, the platform push webhook starts Flux's fetch/reconcile chain (the `GitRepository` polls every minute if the webhook is missed). For first production, Flux creates the new `app-<app>-prod` unit, which waits for `infra-base` and `platform-oauth2-proxy` when the app is signed in. It applies the production Namespace and HelmRelease, then Helm creates the production Deployment and, for web apps, Service; routed apps also get an Ingress. The storage claim is provisioned independently when configured. A routed first production Ingress causes cert-manager to request a certificate asynchronously: the issuer comes from the platform profile (default `letsencrypt-prod`), HTTP-01 uses Traefik for Let's Encrypt, and the resulting TLS Secret is used by Traefik. Certificate issuance does not hold the app Helm readiness check open. Private apps/workers have no Ingress and request no certificate.
 
 The dashboard CronJob runs each minute. It sees the production HelmRelease once the production Flux unit has created it, then creates or updates the same `App: <app>` dashboard to include production as another environment line; it does not create a second dashboard or add dashboard files to the PR. It does not wait for production pods to become Ready and is independent of the app rollout. Details are in [Dashboards](#dashboards).
 

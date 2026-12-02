@@ -28,7 +28,7 @@ credentials and effects, see [current notification behavior](services.md#current
 
 ## Apps
 
-Creation, the GitHub side, the shared team registry and the read-only operations that remain. An instance's settings are v2's: use `swhurl-v2 app …` (`scale`, `memory`, `expose`, `connect`, `disconnect`, `subscribe`, `unsubscribe`, `allow`, `disallow`, `egress`, `move`), `remove` or `promote` ([console](console.md#instance-changes)).
+Creation, the GitHub side, the shared team registry and the read-only operations that remain. An instance's settings are v2's: use `swhurl-v2 app …` (`scale`, `memory`, `expose`, `connect`, `disconnect`, `subscribe`, `unsubscribe`, `allow`, `disallow`, `egress`, `move`), `remove` or `promote` ([console](console.md#instance-changes)). `swhurl-v2 promote` creates a first production when its record pair is absent (omit record-mode `--expect`); an existing production requires its reviewed instance revision. See the [local recipe and inheritance contract](apps.md#console-promotion-what-happens-and-when) and [PR review mode](api.md#t65-promote-review-effect), where `--expect` instead pins a Git commit. There is no separate `make` promotion target.
 
 | Target | Does | Touches |
 | --- | --- | --- |

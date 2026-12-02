@@ -330,8 +330,8 @@ Preconditions, refusals and results retain the owning capability's wording.
 | Envs | staging |
 | TargetEnv | prod |
 | BothEnvs | true |
-| Preconditions | who asked: the signed-in identity, or --requested-by<br>a GitHub repository and token to open the pull request with |
-| Refusals | an environment Envs does not list (the change&#39;s environment check)<br>a stated flag Takes does not list, the first by name (the console&#39;s flag check)<br>stale_review: staging selects another image than the --image a person reviewed (the console&#39;s promote steps)<br>wrong_release or wrong_application: the candidate is not staging&#39;s release, or crosses apps (SelectPromotion)<br>unsupported: a volume&#39;s user would change (SelectPromotion)<br>stale_instance: production&#39;s record changed since the working copy was read (kernel&#39;s SelectRelease) |
+| Preconditions | who asked: the signed-in identity, or --requested-by<br>a GitHub repository and token to open the pull request with<br>first production needs a fresh broker identity and a stated size for any new volume |
+| Refusals | an environment Envs does not list (the change&#39;s environment check)<br>a stated flag Takes does not list, the first by name (the console&#39;s flag check)<br>stale_review: staging selects another image than the --image a person reviewed (the console&#39;s promote steps)<br>wrong_release or wrong_application: the candidate is not staging&#39;s release, or crosses apps (SelectPromotion)<br>unsupported: a volume&#39;s user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)<br>invalid: invalid staging facts, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)<br>stale_instance: production&#39;s record changed since the working copy was read (kernel&#39;s SelectRelease) |
 | Result | a pull request whose commit selects staging&#39;s release in production&#39;s record and renders what it derives |
 | Effects | review |
 | Surfaces | cli<br>console |
@@ -511,20 +511,24 @@ its route value, stored job action and branch spelling stay unchanged. T6 is off
 
 The owning capability is **delivery**. `promote --open-pr` decodes into the existing
 `PromoteDeclaration` and promotion/render steps, preserving the reviewed-image guard and publisher.
-No alias, registry, new promotion rule or live readiness read is introduced.
+No alias or registry is introduced, and the CLI performs no live readiness read.
 
-| Contract | Record effect (default, unchanged) | Review effect (`--open-pr`) |
+| Contract | Record effect (default) | Review effect (`--open-pr`) |
 | --- | --- | --- |
 | Target | `--app`, `--env prod` | `--app`, `--env staging`; the declaration targets prod |
-| Guard | Required `--expect INSTANCE_REVISION` guards production's record | Required `--image REPOSITORY@sha256:DIGEST` must still be selected by staging in the downloaded Git base; otherwise `stale_review` refuses publication |
+| Guard | Existing production requires `--expect INSTANCE_REVISION`; absent production requires no expectation and creates its pair. A supplied expectation for absent production refuses | Required `--image REPOSITORY@sha256:DIGEST` must still be selected by staging in the downloaded Git base; otherwise `stale_review` refuses publication |
 | Context | Explicit `--records`, `--profile`, `--out`; optional `--calls`, `--egress` | Existing temporary Git checkout; local record-context flags refuse even when empty |
 | Identity/base/result | Existing versioned JSON report, identities, no-op and failure semantics | [Shared review contract](#t63-app-setting-review-effects): required nonblank single-line `--requested-by`, repository/token defaults, optional `--expect COMMIT` pin (not freshness), transcript and PR; `--dry-run` writes nothing to GitHub |
 
 The review base becomes the archive revision, render provenance and commit parent. Review-only
 identity/destination/image/dry-run inputs refuse in record mode. Missing target/image/identity,
 invalid environment and mixed contexts refuse before I/O. Invalid or stale reviewed images and
-failed source reads prevent publication. Both effects keep production's own configuration, grants,
-calls, storage and broker identity, and leave staging unchanged. CLI tests cover fake-GitHub dry
+failed source reads prevent publication. When production exists, both effects keep its own configuration, grants,
+calls, storage and broker identity. When both production records are absent, delivery's `StartProduction` rule
+copies staging's instance facts, with a fresh broker key and its own empty sized volume, and the workflow
+encrypts the seed before writing the new pair and compiled files. Broken or unreadable production records
+are not absence. The [first-production contract](apps.md#console-promotion-what-happens-and-when) owns the
+inheritance and storage details. Both effects leave staging unchanged; record creation reports `before: null`. CLI tests cover fake-GitHub dry
 runs/publication, record/render parity, explicit/default base pins
 and refusals. Console promotion now runs the same typed operation in-process with its existing
 route value, stored job action and branch spelling. T6 is offline-complete; live promotion acceptance remains unexercised.

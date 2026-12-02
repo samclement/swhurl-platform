@@ -2,6 +2,43 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## First production promotion offline (2 December 2026)
+
+- **Delivered scope:** tasks 165–168, present at `a4120a8f`, make delivery's first-production rule
+  reachable through the workflow, CLI and console. Task 169 updates the canonical
+  [app flow and local recipe](apps.md#console-promotion-what-happens-and-when),
+  [console review](console.md#promotions), [API contract](api.md#t65-promote-review-effect),
+  command reference and workstream status, and regenerates the API declaration. The old assertion
+  that first production is unmodelled and its deferred-feature row are removed.
+- **Inheritance and isolation:** [StartProduction and its tests](../v2/delivery/rules/firstproduction_test.go)
+  copy staging's configuration, exposure, calls, allowed callers, subscriptions and egress grants;
+  production selects staging's release but gets a fresh broker identity and encrypted seed.
+  Storage copies its stated size, not staging's claim or data; a claim with no size refuses.
+  [Workflow tests](../v2/delivery/promote_test.go) verify the new record pair, offered documents,
+  encrypted seed in records and compiled output, independent sized volume and unchanged staging.
+  Production's backup/egress allocation must still satisfy compilation.
+- **Entry points and guards:** [CLI tests](../v2/cmd/swhurl-v2/promote_test.go) cover first creation
+  without record-mode `--expect`, JSON `before: null`, later no-op and unchanged existing-production
+  revision guards. [Console publication tests](../v2/cmd/swhurl-v2/console_app_test.go) exercise the
+  **Create app/prod** / **Not created yet** review and its submitted image through fake GitHub/SOPS.
+  Missing staging, stale reviewed images, incomplete or unreadable production, an expectation for
+  disappeared production, and randomness/encryption failures refuse rather than publish or recreate.
+  Review-mode `--expect COMMIT` still pins the Git base, not production's instance revision.
+- **Fresh offline verification:** `cd v2 && go test ./delivery/rules ./delivery ./console
+  ./cmd/swhurl-v2 -run 'Test(StartProduction|Promot)' -count=1` passed all four packages.
+  API regeneration (`cd v2 && go run ./cmd/swhurl-v2 api --write ../docs/api.md`),
+  `make check-docs` (zero errors/warnings), `make check` (including 98 codegraph tests,
+  documentation links, policy, lint and rendered entrypoints), `make check-v2` (gofmt, vet,
+  all Go tests and render comparisons: 186 platform / 27 fixture files, zero differences)
+  and `git diff --check` passed. These checks exercise deterministic behavior with test adapters;
+  they are not live evidence.
+- **Not exercised:** no real GitHub PR, first-production SOPS encryption, signed-in browser,
+  production rollout, certificate issuance, backup or dashboard discovery was tested. No commit,
+  push, deployment, reconciliation, credential rotation or data change was performed by task 169.
+  The workstream rows and v2 delivery row now record first production as available offline;
+  [T6's live promotion acceptance](console.md#t6-live-promotion-acceptance) remains a separate,
+  operator-approved existing-production promotion, not satisfied by this work.
+
 ## Exec cancellation tests synchronized offline (2 December 2026)
 
 - **Cause:** both exec cancellation tests used a 50 ms context deadline starting before the

@@ -1,0 +1,70 @@
+id: 171
+title: Carry the reviewed production from the page into the job
+state: done
+scope:
+  - v2/pages/app.go
+  - v2/console/app.go
+  - v2/console/app_test.go
+  - v2/console/changes.go
+  - v2/console/changes_test.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/cmd/swhurl-v2/console/templates/promotion.html
+  - v2/cmd/swhurl-v2/console_app.go
+  - v2/cmd/swhurl-v2/console_app_test.go
+  - v2/delivery/rules/declarations.go
+  - docs/api.md
+  - v2/archtest/api.txt
+  - v2/archtest/steps_test.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/change.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/cmd/swhurl-v2/promote_test.go
+  - v2/pages/console_form.go
+  - v2/pages/console_form_test.go
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - v2/cmd/swhurl-v2/app_review.go
+  - v2/cmd/swhurl-v2/console/testdata/promotion.html
+  - v2/cmd/swhurl-v2/testdata/promotion.html
+checks:
+  - cd v2 && go test ./console ./pages ./cmd/swhurl-v2 -count=1
+  - make check-docs
+  - make check-v2
+after:
+  - 170
+reason: null
+notes:
+  - at: 2026-12-02T12:11:51.391Z
+    commit: 712c81929b55
+    text: "Volume-size now exists in record-mode CLI only (task 170): the console request and PromoteStep have no volume-size field, so --open-pr refuses the flag by name in runWith. Remove that single refusal here, carry the size through page/form/job/PromoteStep reading its meaning from PromoteDeclaration (do not restate it), and test the console/review path end to end. Reviewed target identity (production revision, or reviewed absence) also belongs here: a target that changed between review and planning refuses stale_review in both directions."
+  - at: 2026-12-02T12:13:59.302Z
+    commit: 712c81929b55
+    text: "scope: added [\"v2/cmd/swhurl-v2/main.go\",\"v2/cmd/swhurl-v2/change.go\",\"v2/cmd/swhurl-v2/change_steps.go\",\"v2/cmd/swhurl-v2/promote_test.go\",\"v2/pages/console_form.go\",\"v2/pages/console_form_test.go\",\"docs/workstreams.md\",\"docs/v2-status.md\"]; reason: the reviewed-target transport is this task's own subject (page/form/job/PromoteStep), and check-docs forces the two status pages; docs/current-state.md stays with task 174 so the slice has one dated-evidence writer"
+  - at: 2026-12-02T12:15:24.070Z
+    commit: 712c81929b55
+    text: 'scope: added ["v2/cmd/swhurl-v2/app_review.go","v2/cmd/swhurl-v2/console/testdata/promotion.html"]; reason: existing CLI-to-review mapper must carry the new input, and the reviewed-target hidden input changes the byte-for-byte review golden; both are direct consequences of the approved transport, not new work'
+  - at: 2026-12-02T12:21:24.232Z
+    commit: 712c81929b55
+    text: 'scope: added ["v2/cmd/swhurl-v2/testdata/promotion.html"]; reason: correct promotion review golden path (task 168 carried this one); the earlier console/testdata/promotion.html entry was a mis-stated path and must not be created'
+  - at: 2026-12-02T12:21:24.640Z
+    commit: 712c81929b55
+    text: "Correction: the promotion review golden is v2/cmd/swhurl-v2/testdata/promotion.html (added to scope). The earlier v2/cmd/swhurl-v2/console/testdata/promotion.html entry was a mis-stated path; do not create it."
+  - at: 2026-12-02T12:29:55.500Z
+    commit: 712c81929b55
+    text: "done: Carried production’s reviewed revision/absence and volume size through page, form, job and PromoteStep. Submit and planning refuse stale_review in both directions. Enabled --volume-size for CLI review; updated declaration, API snapshot/reference, golden and status rows. All task checks pass; no live actions or browser acceptance."
+  - at: 2026-12-02T12:29:55.500Z
+    commit: 712c81929b55
+    text: "followup: report: Validation: baseline and final cd v2 && go test ./console ./pages ./cmd/swhurl-v2 -count=1 passed; make check-docs passed (0 errors, 0 warnings); make check-v2 passed, including architecture rules and render comparisons of 186 platform files and 27 fixture files (0 differ); git diff --check passed. tk done reruns the required checks."
+  - at: 2026-12-02T12:29:55.500Z
+    commit: 712c81929b55
+    text: "followup: report: Regression coverage includes reviewed production appearing, disappearing or changing at console submission and at planning; invalid/missing reviewed-target form input; numeric volume-size bounds; CLI review and console job publication of a new 2048 MiB volume, transcript size retention and unchanged staging. Existing-production visible golden content is unchanged; only the hidden target input was added, regenerated through the renderer."
+  - at: 2026-12-02T12:29:55.500Z
+    commit: 712c81929b55
+    text: "followup: report: Removed the temporary blanket --open-pr/volume-size refusal and its obsolete test; retained invalid-input refusal before I/O. PromoteDeclaration owns the volume-size help shown by the page. Public API snapshot changes are the promotion review tree input and reviewed-target/size fields needed by transport, not a new operation. No dependencies, live effects or commits."
+  - at: 2026-12-02T12:29:55.500Z
+    commit: 712c81929b55
+    text: "followup: report: Delivery progressed offline: docs/v2-status.md delivery row and docs/workstreams.md API row now name reviewed-target guards and volume-size transport, with test links. Per operator direction, docs/current-state.md is untouched: task 174 should record task 171 evidence (submit/planning absence races, first-volume review transport, all checks passing). Live cluster, browser and real GitHub publication remain unverified; next gate is operator-approved live promotion acceptance."
+  - at: 2026-12-02T12:31:57.142Z
+    commit: 712c81929b55
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VAPBV3KNEH3A6B38Q7Y8CB/task-171","branch":"dsa/01M8VAPBV3KNEH3A6B38Q7Y8CB/task-171","base":"main","onto":"712c81929b55b2d33632da1080e3cc33b6c519dc","start":"712c81929b55b2d33632da1080e3cc33b6c519dc","tree":"c7bf680ba102ea47ee4b98ca2ab5b4f0dfef449e"}'

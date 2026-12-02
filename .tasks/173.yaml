@@ -1,0 +1,55 @@
+id: 173
+title: Check the documented promotion table against the code
+state: done
+scope:
+  - v2/checkrepo/checkrepo.go
+  - v2/checkrepo/docs.go
+  - v2/checkrepo/checkrepo_test.go
+  - v2/orchestration/checkrepo_test.go
+  - v2/archtest/rules_test.go
+  - docs/apps.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - v2/cmd/swhurl-v2/checkrepo_test.go
+  - docs/api.md
+checks:
+  - make check-repo
+  - cd v2 && go test ./checkrepo ./orchestration -count=1
+  - make check-v2
+after:
+  - 172
+reason: null
+notes:
+  - at: 2026-12-02T12:45:10.763Z
+    commit: 575c91eada06
+    text: "scope: added [\"docs/workstreams.md\",\"docs/v2-status.md\"]; reason: check-docs fails a v2/ change that leaves its workstream page alone; landing 173 without them breaks main before 174. docs/current-state.md stays exempt for 173 (174 owns the slice's dated evidence)"
+  - at: 2026-12-02T12:45:43.039Z
+    commit: 575c91eada06
+    text: "Scope already expanded by operator while answering: docs/workstreams.md and docs/v2-status.md are allowed; attempted duplicate tk scope was refused as invalid-record (adds no new paths). docs/current-state.md is explicitly exempt, owned by task 174. Proposed evidence must be included in final tk report."
+  - at: 2026-12-02T12:49:43.160Z
+    commit: 575c91eada06
+    text: "scope: added [\"v2/cmd/swhurl-v2/checkrepo_test.go\"]; reason: a new check-repo check changes the CLI's own fixture and expected check count; a consequence of the approved check, not new work"
+  - at: 2026-12-02T12:51:39.186Z
+    commit: 575c91eada06
+    text: 'scope: added ["docs/api.md"]; reason: one hand-written sentence linking the checked inheritance table; check-docs requires the API page to change for the command/orchestration paths this task edits'
+  - at: 2026-12-02T12:54:01.372Z
+    commit: 575c91eada06
+    text: "done: Added the 34-leaf promotion table and check-repo drift check backed by delivery. Covered missing/extra/duplicate/changed facts, malformed tables and CLI failure exit; updated fixtures and required status/API links. Offline checks pass; promotion execution unchanged. No live/browser/GitHub validation. Dated evidence and app prose remain task 174's; changes uncommitted."
+  - at: 2026-12-02T12:54:01.372Z
+    commit: 575c91eada06
+    text: "followup: report: Validation passed: baseline and post-change cd v2 && go test ./checkrepo ./orchestration -count=1; cd v2 && go test ./cmd/swhurl-v2 -run TestCheckRepo -count=1; cd v2 && go test ./archtest -run 'TestBudgets|TestLayers|TestPure' -count=1; make check-repo; make check-v2; make check-docs; git diff --check. tk done reruns the three declared task checks."
+  - at: 2026-12-02T12:54:01.372Z
+    commit: 575c91eada06
+    text: "followup: report: Initial new tests failed as expected before implementation. Initial make check-v2 exposed an oversized checker and CLI fixture/count failures; split parsing and comparison without changing budgets, updated the approved minimal CLI fixture, and changed success count 7 to 8 (one new check). Full make check-v2 then passed. Initial make check-docs exposed the API workstream's page requirement; approved one-sentence hand-written cross-link fixed it. Failure log was /tmp/task-173-check-v2.log (later replaced by passing run); check-docs likewise subsequently passed."
+  - at: 2026-12-02T12:54:01.372Z
+    commit: 575c91eada06
+    text: "followup: report: Scope additions were operator-approved and recorded: docs/workstreams.md, docs/v2-status.md, v2/cmd/swhurl-v2/checkrepo_test.go and docs/api.md. docs/current-state.md explicitly exempt for this task because 174 owns dated evidence. Updated only the moved v2 delivery/status and registry lines; API sentence is outside generated content and links rather than copies. Existing docs/apps.md prose is retained for 174."
+  - at: 2026-12-02T12:54:01.372Z
+    commit: 575c91eada06
+    text: "followup: report: Proposed task 174 evidence: on 2 December 2026, offline delivery documentation covers all 34 instance/release JSON leaves; promotion-facts-table compares both treatment columns with delivery/rules.ProductionFacts and rejects missing, extra, duplicate, changed or malformed rows/markers. Repository, orchestration and CLI tests pass, including drift exit 1; make check-repo, make check-v2 and make check-docs pass. Nothing live changed; browser, GitHub publication and live promotion remain unexercised. Next gate remains operator-approved live promotion."
+  - at: 2026-12-02T12:54:01.372Z
+    commit: 575c91eada06
+    text: "followup: report: Added no dependencies, exported API, policy engine, command aliases or runtime promotion changes; deleted no files. Added one named pure dependency from checkrepo to delivery/rules. Test it yourself (run with !): make check-repo; cd v2 && go test ./checkrepo ./orchestration -count=1. These commands were run successfully. Skipped live actions and full make check; checks are offline and cannot prove deployment/browser behavior."
+  - at: 2026-12-02T12:56:15.155Z
+    commit: 575c91eada06
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VCFPSSXH620XX7DTV1A3PW/task-173","branch":"dsa/01M8VCFPSSXH620XX7DTV1A3PW/task-173","base":"main","onto":"575c91eada06644e8ed87af7aa3d3452edf2a936","start":"575c91eada06644e8ed87af7aa3d3452edf2a936","tree":"14bb4d2ceedaed1f0af9f347e1d554798a9bfe04"}'

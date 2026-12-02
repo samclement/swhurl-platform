@@ -85,12 +85,12 @@ fixtures() {
     "$image" --config=file:/fixtures/runtime.json "$@" >"$work/output.json" 2>/dev/null &
   local pid=$! status=0
   # Its own log is not shown: a processor's error can quote a record. Parallel checks can delay startup, so the
-  # collector has 30 seconds, and it is stopped as soon as every record has flushed.
-  local deadline=$((SECONDS + 30))
+  # collector has 30 seconds to become ready, then a separate 30 seconds to flush after the submission succeeds.
+  local readiness_deadline=$((SECONDS + 30))
   until port=$("$runtime" port "$container" 4318/tcp 2>/dev/null | head -n 1) && [ -n "$port" ] \
     && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 1 "http://$port/" || true)" != 000 ]; do
     # Readiness is any HTTP answer to a GET, so the fixtures are posted exactly once.
-    if ! kill -0 "$pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+    if ! kill -0 "$pid" 2>/dev/null || [ "$SECONDS" -ge "$readiness_deadline" ]; then
       quit 'the fixture collector did not become ready for OTLP input'
       return
     fi
@@ -106,6 +106,7 @@ fixtures() {
     quit 'the collector rejected fixture records'
     return
   fi
+  local flush_deadline=$((SECONDS + 30))
   # The last line can be half written: an output jq cannot read yet is not complete.
   until jq -e -s --slurpfile cases "$work/cases.json" -L "$here" 'include "fixtures"; records | complete($cases[0])' \
     "$work/output.json" >/dev/null 2>&1; do
@@ -113,7 +114,7 @@ fixtures() {
       quit 'the fixture collector stopped before all records were flushed'
       return
     fi
-    if [ "$SECONDS" -ge "$deadline" ]; then
+    if [ "$SECONDS" -ge "$flush_deadline" ]; then
       quit 'the fixture collector timed out before all records were flushed'
       return
     fi

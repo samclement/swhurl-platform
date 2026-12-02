@@ -1,0 +1,36 @@
+id: 174
+title: Document the first promotion and record its evidence
+state: done
+scope:
+  - docs/apps.md
+  - docs/console.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check-docs
+  - make check-repo
+after:
+  - 170
+  - 171
+  - 173
+reason: null
+notes:
+  - at: 2026-12-02T13:03:08.367Z
+    commit: 43d1abce6b41
+    text: "done: Aligned app/console first-production guidance with derived egress, one-time volume size and reviewed-production guards; retained the checked 34-leaf table. Updated v2/workstream status and dated offline evidence; fixed the stale Uncommitted marker. Seven Go packages, check-docs, check-repo and diff checks pass. No live promotion/browser/GitHub/SOPS verification; changes uncommitted."
+  - at: 2026-12-02T13:03:08.367Z
+    commit: 43d1abce6b41
+    text: "followup: report: Validation passed: (cd v2 && go test ./delivery/... ./console ./pages ./cmd/swhurl-v2 ./checkrepo ./orchestration -count=1), all seven packages; make check-docs, 0 errors/0 warnings; make check-repo, 1986 links, 34 promotion facts and 34 active rendered entrypoints; git diff --check. The apps guide includes the tested offline commands. tk done reruns both declared checks."
+  - at: 2026-12-02T13:03:08.367Z
+    commit: 43d1abce6b41
+    text: "followup: report: Initial check-docs failed because code had landed while docs/v2-status.md still said Uncommitted: v2/; corrected to none. A first documentation check-repo run caught a nonexistent evidence-test link; corrected to v2/checkrepo/checkrepo_test.go and reran successfully. No runtime code, dependencies, files or data deleted; removed obsolete manual-production-allocation and unconditional unsized-claim refusal guidance. The local recipe stages shared rendered egress/auth/NATS/Reloader output too."
+  - at: 2026-12-02T13:03:08.367Z
+    commit: 43d1abce6b41
+    text: "followup: report: Delivery and console progressed in documentation only: app and console guides now cover allocation-before-compilation, existing-allocation refusal, validated --volume-size in record/review/form/job paths, and reviewed production appearing/disappearing/changing at submission or planning. The 34-leaf inheritance table is unchanged and verified by check-repo. docs/v2-status.md delivery evidence and both affected workstream rows link the new 2 December offline entry; the old unsized-claim limit is explicitly superseded."
+  - at: 2026-12-02T13:03:08.367Z
+    commit: 43d1abce6b41
+    text: "followup: report: Skipped full make check and make check-v2 for this documentation-only change, live GitHub publication, real first-production SOPS encryption, signed-in browser, rollout, certificate, backup and dashboard acceptance. No commit, push, reconciliation, credential rotation or live state changed. Next dependency/risk: T6 remains offline-complete, not live-accepted; operator must name an existing staging/production target and digest, approve impact/cleanup, and separately approve PR creation and merge/reconciliation. First-production offline tests do not satisfy that gate."
+  - at: 2026-12-02T13:05:03.366Z
+    commit: 43d1abce6b41
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VD7PQ18SV4AVK8VMYB57HW/task-174","branch":"dsa/01M8VD7PQ18SV4AVK8VMYB57HW/task-174","base":"main","onto":"43d1abce6b412c68ebbfebb39d64c6cdffded2c1","start":"43d1abce6b412c68ebbfebb39d64c6cdffded2c1","tree":"9b36e6cf38d296c40d6f59e0c817bbbcb6a62d03"}'

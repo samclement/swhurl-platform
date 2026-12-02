@@ -1,0 +1,43 @@
+id: 166
+title: Write production's record pair when a promotion finds none
+state: done
+scope:
+  - v2/delivery/promote.go
+  - v2/delivery/promote_test.go
+  - v2/delivery/fixtures_test.go
+  - v2/adapters/files/records.go
+  - v2/adapters/files/records_test.go
+  - v2/archtest/api.txt
+  - v2/archtest/steps_test.go
+checks:
+  - cd v2 && go test ./delivery -run 'TestPromote' -count=1
+  - cd v2 && go test ./adapters/files -run 'TestFind' -count=1
+  - make check-v2
+after:
+  - 165
+reason: null
+notes:
+  - at: 2026-12-02T07:21:36.629Z
+    commit: 004806fe3438
+    text: "Promotion API for the absent target: keep existing exported signatures, add one entry point named for the case (not for its parameters) taking seed + sops.Encrypter, one shared body for today's refusals; no services struct, no crypto on files.Writer, no cmd file changes -> approved plan already stated PromoteIn takes a seed and an encrypter while the command call sites are task 167's scope; option 2 would cross that scope"
+  - at: 2026-12-02T07:33:54.876Z
+    commit: 004806fe3438
+    text: "done: Added PromoteFirstIn with caller-supplied seed/SOPS encryption, sharing selection and writes with existing promotion. Missing production creates its record pair, own seed, compiled files and inherited offers; broken pairs refuse. Existing APIs/refusals remain. Full check-v2 passes. No live changes; real workflow encryption not exercised."
+  - at: 2026-12-02T07:33:54.876Z
+    commit: 004806fe3438
+    text: "followup: report: API decision approved via ask: add one case-named entry point, no runner/services type or command edits. Task 167 should call delivery.PromoteFirstIn(checkout, application, environment, expected, seed [32]byte, writer files.Writer, encrypter sops.Encrypter). Empty expected means no production; existing production still requires its reviewed revision. Promote/PromoteIn signatures remain unchanged, and both paths share one promotion body."
+  - at: 2026-12-02T07:33:54.876Z
+    commit: 004806fe3438
+    text: "followup: report: Validation: baseline cd v2 && go test ./delivery -run 'TestPromote' -count=1 passed; files -run TestFind initially had no tests. New tests first failed on missing symbols. Final targeted delivery TestPromote, files TestFind and cmd/swhurl-v2 TestPromote passed. make check-v2 passed after fixing its initial old-command missing-production refusal regression; it includes gofmt, go vet ./..., go test -count=1 ./..., architecture checks and rendered comparisons (186 and 27 files, zero differences). git diff --check passed."
+  - at: 2026-12-02T07:33:54.876Z
+    commit: 004806fe3438
+    text: "followup: report: Regenerated archtest/api.txt via cd v2 && go test ./archtest -run TestPublicAPI -update for FindOptional and PromoteFirstIn; bound the new workflow to operation:promote in Steps. Tests cover on-disk creation/staging preservation, own seed before instance, inherited offers, sized production volume, repeat no-op, partial/malformed/unreadable records, retained existing refusals, encryption/unchecked-ciphertext failure and writer failure. Removed no files or existing entry points; replaced the mandatory-target assumption only in the new path."
+  - at: 2026-12-02T07:33:54.876Z
+    commit: 004806fe3438
+    text: "followup: report: Test it yourself (run with !): cd v2 && go test ./delivery -run 'TestPromote' -count=1. Delivery advanced offline only. docs/v2-status.md and docs/workstreams.md were not edited: documentation/evidence are explicitly task 169's scope. Next gate is task 167 (command dependency wiring/reporting), then task 168 console review."
+  - at: 2026-12-02T07:33:54.876Z
+    commit: 004806fe3438
+    text: "followup: report: Skipped command/console changes and documentation, assigned to tasks 167-169; all implementation changes remain uncommitted. No live cluster, real first-promotion encryption or deployment was exercised; the workflow uses the SOPS fake in tests. Production's database still needs its own supplied egress allocation to compile, and a migrated staging claim without a size refuses."
+  - at: 2026-12-02T07:35:27.241Z
+    commit: 004806fe3438
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8TSYF9QKD5Z3S9TQYRNBQTY/task-166","branch":"dsa/01M8TSYF9QKD5Z3S9TQYRNBQTY/task-166","base":"main","onto":"004806fe34381c55606a3ff82abd6408372fd938","start":"004806fe34381c55606a3ff82abd6408372fd938","tree":"07412d861225f6aec98a87f122964f55c6e1d43d"}'

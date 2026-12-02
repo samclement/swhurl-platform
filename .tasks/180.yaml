@@ -1,0 +1,36 @@
+id: 180
+title: Align the guides and the workstream pages with the refusal
+state: done
+scope:
+  - docs/apps.md
+  - docs/console.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+checks:
+  - make check-docs
+  - make check-repo
+after:
+  - 176
+  - 177
+  - 178
+  - 179
+reason: null
+notes:
+  - at: 2026-12-02T17:59:05.688Z
+    commit: 6de7169a4308
+    text: "Planner constraints for this task (verified against the tree before the slice started; do not rediscover, do not contradict): (1) docs/v2-status.md is at 244 of the 250 lines v2/workstreams/pages.go:25 allows, so overwrite its Delivery row and its standing summary in place, never append; (2) do not touch the inheritance-table cells in docs/apps.md under 'console promotion: what happens and when' - make check-repo compares them with v2/delivery/rules/productionfacts.go; (3) every evidence link must resolve to an existing file, existing anchor or test file: do not cite a new docs/current-state.md anchor, task 181 owns that page; (4) docs/api.md needs no edit, no declaration changed in 176-179 except api.txt in archtest; (5) the Uncommitted: line at docs/v2-status.md:4 must name the dirty paths while 176-179 are uncommitted and read none once they are committed (v2/workstreams/history.go). Landed commits: 176 11565758, 177 9b0bf13d, 178 6de7169a, 179 1f6e1d21. Behaviour now true: review shows a size input only for a staging claim that states no size; a stated staging size renders read-only as production's volume copied from staging; a staging instance with no volume says production keeps no volume because a promotion cannot add a database."
+  - at: 2026-12-02T18:03:03.899Z
+    commit: 6de7169a4308
+    text: "done: Aligned app/console guides and v2 workstream summaries with first-production storage refusal: size input only for unsized claims, read-only inherited size, no-volume preservation, and CLI record/review support. Left inheritance table unchanged; v2 status remains 244 lines and Uncommitted: none. Docs and focused offline regressions pass. No live checks; changes remain uncommitted."
+  - at: 2026-12-02T18:03:03.899Z
+    commit: 6de7169a4308
+    text: "followup: report: make check-docs and make check-repo passed before and after edits; task completion reruns them. After edits, 1,994 documentation links and all 34 promotion facts resolve/match; 34 render entrypoints and 17 shell syntax checks pass. git diff --check passes; an assertion confirms the promotion-facts table is byte-for-byte unchanged and v2-status stays within 250 lines."
+  - at: 2026-12-02T18:03:03.899Z
+    commit: 6de7169a4308
+    text: "followup: report: Passed from v2: go test ./delivery/rules -run '^TestFirstProductionVolumeSize$' -count=1; go test ./console -run '^TestPromotionReviewCarriesStagingStorage$' -count=1; go test ./cmd/swhurl-v2 -run 'Test(Promote|AppReview|RemoveReview|Change|PromotionFirstProductionPage|UsageNamesEveryCommand)' -count=1; go test ./cmd/swhurl-v2 -run 'Test(Promote|AppReview|RemoveReview|Change)' -count=1 (the documented Test it yourself command); go test ./cmd/swhurl-v2 -run 'Test(Promotion|UsageNamesEveryCommand)' -count=1."
+  - at: 2026-12-02T18:03:03.899Z
+    commit: 6de7169a4308
+    text: "followup: report: Removed misleading leave-it-blank guidance where no size input exists and qualified empty-storage creation as conditional. Delivery documentation only advanced; nothing changed live. No API, code, fixture, inheritance-table, or current-state edits. Skipped full make check and live browser/GitHub/cluster validation; the operator-approved live promotion remains unexercised. Next dependency: task 181 owns dated current-state evidence; live acceptance still requires a named target/digest, impact, cleanup, and separate PR/merge/reconciliation approvals."
+  - at: 2026-12-02T18:05:36.786Z
+    commit: 6de7169a4308
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VYJ1FW3T91WFQWQZ27GQ75/task-180","branch":"dsa/01M8VYJ1FW3T91WFQWQZ27GQ75/task-180","base":"main","onto":"6de7169a430839edd57213ad8ef0cbcf8128f3c5","start":"6de7169a430839edd57213ad8ef0cbcf8128f3c5","tree":"2de45c0620cc1ba21c1deae20557511bb16a32c1"}'

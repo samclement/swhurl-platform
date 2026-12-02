@@ -22,7 +22,7 @@ func TestPromoteDeclarationIsWhole(t *testing.T) {
 		t.Errorf("promote declares %+v", declared)
 	}
 	for _, one := range declared.Refusals {
-		if strings.HasPrefix(one, "invalid:") || strings.HasPrefix(one, "refused:") {
+		if strings.HasPrefix(one, "refused:") || (strings.HasPrefix(one, "invalid:") && !strings.Contains(one, "(StartProduction)")) {
 			t.Errorf("promote repeats a producer's sentence: %q", one)
 		}
 	}
@@ -100,5 +100,23 @@ func TestDeployDeclarationIsWhole(t *testing.T) {
 	declared.Envs[0] = "prod"
 	if DeployDeclaration().Envs[0] != "staging" {
 		t.Fatal("declarations share mutable state")
+	}
+}
+
+func TestPromoteDeclarationNamesFirstProductionRefusals(t *testing.T) {
+	staging := instance(t, "staging.json")
+	key := kernel.NewUserKey([32]byte{2}).Public
+	claim := staging
+	claim.Storage = kernel.Storage{ClaimName: "data"}
+	for _, err := range []error{second(StartProduction(staging, "")), second(StartProduction(claim, key))} {
+		var refused *Error
+		if !errors.As(err, &refused) {
+			t.Fatalf("expected delivery refusal: %v", err)
+		}
+		if !slices.ContainsFunc(PromoteDeclaration().Refusals, func(one string) bool {
+			return strings.HasPrefix(one, string(refused.Code)+":") && strings.Contains(one, "StartProduction")
+		}) {
+			t.Fatalf("undeclared refusal: %v", err)
+		}
 	}
 }

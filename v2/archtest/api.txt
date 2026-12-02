@@ -993,6 +993,7 @@ delivery/rules: func PromotionReadiness(input Readiness) PromotionDecision
 delivery/rules: func ReleaseHealthOf(d Deployment) DeploymentVerdict
 delivery/rules: func RequestedImage(release map[string]any) string
 delivery/rules: func SelectPromotion(staging, target kernel.InstanceSpec, current, candidate kernel.ReleaseBundle, expected kernel.InstanceRevision) (kernel.InstanceSpec, error)
+delivery/rules: func StartProduction(staging kernel.InstanceSpec, key string) (kernel.InstanceSpec, error)
 delivery/rules: type ChangeScope struct {Files, Folders []string}
 delivery/rules: type Changes struct {Kind string `json:"kind"` Version int `json:"version"` Comparisons []Comparison `json:"comparisons"`}
 delivery/rules: type Code string

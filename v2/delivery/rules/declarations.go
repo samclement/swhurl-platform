@@ -3,8 +3,9 @@ package rules
 import "github.com/samclement/swhurl-platform/v2/operations"
 
 // PromoteDeclaration is the console's promote (docs/api.md#operation-contract):
-// production selects the release staging selects. It names staging and changes production, writing production's
-// record pair beside staging's. Each call answers a fresh value.
+// production selects the release staging selects. A first promotion copies staging's facts with production's own
+// volume and broker identity; later promotions keep production's facts. It writes production's record pair
+// beside staging's. Each call answers a fresh value.
 func PromoteDeclaration() operations.Declaration {
 	return operations.Declaration{
 		ID:        "promote",
@@ -15,13 +16,15 @@ func PromoteDeclaration() operations.Declaration {
 		Preconditions: []string{
 			"who asked: the signed-in identity, or --requested-by",
 			"a GitHub repository and token to open the pull request with",
+			"first production needs a fresh broker identity and a stated size for any new volume",
 		},
 		Refusals: []string{
 			"an environment Envs does not list (the change's environment check)",
 			"a stated flag Takes does not list, the first by name (the console's flag check)",
 			"stale_review: staging selects another image than the --image a person reviewed (the console's promote steps)",
 			"wrong_release or wrong_application: the candidate is not staging's release, or crosses apps (SelectPromotion)",
-			"unsupported: a volume's user would change (SelectPromotion)",
+			"unsupported: a volume's user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)",
+			"invalid: invalid staging facts, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)",
 			"stale_instance: production's record changed since the working copy was read (kernel's SelectRelease)",
 		},
 		Result:   "a pull request whose commit selects staging's release in production's record and renders what it derives",

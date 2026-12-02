@@ -220,6 +220,7 @@ var Steps = map[string]Step{
 	"delivery/rules.ReleaseHealthOf":                  {[]string{"verb:status", "verb:verify", "verb:notifications-check"}, nil},
 	"delivery/rules.RequestedImage":                   {[]string{"operation:deploy"}, nil},
 	"delivery/rules.SelectPromotion":                  {[]string{"operation:promote"}, nil},
+	"delivery/rules.StartProduction":                  {[]string{"operation:promote"}, nil},
 	"health.Platform":                                 {[]string{"verb:verify"}, []string{"cmd/swhurl-v2.cli.verifyCluster"}},
 	"health.PlatformAll":                              {[]string{"verb:verify"}, []string{"cmd/swhurl-v2.cli.verifyPlatform"}},
 	"health/rules.BackupJobLocation":                  {[]string{"verb:verify"}, nil},

@@ -214,6 +214,7 @@ var Steps = map[string]Step{
 	"delivery/rules.DeployDeclaration":                {[]string{"operation:deploy"}, []string{"cmd/swhurl-v2.var(kindOperations)"}},
 	"delivery/rules.DeploymentHealthOf":               {[]string{"verb:status", "verb:verify", "verb:notifications-check"}, nil},
 	"delivery/rules.Error.Error":                      {[]string{"verb:status", "verb:verify", "verb:notifications-check"}, nil},
+	"delivery/rules.FirstProductionNeedsVolumeSize":   {[]string{"operation:promote"}, nil},
 	"delivery/rules.FluxUnitAt":                       {[]string{"verb:status", "verb:verify", "verb:notifications-check"}, nil},
 	"delivery/rules.ImageMetadataOf":                  {[]string{"operation:deploy"}, nil},
 	"delivery/rules.PromoteDeclaration":               {[]string{"operation:promote"}, []string{"cmd/swhurl-v2.var(kindOperations)"}},

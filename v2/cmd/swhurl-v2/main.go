@@ -50,7 +50,7 @@ const usage = `usage:
       [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
   swhurl-v2 app deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 promote --app APPLICATION --env staging --image REPOSITORY@sha256:DIGEST --open-pr \
-      --requested-by IDENTITY [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
+      --requested-by IDENTITY [--volume-size MIB] [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
   swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json [--expect REVISION] [--volume-size MIB] \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
@@ -144,7 +144,7 @@ promote moves one app's production to the release its staging selects, from the 
 DIR/<app>/staging is the source and DIR/<app>/<env> the target, whose own configuration, grants, calls, storage and
 broker identity stay unchanged when production already exists. For a first production, omit --expect: it creates
 production from staging with a fresh broker identity and its own storage, not staging data, and reports before as
-null. A staging claim without a size requires --volume-size MIB (record mode only); its new size is recorded once
+null. A staging claim without a size requires --volume-size MIB in both record and review modes; its new size is recorded once
 as production's own. A stated staging size is retained and needs no flag. Existing production requires its reviewed
 instance revision with --expect; an expectation for absent production refuses instead of recreating it. It refuses a candidate that is not the release staging selects, a target that is not
 production, another application, a user that changes on an instance with a volume, a stale --expect, and everything
@@ -155,7 +155,8 @@ entry and names records render as the repair; stateless production without grant
 selected is a no-op that writes nothing. After a first production, run records render before committing: it writes
 shared allocation and proxy files from the new records. A promotion's direction is not decided from the records —
 a release states no build order — so a person reads a rollback from the two releases it states.
-promote --open-pr instead names --env staging and requires --image REPOSITORY@sha256:DIGEST and --requested-by.
+promote --open-pr instead names --env staging, requires --image REPOSITORY@sha256:DIGEST and --requested-by, and
+accepts --volume-size MIB for a first production from an unsized staging claim.
 It uses the existing promotion declaration/steps to target production in a temporary Git base, refuses if staging
 no longer selects the reviewed image, then renders the tree and opens a pull request. Review --expect pins that
 Git base (default main HEAD), not production's instance revision or freshness; --dry-run writes nothing to GitHub.

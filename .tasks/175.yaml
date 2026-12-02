@@ -1,0 +1,38 @@
+id: 175
+title: Correct two stale statements about promotion resources and --volume-size
+state: done
+scope:
+  - docs/apps.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/promote_test.go
+  - docs/api.md
+checks:
+  - make check-docs
+  - cd v2 && go test ./cmd/swhurl-v2 -run 'TestPromote' -count=1
+  - make check-v2
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T13:10:58.543Z
+    commit: f8dfe1aef63b
+    text: "Two reviewer nits from the slice review (f8dfe1ae): (1) docs/apps.md:937 still claims a promotion raises resources to the image minima, but selection preserves production's configuration and rendering uses its memory unchanged — remove the legacy claim, do not rewrite it; (2) v2/cmd/swhurl-v2/main.go:147 describes --volume-size as 'record mode only' although review mode supports it too — drop the qualifier. Scope is these two statements and the pages check-docs forces; no behaviour change."
+  - at: 2026-12-02T13:13:30.275Z
+    commit: f8dfe1aef63b
+    text: 'scope: added ["docs/api.md"]; reason: check-docs requires the API page to change whenever main.go changes; the clarification stays outside the generated region and corrects the same claim'
+  - at: 2026-12-02T13:14:23.335Z
+    commit: f8dfe1aef63b
+    text: "No changelog sentence in docs/api.md (pages describe what is, not what was). Fix the --volume-size qualifier at its source: if the help comes from the promote declaration, correct it there and let api --write regenerate the generated region; update main.go only if it hard-codes the string. If the string is genuinely hard-coded and api.md holds nothing now wrong, drop the main.go edit, land the docs/apps.md:937 correction, and report the help-text nit as unfixed with file:line."
+  - at: 2026-12-02T13:14:37.625Z
+    commit: f8dfe1aef63b
+    text: "done: Removed the obsolete docs/apps.md claim that promotion raises resources to image minima. Behavior is unchanged; only the app guide changed. Required offline checks passed; nothing live was verified."
+  - at: 2026-12-02T13:14:37.625Z
+    commit: f8dfe1aef63b
+    text: "followup: report: Baseline cd v2 && go test ./cmd/swhurl-v2 -run 'TestPromote' -count=1 passed. tk done runs make check-docs, the TestPromote command, and make check-v2. git diff --check passed."
+  - at: 2026-12-02T13:14:37.625Z
+    commit: f8dfe1aef63b
+    text: "followup: report: Unfixed nit: v2/cmd/swhurl-v2/main.go:147 still labels --volume-size 'record mode only'. It is hard-coded help, not declaration text. Per operator direction the edit was dropped: docs/api.md already describes both effects correctly, and check-docs requires a genuine API-page change alongside main.go. No API/status/test changes retained; no live effects. Next dependency: a later documentation pass with a genuine API-page change can fix this help qualifier."
+  - at: 2026-12-02T13:16:54.929Z
+    commit: f8dfe1aef63b
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VE2PBMJCFVBQB3672925BZ/task-175","branch":"dsa/01M8VE2PBMJCFVBQB3672925BZ/task-175","base":"main","onto":"f8dfe1aef63bbcc41795e32dc966a093cf0ea939","start":"f8dfe1aef63bbcc41795e32dc966a093cf0ea939","tree":"f99c234ec301ce4f74b408d1dbe6e5b708aa5e11"}'

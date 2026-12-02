@@ -1,0 +1,44 @@
+id: 168
+title: Review a first promotion in the console
+state: done
+scope:
+  - v2/console/app.go
+  - v2/console/app_test.go
+  - v2/console/changes.go
+  - v2/console/changes_test.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/pages/app.go
+  - v2/cmd/swhurl-v2/console_app.go
+  - v2/cmd/swhurl-v2/console_app_test.go
+  - v2/cmd/swhurl-v2/console/templates/promotion.html
+  - v2/cmd/swhurl-v2/testdata/promotion.html
+checks:
+  - cd v2 && go test ./console ./pages -run 'Test(Promotion|Promote)' -count=1
+  - cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Promotion|AppReview|Console)' -count=1
+  - make check-v2
+after:
+  - 167
+reason: null
+notes:
+  - at: 2026-12-02T07:52:55.548Z
+    commit: 994614903cf9
+    text: "done: Enabled first-production console review, form submission and step planning. Creation is explicit and omits --expect; existing production keeps its revision guard. Removed obsolete production-existence refusals/helper. Added first-review publication and failure-path tests. Offline checks passed; no live deployment, browser session or real first-promotion SOPS run verified."
+  - at: 2026-12-02T07:52:55.548Z
+    commit: 994614903cf9
+    text: "followup: report: Validation: baseline targeted suites passed; new tests reproduced the old review, form and planner refusals before implementation. Final cd v2 && go test ./console ./pages -run 'Test(Promotion|Promote)' -count=1 and cd v2 && go test ./cmd/swhurl-v2 -run 'Test(Promotion|AppReview|Console)' -count=1 passed. make check-v2 passed gofmt, go vet, all Go tests and render comparisons (186 platform and 27 fixture files, zero differences). git diff --check passed."
+  - at: 2026-12-02T07:52:55.548Z
+    commit: 994614903cf9
+    text: "followup: report: Console/delivery advanced offline: absent production shows Create app/prod and Not created yet; the review still carries the selected staging image. Tests cover absent/removed production, missing staging, readiness refusals, wrong environment, stale reviewed images, malformed/unreadable production, exact existing-production revision guards, unchanged existing-promotion golden HTML, and first-review publication through fake GitHub/SOPS with a fresh production identity and no staging record changes. No dependencies, API signatures, routes or adapters added."
+  - at: 2026-12-02T07:52:55.548Z
+    commit: 994614903cf9
+    text: "followup: report: Structural change: distinguish absence at planning with the existing Checkout.Present primitive, leaving first-production creation and validation in delivery's approved executor. Deleted the two obsolete first-promotion refusals and the now-unused declaredIn helper/rows argument. Existing-production template output remains byte-identical, so its golden fixture did not need rewriting."
+  - at: 2026-12-02T07:52:55.548Z
+    commit: 994614903cf9
+    text: "followup: report: Test it yourself (run with !): cd v2 && go test ./console ./cmd/swhurl-v2 -run 'Test(Promotion|Promote)' -count=1. Next dependency: task 169 owns canonical docs, live evidence and docs/v2-status.md/docs/workstreams.md updates; those pages remain unchanged in this scoped task. Nothing committed, pushed or applied live."
+  - at: 2026-12-02T07:52:55.548Z
+    commit: 994614903cf9
+    text: "followup: report: Skipped live cluster/GitHub publication, signed-in/out HTTP browser flows and real first-promotion SOPS encryption. A first database production still needs a suitable supplied egress allocation; executor tests, not a live deployment, cover provisioning. Changes remain uncommitted for review."
+  - at: 2026-12-02T07:54:36.794Z
+    commit: 994614903cf9
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8TVDHSS5B72VVK54GTDF42K/task-168","branch":"dsa/01M8TVDHSS5B72VVK54GTDF42K/task-168","base":"main","onto":"994614903cf9df0f436b45f29176e35217a9e3a9","start":"994614903cf9df0f436b45f29176e35217a9e3a9","tree":"1f97573090f35f29aff232a47f718617b121d16e"}'

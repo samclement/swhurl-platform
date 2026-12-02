@@ -1,10 +1,13 @@
 package console_test
 
 import (
+	"encoding/json"
+	"fmt"
 	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/samclement/swhurl-platform/v2/console"
@@ -82,7 +85,8 @@ func TestPromotionReviewNeedsStagingRecords(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			review, problem := console.PromotionReview("web", test.rows, nil)
+			tree := map[string][]byte{"v2-records/web/staging/instance.json": []byte(promotionStagingRecord)}
+			review, problem := console.PromotionReview("web", test.rows, tree)
 			if problem != test.problem {
 				t.Fatalf("problem = %q, want %q", problem, test.problem)
 			}
@@ -117,7 +121,12 @@ func TestPromotionReviewCarriesProductionIdentityAndDeclaration(t *testing.T) {
 	}
 	rows := []pages.AppRow{{Instance: pages.Instance{App: "demo-orders", Env: "staging"}, Inventory: &pages.Inventory{}},
 		{Instance: pages.Instance{App: "demo-orders", Env: "prod"}, Inventory: &pages.Inventory{}}}
-	tree := map[string][]byte{"v2-records/demo-orders/prod/instance.json": body}
+	staging, err := os.ReadFile("../testdata/staging.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := map[string][]byte{"v2-records/demo-orders/prod/instance.json": body,
+		"v2-records/demo-orders/staging/instance.json": staging}
 	review, problem := console.PromotionReview("demo-orders", rows, tree)
 	if problem != "" || review.TargetRevision != string(revision) {
 		t.Fatalf("review=%+v problem=%s", review, problem)
@@ -128,5 +137,80 @@ func TestPromotionReviewCarriesProductionIdentityAndDeclaration(t *testing.T) {
 	tree["v2-records/demo-orders/prod/instance.json"] = []byte("broken")
 	if _, problem := console.PromotionReview("demo-orders", rows, tree); problem == "" {
 		t.Fatal("malformed production treated as absence")
+	}
+}
+
+const promotionStagingRecord = `{"schemaVersion":1,"application":"web","environment":"staging",
+"release":"rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5",
+"configuration":{"replicas":1,"memoryMiB":128},"grants":{"exposure":"private"},"bindings":{}}`
+
+func TestPromotionReviewCarriesStagingStorage(t *testing.T) {
+	staging, err := kernel.DecodeInstance([]byte(promotionStagingRecord))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, storage := range []struct {
+		name      string
+		storage   kernel.Storage
+		needsSize bool
+	}{
+		{"no volume", kernel.Storage{}, false},
+		{"stated size", kernel.Storage{SizeMiB: 512}, false},
+		{"unsized migrated claim", kernel.Storage{ClaimName: "staging-data"}, true},
+		{"sized migrated claim", kernel.Storage{ClaimName: "staging-data", SizeMiB: 1024}, false},
+	} {
+		for _, productionExists := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/production=%t", storage.name, productionExists), func(t *testing.T) {
+				staging.Storage = storage.storage
+				body, err := json.Marshal(staging)
+				if err != nil {
+					t.Fatal(err)
+				}
+				tree := map[string][]byte{"v2-records/web/staging/instance.json": body}
+				rows := []pages.AppRow{{Instance: pages.Instance{App: "web", Env: "staging"},
+					Inventory: &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: "sha256:a"}}}}
+				if productionExists {
+					prod := staging
+					prod.Environment = "prod"
+					// Production's volume is independent of staging's.
+					prod.Storage = kernel.Storage{SizeMiB: 2048}
+					tree["v2-records/web/prod/instance.json"], err = json.Marshal(prod)
+					if err != nil {
+						t.Fatal(err)
+					}
+					rows = append(rows, pages.AppRow{Instance: pages.Instance{App: "web", Env: "prod"}, Inventory: &pages.Inventory{}})
+				}
+				review, problem := console.PromotionReview("web", rows, tree)
+				outcome := "create"
+				if productionExists {
+					outcome = "update"
+				}
+				if problem != "" || review.Outcome != outcome || review.NeedsVolumeSize != (storage.needsSize && !productionExists) ||
+					review.StagingVolumeSizeMiB != storage.storage.SizeMiB {
+					t.Fatalf("review=%+v problem=%q", review, problem)
+				}
+			})
+		}
+	}
+}
+
+func TestPromotionReviewRejectsInvalidStagingRecord(t *testing.T) {
+	rows := []pages.AppRow{{Instance: pages.Instance{App: "web", Env: "staging"}, Inventory: &pages.Inventory{}}}
+	for _, test := range []struct {
+		name string
+		body []byte
+	}{
+		{"missing", nil},
+		{"malformed", []byte("broken")},
+		{"negative size", []byte(strings.Replace(promotionStagingRecord, `"bindings":{}`, `"bindings":{},"storage":{"sizeMiB":-1}`, 1))},
+		{"invalid claim", []byte(strings.Replace(promotionStagingRecord, `"bindings":{}`, `"bindings":{},"storage":{"claimName":"not a claim"}`, 1))},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tree := map[string][]byte{"v2-records/web/staging/instance.json": test.body}
+			review, problem := console.PromotionReview("web", rows, tree)
+			if !strings.Contains(problem, "v2-records/web/staging/instance.json") || review != (pages.PromotionReview{}) {
+				t.Fatalf("invalid staging has review=%+v problem=%q", review, problem)
+			}
+		})
 	}
 }

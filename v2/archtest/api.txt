@@ -1943,7 +1943,7 @@ pages: type ProblemRow struct {Pod, Container, Reason, Message string}
 pages: type Progress struct {State string Detail string Applied bool Newer string}
 pages: type Promotion struct {Ready bool `json:"ready"` Reason string `json:"reason"`}
 pages: type PromotionPage struct {App string PRs []PendingPull Review *PromotionReview}
-pages: type PromotionReview struct {App string Problem string Outcome string Image string Previous string TargetRevision string VolumeSizeHelp string}
+pages: type PromotionReview struct {App string Problem string Outcome string Image string Previous string TargetRevision string VolumeSizeHelp string NeedsVolumeSize bool StagingVolumeSizeMiB int32}
 pages: type Pull struct {Number int URL string State string Checks string ChecksURL string Plan string When string Commit string}
 pages: type Render struct {Records string Settings string Digest string Release bool Runs string}
 pages: type Report struct {State ReportState `json:"state"` Verdict string `json:"verdict"` Currentness Currentness `json:"currentness"` Promotion Promotion `json:"promotion"` Live Live `json:"live"` Findings []Finding `json:"findings"` Problems []ProblemRow `json:"problems"` Routes []Route `json:"routes"` Certificates []Certificate `json:"certificates"` Target ReportTarget `json:"target"`}

@@ -1,0 +1,35 @@
+id: 176
+title: Export the size predicate and fix the no-volume refusal
+state: done
+scope:
+  - v2/delivery/rules/firstproduction.go
+  - v2/delivery/rules/firstproduction_test.go
+  - v2/archtest/api.txt
+  - v2/archtest/steps_test.go
+checks:
+  - cd v2 && go test -count=1 ./delivery/rules -run 'TestFirstProductionVolumeSize|TestStartProductionRefusals'
+  - cd v2 && go test -count=1 ./archtest -run TestPublicAPI
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T17:38:15.224Z
+    commit: 7622a699e618
+    text: 'scope: added ["v2/archtest/steps_test.go"]; reason: declared-steps guardrail requires the operation:promote binding for the newly exported size predicate; same archtest package as the already-scoped api.txt'
+  - at: 2026-12-02T17:38:15.785Z
+    commit: 7622a699e618
+    text: "May I expand task 176's scope to include v2/archtest/steps_test.go for the required operation:promote binding? -> Yes. The binding is a mechanical requirement of the existing declared-steps guardrail, not a design choice: the predicate 176 exports must be bound there or the archtest package cannot pass. Scope amended to add v2/archtest/steps_test.go (test file in the package already in scope). Do not widen it further; anything else comes back as a question."
+  - at: 2026-12-02T17:41:33.547Z
+    commit: 7622a699e618
+    text: "done: Exported FirstProductionNeedsVolumeSize(storage kernel.Storage) bool and reused it in first-production storage creation. No-volume refusal now says --volume-size cannot add a volume. Added table coverage, API snapshot and promote step binding. Targeted checks and make check-v2 passed; no live verification."
+  - at: 2026-12-02T17:41:33.547Z
+    commit: 7622a699e618
+    text: "followup: report: Validation: baseline go test -count=1 ./delivery/rules and archtest TestPublicAPI/TestDeclaredSteps passed. New targeted test first failed on the missing exported predicate, then passed after implementation. Regenerated api.txt with go test ./archtest -run '^TestPublicAPI$' -update; targeted delivery/rules and archtest TestPublicAPI/TestDeclaredSteps passed. make check-v2 passed all packages and rendered-file comparisons (186 repository files and 27 fixture files, no differences); git diff --check passed."
+  - at: 2026-12-02T17:41:33.547Z
+    commit: 7622a699e618
+    text: "followup: report: Delivery advanced offline: one pure predicate owns whether an unsized staging claim requires a first-production size. Existing sizing, validation, refusal categories and claim isolation are unchanged. Deleted the local unsizedClaim variable and replaced the ambiguous no-volume refusal sentence. No new dependencies, live effects, commits, files or data deletions."
+  - at: 2026-12-02T17:41:33.547Z
+    commit: 7622a699e618
+    text: "followup: report: Next dependency is task 177: use rules.FirstProductionNeedsVolumeSize on validated staging storage for the promotion review. UI and guides remain unchanged under tasks 177-180; docs/v2-status.md and workstream updates belong to task 180, dated live evidence to task 181. Browser, real GitHub publication and live promotion were not checked; no whole-repository make check was run."
+  - at: 2026-12-02T17:43:26.548Z
+    commit: 7622a699e618
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VWZ851Z3H44B965A3T0F00/task-176","branch":"dsa/01M8VWZ851Z3H44B965A3T0F00/task-176","base":"main","onto":"7622a699e618962cb44c106c0541c956f25865af","start":"7622a699e618962cb44c106c0541c956f25865af","tree":"33563ec85640bf4a4ac58927ca7d4e96563082bb"}'

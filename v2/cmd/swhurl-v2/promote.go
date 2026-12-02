@@ -31,7 +31,7 @@ type promoteDocument struct {
 	Application string          `json:"application"`
 	Environment string          `json:"environment"`
 	Staging     promoteRelease  `json:"staging"`
-	Before      promoteRelease  `json:"before"`
+	Before      *promoteRelease `json:"before"`
 	Changed     bool            `json:"changed"`
 	Identities  promoteIdentity `json:"identities"`
 	Files       []files.Outcome `json:"files"`
@@ -47,7 +47,7 @@ func (c cli) promote(r request) int {
 	if c.appTreeRefused(r.out) {
 		return 2
 	}
-	result, err := delivery.PromoteIn(r.checkout(), r.app, r.env, kernel.InstanceRevision(r.expected), c.writer)
+	result, err := c.promoteIn(r.checkout(), r.app, r.env, r.expected)
 	if err != nil {
 		for _, outcome := range result.Written {
 			fmt.Fprintf(c.out, "%s %s\n", outcome.State, outcome.Path)
@@ -58,11 +58,19 @@ func (c cli) promote(r request) int {
 	if err != nil {
 		return fail(c.diagnostic, err)
 	}
+	var before *promoteRelease
+	note := promoteNote
+	if result.Before.ReleaseID != "" {
+		release := describeRelease(result.Before)
+		before = &release
+	} else {
+		note = "the release staging selects; production is created from staging with a fresh broker identity and its own storage, not staging data"
+	}
 	document := promoteDocument{Kind: promoteKind, Version: 1, Application: result.Instance.Application,
 		Environment: result.Instance.Environment, Staging: describeRelease(result.Staging),
-		Before: describeRelease(result.Before), Changed: result.Changed,
+		Before: before, Changed: result.Changed,
 		Identities: promoteIdentity{ReleaseID: string(result.Release.ReleaseID), Revision: string(revision)},
-		Files:      result.Written, Note: promoteNote}
+		Files:      result.Written, Note: note}
 	fmt.Fprintln(c.diagnostic, result.Summary())
 	data, err := json.Marshal(document)
 	if err != nil {
@@ -74,4 +82,16 @@ func (c cli) promote(r request) int {
 func describeRelease(release kernel.ReleaseBundle) promoteRelease {
 	return promoteRelease{ReleaseID: string(release.ReleaseID), Digest: release.Artifact.Digest,
 		Commit: release.Source.Commit}
+}
+
+// promoteIn supplies a first production's identity; an expected revision can only update an existing instance.
+func (c cli) promoteIn(tree files.Checkout, app, env, expected string) (delivery.Promotion, error) {
+	var seed [32]byte
+	if expected == "" {
+		var err error
+		if seed, err = c.seed(); err != nil {
+			return delivery.Promotion{}, &files.Error{Code: files.IO, Path: "randomness", Reason: "cannot read a seed"}
+		}
+	}
+	return delivery.PromoteFirstIn(tree, app, env, kernel.InstanceRevision(expected), seed, c.writer, c.encrypter)
 }

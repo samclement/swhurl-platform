@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/files/filestest"
 	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
+	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
 	"github.com/samclement/swhurl-platform/v2/console"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
@@ -61,7 +63,8 @@ func promote(t *testing.T, root string, extra ...string) (int, promoteDocument, 
 	var stdout, diagnostic bytes.Buffer
 	args := append([]string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod",
 		"--profile", "../../testdata/profile.json", "--out", t.TempDir()}, extra...)
-	status := run(args, &stdout, &diagnostic, os.ReadFile, writer)
+	status := runWithEncrypter(args, &stdout, &diagnostic, os.ReadFile, writer, sopstest.New(),
+		func() ([32]byte, error) { return [32]byte{3}, nil })
 	var document promoteDocument
 	if stdout.Len() > 0 {
 		if err := json.Unmarshal(stdout.Bytes(), &document); err != nil {
@@ -189,13 +192,13 @@ func TestPromoteRefusesAStaleProductionRevision(t *testing.T) {
 	}
 }
 
-func TestPromoteNeedsProductionInTheTree(t *testing.T) {
+func TestPromoteRefusesProductionThatDisappearedAfterReview(t *testing.T) {
 	root := promoteTree(t)
-	if err := os.Remove(filepath.Join(root, recordsFixture, "prod", "instance.json")); err != nil {
+	if err := os.RemoveAll(filepath.Join(root, recordsFixture, "prod")); err != nil {
 		t.Fatal(err)
 	}
 	status, _, diagnostic, writer := promote(t, root)
-	if status != 2 || !strings.Contains(diagnostic, "demo-orders/prod has no instance.json") || writer.Writes != 0 {
+	if status != 2 || !strings.Contains(diagnostic, "production_no_longer_exists") || writer.Writes != 0 {
 		t.Fatalf("exit %d: %s", status, diagnostic)
 	}
 }
@@ -257,5 +260,104 @@ func TestPromoteProposalCarriesTheReviewedImage(t *testing.T) {
 		if test.refusal != "" && (status == 0 || len(publisher.Pulls) != 0 || !strings.Contains(diagnostic.String(), test.refusal)) {
 			t.Fatalf("a stale review exited %d with %d pull requests: %s", status, len(publisher.Pulls), &diagnostic)
 		}
+	}
+}
+
+func TestPromoteCreatesFirstProductionWithoutAnExpectation(t *testing.T) {
+	root := promoteTree(t)
+	if err := os.RemoveAll(filepath.Join(root, recordsFixture, "prod")); err != nil {
+		t.Fatal(err)
+	}
+	writer, encrypter := filestest.New(), sopstest.New()
+	var stdout, diagnostic bytes.Buffer
+	args := []string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod",
+		"--profile", "../../testdata/profile.json", "--out", t.TempDir()}
+	status := runWithEncrypter(args, &stdout, &diagnostic, os.ReadFile, writer, encrypter,
+		func() ([32]byte, error) { return [32]byte{3}, nil })
+	if status != 0 {
+		t.Fatalf("exit %d: %s", status, &diagnostic)
+	}
+	var document promoteDocument
+	if err := json.Unmarshal(stdout.Bytes(), &document); err != nil {
+		t.Fatal(err)
+	}
+	if document.Before != nil || !strings.Contains(stdout.String(), `"before":null`) || !document.Changed ||
+		document.Kind != promoteKind || document.Environment != "prod" ||
+		!strings.Contains(diagnostic.String(), "created production selecting") || !strings.Contains(document.Note, "fresh broker identity") {
+		t.Fatalf("first production was not reported honestly: %s %s", &stdout, &diagnostic)
+	}
+	instance, err := kernel.DecodeInstance(writer.Contents["v2-records/demo-orders/prod/instance.json"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if instance.Environment != "prod" || instance.Events.Key != kernel.NewUserKey([32]byte{3}).Public || len(encrypter.Calls) != 1 {
+		t.Fatalf("production lacks its own identity: %+v; encryptions=%d", instance, len(encrypter.Calls))
+	}
+	for _, path := range []string{"v2-records/demo-orders/prod/events.sops.yaml", "v2-apps/instances/demo-orders/prod/events.sops.yaml"} {
+		if !bytes.Equal(writer.Contents[path], encrypter.Output) {
+			t.Errorf("missing encrypted production seed at %s", path)
+		}
+	}
+	for path := range writer.Contents {
+		if strings.Contains(path, "/staging/") {
+			t.Errorf("promotion wrote staging: %s", path)
+		}
+	}
+	if strings.Contains(stdout.String()+diagnostic.String(), kernel.NewUserKey([32]byte{3}).Seed) {
+		t.Fatal("promotion printed its seed")
+	}
+	for _, name := range []string{"instance.json", "release.json", "events.sops.yaml"} {
+		writeParityFile(t, filepath.Join(root, recordsFixture, "prod", name), writer.Contents["v2-records/demo-orders/prod/"+name])
+	}
+	revision, err := instance.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	diagnostic.Reset()
+	writes := writer.Writes
+	status = runWithEncrypter(append(args, "--expect", string(revision)), &stdout, &diagnostic, os.ReadFile, writer, encrypter,
+		func() ([32]byte, error) { t.Fatal("existing production requested randomness"); return [32]byte{}, nil })
+	var repeated promoteDocument
+	if err := json.Unmarshal(stdout.Bytes(), &repeated); err != nil {
+		t.Fatal(err)
+	}
+	if status != 0 || repeated.Changed || repeated.Before == nil || writer.Writes != writes || len(encrypter.Calls) != 1 {
+		t.Fatalf("repeat changed production: status=%d writes=%d encryptions=%d %s %s", status, writer.Writes, len(encrypter.Calls), &stdout, &diagnostic)
+	}
+}
+
+func TestPromoteFirstFailuresWriteNothing(t *testing.T) {
+	for _, failure := range []string{"randomness", "encryption", "incomplete production", "existing without expectation"} {
+		t.Run(failure, func(t *testing.T) {
+			root := promoteTree(t)
+			if failure != "existing without expectation" {
+				if err := os.RemoveAll(filepath.Join(root, recordsFixture, "prod")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if failure == "incomplete production" {
+				writeParityFile(t, filepath.Join(root, recordsFixture, "prod", "release.json"), fixture(t, "r41.json"))
+			}
+			seed := func() ([32]byte, error) { return [32]byte{3}, nil }
+			want, wantStatus := "expected an instance revision", 2
+			encrypter, writer := sopstest.New(), filestest.New()
+			switch failure {
+			case "randomness":
+				seed = func() ([32]byte, error) { return [32]byte{}, errors.New("private random failure") }
+				want, wantStatus = "cannot read a seed", 1
+			case "encryption":
+				encrypter.Err = errors.New("fixture encryption failure")
+				want = "fixture encryption failure"
+			case "incomplete production":
+				want = "expected one valid UTF-8 JSON document"
+			}
+			var stdout, diagnostic bytes.Buffer
+			status := runWithEncrypter([]string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod",
+				"--profile", "../../testdata/profile.json", "--out", t.TempDir()}, &stdout, &diagnostic, os.ReadFile, writer, encrypter, seed)
+			if status != wantStatus || !strings.Contains(diagnostic.String(), want) || writer.Writes != 0 || stdout.Len() != 0 || strings.Contains(diagnostic.String(), "private random failure") {
+				t.Fatalf("exit %d, writes=%d: %s%s", status, writer.Writes, &stdout, &diagnostic)
+			}
+		})
 	}
 }

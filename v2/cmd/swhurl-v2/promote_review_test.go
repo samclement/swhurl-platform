@@ -10,7 +10,10 @@ import (
 	"testing"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/adapters/files/filestest"
 	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
+	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
+	"github.com/samclement/swhurl-platform/v2/console"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
@@ -183,5 +186,30 @@ func TestPromoteReviewBase(t *testing.T) {
 				t.Fatalf("%s base=%s: %v", path, provenance.Revision, err)
 			}
 		}
+	}
+}
+
+// The review executor accepts a first-production step; constructing that step from an absent target is console's job.
+func TestPromoteStepCreatesFirstProduction(t *testing.T) {
+	root := promoteTree(t)
+	if err := os.RemoveAll(filepath.Join(root, recordsFixture, "prod")); err != nil {
+		t.Fatal(err)
+	}
+	writer, encrypter := filestest.New(), sopstest.New()
+	c := cli{writer: writer, encrypter: encrypter, seed: func() ([32]byte, error) { return [32]byte{3}, nil }}
+	summary, err := c.runStep(console.PromoteStep{App: recordsFixture, Env: "prod"},
+		files.Checkout{Root: t.TempDir(), Records: root, Profile: "../../testdata/profile.json"}, changeRevision)
+	if err != nil || !strings.Contains(summary, "created production selecting") {
+		t.Fatalf("first promotion step: %s %v", summary, err)
+	}
+	instance, err := kernel.DecodeInstance(writer.Contents["v2-records/demo-orders/prod/instance.json"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if instance.Events.Key != kernel.NewUserKey([32]byte{3}).Public || len(encrypter.Calls) != 1 {
+		t.Fatalf("step did not supply a fresh identity: key=%s encryptions=%d", instance.Events.Key, len(encrypter.Calls))
+	}
+	if !bytes.Equal(writer.Contents["v2-records/demo-orders/prod/events.sops.yaml"], encrypter.Output) {
+		t.Fatal("step did not write the encrypted production seed")
 	}
 }

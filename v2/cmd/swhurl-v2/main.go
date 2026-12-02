@@ -51,7 +51,7 @@ const usage = `usage:
   swhurl-v2 app deploy --records DIR --profile PROFILE.json --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 promote --app APPLICATION --env staging --image REPOSITORY@sha256:DIGEST --open-pr \
       --requested-by IDENTITY [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]
-  swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json --expect REVISION \
+  swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json [--expect REVISION] \
       --out DIR [--calls CALLS.json] [--egress EGRESS.json]
   swhurl-v2 records compile --instance INSTANCE.json --release RELEASE.json --app APP.json --profile PROFILE.json \
       [--calls CALLS.json] [--out DIR]
@@ -142,7 +142,10 @@ propose before rendering. Selection, production discovery and batch review are n
 
 promote moves one app's production to the release its staging selects, from the tree both keep their records in:
 DIR/<app>/staging is the source and DIR/<app>/<env> the target, whose own configuration, grants, calls, storage and
-broker identity stay unchanged. It refuses a candidate that is not the release staging selects, a target that is not
+broker identity stay unchanged when production already exists. For a first production, omit --expect: it creates
+production from staging with a fresh broker identity and its own storage, not staging data, and reports before as
+null. Existing production requires its reviewed instance revision with --expect; an expectation for absent production
+refuses instead of recreating it. It refuses a candidate that is not the release staging selects, a target that is not
 production, another application, a user that changes on an instance with a volume, a stale --expect, and everything
 records compile refuses. Its --egress document is given whole, and production takes it only when the allocation
 records a grant for it, exactly as a delivery does, so what a promotion writes equals what the whole-tree render
@@ -1346,9 +1349,9 @@ func (r *request) verifyNamed() []string {
 }
 
 // appNamed is what a promotion needs: the tree both instances keep their records in, the application and the
-// environment promoted into, the revision the caller reviewed, and where to write.
+// environment promoted into and where to write. The delivery workflow requires a reviewed revision only for existing production.
 func (r *request) appNamed() []string {
-	return []string{r.records, r.app, r.env, r.profile, r.expected, r.out}
+	return []string{r.records, r.app, r.env, r.profile, r.out}
 }
 
 // appSettingNamed is what a setting's app operation needs: the instance and the value its flag states.

@@ -2,6 +2,30 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Exec cancellation tests synchronized offline (2 December 2026)
+
+- **Cause:** both exec cancellation tests used a 50 ms context deadline starting before the
+  request reached the test server. Under scheduling or TLS setup delays, cancellation could
+  happen before the handler ran. The withheld-upgrade test then waited for a handler completion
+  signal that could never arrive; the upgraded test could return an error without exercising
+  cancellation of an upgraded connection. Widening the handler-completion wait to five seconds
+  (`2d462178`) did not establish that the handler had started.
+- **Fix:** task 161 (`376392b7`, merged in `2a927ebf`) changes only
+  [the exec tests](../v2/adapters/kube/exec_test.go). Both use `context.WithCancel` triggered
+  inside the server handler. `TestExecUpgradeRefusalsAndCancellation` cancels after receiving
+  stdin, asserts the handler was reached and measures the one-second unblock bound from
+  cancellation, not request startup. `TestExecCancellationWhileWaitingForUpgrade` cancels
+  from its handler before sending an upgrade response and still requires the server to observe
+  the closed request within five seconds. Production exec code and timeouts are unchanged.
+- **Prior verification:** task 161 records `(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off
+  GOSUMDB=off CGO_ENABLED=1 GOMAXPROCS=2 go test -race -count=60 -run
+  'TestExecUpgradeRefusalsAndCancellation|TestExecCancellationWhileWaitingForUpgrade'
+  ./adapters/kube/)` and `make check-v2` passing. These are the implementation task's results,
+  not fresh full-suite evidence from this documentation task.
+- **Documentation verification:** task 164 passed `make check-docs` (zero errors/warnings)
+  and `git diff --check`.
+  No production code, deployment or live cluster state changed; live exec was not exercised.
+
 ## Console job-persistence ordering offline (1 December 2026)
 
 - At `c5840b37`, `go test -race ./console -run '^TestJobsReadAnotherPodsRecords$' -count=10000`
@@ -993,8 +1017,9 @@ What has been verified on the live cluster, and when: current facts first, then 
   passing. A separate post-completion guardrail intermittently failed
   `TestExecCancellationWhileWaitingForUpgrade` (`exec_test.go:408`, withheld upgrade not cancelled).
   Its machine-leased recheck passed 50 repetitions in `./adapters/kube`, then `make check-v2` passed
-  (run `01M82G133SF5GQ7CRB5ZS6YJZF`). A pre-handler timeout is only an unproven explanation: no defect
-  is established and no extra task or code change is authorized. Revisit only if it recurs.
+  (run `01M82G133SF5GQ7CRB5ZS6YJZF`). The pre-handler timeout explanation was unproven at that
+  point; task 161 subsequently removed the unsynchronized deadline from both cancellation tests
+  ([dated cause, fix and verification](#exec-cancellation-tests-synchronized-offline-2-december-2026)).
 - **Documentation:** task 61 replaces the capability/status registry row and removes the resolved helper
   duplication deferral; the canonical status page stays within 250 lines. Tests live in provisioning's
   [document cases](../v2/provisioning/rules/documents_test.go), [seed cases](../v2/provisioning/seed_test.go),

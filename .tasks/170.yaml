@@ -1,0 +1,70 @@
+id: 170
+title: Derive a first production's allocation before anything compiles
+state: done
+scope:
+  - v2/delivery/promote.go
+  - v2/delivery/rules/firstproduction.go
+  - v2/delivery/promote_test.go
+  - v2/delivery/rules/firstproduction_test.go
+  - v2/delivery/fixtures_test.go
+  - v2/delivery/rules/declarations.go
+  - v2/cmd/swhurl-v2/promote.go
+  - v2/cmd/swhurl-v2/promote_test.go
+  - v2/archtest/api.txt
+  - v2/archtest/steps_test.go
+  - docs/api.md
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/change_steps.go
+  - v2/delivery/rules/declarations_test.go
+  - docs/workstreams.md
+  - docs/v2-status.md
+checks:
+  - cd v2 && go test ./delivery/... ./cmd/swhurl-v2 -run 'Test(Promot|FirstProduction)' -count=1
+  - cd v2 && go test ./archtest -count=1
+  - make check-v2
+  - make check-docs
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T11:42:39.799Z
+    commit: 49a27f636f1e
+    text: "Operator decisions: (1) a claim-only storage with no stated size gets a new promote input --volume-size MIB, stated once and recorded as production's own size thereafter (not a profile default, not a hand record edit); (2) when production exists but the tree's allocation has no entry for it, refuse and name records render rather than compiling with no egress; (3) the release side is classified fully by task 172, not by default. The flag's declaration and docs/api.md are in this task's scope."
+  - at: 2026-12-02T11:44:18.933Z
+    commit: 49a27f636f1e
+    text: 'scope: added ["v2/cmd/swhurl-v2/main.go","v2/cmd/swhurl-v2/change_steps.go","v2/delivery/rules/declarations_test.go","docs/workstreams.md","docs/v2-status.md"]; reason: required by already-approved decisions: flag registration and caller consistency for --volume-size, and check-docs requires a v2 change to update its workstream page; row/state lines only, dated evidence stays task 174'
+  - at: 2026-12-02T11:47:17.602Z
+    commit: 49a27f636f1e
+    text: "Allocation refusal predicate: existing production + needs egress (declared hosts, or keeps a database, whose backups need egress) + no allocation entry -> refuse naming records render; a stateless no-grant instance is legitimately absent and must not refuse. If a render still omits a required entry, that is a render bug the refusal names -> reviewer verdict 1 adopted"
+  - at: 2026-12-02T11:47:20.977Z
+    commit: 49a27f636f1e
+    text: "Operator clarified: existing production + needs egress (declared hosts or database backups) + no allocation entry => refuse and name records render. Stateless production without grants may legitimately have no entry. A render that still omits a needed entry is a bug, not a promotion fallback."
+  - at: 2026-12-02T11:58:52.911Z
+    commit: 49a27f636f1e
+    text: "Volume-size boundary: 170 delivers --volume-size in record-mode CLI only and keeps its --open-pr refusal (refused by name with a note that the console path comes with the reviewed-target change), refusing it where staging already states a size or no size is needed; task 171 removes that refusal and carries the input through page/form/job/PromoteStep -> CLI record mode keeps the input, console transport is 171's"
+  - at: 2026-12-02T12:01:04.705Z
+    commit: 49a27f636f1e
+    text: Operator confirmed --volume-size is record-mode CLI only in 170. 171 owns page/form/job/PromoteStep transport and must remove the single named --open-pr volume-size refusal when it tests that transport end to end; reuse the meaning in PromoteDeclaration rather than duplicate it. Refuse size overrides when staging states a size, or when production needs no volume, naming each reason.
+  - at: 2026-12-02T12:01:20.617Z
+    commit: 49a27f636f1e
+    text: "released: went over its 3,000,000-token usage budget (workflow budget reached) with the worktree dirty and the task claimed"
+  - at: 2026-12-02T12:07:37.208Z
+    commit: 49a27f636f1e
+    text: "done: Delivery derives first-production egress from the prospective tree before compilation, preserves ports and adds backup grants. Record CLI --volume-size supplies an unsized claim's production size once. Existing production needing egress refuses a missing allocation with records render guidance. Focused, architecture, full v2 and docs checks pass; no live verification."
+  - at: 2026-12-02T12:07:37.208Z
+    commit: 49a27f636f1e
+    text: "followup: report: Validation: baseline go test ./delivery/... ./cmd/swhurl-v2 -run 'Test(Promot|FirstProduction|StartProduction)' -count=1 passed, then new tests demonstrated lost first-production egress and missing existing-allocation acceptance before the fix. Final focused tests, go test ./archtest -count=1, make check-v2 (gofmt, vet, all Go tests, 186 platform and 27 template rendered files with zero differences), make check-docs and git diff --check passed. One full-check attempt hit the 120-second tool timeout; retry passed (log /tmp/task-170-check-v2-retry.log)."
+  - at: 2026-12-02T12:07:37.208Z
+    commit: 49a27f636f1e
+    text: "followup: report: Removed first production's reliance on an already-rendered production allocation and replaced the unconditional unsized-claim refusal with a validated explicit size. No files, data, production settings, identities or staging records were deleted; no dependencies, profile defaults or guardrail relaxations were added. Public API snapshot deliberately records VolumeSize and OtherEgress inputs plus updated StartProduction/PromoteFirstIn signatures; declared-step binding includes promotion's allocation read."
+  - at: 2026-12-02T12:07:37.208Z
+    commit: 49a27f636f1e
+    text: "followup: report: Tests cover declared egress and database backups before compilation, canonical allocation discovery and whole-tree port reservation, malformed/unreadable/unsupported/colliding allocations with no writes or encryption, stateless existing production without grants, database no-op allocation refusal, size persistence/reuse, invalid/overflow/empty sizes, inapplicable sizes, existing-production resize refusal and explicit review refusal before I/O. Test it yourself (run with !): cd v2 && go test ./delivery/... ./cmd/swhurl-v2 -run 'Test(Promot|FirstProduction)' -count=1"
+  - at: 2026-12-02T12:07:37.208Z
+    commit: 49a27f636f1e
+    text: "followup: report: Next dependency is task 171: carry volume-size through page/form/job/PromoteStep, reuse its meaning from PromoteDeclaration, then remove the single named --open-pr refusal in runWith and test console/review end to end. Shared allocation/proxy files remain owned by records render; direct first-promotion CLI help names that required next step before committing. Task 172 retains release-side classification; task 174 retains dated current-state evidence and hand-written app/console docs."
+  - at: 2026-12-02T12:07:37.208Z
+    commit: 49a27f636f1e
+    text: "followup: report: Updated only the Go workstream row, delivery capability row/evidence and accurate Uncommitted v2 marker; docs/api.md changes only its generated region. Nothing was applied, committed or verified live. Console/review volume-size transport, browser/OAuth/GitHub effects and the live promotion gate remain unverified; changes are left uncommitted for review."
+  - at: 2026-12-02T12:11:29.909Z
+    commit: 49a27f636f1e
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8V90XA6HAASMFN18KB9J1H8/task-170","branch":"dsa/01M8V90XA6HAASMFN18KB9J1H8/task-170","base":"main","onto":"49a27f636f1e5c7bffbc44dd722b35f615f23aa6","start":"49a27f636f1e5c7bffbc44dd722b35f615f23aa6","tree":"6d464e0b22b9dbdb87eda958005dbdff2c33ba20"}'

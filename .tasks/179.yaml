@@ -1,0 +1,27 @@
+id: 179
+title: State --volume-size for both promotion modes
+state: done
+scope:
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/main_test.go
+checks:
+  - "! grep -q 'record mode only' v2/cmd/swhurl-v2/main.go"
+  - cd v2 && go test -count=1 ./cmd/swhurl-v2 -run TestUsageNamesEveryCommand
+after: []
+reason: null
+notes:
+  - at: 2026-12-02T17:39:32.627Z
+    commit: 7622a699e618
+    text: "done: Updated promotion help to show --volume-size in record and review modes and removed the stale record-only restriction. Added regression checks for both promotion synopses and stale guidance. Targeted tests and make check-v2 passed. No live changes; live promotion not exercised."
+  - at: 2026-12-02T17:39:32.627Z
+    commit: 7622a699e618
+    text: "followup: report: Validation passed: git diff --check; ! grep -q 'record mode only' v2/cmd/swhurl-v2/main.go; cd v2 && go test -count=1 ./cmd/swhurl-v2 -run 'TestUsageNamesEveryCommand|TestPromote.*VolumeSize|TestCLI$'; make check-v2 (gofmt, vet, all Go tests, rendered checks: 186 platform and 27 fixture files, zero differences)."
+  - at: 2026-12-02T17:39:32.627Z
+    commit: 7622a699e618
+    text: "followup: report: Delivery capability: CLI help now matches the existing review and record behavior. Deleted only stale help wording; no runtime paths or files deleted. Changes remain uncommitted in the two scoped files. docs/v2-status.md and docs/workstreams.md unchanged because outside task scope; no live acceptance claimed. Next dependency: review the help/test diff. Full make check and live operations were not run; no new runtime risk introduced."
+  - at: 2026-12-02T17:42:43.723Z
+    commit: 7622a699e618
+    text: "Post-completion guardrail run reported TestStalledNotifyAPICallsReleaseDeliveryAndAllowHealthyRequests/client_timeout returning 503 on the healthy request. Inspected notify_kube_test.go: the same 100ms client timeout is used for the deliberately stalled call and subsequent healthy TLS/API calls. No failure reproduced: cd v2 && go test -count=20 ./cmd/swhurl-v2 -run '^TestStalledNotifyAPICallsReleaseDeliveryAndAllowHealthyRequests$' passed, then make check-v2 passed in full (186 platform + 27 fixture render files, zero differences). Timing sensitivity is a candidate explanation, not proven. No timeout, baseline or outside-scope code changed; intermittent failure remains a risk."
+  - at: 2026-12-02T17:44:19.532Z
+    commit: 11565758cfd0
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VWZ86SVVQR2N9FZZYXH5M4/task-179","branch":"dsa/01M8VWZ86SVVQR2N9FZZYXH5M4/task-179","base":"main","onto":"11565758cfd07beca8f8092ba3bce90f86f07461","start":"7622a699e618962cb44c106c0541c956f25865af","tree":"299ab8c3955b2ecf5c2b2a6d0c3382df189fe0d4"}'

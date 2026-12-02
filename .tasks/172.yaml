@@ -1,0 +1,40 @@
+id: 172
+title: State promotion's facts as one table
+state: done
+scope:
+  - v2/delivery/rules/productionfacts.go
+  - v2/delivery/rules/productionfacts_test.go
+  - v2/archtest/api.txt
+checks:
+  - cd v2 && go test ./delivery/rules -run TestProductionFacts -count=1
+  - cd v2 && go test ./archtest -count=1
+  - make check-v2
+after:
+  - 170
+  - 171
+reason: null
+notes:
+  - at: 2026-12-02T11:42:40.165Z
+    commit: 49a27f636f1e
+    text: "Operator decision: classify every release leaf with its own row (most say replaced), so a future refusal-worthy release fact cannot be forgotten; no blanket default for the release side."
+  - at: 2026-12-02T12:34:01.377Z
+    commit: d73b5e78241a
+    text: "Table contract: descriptive + exhaustive + exported ProductionFacts, one row per instance/release leaf, reflection coverage, execution unchanged (approved plan, not a policy engine). Every row must be derived from real StartProduction/SelectPromotion behaviour in tests (set the fact, run the rule, assert the claimed treatment), so a row the code contradicts fails a test; unexercisable rows state why. Every release leaf gets its own row with no blanket default; wording short enough for docs/apps.md to carry it verbatim under task 173's drift check."
+  - at: 2026-12-02T12:40:32.554Z
+    commit: d73b5e78241a
+    text: "done: Added descriptive exported ProductionFacts: all 34 instance/release JSON leaves, first/later production treatment, storage and fresh identity, and volume UID refusal. Tests derive claims from real rules and enforce schema coverage; promotion execution unchanged. Task checks pass; offline only, no live/browser verification."
+  - at: 2026-12-02T12:40:32.554Z
+    commit: d73b5e78241a
+    text: "followup: report: Validation: baseline cd v2 && go test ./delivery/rules -count=1 passed; go test ./delivery/rules -run TestProductionFacts -count=1 passed; go test ./archtest -count=1 passed. tk done runs both targeted checks and make check-v2. git diff --check passed. API snapshot regenerated with go test ./archtest -run TestPublicAPI -update."
+  - at: 2026-12-02T12:40:32.554Z
+    commit: d73b5e78241a
+    text: "followup: report: Three Go-overlay mutation checks failed as expected: false retained-memory treatment, omitted volume UID refusal, and missing release.description row. Unmodified tests pass. Fixed-value/empty-only fields and StartProduction's opaque release reference have one-line explanations; invalid release alternatives and mismatched identity/application are tested."
+  - at: 2026-12-02T12:40:32.554Z
+    commit: d73b5e78241a
+    text: "followup: report: ProductionFacts is exported data, following the existing catalogue pattern, not a new capability function or policy engine. The initial function form failed declared-steps; changing it to data resolved that check without exceptions or scope expansion. Added two files and two API snapshot entries; deleted nothing. Changes remain uncommitted."
+  - at: 2026-12-02T12:40:32.554Z
+    commit: d73b5e78241a
+    text: "followup: report: Delivery advanced offline with one exhaustive, behavior-checked facts table. StartProduction/SelectPromotion and live state are unchanged. docs/v2-status.md and workstream pages were intentionally untouched under the three-file scope; task 173 is the next dependency for the verbatim apps documentation table and drift check. No dependency or operator-facing workflow changes."
+  - at: 2026-12-02T12:43:09.845Z
+    commit: d73b5e78241a
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8VBVA3VPBWNCHFQPV7BRRFY/task-172","branch":"dsa/01M8VBVA3VPBWNCHFQPV7BRRFY/task-172","base":"main","onto":"d73b5e78241a36209e589d8c19ad094edb6505f8","start":"d73b5e78241a36209e589d8c19ad094edb6505f8","tree":"1b5ffa1071de7dbb339c0ccfd8f9b37a8b51cfaf"}'

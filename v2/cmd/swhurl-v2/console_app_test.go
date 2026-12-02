@@ -356,25 +356,53 @@ func TestPromotionFirstProductionPage(t *testing.T) {
 	staging := pages.AppRow{Instance: pages.Instance{App: "web", Env: "staging"},
 		Inventory: &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: "sha256:a"}},
 		Report:    &pages.Report{Promotion: pages.Promotion{Ready: true}}}
-	tree := map[string][]byte{"v2-records/web/staging/instance.json": []byte(`{"schemaVersion":1,"application":"web","environment":"staging",
+	record := []byte(`{"schemaVersion":1,"application":"web","environment":"staging",
 "release":"rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5",
-"configuration":{"replicas":1,"memoryMiB":128},"grants":{"exposure":"private"},"bindings":{}}`)}
-	review, problem := console.PromotionReview("web", []pages.AppRow{staging}, tree)
-	if problem != "" {
-		t.Fatal(problem)
-	}
-	data := promotionData{shell: fixtureShell("/apps/web/staging/promotion", "Promote web"), PromotionPage: pages.PromotionPage{App: "web", Review: &review}}
-	var rendered bytes.Buffer
-	if err := server.templates["promotion.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
+"configuration":{"replicas":1,"memoryMiB":128},"grants":{"exposure":"private"},"bindings":{}}`)
+	instance, err := kernel.DecodeInstance(record)
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="image" value="ghcr.io/o/web@sha256:a"`, `name="target-revision" value=""`, `name="volume-size"`, html.EscapeString(review.VolumeSizeHelp)} {
-		if !strings.Contains(rendered.String(), want) {
-			t.Errorf("first production page lacks %q", want)
-		}
-	}
-	if strings.Contains(rendered.String(), " disabled") {
-		t.Fatal("first promotion button disabled")
+	for _, tc := range []struct {
+		name      string
+		storage   kernel.Storage
+		message   string
+		needsSize bool
+	}{
+		{"no volume", kernel.Storage{}, "Production keeps no volume", false},
+		{"stated size", kernel.Storage{SizeMiB: 512}, "Production volume size: 512 MiB", false},
+		{"unsized migrated claim", kernel.Storage{ClaimName: "staging-data"}, "Production volume size (MiB)", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			instance.Storage = tc.storage
+			body, err := json.Marshal(instance)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree := map[string][]byte{"v2-records/web/staging/instance.json": body}
+			review, problem := console.PromotionReview("web", []pages.AppRow{staging}, tree)
+			if problem != "" {
+				t.Fatal(problem)
+			}
+			data := promotionData{shell: fixtureShell("/apps/web/staging/promotion", "Promote web"), PromotionPage: pages.PromotionPage{App: "web", Review: &review}}
+			var rendered bytes.Buffer
+			if err := server.templates["promotion.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="image" value="ghcr.io/o/web@sha256:a"`, `name="target-revision" value=""`, tc.message} {
+				if !strings.Contains(rendered.String(), want) {
+					t.Errorf("first production page lacks %q", want)
+				}
+			}
+			for _, field := range []string{`name="volume-size"`, `id="volume-size-help"`, html.EscapeString(review.VolumeSizeHelp)} {
+				if strings.Contains(rendered.String(), field) != tc.needsSize {
+					t.Errorf("presence of %q should be %t", field, tc.needsSize)
+				}
+			}
+			if strings.Contains(rendered.String(), " disabled") {
+				t.Fatal("first promotion button disabled")
+			}
+		})
 	}
 }
 

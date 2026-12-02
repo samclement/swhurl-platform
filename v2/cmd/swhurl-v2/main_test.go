@@ -193,9 +193,19 @@ func TestUsageNamesEveryCommand(t *testing.T) {
 			t.Errorf("usage has no line for %s", command)
 		}
 	}
-	for _, stale := range []string{"change remains for composite requests", "console routes/jobs are unchanged"} {
+	for _, stale := range []string{"change remains for composite requests", "console routes/jobs are unchanged", "record mode only"} {
 		if strings.Contains(usage, stale) {
 			t.Errorf("usage contains stale review guidance: %s", stale)
+		}
+	}
+	for _, want := range []string{
+		"  swhurl-v2 promote --app APPLICATION --env staging --image REPOSITORY@sha256:DIGEST --open-pr \\\n" +
+			"      --requested-by IDENTITY [--volume-size MIB] [--repository OWNER/REPO] [--expect COMMIT] [--dry-run]\n",
+		"  swhurl-v2 promote --records DIR --app APPLICATION --env prod --profile PROFILE.json [--expect REVISION] [--volume-size MIB] \\\n" +
+			"      --out DIR [--calls CALLS.json] [--egress EGRESS.json]\n",
+	} {
+		if !strings.Contains(usage, want) {
+			t.Errorf("usage missing promote synopsis:\n%s", want)
 		}
 	}
 

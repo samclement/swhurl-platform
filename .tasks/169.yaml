@@ -1,0 +1,38 @@
+id: 169
+title: Document the first promotion and record its evidence
+state: done
+scope:
+  - docs/apps.md
+  - docs/console.md
+  - docs/api.md
+  - docs/commands.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - cd v2 && go run ./cmd/swhurl-v2 api --write ../docs/api.md
+  - make check-docs
+  - make check
+  - make check-v2
+after:
+  - 168
+reason: null
+notes:
+  - at: 2026-12-02T08:02:32.631Z
+    commit: a4120a8fcc39
+    text: "done: Documented first-production promotion across apps, console, API and commands; regenerated the declaration, removed stale unavailable/deferred claims, and updated v2/workstream status with dated offline evidence. Targeted tests and all declared checks passed. No live PR, deployment, browser or real first-production SOPS run verified."
+  - at: 2026-12-02T08:02:32.631Z
+    commit: a4120a8fcc39
+    text: "followup: report: Validation: cd v2 && go test ./delivery/rules ./delivery ./console ./cmd/swhurl-v2 -run 'Test(StartProduction|Promot)' -count=1 passed all four packages. API --write regeneration was byte-identical on repeat. make check-docs passed with zero errors/warnings; make check passed links, policy, lint, rendered entrypoints and 98 codegraph tests; make check-v2 passed gofmt, vet, all Go tests and render comparisons (186 platform / 27 fixture files, zero differences). git diff --check passed."
+  - at: 2026-12-02T08:02:32.631Z
+    commit: a4120a8fcc39
+    text: "followup: report: Delivery and console documentation now distinguishes absent production creation from malformed/unreadable records and disappeared reviewed production. It names the copied staging configuration, exposure, calls/allows, subscriptions and egress, fresh encrypted broker identity, independent empty sized storage, claim-only refusal, JSON before:null, reviewed image pin and existing-production revision guard. Removed obsolete first-production deferral and host-entry/setup claims; no runtime code or dependencies changed."
+  - at: 2026-12-02T08:02:32.631Z
+    commit: a4120a8fcc39
+    text: "followup: report: docs/v2-status.md delivery row and both affected docs/workstreams.md rows now link the new 2 December offline evidence in docs/current-state.md. No live state, credential or retained data changed. Next dependency: operator-named target/digest, impact and separate approvals for the existing-production T6 live promotion gate, which remains unexercised. Offline test-it-yourself command is in docs/apps.md under Promote to production."
+  - at: 2026-12-02T08:02:32.631Z
+    commit: a4120a8fcc39
+    text: "followup: report: Skipped live GitHub publication, signed-in browser flows, production rollout and a real first-production SOPS run. First database production still requires an appropriate supplied backup/egress allocation; staging claim data is never copied. Changes remain uncommitted for review."
+  - at: 2026-12-02T08:04:30.588Z
+    commit: a4120a8fcc39
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M8TVZCNZE570507EWVC55WW1/task-169","branch":"dsa/01M8TVZCNZE570507EWVC55WW1/task-169","base":"main","onto":"a4120a8fcc3935640563e5f422b6bf42685dfe74","start":"a4120a8fcc3935640563e5f422b6bf42685dfe74","tree":"f158448622ffee977e268cba638df28dc857586c"}'

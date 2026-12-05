@@ -1,0 +1,1 @@
+{"apiVersion":"jetstream.nats.io/v1beta2","kind":"Consumer","metadata":{"name":"demo-orders-created","namespace":"test-02-prod"},"spec":{"ackPolicy":"explicit","ackWait":"30s","deliverPolicy":"all","durableName":"test-02_created","filterSubject":"prod.demo-orders.created","maxDeliver":5,"streamName":"prod-demo-orders"}}

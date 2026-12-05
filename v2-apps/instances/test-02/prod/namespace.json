@@ -1,0 +1,1 @@
+{"apiVersion":"v1","kind":"Namespace","metadata":{"labels":{"platform.swhurl.com/app":"test-02","platform.swhurl.com/environment":"prod","platform.swhurl.com/exposure":"private","platform.swhurl.com/managed":"true","platform.swhurl.com/team":"payments"},"name":"test-02-prod"}}

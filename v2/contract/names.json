@@ -59,7 +59,7 @@
     {
       "name": "SWHURL_AUTH_ISSUER_FILE",
       "surface": "env",
-      "meaning": "Path of the token issuer, mounted from the platform's swhurl-auth ConfigMap",
+      "meaning": "Path of the token issuer, mounted from the instance's swhurl-auth ConfigMap",
       "availability": "A callee (v2-rendered)"
     },
     {

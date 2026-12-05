@@ -112,7 +112,10 @@ func Complete(path Path, documents []Document) error {
 			namespaces = append(namespaces, document.Name)
 		}
 	}
-	return namespacesMatch(path, documents, namespaces)
+	if err := namespacesMatch(path, documents, namespaces); err != nil {
+		return err
+	}
+	return authMountsMatch(path, documents, namespaces)
 }
 
 // namespacesMatch checks membership only after every Namespace has been collected, regardless of render order.

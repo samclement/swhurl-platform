@@ -273,7 +273,7 @@ func platformSigning(e SigningEvidence) []PlatformEntry {
 	if e.Unread != "" {
 		return []PlatformEntry{bad("cannot read the cluster's token issuer or signing keys (kubectl get --raw /openid/v1/jwks)")}
 	}
-	const advice = "so apps refuse every call between them: put the cluster's key set in its auth block and render platform/auth from it"
+	const advice = "so apps refuse every call between them: put the cluster's key set in its auth block and re-render the instances from it"
 	var stated any
 	if e.Unstated != "" || json.Unmarshal([]byte(e.StatedKeys), &stated) != nil {
 		return []PlatformEntry{bad(CheckoutProfile + " states no signing keys, " + advice)}
@@ -293,7 +293,7 @@ func platformSigning(e SigningEvidence) []PlatformEntry {
 		return append(entries, ok("token issuer is "+e.Issuer))
 	}
 	return append(entries, bad(fmt.Sprintf("token issuer is %s, but the profile states %s, so apps refuse every call "+
-		"between them: fix its auth.issuer and render platform/auth from it (docs/operations.md#signing-keys)",
+		"between them: fix its auth.issuer and re-render the instances from it (docs/operations.md#signing-keys)",
 		e.Issuer, e.StatedIssuer)))
 }
 

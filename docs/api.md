@@ -300,7 +300,7 @@ Preconditions, refusals and results retain the owning capability's wording.
 | BothEnvs | false |
 | Preconditions | who asked: the signed-in identity, or --requested-by<br>a GitHub repository and token to open the pull request with |
 | Refusals | an environment Envs does not list (the change&#39;s environment check)<br>any stated flag, the first by name (the console&#39;s flag check)<br>called_by or subscribed_by: another instance still calls it or receives its events (apps&#39; remove) |
-| Result | a pull request whose commit deletes the instance&#39;s records and files and renders what the rest derive |
+| Result | a pull request whose commit deletes the instance&#39;s records and compiled folder (including its auth ConfigMap), removes its unit and renders what the rest derive |
 | Effects | review |
 | Surfaces | cli<br>console |
 

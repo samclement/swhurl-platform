@@ -233,7 +233,7 @@ func TestSigningKeys(t *testing.T) {
 		{"and its issuer", unchanged, CheckOK, "token issuer is " + issuer},
 		{"rotated keys fail", func(s *ScopeEvidence) { s.Signing.Keys = []byte(`{"keys":[{"kid":"rotated"}]}`) },
 			CheckBad, "v2/testdata/profile.json does not state the cluster's signing key set, so apps refuse every call between them: " +
-				"put the cluster's key set in its auth block and render platform/auth from it (docs/operations.md#signing-keys)"},
+				"put the cluster's key set in its auth block and re-render the instances from it (docs/operations.md#signing-keys)"},
 		{"another issuer fails", func(s *ScopeEvidence) { s.Signing.Issuer = "https://elsewhere" },
 			CheckBad, "token issuer is https://elsewhere, but the profile states " + issuer},
 		{"a failed read fails", func(s *ScopeEvidence) { s.Signing = SigningEvidence{Unread: observe.ReasonForbidden} },

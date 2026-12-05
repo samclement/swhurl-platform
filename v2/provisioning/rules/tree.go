@@ -146,7 +146,7 @@ func previousAllocation(document []byte) (kernel.EgressDocument, error) {
 }
 
 // platformOf decides the platform's documents from the records: the resolution, the allocation, and the files
-// rendered from them and from the records — the proxy, the auth folder, NATS's users and Reloader's values.
+// rendered from them and from the records — the proxy, NATS's users and Reloader's values.
 func platformOf(pinned snapshot, previous kernel.EgressDocument, profile kernel.PlatformProfile) (Tree, error) {
 	resolution, err := connectivityrules.Resolve(pinned.revision, pinned.instances)
 	if err != nil {
@@ -160,10 +160,6 @@ func platformOf(pinned snapshot, previous kernel.EgressDocument, profile kernel.
 	if err != nil {
 		return Tree{}, err
 	}
-	auth, err := kernel.RenderAuth(namespacesOf(pinned), profile)
-	if err != nil {
-		return Tree{}, err
-	}
 	users, err := renderUsers(pinned, profile)
 	if err != nil {
 		return Tree{}, err
@@ -173,7 +169,7 @@ func platformOf(pinned snapshot, previous kernel.EgressDocument, profile kernel.
 		return Tree{}, err
 	}
 	tree := Tree{Resolution: resolution, Allocation: allocation}
-	for _, set := range []kernel.ResourceSet{proxy, auth, users, reloader} {
+	for _, set := range []kernel.ResourceSet{proxy, users, reloader} {
 		tree.Platform = append(tree.Platform, underPlatform(set)...)
 	}
 	return tree, nil
@@ -186,15 +182,6 @@ func underPlatform(set kernel.ResourceSet) []kernel.File {
 		found = append(found, kernel.File{Path: platformFolder + "/" + file.Path, Document: file.Document})
 	}
 	return found
-}
-
-// namespacesOf is every instance's namespace, for the auth objects each one holds.
-func namespacesOf(pinned snapshot) []string {
-	namespaces := make([]string, 0, len(pinned.instances))
-	for _, instance := range pinned.instances {
-		namespaces = append(namespaces, kernel.NamespaceOf(instance.Application, instance.Environment))
-	}
-	return namespaces
 }
 
 // renderUsers is the broker's user list for the records. The two service identities are the platform's own published

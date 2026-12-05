@@ -10,8 +10,6 @@ const (
 	ConsoleAppsRoot = "v2-apps/instances"
 	// ConsoleUnitsRoot is the folder Flux applies an instance from.
 	ConsoleUnitsRoot = "clusters/home"
-	// ConsoleAuthFolder is the folder v2 renders the platform's signing keys into, one ConfigMap per namespace.
-	ConsoleAuthFolder = "platform/auth"
 	// ConsoleCallsFile is the resolution every instance's declarations are decided in.
 	ConsoleCallsFile = ConsoleRecordsRoot + "/calls.json"
 	// ConsoleEgressFile is the allocation the proxy's port and the instance's grants are decided in.

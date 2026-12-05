@@ -35,4 +35,16 @@ func TestRenderPathChecksNamespacesWithoutReorderingOutput(t *testing.T) {
 	if got != "" || !errors.As(err, &finding) || !strings.Contains(err.Error(), "ConfigMap settings") || !strings.Contains(err.Error(), "flux-system") {
 		t.Fatalf("foreign namespace: %q, %v; want a namespace finding and no output", got, err)
 	}
+	mount := "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata: {name: app, namespace: app-staging}\nspec:\n  values:\n    persistence:\n      auth: {type: configMap, name: swhurl-auth}\n"
+	callee := rendered + "---\n" + mount
+	got, err = orchestration.RenderPath("/repo", reader, manifests.YAML{}, read, "instances/app/staging", []byte(callee))
+	if got != "" || !errors.As(err, &finding) || !strings.Contains(err.Error(), "swhurl-auth") {
+		t.Fatalf("missing auth: %q, %v; want an auth finding and no output", got, err)
+	}
+	callee += "---\napiVersion: v1\nkind: ConfigMap\nmetadata: {name: swhurl-auth, namespace: app-staging}\n"
+	got, err = orchestration.RenderPath("/repo", reader, manifests.YAML{}, read, "instances/app/staging", []byte(callee))
+	if got != callee || err != nil {
+		t.Fatalf("callee: %q, %v; want unchanged kustomize output", got, err)
+	}
+
 }

@@ -112,7 +112,7 @@ func RemoveDeclaration() operations.Declaration {
 			"any stated flag, the first by name (the console's flag check)",
 			"called_by or subscribed_by: another instance still calls it or receives its events (apps' remove)",
 		},
-		Result:   "a pull request whose commit deletes the instance's records and files and renders what the rest derive",
+		Result:   "a pull request whose commit deletes the instance's records and compiled folder (including its auth ConfigMap), removes its unit and renders what the rest derive",
 		Effects:  []string{"review"},
 		Surfaces: []string{"cli", "console"},
 	}

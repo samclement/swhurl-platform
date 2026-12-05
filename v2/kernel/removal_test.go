@@ -12,7 +12,7 @@ import (
 // every name resourcesOf can produce, and nothing else.
 func TestRendered(t *testing.T) {
 	for _, name := range []string{"namespace.json", "helmrelease.json", "resourcequota.json", "networkpolicy.json",
-		"image-repository.json", "image-policy.json", "ingress.json", "callers.json", "stream.json",
+		"image-repository.json", "image-policy.json", "ingress.json", "auth.json", "callers.json", "stream.json",
 		"consumer-orders-created.json", "backup-secret.json", "backup-cronjob.json", "backup-networkpolicy.json",
 		"kustomization.yaml"} {
 		if !kernel.Rendered(name) {
@@ -84,30 +84,6 @@ func TestWithEntries(t *testing.T) {
 
 // A rendered kustomization is JSON: dropping a resource is dropping it from the list, and every other byte of meaning is
 // kept — the answer is what the renderer would write for the folder without it.
-func TestWithoutResource(t *testing.T) {
-	document := []byte(`{"apiVersion":"kustomize.config.k8s.io/v1beta1","kind":"Kustomization",` +
-		`"resources":["swhurl-auth-a-staging.json","swhurl-auth-a-prod.json"]}`)
-	edited, removed, err := kernel.WithoutResource(document, "swhurl-auth-a-staging.json")
-	if err != nil || !removed {
-		t.Fatalf("dropping a resource: %v, %v", removed, err)
-	}
-	want := `{"apiVersion":"kustomize.config.k8s.io/v1beta1","kind":"Kustomization",` +
-		`"resources":["swhurl-auth-a-prod.json"]}`
-	if string(edited) != want {
-		t.Errorf("the edit is\n%s\nwant\n%s", edited, want)
-	}
-	if _, removed, err := kernel.WithoutResource(edited, "swhurl-auth-a-staging.json"); err != nil || removed {
-		t.Error("a resource that is not listed was reported as removed")
-	}
-	twice := []byte(`{"kind":"Kustomization","resources":["a.json","a.json"]}`)
-	if _, _, err := kernel.WithoutResource(twice, "a.json"); err == nil {
-		t.Error("a doubled resource was accepted")
-	}
-	if _, _, err := kernel.WithoutResource([]byte("resources:\n"), "a.json"); err == nil {
-		t.Error("a YAML document was accepted as a rendered one")
-	}
-}
-
 // An instance's places are one convention: the compiled folder under the delivery root and the unit under the unit root.
 func TestInstancePaths(t *testing.T) {
 	data, err := os.ReadFile("../testdata/profile.json")

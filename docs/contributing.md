@@ -45,16 +45,22 @@ CI sets `REQUIRE_HELM=1` for v2 so its Helm-based tests cannot silently skip; it
 
 After Flux substitution, `check-repo --rendered PATH` validates document completeness and keeps explicit
 `metadata.namespace` values within the `v1` Namespaces that folder creates. It collects all Namespace names
-before checking membership, so Kustomize's output order is preserved. Folders creating no Namespace and
+before checking membership: the verdict is order-independent, and the documents remain in Kustomize's own order. Folders creating no Namespace and
 objects without an explicit namespace are allowed; this is not Kubernetes scope discovery or schema validation.
 
 The only cross-namespace exception is `image.toolkit.fluxcd.io` ImageRepository and ImagePolicy objects in
 `flux-system`: image automation needs them there even though they remain resources of the instance folder.
 A ConfigMap or any other kind outside the folder's Namespaces fails with the render path, kind, name and namespace.
 
+In a folder creating Namespaces, a HelmRelease mounts `swhurl-auth` if and only if that namespace's
+`ConfigMap/swhurl-auth` is present in the same rendered folder. Missing keys and unmounted key ConfigMaps
+fail with the folder path and namespace. This checks app-template `values.persistence` ConfigMap mounts;
+it does not infer pod volumes from arbitrary charts. Folders creating no Namespace (including the frozen
+legacy `platform/auth`) are exempt during the ownership handoff.
+
 **Test it yourself — run with `!`:** `make check-repo` renders and validates every active folder offline;
 `(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go test ./checkrepo -count=1)`
-exercises namespace-first/last ordering, the image-automation exception and refusal paths.
+exercises namespace-first/last ordering, the image-automation exception, auth mount/ConfigMap matching and refusal paths.
 
 ## Operator tooling
 

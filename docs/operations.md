@@ -137,29 +137,34 @@ Look for a recent successful job and both reserved names reported up to date or 
 
 ### Signing keys
 
-**Handoff hold:** `platform-auth` is suspended in Git. The rotation procedure below renders files but
-cannot deliver new keys through that unit while it is suspended. Existing ConfigMaps remain; new namespaces
-will not receive their keys from it. Do not rotate keys or rely on a new callee until a replacement owner is
-verified via the [read-only handoff check](#auth-ownership-handoff). This change does not introduce one.
+**Handoff hold:** the legacy `platform-auth` unit is suspended and its folder is frozen. The renderer now
+puts signing keys in each callee's instance folder; this is an offline delivery change, not proof of live
+adoption. Do not rotate keys or rely on a new callee until its replacement owner is verified via the
+[read-only handoff check](#auth-ownership-handoff). Never resume the old unit against a changed folder.
 
-Apps check each other's calls ([calling another app](apps.md#calling-another-app)) against the cluster's public service-account signing keys. They are public keys, not a Secret, and they live in one place: the `auth` block of the platform profile, [`v2/testdata/profile.json`](../v2/testdata/profile.json), from which v2 renders [`platform/auth`](../platform/auth) for every managed namespace. (`apps/signing-keys.json`, v1's copy, is gone: nothing wrote it any more, so a rotation would have left two answers.) k3s creates the key pair once and keeps it, so the profile changes only when the cluster is rebuilt or the key is rotated by hand. Until it follows, every call between apps is refused with 401 while browser access keeps working. `make verify-platform` (section "Call identity") reports the difference; to fix it, read the cluster's key set and put it in the profile's `auth.keys` as one JSON string, then render:
+Apps check each other's calls ([calling another app](apps.md#calling-another-app)) against the cluster's public service-account signing keys. They are public keys, not a Secret, and they live in one place: the `auth` block of the platform profile, [`v2/testdata/profile.json`](../v2/testdata/profile.json), from which v2 renders `v2-apps/instances/<app>/<env>/auth.json` for each callee, owned by its instance unit. (`apps/signing-keys.json`, v1's copy, is gone: nothing wrote it any more, so a rotation would have left two answers.) k3s creates the key pair once and keeps it, so the profile changes only when the cluster is rebuilt or the key is rotated by hand. Until it follows, every call between apps is refused with 401 while browser access keeps working. `make verify-platform` (section "Call identity") reports the difference; to fix it, read the cluster's key set and put it in the profile's `auth.keys` as one JSON string, then render:
 
 ```bash
 kubectl get --raw /openid/v1/jwks          # the key set, and the issuer from /.well-known/openid-configuration
 cd v2 && go run ./cmd/swhurl-v2 records render --records ../v2-records \
      --profile testdata/profile.json --out .. --revision "$(git rev-parse HEAD)"
 cd .. && make check-apps
-git add platform v2/testdata v2-apps && git commit -m "keys: refresh the token signing keys" && git push
+git add v2/testdata v2-apps && git commit -m "keys: refresh the token signing keys" && git push
 ```
 
-The keys render into `platform/auth`, one `swhurl-auth` ConfigMap per managed namespace, from the profile via `swhurl-v2 records render`. The old `platform-auth` unit is frozen with `suspend: true`, its path, inventory, `prune: true` and `deletionPolicy: Orphan` retained; these files are not currently a delivery path for rotations. Once delivery resumes under a verified owner, a v1-rendered callee verifies with them from its environment, which only a new pod reads, so it restarts when Flux
-applies the commit. A v2-rendered callee mounts the keys and its allow-list only as files (`SWHURL_AUTH_KEYS_FILE`,
-`SWHURL_ALLOWED_CALLERS_FILE`) and picks a rotation up in about a minute **without a restart**; its image must be
-built from a template that reads them (TypeScript `v0.2.19`, Kotlin `v0.2.18` on), or it refuses every token.
+The keys render as `ConfigMap/<namespace>/swhurl-auth` in each callee's compiled folder, listed by its
+`kustomization.yaml` and claimed by that instance. A caller-only or unconnected instance gets none.
+One profile change followed by `records render` updates every callee; the separate platform auth renderer
+and its namespace-wide fan-out are gone. The legacy `platform/auth` folder is retained unchanged while
+`platform-auth` is suspended, with its path, inventory, `prune: true` and `deletionPolicy: Orphan` intact.
+A callee mounts the keys and its allow-list as files (`SWHURL_AUTH_KEYS_FILE`, `SWHURL_ALLOWED_CALLERS_FILE`)
+and picks a rotation up in about a minute **without a restart**; its image must read them (templates
+TypeScript `v0.2.19`, Kotlin `v0.2.18` on). Older images also receive ConfigMap environment references,
+which refresh only when the pod restarts; they do not get the file-based rotation guarantee.
 
 ### Auth ownership handoff
 
-The planned move puts each callee's `swhurl-auth` ConfigMap in its own instance folder at
+The renderer puts each callee's `swhurl-auth` ConfigMap in its own instance folder at
 `v2-apps/instances/<app>/<env>/auth.json`, beside `namespace.json`, to be applied by that app's Flux
 Kustomization instead of `platform-auth`. The old unit must be observed suspended **before** adoption. `Orphan` only
 protects resources when the unit is deleted; it does not stop reconciliation-time pruning. Keep the old

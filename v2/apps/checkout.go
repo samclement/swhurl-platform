@@ -170,18 +170,14 @@ func removalIn(checkout files.Checkout, application, environment string) (Remova
 	inputs := RemovalInputs{Instance: record.Instance, Release: record.Release, Calls: [][]byte{calls},
 		Records: folder, AppRecord: appRecord, LastEnvironment: environmentsOf(records, application) == 1,
 		Compiled: kernel.InstanceFolder(application, environment, profile),
-		Unit:     kernel.UnitPath(application, environment, profile),
-		AuthFile: "platform/auth/" + kernel.AuthFileName(kernel.NamespaceOf(application, environment))}
+		Unit:     kernel.UnitPath(application, environment, profile)}
 	return withRegistrations(checkout, inputs)
 }
 
-// withRegistrations reads the two kustomizations a removal edits.
+// withRegistrations reads the unit kustomization a removal edits.
 func withRegistrations(checkout files.Checkout, inputs RemovalInputs) (RemovalInputs, error) {
 	var err error
 	if inputs.UnitRegistration, err = registrationIn(checkout, "clusters/home/kustomization.yaml"); err != nil {
-		return RemovalInputs{}, err
-	}
-	if inputs.AuthRegistration, err = registrationIn(checkout, "platform/auth/kustomization.yaml"); err != nil {
 		return RemovalInputs{}, err
 	}
 	return inputs, nil

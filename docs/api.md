@@ -339,6 +339,7 @@ Preconditions, refusals and results retain the owning capability's wording.
 <!-- END GENERATED API -->
 
 The console's pinned promotion inputs are described in its [read boundary](console.md#read-performance).
+The command package's chart-test YAML reader is verified without Python ([offline evidence](current-state.md#go-chart-tests-decode-yaml-without-python-offline-5-december-2026)); API declarations are unchanged.
 
 ## Operation contract
 

@@ -53,10 +53,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      # Retained Go chart tests call python3 to parse YAML; this is test-only, not a runtime group.
-      - name: Install the Go chart tests' YAML reader
-        run: python3 -m pip install 'PyYAML==6.0.3'
-
       - name: Setup kubectl
         uses: azure/setup-kubectl@v4
         with:

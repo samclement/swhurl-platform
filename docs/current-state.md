@@ -2,6 +2,37 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Auth owner suspension prepared (5 December 2026)
+
+- **Owning capability: provisioning, Flux resource ownership.** Git now declares `platform-auth`
+  suspended in [platform.yaml](../clusters/home/platform.yaml). Its `./platform/auth` path, rendered
+  ConfigMaps, `prune: true` and `deletionPolicy: Orphan` are unchanged. No replacement owner or ownership
+  migration is included. The [operations check](operations.md#auth-ownership-handoff) requires observed
+  suspension before adoption, then new inventory, live Flux ownership labels and unchanged UIDs.
+- **Read-only live baseline:** the documented commands ran successfully. `platform-auth` had
+  `spec.suspend` absent (false), `deletionPolicy: Orphan`, `path: ./platform/auth` and last-applied revision
+  `main@sha1:df06ec32ab3b5fb8f889a88ff1cea8ab56e4da01`; Ready and Healthy were True. Its inventory listed
+  15 `swhurl-auth` ConfigMaps. All 15 live objects carried owner labels `platform-auth` / `flux-system`;
+  no other unit's inventory listed one. This is **not adopted** and does **not** satisfy the suspension
+  prerequisite. Only metadata was printed; no ConfigMap data or Secret values were exposed.
+- **Offline verification:** a parsed-YAML comparison with HEAD proves `spec.suspend: true` is the only
+  semantic unit change, with path/prune/Orphan and every other unit unchanged. The exact documented
+  read-only shell block passed `bash -n` and ran against the cluster. Baseline `make check-repo` passed
+  all 37 render paths. Final `make check`, `make check-repo` (37 render paths and 17 shell syntax checks),
+  `make check-docs` (0 errors/warnings) and `git diff --check` passed. The aggregate check included app
+  render/policy equality, 83 OTel fixtures, lint and 98 codegraph tests. An initial architecture-table
+  check rejected a decorated unit-name cell; keeping the exact name and putting suspension in its
+  description resolved it without changing the checker.
+- **Documentation correction:** with operator approval, only the stale `Uncommitted:` line in
+  [v2 status](v2-status.md) was changed to `none`; task 198's landing had left three committed paths
+  listed there, causing `make check-docs` to fail. The workstream row links this handoff evidence;
+  the existing live-promotion gate is unchanged.
+- **Limits and next gate:** nothing was committed, pushed, reconciled, patched, deleted or rotated.
+  The live old owner remains active until the Git suspension is published and observed. No adoption,
+  UID continuity across adoption, key rotation or app call was live-tested. Once suspended, new namespace
+  copies and key updates are held until a separately verified replacement owner delivers them; do not
+  resume the old unit against a changed or emptied folder.
+
 ## Rendered-folder namespace law offline (5 December 2026)
 
 - **Owning capability: provisioning, rendered-object validation.** `checkrepo.Complete` collects the folder's

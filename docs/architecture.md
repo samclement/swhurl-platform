@@ -80,14 +80,13 @@ flowchart LR
   auth --> console
   base --> nats[platform-nats] --> flags[platform-flags]
   base --> egress[platform-egress]
-  base --> keys[platform-auth]
+  base --> keys["platform-auth (suspended)"]
   traefik[infra-traefik]
   base --> app["app-APP-ENV (one per app instance)"]
   imageauto -. if staging .-> app
   auth -. if signed-in .-> app
   nats -. where NATS exists .-> app
   backup -. if SQLite .-> app
-  keys -. if called .-> app
 ```
 
 | Unit | Owns (path) | Waits for | Inputs |
@@ -103,7 +102,7 @@ flowchart LR
 | `platform-clickstack` | ClickStack release and its Secret | infra-base, clickstack-operators, oauth2-proxy (sign-in middleware) | settings, SOPS |
 | `platform-otel` | Both collectors, the ingestion Secret | infra-base | SOPS |
 | `platform-reloader` | Reloader (`platform/reloader`) | infra-base | |
-| `platform-auth` | The token-verification keys as one `swhurl-auth` ConfigMap in every managed namespace (`platform/auth`, rendered by `swhurl-v2 records render`) | infra-base | |
+| `platform-auth` | **Suspended.** Frozen signing-key inventory (`platform/auth`); existing `swhurl-auth` ConfigMaps are retained, not reconciled. [Handoff check](operations.md#auth-ownership-handoff) | infra-base | |
 | `platform-backup` | The backup jobs' upload-only key (`backup-writer`, in `flux-system` for app units to substitute and in `observability`) and the ClickStack MongoDB backup CronJob (`platform/backup`) | infra-base | SOPS |
 | `platform-alerts` | The ntfy Provider and the infrastructure/source failure Alert, with their SOPS Secret (`platform/alerts`) | infra-base | SOPS |
 | `platform-notify` | The [notify service](services.md#notify-service) with its RBAC, outbox ConfigMap and NetworkPolicy, one SOPS Secret per [notification channel](services.md#notification-channels) (`platform/notify/channels`) and the team routes v2 renders from `v2-records/teams.json` (`platform/notify`). Defined in its own file, `clusters/home/platform-notify.yaml` | infra-base | SOPS |
@@ -121,9 +120,9 @@ Unit definitions: [`clusters/home/flux-system/kustomizations.yaml`](../clusters/
 
 **Deletion.** Every unit prunes what is removed from Git. Deleting a unit *object* differs: shared units use `deletionPolicy: Orphan` and leave their resources running unmanaged; app units keep the default and uninstall. Data is also protected by never-prune annotations (`observability`, persistent app namespaces), operator-created claims that Helm uninstall leaves behind, `Retain` volumes and backups.
 
-**Suspension** stops a unit applying Git changes. The HelmReleases it created keep reconciling unless they are suspended too.
+**Suspension** stops a unit applying Git changes. The HelmReleases it created keep reconciling unless they are suspended too. `platform-auth` is deliberately suspended in Git as preparation for a signing-key ownership handoff; no replacement owner is introduced by the suspension. Until adoption, key changes and new namespace copies are not applied by that unit. Its old inventory is historical evidence, not proof of current ownership. The planned move puts each callee's `swhurl-auth` in `v2-apps/instances/<app>/<env>/auth.json` beside `namespace.json`, applied by its app Flux Kustomization instead of `platform-auth`; after adoption, the three callee ConfigMaps (`demo-orders/prod`, `demo-orders/staging`, `demo-shop/staging`) must keep their UIDs and gain `kustomize.toolkit.fluxcd.io/name=app-<app>-<env>`, while the other 12 keep `platform-auth`.
 
-**Moving a resource between units** without recreating it: make sure the old unit cannot prune (make it `Orphan` in its own commit first; app units are not `Orphan` by default), add the resource unchanged to the new unit, reconcile, confirm the new unit's inventory lists it, then remove it from the old unit in a later commit. The capability split moved 22 resources this way with no recreation ([evidence](current-state.md#pr03-capability-split)). To rename a unit, replace it in one commit once the old one is `Orphan` and the new path renders byte-identically ([evidence](current-state.md#names-and-layout-cleanup-step-4)). Don't suspend a unit through Git for this: the suspend lands as a new revision, and a unit suspended before it is Ready stays not Ready.
+**Moving a resource between units** without recreating it: `deletionPolicy: Orphan` protects resources when the old unit is deleted, not when it reconciles a changed path with `prune: true`. First prevent the old unit from reconciling during the handoff, then add the resource unchanged to the new unit, reconcile, and confirm its inventory, the live ownership labels and unchanged object UID before retiring the old owner. The [auth handoff check](operations.md#auth-ownership-handoff) is read-only; suspension alone is not adoption. The capability split moved 22 resources this way with no recreation ([evidence](current-state.md#pr03-capability-split)). To rename a unit, replace it in one commit once the old one is `Orphan` and the new path renders byte-identically ([evidence](current-state.md#names-and-layout-cleanup-step-4)). A Git suspension lands as a new revision: a unit suspended before it is Ready stays not Ready, and its last-applied revision stops advancing. Check suspension explicitly rather than treating an old Ready condition as proof of a handoff.
 
 ## How changes reach the cluster
 

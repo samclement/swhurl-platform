@@ -1,0 +1,39 @@
+id: 202
+title: "Fix task 200's three review items: stale apps.md auth claim, check-rendered comment, direct first-production preview law"
+state: done
+scope:
+  - docs/apps.md
+  - v2/check-rendered.sh
+  - v2/delivery/**
+  - v2/apps/**
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - git grep -q TestFirstProductionPreviewKeepsCalleeAuth -- v2
+after:
+  - 201
+reason: null
+notes:
+  - at: 2026-12-05T15:53:02.197Z
+    commit: 92dcfedcb9f6
+    text: "Replaces task 201, whose session claimed these fixes but left the worktree identical to main. Required: (1) docs/apps.md:485 must say the callee auth.json path, not that v2 renders platform/auth into every managed namespace; link to operations.md rather than restating; (2) v2/check-rendered.sh:4 comment must stop listing the auth folder (comment only); (3) a direct first-production preview law through delivery.PlanPromotion + the archive filter: a promoted callee keeps <env>/prod/auth.json byte-for-byte, a non-callee has no auth file. Plus only the progress-doc edits make check-docs needs. Verify git status --short is non-empty before tk done and name the paths you changed."
+  - at: 2026-12-05T15:58:24.590Z
+    commit: 92dcfedcb9f6
+    text: "done: Fixed apps.md's auth fan-out claim and check-rendered's stale comment. Added TestFirstProductionPreviewKeepsCalleeAuth through PlanPromotion and FilterTarball: callee auth survives byte-for-byte; a non-callee has none. Updated progress evidence. Offline checks passed; live adoption/promotion unverified. Changes remain uncommitted."
+  - at: 2026-12-05T15:58:24.590Z
+    commit: 92dcfedcb9f6
+    text: "followup: report: Changed paths: docs/apps.md, v2/check-rendered.sh, v2/delivery/preview_test.go, docs/workstreams.md, docs/v2-status.md, docs/current-state.md. pwd and git status --short confirmed all six edits in the task-202 worktree before completion; the new test is staged so the required git grep check sees it."
+  - at: 2026-12-05T15:58:24.590Z
+    commit: 92dcfedcb9f6
+    text: "followup: report: Passed baseline TestPlanPromotionFirstProductionIsOffline; focused go test ./delivery -run 'TestFirstProductionPreviewKeepsCalleeAuth|TestPlanPromotionFirstProductionIsOffline' -count=1 -v; make check-v2; make check; make check-docs; git diff --check and git diff --cached --check; required git grep; shell syntax loop for host/*.sh and tests/fixtures/*.sh. tk done reruns all five registered checks, including make check-repo."
+  - at: 2026-12-05T15:58:24.590Z
+    commit: 92dcfedcb9f6
+    text: "followup: report: Removed only stale prose/comment claims; no runtime code or resources deleted. Delivery's direct first-production preview law is now evidenced in the compiler row of docs/v2-status.md and the workstream registry, with one dated docs/current-state.md entry. Nothing changed live. Next dependency remains separately approved live auth adoption/reconciliation and promotion; no commit, push, PR or live action performed."
+  - at: 2026-12-05T16:03:24.926Z
+    commit: 92dcfedcb9f6
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93EHG07RB4ERP3M96H3KR7Q/task-202","branch":"dsa/01M93EHG07RB4ERP3M96H3KR7Q/task-202","base":"main","onto":"92dcfedcb9f6caa519dcacb79ff91b8c4c4ef510","start":"92dcfedcb9f6caa519dcacb79ff91b8c4c4ef510","tree":"e1205c80945f9f22442067f1c10e87b13029652e"}'

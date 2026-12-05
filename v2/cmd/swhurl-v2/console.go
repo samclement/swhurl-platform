@@ -58,7 +58,7 @@ func realToken(value string) string {
 	return value
 }
 
-// console is the read-only server: it writes nothing, and every read carries the request's deadline.
+// console starts the cluster-connected server, which persists jobs and supports configured mutations.
 func (c cli) console(r request) int {
 	if refusal := consoleRefusal(r); refusal != "" {
 		fmt.Fprintf(c.diagnostic, "invalid: %s\n", refusal)
@@ -276,7 +276,7 @@ func (s *consoleServer) reads() console.Server {
 
 // startJobs gives the server the registry of jobs it runs: the record its pod keeps and this process's own, so a job
 // started here is shown, streamed, and — when this pod is replaced mid-job — called interrupted by the next one. A
-// server with no cluster record (--dev without a kubeconfig, or a test) runs none.
+// server constructed without a cluster data port runs no jobs; the console CLI requires a cluster credential.
 func (s *consoleServer) startJobs(config consoleConfig) {
 	if config.Data == nil {
 		return

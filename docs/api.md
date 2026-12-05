@@ -631,6 +631,10 @@ Console jobs carry the resolved operation. T6 is offline-complete; live promotio
 
 ### T6.9 Console route/job baseline
 
+The console CLI requires exactly one cluster credential (`--kubeconfig` or `--in-cluster`),
+including with `--dev`. It persists jobs and supports configured mutations; only a server
+constructed without a cluster data port runs no jobs ([comment correction evidence](current-state.md#console-credential-and-job-comments-corrected-offline-5-december-2026)).
+
 The console capability's baseline tests pin the existing form routes, proposal resolution,
 job labels, persistence across a console replacement, and all 16 operation IDs and branch
 spellings before ownership moves. App jobs use their operation ID; team jobs retain the labels

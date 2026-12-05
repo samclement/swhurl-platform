@@ -2,6 +2,7 @@ package checkrepo
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -96,8 +97,10 @@ func nextReference(text string) (int, string, int) {
 	}
 }
 
-// Complete is whether each rendered document names its apiVersion, kind and metadata, as Flux needs to apply it.
+// Complete checks each rendered document's apiVersion, kind and metadata, and keeps explicit namespaces within
+// those the folder creates, except the platform's image-automation objects. It never reorders the documents.
 func Complete(path Path, documents []Document) error {
+	var namespaces []string
 	for _, document := range documents {
 		_, version := document.Value["apiVersion"]
 		_, kind := document.Value["kind"]
@@ -105,6 +108,33 @@ func Complete(path Path, documents []Document) error {
 		if document.Value == nil || !version || !kind || !metadata {
 			return &Finding{path.Path + ": rendered document lacks apiVersion, kind or metadata"}
 		}
+		if document.Kind == "Namespace" && document.Value["apiVersion"] == "v1" && document.Name != "" {
+			namespaces = append(namespaces, document.Name)
+		}
+	}
+	return namespacesMatch(path, documents, namespaces)
+}
+
+// namespacesMatch checks membership only after every Namespace has been collected, regardless of render order.
+func namespacesMatch(path Path, documents []Document, namespaces []string) error {
+	if len(namespaces) == 0 {
+		return nil
+	}
+	for _, document := range documents {
+		metadata, _ := document.Value["metadata"].(map[string]any)
+		namespace, _ := metadata["namespace"].(string)
+		if namespace != "" && !slices.Contains(namespaces, namespace) && !imageAutomation(document, namespace) {
+			return &Finding{fmt.Sprintf("%s: %s %s has metadata.namespace %q outside the folder's Namespaces %v",
+				path.Path, document.Kind, document.Name, namespace, namespaces)}
+		}
 	}
 	return nil
+}
+
+// imageAutomation objects live in flux-system by design while still being this folder's resources.
+func imageAutomation(document Document, namespace string) bool {
+	version, _ := document.Value["apiVersion"].(string)
+	group, _, _ := strings.Cut(version, "/")
+	return namespace == "flux-system" && group == "image.toolkit.fluxcd.io" &&
+		(document.Kind == "ImageRepository" || document.Kind == "ImagePolicy")
 }

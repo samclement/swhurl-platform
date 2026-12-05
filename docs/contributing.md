@@ -41,6 +41,21 @@ export PATH="$(go env GOPATH)/bin:$PATH"
 
 CI sets `REQUIRE_HELM=1` for v2 so its Helm-based tests cannot silently skip; it no longer runs every plan-only `DRY_RUN=true` target. `make check-secrets` needs the age key, so it runs locally only.
 
+### Rendered folder namespaces
+
+After Flux substitution, `check-repo --rendered PATH` validates document completeness and keeps explicit
+`metadata.namespace` values within the `v1` Namespaces that folder creates. It collects all Namespace names
+before checking membership, so Kustomize's output order is preserved. Folders creating no Namespace and
+objects without an explicit namespace are allowed; this is not Kubernetes scope discovery or schema validation.
+
+The only cross-namespace exception is `image.toolkit.fluxcd.io` ImageRepository and ImagePolicy objects in
+`flux-system`: image automation needs them there even though they remain resources of the instance folder.
+A ConfigMap or any other kind outside the folder's Namespaces fails with the render path, kind, name and namespace.
+
+**Test it yourself — run with `!`:** `make check-repo` renders and validates every active folder offline;
+`(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go test ./checkrepo -count=1)`
+exercises namespace-first/last ordering, the image-automation exception and refusal paths.
+
 ## Operator tooling
 
 The [API reference](api.md) is generated from the same document as `swhurl-v2 api --json`.

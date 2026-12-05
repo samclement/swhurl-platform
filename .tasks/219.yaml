@@ -1,0 +1,21 @@
+id: 219
+title: Set the v2 status page Uncommitted line to none after the cleanup slices landed
+state: done
+scope:
+  - docs/v2-status.md
+checks:
+  - make check
+  - make check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T22:14:09.094Z
+    commit: abcf19503d83
+    text: 'Post-merge make check on main abcf1950 failed one finding: docs/v2-status.md:5 still says Uncommitted names v2/check-apps.sh, v2/check-rendered.sh, v2/chart.sh, but those landed. Set exactly "Uncommitted: none". Change nothing else on the page and no other file.'
+  - at: 2026-12-05T22:14:40.656Z
+    commit: abcf19503d83
+    text: "done: Changed only docs/v2-status.md line 5 to Uncommitted: none; the named scripts are tracked. Recorded checks: make check, make check-v2, git diff --check. No code or live behavior changed; no commit, push, or live actions. Live promotion remains unverified and is the existing next gate."
+  - at: 2026-12-05T22:17:52.087Z
+    commit: abcf19503d83
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M944B9676PB6XDZ1T22SMS9Z/task-219","branch":"dsa/01M944B9676PB6XDZ1T22SMS9Z/task-219","base":"main","onto":"abcf19503d83b7e5404f57d085b14675c8514d09","start":"abcf19503d83b7e5404f57d085b14675c8514d09","tree":"d480b7844498e18b1a96373ed6f9bf8ad0f5b81b"}'

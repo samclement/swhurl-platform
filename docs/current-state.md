@@ -5,22 +5,27 @@ What has been verified on the live cluster, and when: current facts first, then 
 
 ## Shared auth unit retirement verified live (5 December 2026)
 
-- **Owning capability: provisioning.** Supplied live evidence was verified on 5 December 2026
-  after pushing `927a3307` and running `make flux-reconcile`; no live checks were repeated during
-  this docs-only task. The `platform-auth` Kustomization is `NotFound`.
-- **Object continuity:** all fifteen `swhurl-auth` ConfigMaps still exist with UIDs unchanged from
-  the pre-adoption baseline. The three callees (`demo-orders/prod`, `demo-orders/staging` and
-  `demo-shop/staging`) are owned by `app-<app>-<env>`; the other twelve retain the historical
-  `platform-auth` owner label and are intentional orphans. The [adoption evidence](#auth-adoption-and-shared-unit-retirement-5-december-2026)
-  records the callee UIDs; the [handoff contract](operations.md#auth-ownership-handoff) owns the
-  orphan list and safety rules.
-- **Health evidence:** `make verify-platform` exited 0 with 92 OK and no FAIL/WARN for the retired
-  unit. The dev console Overview read “Everything is healthy - 15 app instances, 35 Flux units,
-  40 health checks”, with no needs-attention item and no `platform-auth` mention. The three callee
-  pods were 1/1 Running with no new restarts.
-- **Limits and next gate:** other cluster objects referencing the unit by name were not checked.
-  Orphan removal was not verified and is not planned. Calls, key rotation and the separately
-  approved live promotion remain unverified; the live-promotion gate is unchanged.
+- **Owning capability: provisioning.** Supplied live evidence from 5 December 2026 covers the
+  shared unit's retirement and the operator-authorised orphan deletion recorded in task 207 at
+  `d7be29d1c8db`. No cluster, Flux or console calls were made during this docs-only task.
+  The `platform-auth` Kustomization is `NotFound`.
+- **Deletion safety:** before deleting the twelve non-callee `swhurl-auth` ConfigMaps, workload
+  references to `swhurl-auth` were checked and were zero in every affected namespace:
+  - `demo-notifier-prod`, `demo-notifier-staging`, `demo-shop-prod`, `demo-shopper-staging`;
+  - `swhurl-try-10-prod`, `swhurl-try-10-staging`, `swhurl-try-30-prod`, `swhurl-try-30-staging`;
+  - `test-01-prod`, `test-01-staging`, `test-02-prod`, `test-02-staging`.
+  All twelve copies were deleted; no unmanaged copies remain.
+- **Object continuity:** only the three callee copies remain (`demo-orders/prod`,
+  `demo-orders/staging` and `demo-shop/staging`), with unchanged UIDs and `app-<app>-<env>` ownership.
+  The [adoption evidence](#auth-adoption-and-shared-unit-retirement-5-december-2026) records their
+  UIDs; [key operations](operations.md#auth-ownership-handoff) owns the handoff contract.
+- **Post-deletion health:** no pod was in `CreateContainerConfigError` and there were no recent
+  restarts. `make verify-platform` exited 0 with 93 OK; `make app-status` reported all three callees
+  current. The console Overview read “Everything is healthy - 15 app instances, 35 Flux units,
+  40 health checks”.
+- **Limits and next gate:** other cluster objects referencing the retired unit by name were not
+  checked. Calls, key rotation and the separately approved live promotion remain unverified;
+  the live-promotion gate is unchanged.
 
 ## Auth adoption and shared unit retirement (5 December 2026)
 
@@ -42,10 +47,11 @@ What has been verified on the live cluster, and when: current facts first, then 
   `make verify-platform` exited 0. The other twelve ConfigMaps retained their old ownership labels.
 - **Offline retirement:** `platform-auth` and the sixteen files under `platform/auth` are removed
   from Git together. The old unit was suspended with `deletionPolicy: Orphan`, so removing the unit
-  preserves live objects rather than pruning them. The three callees stay app-owned; the twelve
-  non-callee copies remain as documented unmanaged orphans. Their canonical namespace list and the
-  prohibition on resuming the old unit to prune are in [key operations](operations.md#auth-ownership-handoff).
-  No orphan deletion or key rotation is part of this change.
+  preserved live objects rather than pruning them. The three callees stay app-owned; the twelve
+  non-callee copies were initially orphaned, then deleted with separate operator approval
+  ([deletion evidence](#shared-auth-unit-retirement-verified-live-5-december-2026)).
+  Never resume the old unit to prune ([key operations](operations.md#auth-ownership-handoff)).
+  Key rotation remains unverified.
 - **Repository law:** `check-repo` compares platform-unit documents' explicit `metadata.namespace`
   with compiled instance Namespace names. [Table tests](../v2/checkrepo/platform_namespaces_test.go)
   cover refusal, allowed platform/cluster-scoped documents, instance-local documents, path boundaries

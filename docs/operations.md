@@ -168,17 +168,12 @@ records the exact UIDs and the offline retirement boundary.
 
 The old shared unit was suspended before adoption and retained `deletionPolicy: Orphan` until its
 removal from Git. Deleting that unit preserves its resources; it does not prune them. Never recreate
-or resume the old unit to prune the emptied folder. The three adopted ConfigMaps remain app-owned;
-the twelve non-callee copies remain as unmanaged orphans, not rendered output and not a second source
-of signing keys. Their namespaces are:
-
-- `demo-notifier-prod`, `demo-notifier-staging`, `demo-shop-prod`, `demo-shopper-staging`;
-- `swhurl-try-10-prod`, `swhurl-try-10-staging`, `swhurl-try-30-prod`, `swhurl-try-30-staging`;
-- `test-01-prod`, `test-01-staging`, `test-02-prod`, `test-02-staging`.
-
-Their historical Flux ownership labels can remain after orphaning; labels alone do not establish an
-active owner. No live objects are deleted by this retirement. Deleting the orphan copies is not part
-of it and requires separate approval. Calls and key rotation remain separate live acceptance gates.
+or resume the old unit to prune the emptied folder. Only the three adopted, app-owned ConfigMaps
+remain, with unchanged UIDs. With separate operator approval on 5 December 2026, the twelve
+non-callee copies were deleted after confirming zero workload references to `swhurl-auth` in each
+affected namespace. No unmanaged copies remain. The [deletion evidence](current-state.md#shared-auth-unit-retirement-verified-live-5-december-2026)
+records the namespace list and post-deletion health checks. Calls and key rotation remain separate
+live acceptance gates.
 
 **Test it yourself — run with `!`** (offline; no cluster access):
 

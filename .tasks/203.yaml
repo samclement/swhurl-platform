@@ -1,0 +1,25 @@
+id: 203
+title: Make docs/v2-status.md validate on a clean main and state the Uncommitted convention where it is checked
+state: done
+scope:
+  - docs/v2-status.md
+  - docs/contributing.md
+checks:
+  - make check-docs
+  - make check
+after:
+  - 202
+reason: null
+notes:
+  - at: 2026-12-05T16:04:39.439Z
+    commit: 7f0c701182b2
+    text: "main 7f0c7011 fails make check only on [BAD] docs/v2-status.md: Uncommitted says v2/, but nothing is uncommitted - the same landing artefact task 199 had to patch. Set the line to none, and record the convention (current-state/workstream progress pages are written for the committed tree, so Uncommitted must be none at commit time) in the page that documents it. Do not weaken the check."
+  - at: 2026-12-05T16:06:35.765Z
+    commit: 7f0c701182b2
+    text: "done: Set docs/v2-status.md Uncommitted to none and documented the committed-tree convention in contributing.md, linking existing checker rules. Reproduced the original check-docs failure; make check-docs, make check and git diff --check now pass. Confirmed both edits with git status --short in this worktree. No live checks or changes; checker unchanged."
+  - at: 2026-12-05T16:06:35.765Z
+    commit: 7f0c701182b2
+    text: "followup: report: Documentation-only correction; removed the stale v2/ pending-work claim, with no code or feature deletions. Next dependency remains the existing operator-approved live promotion gate; no live acceptance is claimed. Changes left uncommitted for review."
+  - at: 2026-12-05T16:08:31.333Z
+    commit: 7f0c701182b2
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93F6QM8WWWY291HD2AC32XC/task-203","branch":"dsa/01M93F6QM8WWWY291HD2AC32XC/task-203","base":"main","onto":"7f0c701182b22bdd25ee7c39e050789e8b4d74a5","start":"7f0c701182b22bdd25ee7c39e050789e8b4d74a5","tree":"a423312f438b0291de8ce8934ac3390ff5950b60"}'

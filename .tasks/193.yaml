@@ -1,0 +1,62 @@
+id: 193
+title: Refuse an image-repository change in an ordinary promotion into existing production
+state: done
+scope:
+  - v2/delivery/rules/promote.go
+  - v2/delivery/rules/promote_test.go
+  - v2/delivery/rules/productionfacts.go
+  - v2/delivery/rules/productionfacts_test.go
+  - v2/delivery/rules/declarations.go
+  - v2/delivery/promote_test.go
+  - v2/testdata/*.json
+  - docs/apps.md
+  - docs/api.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/archtest/api.txt
+checks:
+  - (cd v2 && go test ./delivery/... ./cmd/swhurl-v2 -count=1 -run "Promot|SelectPromotion|ProductionFacts")
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - make check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T06:53:32.203Z
+    commit: 3a8ec6607298
+    text: "Approved: compare the pull repository (registry + path, not tag and not app source repository) only for existing production. Refuse before writes even when digests match. Same-repository new releases and first production still work. Do not build a migration command."
+  - at: 2026-12-05T06:53:33.158Z
+    commit: 3a8ec6607298
+    text: Operator requested an independent reviewer for future approval gates. Conductor must obtain and surface review before asking for any further approval.
+  - at: 2026-12-05T08:06:16.506Z
+    commit: 3a8ec6607298
+    text: 'scope: added ["docs/current-state.md"]; reason: Operator delegated this approval to the independent reviewer, who approved exactly one dated offline evidence entry; no live verification claim.'
+  - at: 2026-12-05T08:06:16.685Z
+    commit: 3a8ec6607298
+    text: "Worker question: add docs/current-state.md or waive the entry? -> Add docs/current-state.md for one dated offline entry, approved by the independent reviewer under delegated authority. Continue; no live verification claim."
+  - at: 2026-12-05T08:11:44.966Z
+    commit: 3a8ec6607298
+    text: 'scope: added ["v2/archtest/api.txt"]; reason: Independent reviewer approved one generated ProductionFacts artifact.image line only; no signatures or guardrails change.'
+  - at: 2026-12-05T08:11:45.144Z
+    commit: 3a8ec6607298
+    text: "Worker question: include the generated API snapshot? -> Yes. Independent reviewer regenerated it in a disposable copy and verified the sole diff is Existing for release.artifact.image from replaced to same repository. Run make check-v2; no other snapshot changes approved."
+  - at: 2026-12-05T08:16:48.739Z
+    commit: 3a8ec6607298
+    text: "done: Delivery now refuses registry/path changes in ordinary promotion into existing production before writes, even for equal digests. Same-repository releases, source-repository changes and first production remain allowed. Added regression tests; aligned promotion facts, declaration, API snapshot and docs. All required checks passed offline. Uncommitted; no publication or live verification."
+  - at: 2026-12-05T08:16:48.739Z
+    commit: 3a8ec6607298
+    text: 'followup: report: Validation: baseline focused tests passed; new registry/path regression tests failed before implementation, then passed. Final (cd v2 && go test ./delivery/... ./cmd/swhurl-v2 -count=1 -run "Promot|SelectPromotion|ProductionFacts"), make check-v2, make check-repo, make check-docs and make check passed. git diff --check passed. Logs: /tmp/task-193-check-v2.log, /tmp/task-193-check-repo.log, /tmp/task-193-check-docs.log, /tmp/task-193-check.log.'
+  - at: 2026-12-05T08:16:48.739Z
+    commit: 3a8ec6607298
+    text: "followup: report: Small reshape: grouped repository and volume-owner invariants in private checkProductionChanges after the new branch exceeded the existing complexity limit; no guardrail limits or error handling weakened. API snapshot update changes exactly ProductionFacts artifact.image Existing treatment from replaced to same repository, as independently approved."
+  - at: 2026-12-05T08:16:48.739Z
+    commit: 3a8ec6607298
+    text: "followup: report: Docs: updated apps promotion contract/table and offline self-test, regenerated docs/api.md, overwrote Delivery's v2 status row and listed uncommitted v2 paths, updated the Go workstream row, and added exactly one dated offline evidence entry to docs/current-state.md. No files or commands deleted; the old documentation allowing a repository change was replaced. No fixtures needed changing."
+  - at: 2026-12-05T08:16:48.739Z
+    commit: 3a8ec6607298
+    text: "followup: report: Not checked: live CLI/console promotion, browser UX or cluster effects; no publication, commits, push, reconciliation or Git surgery. No migration command added. Next dependency: independent review of the uncommitted diff; any future live exercise needs separate operator approval."
+  - at: 2026-12-05T08:18:42.531Z
+    commit: 3a8ec6607298
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M92FNPHK7J0NWSTZRADMJA5H/task-193","branch":"dsa/01M92FNPHK7J0NWSTZRADMJA5H/task-193","base":"main","onto":"3a8ec6607298927a7a78049dada28fada104c2b0","start":"3a8ec6607298927a7a78049dada28fada104c2b0","tree":"4c8bf0c5bebb39e67b9979415fd153b824d3f9c7"}'

@@ -543,6 +543,11 @@ runs/publication, record/render parity, explicit/default base pins
 and refusals. Console promotion now runs the same typed operation in-process with its existing
 route value, stored job action and branch spelling. T6 is offline-complete; live promotion acceptance remains unexercised.
 
+The console now previews the shared delivery production-output plan from its pinned bundle for existing
+production, showing actual before/after documents even for same-image changes; first production remains an
+explicitly incomplete preview ([console review](console.md#promotions)). The reviewed-image and target pins
+above are unchanged; extending them to the full reviewed content is task 197.
+
 ### T6.6 Create review effect
 
 The owning capability is **apps**. `create --open-pr` decodes the existing creation inputs into

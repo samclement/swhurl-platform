@@ -49,10 +49,10 @@
       {{template "envCell" .Staging}}
       {{template "envCell" .Prod}}
       <span class="cell" data-label="Promotion">{{if eq .Comparison "differs"}}<span class="pill attention" title="Staging and production run different images">Images differ</span>
-        {{else if eq .Comparison "same"}}<span class="pill ok" title="Staging and production run the same image">In sync</span>
+        {{else if eq .Comparison "same"}}<span class="pill ok" title="Staging and production run the same image">Same image</span>
         {{else if .Staging.Row}}<span class="pill" title="Not in production yet">Staging only</span>
         {{else}}<span class="muted">—</span>{{end}}</span>
-      <span class="cell act">{{if and .Staging.Row (ne .Comparison "same")}}<a href="{{.PromotionHref}}">Review promotion</a>{{end}}</span>
+      <span class="cell act">{{if .Staging.Row}}<a href="{{.PromotionHref}}">Review promotion</a>{{end}}</span>
     </summary>
     <div class="panel">
       {{template "envPanel" .Staging}}

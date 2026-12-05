@@ -6,7 +6,11 @@ import (
 	"html"
 	"html/template"
 	"net/http"
+	"slices"
 	"strings"
+
+	"github.com/samclement/swhurl-platform/v2/delivery"
+	"github.com/samclement/swhurl-platform/v2/kernel"
 
 	"github.com/samclement/swhurl-platform/v2/console"
 	"github.com/samclement/swhurl-platform/v2/pages"
@@ -135,7 +139,7 @@ func (s *consoleServer) readApp(ctx context.Context, instance pages.Instance, tr
 	return appData{AppPage: page, Changes: changes}, nil
 }
 
-// promotion is staging's image reviewed against production's, or the promotion pull request already open.
+// promotion reviews delivery's production-output plan, or the promotion pull request already open.
 func (s *consoleServer) promotion(w http.ResponseWriter, r *http.Request) {
 	if !readable(w, r) {
 		return
@@ -168,8 +172,51 @@ func (s *consoleServer) promotion(w http.ResponseWriter, r *http.Request) {
 		s.failure(w, r, http.StatusConflict, problem)
 		return
 	}
+	// First production needs a fresh identity (and possibly an operator-chosen size), not invented preview inputs.
+	if review.Outcome != "create" {
+		inputs := promotionInputs(app, tree, review.TargetRevision)
+		plan, err := delivery.PlanPromotion(inputs, "")
+		if err != nil {
+			s.failure(w, r, http.StatusConflict, err.Error())
+			return
+		}
+		review.APIPath, review.PreviousAPIPath = plan.Release.APIPath, plan.Before.APIPath
+		if !plan.Changed {
+			review.Outcome = "same"
+		} else {
+			review.Changes = pages.PromotionChanges(tree, plan.Files, plan.Removed)
+		}
+	}
 	page := promotionData{shell: s.page(r, false), PromotionPage: pages.PromotionPage{App: app, Review: &review}}
 	s.render(w, r, http.StatusOK, "promotion.html", page)
+}
+
+// promotionInputs binds the pinned bundle's documents to the existing delivery operation.
+func promotionInputs(app string, tree map[string][]byte, revision string) delivery.PromoteInputs {
+	inputs := delivery.PromoteInputs{
+		StagingInstance: tree[kernel.InstanceRecordPath(kernel.RecordsRoot, app, "staging")],
+		StagingRelease:  tree[kernel.ReleaseRecordPath(kernel.RecordsRoot, app, "staging")],
+		Instance:        tree[kernel.InstanceRecordPath(kernel.RecordsRoot, app, "prod")],
+		Release:         tree[kernel.ReleaseRecordPath(kernel.RecordsRoot, app, "prod")],
+		App:             tree[kernel.AppRecordPath(kernel.RecordsRoot, app)],
+		Profile:         tree["v2/testdata/profile.json"], Calls: tree[pages.ConsoleCallsFile],
+		Egress: tree[pages.ConsoleEgressFile], Expected: kernel.InstanceRevision(revision),
+	}
+	inputs.Offers = promotionOffers(app, "staging", tree)
+	inputs.ProductionOffers = promotionOffers(app, "prod", tree)
+	return inputs
+}
+
+func promotionOffers(app, env string, tree map[string][]byte) []kernel.File {
+	prefix := kernel.RecordFolder(kernel.RecordsRoot, app, env) + "/offers/"
+	var offers []kernel.File
+	for path, body := range tree {
+		if name, ok := strings.CutPrefix(path, prefix); ok {
+			offers = append(offers, kernel.File{Path: name, Document: body})
+		}
+	}
+	slices.SortFunc(offers, func(a, b kernel.File) int { return strings.Compare(a.Path, b.Path) })
+	return offers
 }
 
 // newApp shows the form that creates an app's repository and opens the pull request that adds it to staging.

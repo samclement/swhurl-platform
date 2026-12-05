@@ -57,11 +57,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           make -s v2-render
-          if [ -z "$(git status --porcelain -- apps platform clusters v2-apps v2-records)" ]; then
+          if [ -z "$(git status --porcelain -- platform clusters v2-apps v2-records)" ]; then
             echo "main is rendered; nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
             echo render=false >> "$GITHUB_OUTPUT"
           else
-            git status --short -- apps platform clusters v2-apps v2-records
+            git status --short -- platform clusters v2-apps v2-records
             echo render=true >> "$GITHUB_OUTPUT"
           fi
 

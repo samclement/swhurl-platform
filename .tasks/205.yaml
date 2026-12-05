@@ -1,0 +1,65 @@
+id: 205
+title: "Remove the five stale platform/auth references the retirement gate found: AGENTS.md, contributing, Makefile, render and validate workflows"
+state: done
+scope:
+  - AGENTS.md
+  - docs/contributing.md
+  - Makefile
+  - .github/workflows/render.yml
+  - .github/workflows/validate.yml
+  - docs/iteration-2-plan.md
+  - docs/v2-deletion-plan.md
+  - docs/v2-status.md
+  - docs/platform-telemetry-status.md
+checks:
+  - make check
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - '! git grep -nE "platform/auth|platform-auth" -- v2 clusters platform docs AGENTS.md Makefile .github ":!docs/current-state.md"'
+after:
+  - 204
+reason: null
+notes:
+  - at: 2026-12-05T17:18:40.379Z
+    commit: 935f7224c229
+    text: "From task 204's gate: AGENTS.md:70 and :84 still claim v2 renders platform/auth into managed namespaces (P1 - tells an operator the retired folder is live); docs/contributing.md:59, Makefile:256, .github/workflows/render.yml:44, .github/workflows/validate.yml:117 still list platform/auth among render outputs (P2). Correct them to the callee instance folder v2-apps/instances/<app>/<env>/auth.json; change nothing else in those files - no new workflow steps, no altered triggers, keep each lesson at its length. Dated current-state evidence lines are the only allowed survivors of the grep."
+  - at: 2026-12-05T17:19:47.718Z
+    commit: 935f7224c229
+    text: "scope: added [\"docs/iteration-2-plan.md\",\"docs/v2-deletion-plan.md\"]; reason: the task's retirement grep covers docs/, so the two stale auth-folder references must be corrected in the same change; reference-level edits only"
+  - at: 2026-12-05T17:19:47.920Z
+    commit: 935f7224c229
+    text: "Two plan docs? -> Approved reference-level only: fix the stale platform/auth statement to the callee instance folder; keep intent, numbering, dates and status wording; mark nothing complete; keep 'still to do' as work and fix only the path."
+  - at: 2026-12-05T17:20:52.582Z
+    commit: 935f7224c229
+    text: "May checks run kubectl? -> The kubectl kustomize rendering the checks invoke is allowed (client-side, no API server). Still banned: any kubectl command that reaches the cluster (get/describe/apply/delete/patch), flux, port-forward, exec, or starting the console."
+  - at: 2026-12-05T17:23:27.397Z
+    commit: 935f7224c229
+    text: "Reference-only implementation is finished and uncommitted in the seven approved files. All eight stale auth-folder occurrences now name each callee's v2-apps/instances/<app>/<env>/auth.json; contributing removes the retired-folder exemption example. Workflow steps/triggers, plan intent/numbering/dates/statuses, runtime code and docs/v2-status.md are unchanged. git status --short confirmed the edits here before tk done. Passed: git diff --check; bash -n for host/*.sh and tests/fixtures/*.sh; make check-v2; make check-repo; exact retirement grep (no matches outside excluded dated evidence). tk done refused: make check and make check-docs exit 2 solely on stale Uncommitted lists in docs/v2-status.md:5 and docs/platform-telemetry-status.md:5, whose listed owned code paths are clean here. Logs: ../../../.tasks/logs/205-1.log and 205-4.log. Next dependency: separately approve/fix those out-of-scope status records, then rerun tk done 205. No checks weakened; no cluster API calls, flux, console startup, live verification/deployment, commits or pushes. Only existing client-side kubectl rendering was permitted and run by checks; no new tests needed for docs/comments-only edits."
+  - at: 2026-12-05T17:23:27.552Z
+    commit: 935f7224c229
+    text: "released: Implementation preserved for review; mandatory make check/check-docs blocked by pre-existing stale Uncommitted lists in two out-of-scope status pages. Their correction needs separate approval; see task note and check logs."
+  - at: 2026-12-05T17:24:16.664Z
+    commit: 935f7224c229
+    text: 'scope: added ["docs/v2-status.md","docs/platform-telemetry-status.md"]; reason: tk done blocks on stale Uncommitted lists in these two progress pages; their owned code paths are clean, so the lines must be set to none (same landing artefact as 199/203)'
+  - at: 2026-12-05T17:24:16.902Z
+    commit: 935f7224c229
+    text: "Unblocked: scope now includes the two progress pages only for their Uncommitted lines. Set both to none, keep every other line untouched, then rerun tk done 205."
+  - at: 2026-12-05T17:25:20.482Z
+    commit: 935f7224c229
+    text: "done: Corrected stale retired-auth references to callee instance auth.json paths, removed the obsolete contributing exemption example, and cleared both stale Uncommitted lists. Preserved prior edits; no runtime changes or live verification. Required offline checks run by completion gate."
+  - at: 2026-12-05T17:25:20.482Z
+    commit: 935f7224c229
+    text: "followup: report: References updated in AGENTS.md, contributing, Makefile, render/validate workflow comments and two plan docs; plan intent, dates, numbering and statuses unchanged. No workflow steps or triggers changed and no files deleted; only retired-path wording and obsolete exemption prose removed."
+  - at: 2026-12-05T17:25:20.482Z
+    commit: 935f7224c229
+    text: "followup: report: Passed before completion: make check-docs (0 errors, 0 warnings), git diff --check, and bash -n for host/*.sh and tests/fixtures/*.sh. Completion gate runs make check, make check-v2, make check-repo, make check-docs and the exact retirement grep, allowing historical matches only in docs/current-state.md. No new tests for reference-only edits."
+  - at: 2026-12-05T17:25:20.482Z
+    commit: 935f7224c229
+    text: "followup: report: docs/v2-status.md and docs/platform-telemetry-status.md changed only on their Uncommitted lines to none because their listed code paths are clean. No capability runtime change; auth-retirement documentation now agrees with the callee-owned files. Next dependency is operator review of uncommitted edits; the existing live promotion gate is unchanged."
+  - at: 2026-12-05T17:25:20.482Z
+    commit: 935f7224c229
+    text: "followup: report: Offline only: no cluster API calls, flux commands, console startup, deployment, live verification, commits or pushes. Checks may use existing client-side kubectl rendering/local patching and local collector fixture containers; no live-state evidence claimed."
+  - at: 2026-12-05T17:29:13.678Z
+    commit: 935f7224c229
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93KE5KAQKKCAN2EAGPK2GJF/task-205","branch":"dsa/01M93KE5KAQKKCAN2EAGPK2GJF/task-205","base":"main","onto":"935f7224c2298aa8d3b22579c74b2636e416083e","start":"935f7224c2298aa8d3b22579c74b2636e416083e","tree":"a8db8bf765c49faac545744d3ba14aff9547df46"}'

@@ -1,0 +1,59 @@
+id: 216
+title: "Audit cleanup 4: use the Go manifest decoder in Go tests and remove explicit CI PyYAML installs"
+state: done
+scope:
+  - v2/cmd/swhurl-v2/chart_test.go
+  - .github/workflows/validate.yml
+  - .github/workflows/deploy-v2.yml
+  - docs/contributing.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - docs/api.md
+checks:
+  - REQUIRE_HELM=1 REQUIRE_SOPS=1 make check-v2
+  - make check
+  - git diff --check
+after:
+  - 215
+reason: null
+notes:
+  - at: 2026-12-05T19:11:56.738Z
+    commit: 9328b7c8eb3a
+    text: Reuse existing Go manifests adapter in yamlDocuments; retain seven callers and assertions, preserve document boundary and number semantics. Prove required tests with PyYAML absent (e.g. a clearly described controlled PATH denial of python for the Go test invocation); no weakening/skips. Remove explicit PyYAML installs from Validate/Deploy and Deploy Python setup if no other consumers; keep Copier and codegraph plus correct contributing docs. Read workstream rules before edits.
+  - at: 2026-12-05T21:37:20.298Z
+    commit: 1886027a364a
+    text: "Verification: baseline and post-change TestYAMLDocuments plus TestCompiledManifests/TestProxyManifests/TestClaimConvention/TestCompiledWorkerManifests pass uncached with REQUIRE_HELM=1 REQUIRE_SOPS=1. Full adapters/manifests and cmd/swhurl-v2 tests pass under controlled PATH python/python3 denial, with zero Python calls and no skips (/tmp/task-216-no-python.log); manifests failure-path tests included. REQUIRE_HELM=1 REQUIRE_SOPS=1 make check-v2 passes, render parity 207+24 files. make check exits 2 solely because check-docs reports: v2/cmd/swhurl-v2/chart_test.go changed without docs/api.md: record the slice on its page in the same change. No weakening; docs/api.md is outside task scope, asking for approval. Other make check components passed, including 98 codegraph tests, lint and OTel fixtures. git diff --check passes."
+  - at: 2026-12-05T21:37:40.712Z
+    commit: 1886027a364a
+    text: 'scope: added ["docs/api.md"]; reason: API workstream owns v2/cmd/swhurl-v2/, so the chart-reader change needs its docs/api.md link; check-docs requires it'
+  - at: 2026-12-05T21:37:40.887Z
+    commit: 1886027a364a
+    text: "May I add docs/api.md to scope? -> Approved, option 1: docs/api.md only; do not change API declarations or weaken the check."
+  - at: 2026-12-05T21:39:01.678Z
+    commit: 1886027a364a
+    text: "Operator approved docs/api.md solely for an evidence link outside its generated section; scope was amended and confirmed via tk brief. No API declaration/checker changes. make check rerun exits 0 (/tmp/task-216-check-rerun.log): workstreams 0 errors/warnings, API drift, app/repository policy, lint, 98 codegraph tests and OTel checks pass. git diff --check exits 0. Additional assertions verify no PyYAML install in either workflow, no Python setup/consumer in Deploy, Validate retains setup-python/codegraph/uv Copier, and docs/api.md generated section is byte-identical to HEAD. Provisioning status/current-state and prerequisites updated; Uncommitted names the actual chart test path rather than task 215's stale deletions. No live action or CI dispatch; independent diff review is next."
+  - at: 2026-12-05T21:39:01.888Z
+    commit: 1886027a364a
+    text: "done: Go chart tests reuse the manifest decoder, retaining object order and JSON-number semantics; a new regression test covers both. Removed both explicit CI PyYAML installs and Deploy's unused Python setup. Updated prerequisites and workstream evidence. Required checks and Python-denied package tests pass; CI/live deployment unverified. Diff uncommitted for independent review."
+  - at: 2026-12-05T21:39:01.888Z
+    commit: 1886027a364a
+    text: "followup: report: Baseline and post-change REQUIRE_HELM=1 REQUIRE_SOPS=1 go test ./cmd/swhurl-v2 -run '^(TestYAMLDocuments|TestCompiledManifests|TestProxyManifests|TestClaimConvention|TestCompiledWorkerManifests)$' -count=1 -v passed in v2/. Existing callers/assertions and frozen chart fixture retained."
+  - at: 2026-12-05T21:39:01.888Z
+    commit: 1886027a364a
+    text: "followup: report: In v2/, REQUIRE_HELM=1 REQUIRE_SOPS=1 go test ./adapters/manifests ./cmd/swhurl-v2 -count=1 -v passed with temporary PATH wrappers denying python/python3. Control import yaml exited 127; no test Python calls and zero skips. This is execution denial, not an uninstall of system PyYAML. Log /tmp/task-216-no-python.log."
+  - at: 2026-12-05T21:39:01.888Z
+    commit: 1886027a364a
+    text: "followup: report: REQUIRE_HELM=1 REQUIRE_SOPS=1 make check-v2 passed (207 main-tree and 24 fixture files, zero render differences); make check and git diff --check passed. First make check failed on required docs/api.md update; operator approved that scope addition and rerun passed without weakening checks. Generated API bytes unchanged."
+  - at: 2026-12-05T21:39:01.888Z
+    commit: 1886027a364a
+    text: "followup: report: Deleted Python subprocess YAML reader, explicit PyYAML installation steps in Validate/Deploy, Deploy setup-python, and obsolete remaining-Python row; kept Copier/transitive dependencies, codegraph, Validate Python setup and existing tests. No new dependency, commit, main-checkout edit, land, push or live action. Independent reviewer approves the uncommitted diff before landing; live promotion remains separately operator-gated."
+  - at: 2026-12-05T21:46:21.468Z
+    commit: 1886027a364a
+    text: "followup: report: Reviewer-requested documentation correction only: removed the PyYAML-for-chart-tests clauses at docs/contributing.md:83 and docs/v2-status.md:133,223, with grammar adjusted. Preserved docs/v2-status.md:93 (Copier transitive PyYAML) exactly; no other follow-up edits. Reran REQUIRE_HELM=1 REQUIRE_SOPS=1 make check-v2: exit 0, 207 main-tree and 24 fixture files checked, zero differences/no writes (/tmp/task-216-followup-check-v2.log). Reran make check: exit 0, workstreams 0 errors/warnings, 98 codegraph tests, lint, repo/app checks and OTel fixtures pass (/tmp/task-216-followup-check.log). Reran git diff --check: exit 0."
+  - at: 2026-12-05T21:46:21.642Z
+    commit: 1886027a364a
+    text: "followup: report: Reran in v2/: REQUIRE_HELM=1 REQUIRE_SOPS=1 go test ./cmd/swhurl-v2 -run '^(TestYAMLDocuments|TestCompiledManifests|TestProxyManifests|TestClaimConvention|TestCompiledWorkerManifests)$' -count=1 -v: exit 0, all five pass (/tmp/task-216-followup-targeted.log). Reran REQUIRE_HELM=1 REQUIRE_SOPS=1 go test ./adapters/manifests ./cmd/swhurl-v2 -count=1 -v with temporary PATH python/python3 denial wrappers: exit 0, zero Python calls, no skips; control import yaml exits 127 (/tmp/task-216-followup-no-python.log). Reran assertions: neither workflow installs PyYAML, Deploy has no Python setup, Validate keeps Python/codegraph/Copier, generated API bytes match HEAD, and Copier-transitive PyYAML row matches HEAD: all pass. No commit/land/push/live changes; ready for independent re-review."
+  - at: 2026-12-05T21:48:17.263Z
+    commit: 1886027a364a
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M941XSMWWP4DGH21MENEP46D/task-216","branch":"dsa/01M941XSMWWP4DGH21MENEP46D/task-216","base":"main","onto":"1886027a364a53741a71ec3b3f65123c8a8dbfed","start":"1886027a364a53741a71ec3b3f65123c8a8dbfed","tree":"a267ee50d8e9cdc855b54cf7643795521cf33cbe"}'

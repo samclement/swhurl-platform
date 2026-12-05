@@ -1,0 +1,59 @@
+id: 217
+title: "Audit cleanup 5: validate compiled app Secrets with a narrow backup substitution exception"
+state: done
+scope:
+  - v2/checkrepo/**
+  - docs/operations.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - v2/orchestration/checkrepo_test.go
+  - docs/api.md
+checks:
+  - (cd v2 && go test ./checkrepo -count=1)
+  - make check-v2
+  - make check
+  - git diff --check
+after:
+  - 216
+reason: null
+notes:
+  - at: 2026-12-05T19:11:56.906Z
+    commit: 9328b7c8eb3a
+    text: "Use the compiled v2-apps instance tree instead of retired apps for Secret scanning. Account for Needs dispatch: compiled files are already read as text and YAML/JSON manifests must also be decoded, while legitimate non-Kubernetes JSON e.g. if present must not be misclassified; inspect inventory. Permit only actual generated backup-secret.json Flux substitutions, not plaintext or broad filename exemptions, and prove both positive/negative regression cases. Never print Secret values. Read workstream rules. No live changes."
+  - at: 2026-12-05T21:54:30.406Z
+    commit: ba94a1271d80
+    text: "Targeted checkrepo suite passes; make check-v2 failed (log /tmp/task-217-check-v2.log): substitutedOnly exceeds complexity 10 (15), so split identity matching from payload checking without changing guardrail baselines. Existing v2/orchestration/checkrepo_test.go:251-259 still tests retired apps/shop/staging/backup.yaml; migrating that test to the compiled backup contract requires approval to add that test file to scope. Full make check not yet run; no commits or live actions."
+  - at: 2026-12-05T21:54:42.570Z
+    commit: ba94a1271d80
+    text: 'scope: added ["v2/orchestration/checkrepo_test.go"]; reason: Existing backup-Secret integration test uses the retired apps/.../backup.yaml path; it must move to the generated v2-apps backup-secret.json contract to stay meaningful'
+  - at: 2026-12-05T21:54:42.752Z
+    commit: ba94a1271d80
+    text: "May I add v2/orchestration/checkrepo_test.go and migrate the existing backup-Secret integration test from apps/.../backup.yaml to v2-apps/instances/.../backup-secret.json? -> Approved (option 1): migrate that test only, keep it asserting the same permission (Flux substitutions allowed, nothing else), do not weaken or delete coverage."
+  - at: 2026-12-05T21:57:26.260Z
+    commit: ba94a1271d80
+    text: "Operator-approved scope now includes v2/orchestration/checkrepo_test.go; migrated only its existing backup test, preserving both assertions. Full make check-v2 now passes (log /tmp/task-217-check-v2.log), including unchanged 207 main-tree/24 fixture render checks. make check failed only on workstream registry: orchestration/checkrepo_test.go changed without docs/api.md; all other checks passed, including 38 Secrets/25 decrypting units, 36 renders, 98 codegraph tests, lint and OTel. Need approval for one evidence link outside docs/api.md generated section; /tmp/task-217-check.log holds failure. No live actions or commits."
+  - at: 2026-12-05T21:57:36.645Z
+    commit: ba94a1271d80
+    text: 'scope: added ["docs/api.md"]; reason: API workstream owns v2 checkrepo/orchestration changes; check-docs requires one evidence sentence outside the generated section'
+  - at: 2026-12-05T21:57:36.876Z
+    commit: ba94a1271d80
+    text: "May I add docs/api.md for one evidence sentence linking the migrated CheckRepo test to the current-state record? -> Approved (option 1): docs/api.md only, outside the generated section, no API declaration change."
+  - at: 2026-12-05T21:59:13.409Z
+    commit: ba94a1271d80
+    text: "Final verification for independent review: (cd v2 && go test ./checkrepo ./orchestration -count=1) and targeted archtest TestBudgets pass; make check-v2 passes (all Go/vet/guardrails, render comparisons 207 main-tree +24 fixture files, zero differences/no writes; latest log /tmp/task-217-check-v2.log); make check passes (38 Secrets/25 decrypting units, 36 renders, docs/API drift, app policy, lint, 98 codegraph tests, both OTel validations; latest log /tmp/task-217-check.log); git diff --check passes. API generated-region bytes unchanged (SHA256 2ab59bf5588b33e335575c99eb54b95e47931f2471ee71e4864c4d5fb85f746a). Scope additions for the existing integration test and one API evidence sentence were operator-approved and recorded. No commits, landing, pushes, real Secret values or live actions. Next: independent diff review before landing; v2-status Uncommitted names the changed code paths."
+  - at: 2026-12-05T21:59:30.364Z
+    commit: ba94a1271d80
+    text: "done: Scan compiled app YAML/JSON for Secrets as well as text, excluding published offers. Restrict the unencrypted exception to generated backup-secret.json identity and exact writer substitutions; retain encrypted event-seed checks. Regression tests and docs updated. All required offline checks pass. Uncommitted for independent review; no live actions or Secret values printed."
+  - at: 2026-12-05T21:59:30.364Z
+    commit: ba94a1271d80
+    text: "followup: report: Verification: targeted checkrepo/orchestration tests and archtest TestBudgets pass; make check-v2 passes with 207 main-tree and 24 fixture renders unchanged; make check passes (38 Secrets, 25 decrypting units, 36 render paths, docs/API drift, lint, app policy, 98 codegraph tests and OTel config/fixtures); git diff --check passes. Logs: /tmp/task-217-check-v2.log and /tmp/task-217-check.log. API generated-region SHA256 remains 2ab59bf5588b33e335575c99eb54b95e47931f2471ee71e4864c4d5fb85f746a."
+  - at: 2026-12-05T21:59:30.364Z
+    commit: ba94a1271d80
+    text: "followup: report: Replaced the retired apps/ scan root with v2-apps/instances and removed the broad backup.yaml exemption. Old manually decoded Secret test is replaced by real CheckRepo/manifest-decoder regression cases. Existing orchestration backup test migrated with both assertions retained; its scope addition and the API-page evidence sentence were operator-approved. No guardrail baseline, generated manifest, API declaration or generated API byte changed."
+  - at: 2026-12-05T21:59:30.364Z
+    commit: ba94a1271d80
+    text: "followup: report: Provisioning validation advanced offline; docs/v2-status.md overwrites the check-repo row and names uncommitted code paths, workstreams links the evidence, operations states the current Secret contract, and current-state records verification. Skipped live checks and Secret decryption; SOPS structure validation is not proof of ciphertext decryptability. No commits, landing or pushes. Independent reviewer approval is required before landing; the operator-approved live promotion remains the next live gate, with calls/key rotation unverified."
+  - at: 2026-12-05T22:04:15.609Z
+    commit: ba94a1271d80
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M942VW8XF6WRVX8FJG3MVHP8/task-217","branch":"dsa/01M942VW8XF6WRVX8FJG3MVHP8/task-217","base":"main","onto":"ba94a1271d801a24c43bff73381d44e9e62c6cdc","start":"ba94a1271d801a24c43bff73381d44e9e62c6cdc","tree":"69c0ad8ae1fddc4872685f2a7823b12fdb863102"}'

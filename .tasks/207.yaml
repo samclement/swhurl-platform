@@ -1,0 +1,36 @@
+id: 207
+title: Record the orphan ConfigMap deletion and correct every page that says twelve orphans remain
+state: done
+scope:
+  - docs/current-state.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/operations.md
+checks:
+  - make check
+  - make check-docs
+after:
+  - 206
+reason: null
+notes:
+  - at: 2026-12-05T17:53:53.840Z
+    commit: d7be29d1c8db
+    text: "Operator authorised removing the orphans and they are gone (2026-12-05): 12 non-callee swhurl-auth ConfigMaps deleted after checking no workload in those namespaces references swhurl-auth (references=0 in each of demo-notifier-prod/-staging, demo-shop-prod, demo-shopper-staging, swhurl-try-10-prod/-staging, swhurl-try-30-prod/-staging, test-01-prod/-staging, test-02-prod/-staging). Only the 3 callee copies remain, UIDs unchanged, app-owned. After the deletion: no pod in CreateContainerConfigError, no recent restarts, verify-platform exit 0 (93 OK), app-status current for all 3 callees, console Overview 'Everything is healthy - 15 app instances, 35 Flux units, 40 health checks'."
+  - at: 2026-12-05T17:53:54.024Z
+    commit: d7be29d1c8db
+    text: "Replace, do not extend: the 206 entry and the workstream/v2 rows still say twelve copies remain as intentional orphans, and operations may list them; state what is now true (they were deleted, the 3 callee copies remain) with the dated evidence above. Keep Uncommitted: none on pages you touch."
+  - at: 2026-12-05T17:56:17.817Z
+    commit: d7be29d1c8db
+    text: "done: Updated all four scoped docs: twelve non-callee auth ConfigMaps deleted after zero workload references; only three app-owned callee copies remain, UIDs unchanged. Replaced stale orphan claims and recorded supplied 5 December health evidence. make check, make check-docs and git diff --check passed. No live checks repeated."
+  - at: 2026-12-05T17:56:17.817Z
+    commit: d7be29d1c8db
+    text: "followup: report: Confirmed git status --short in the task-207 worktree before tk done: only docs/current-state.md, docs/operations.md, docs/v2-status.md and docs/workstreams.md modified. Changes remain uncommitted; Uncommitted: none retained."
+  - at: 2026-12-05T17:56:17.817Z
+    commit: d7be29d1c8db
+    text: "followup: report: Removed obsolete orphan retention/approval prose and replaced the latest evidence entry rather than appending a duplicate. Operations links to the canonical deleted-namespace list. Provisioning's v2 status row and workstream row now record completed cleanup. No code or repository files deleted."
+  - at: 2026-12-05T17:56:17.817Z
+    commit: d7be29d1c8db
+    text: "followup: report: Validation: make check exit 0 (98 codegraph tests, 36 render entrypoints, app policy/render comparisons, lint and OTel fixtures); make check-docs exit 0 with 0 errors/warnings; git diff --check exit 0. No cluster, Flux or console calls. Supplied evidence is not independently reverified; calls/key rotation and the separately approved live promotion remain unverified, with the next live-promotion gate unchanged."
+  - at: 2026-12-05T17:58:14.855Z
+    commit: d7be29d1c8db
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93NEQR9TBWD991VF4RQ6K7M/task-207","branch":"dsa/01M93NEQR9TBWD991VF4RQ6K7M/task-207","base":"main","onto":"d7be29d1c8dbf600ae4e253e3bc75ee5b6195aa1","start":"d7be29d1c8dbf600ae4e253e3bc75ee5b6195aa1","tree":"60700043634ed107ec70b66ec70cb4cf60fc6a23"}'

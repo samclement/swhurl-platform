@@ -1,6 +1,8 @@
-# Deleting v1: the plan for 1b's second half
+# Deleting v1: historical migration plan
 
-**Status: phases 0 to 5 done (1 November 2026); phase 5 was closed as void — no app repository has or had a v1
+**Historical migration record, not an executable plan.** Current implementation, remaining gaps and the next gate are on [v2 status](v2-status.md#where-it-stands); supported operator commands are in [commands](commands.md). Paths and commands below describe the migration at the time, not what exists today.
+
+**Status at that snapshot: phases 0 to 5 done (1 November 2026); phase 5 was closed as void — no app repository has or had a v1
 `deploy.yml`.** The
 console reads v2's records and writes them through the `swhurl-v2` binary, live-tested by a memory change and its
 revert; v1's writer commands and modules are deleted, `resolve` reads one record shape, Activity reads v2's tree, and
@@ -11,12 +13,11 @@ the platform's checks read v2's too — `check-apps` is v2's render check and `v
 instance record, and the live checks in
 [current state](current-state.md#the-production-cutover-four-instances-31-october-2026) pass.
 
-This page is the working plan, not a status page. The contract stays in
+This page preserves the migration decisions and evidence, not current instructions. The contract is recorded in
 [iteration 2, section 8](iteration-2-plan.md#8-the-cutover-one-writer-v1s-writer-deleted-approved-31-october-2026);
 the decision record is on [v2 status](v2-status.md#durable-decisions). The operator chose **option 2**: delete every
 instance-writing command v2 replaces, port the console to v2 records in the same slice, and keep only read-only
-operations plus the capability commands v2 has no replacement for. Execute it in the phases below; each phase is a
-green commit.
+operations plus the capability commands v2 had no replacement for. The phases below record that migration.
 
 ## 1. The rule this slice enforces
 
@@ -377,29 +378,3 @@ what is refused is a design chosen because the answer was not known yet.
 
 This is the only unexplained live observation from the migration; it is recorded here so the deletion does not
 inherit it as a mystery.
-
-## 7. Starting a new session
-
-Paste this prompt:
-
-> Read `docs/v2-deletion-plan.md` and `docs/iteration-2-plan.md` §8. The migrations and phases 0–5 are done, and
-> `swhurl-v2 create` exists (offline); the next gate is the approved §10 slice — the declaration label carries the
-> offered documents at version 2, so `create`, `deploy` and `check-templates` read the image, `app-new` is deleted
-> and the nine apps are re-derived (`docs/iteration-2-plan.md` §10). The decisions in §5 are confirmed; do not reopen
-> them. Run `make check` after each commit (commit first, then check on the clean tree) and `make check-v2` for every
-> v2 change. Do not touch `flux-system`; the app repositories change only in the migration step, with the operator's
-> approval of the list and the diffs. Phase 5 was closed on 1 November 2026 (no app repository has or had a v1
-> `deploy.yml`). Keep one implementation writer at a time.
-
-The first commands to run in that session:
-
-```bash
-git status -sb
-sed -n '1,60p' docs/v2-deletion-plan.md
-sed -n '1895,1925p' docs/iteration-2-plan.md
-rg -n "from swhurl\.apps" tools/swhurl/console
-rg -n "_edit\(|Command\('app-" tools/swhurl/commands.py
-```
-
-The plan is intentionally a checklist, not a substitute for reading the current code: re-check the command list,
-the console imports and the working tree before deleting anything. Another session may have changed them.

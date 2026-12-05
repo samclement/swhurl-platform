@@ -1,0 +1,63 @@
+id: 197
+title: Pin the reviewed staging release and offers alongside production revision or absence
+state: done
+scope:
+  - v2/pages/app.go
+  - v2/console/steps.go
+  - v2/console/steps_test.go
+  - v2/console/changes.go
+  - v2/console/changes_test.go
+  - v2/cmd/swhurl-v2/console_app.go
+  - v2/cmd/swhurl-v2/console_app_test.go
+  - v2/cmd/swhurl-v2/console/templates/promotion.html
+  - v2/cmd/swhurl-v2/testdata/promotion.html
+  - v2/delivery/rules/declarations.go
+  - v2/delivery/rules/promote.go
+  - v2/archtest/api.txt
+  - docs/apps.md
+  - docs/console.md
+  - docs/api.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/console/app.go
+checks:
+  - (cd v2 && go test ./console ./cmd/swhurl-v2 ./pages ./archtest -count=1 -run Promot)
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - make check
+after:
+  - 196
+reason: null
+notes:
+  - at: 2026-12-05T06:53:32.986Z
+    commit: 3a8ec6607298
+    text: "Approved: pin the staging release and offered-document contents and production revision/absence. Refuse stale review before publication at submission and job planning. Already-open PR behavior stays unchanged. Do not invent a new CLI command or schema."
+  - at: 2026-12-05T08:49:10.168Z
+    commit: 106eeb156e09
+    text: 'scope: added ["docs/current-state.md"]; reason: Independent reviewer approved one required dated offline evidence entry; no live verification claim.'
+  - at: 2026-12-05T09:25:50.281Z
+    commit: 300e74cdc0b9
+    text: 'scope: added ["v2/console/app.go"]; reason: Independent reviewer approved computing the staging release and offered-document pins from the same pinned inputs as PromotionReview; no additional policy.'
+  - at: 2026-12-05T09:25:50.458Z
+    commit: 300e74cdc0b9
+    text: "Worker question: include the review producer? -> Yes, the delegated reviewer approved v2/console/app.go only for constructing the staging pins beside the target pin. No duplicate stale-review policy."
+  - at: 2026-12-05T09:38:51.994Z
+    commit: 300e74cdc0b9
+    text: "done: Pin staging release ID and actual staging/production offer contents beside production revision/absence at submission and job planning. Same-image metadata and byte-only offer changes refuse stale_review. Existing ID/digest primitives reused; open PR and CLI behavior unchanged. All required checks pass; offline only, uncommitted."
+  - at: 2026-12-05T09:38:51.994Z
+    commit: 300e74cdc0b9
+    text: "followup: report: Validation passed: (cd v2 && go test ./console ./cmd/swhurl-v2 ./pages ./archtest -count=1 -run Promot), make check-v2, make check-repo, make check-docs, make check, git diff --check. API snapshot regenerated with go test ./archtest -run TestPublicAPI -update; API reference regenerated via existing api --write. check-docs reports zero errors/warnings."
+  - at: 2026-12-05T09:38:51.994Z
+    commit: 300e74cdc0b9
+    text: "followup: report: Regression proof: disabling the shared stale-source comparison caused both submission and job-planning tests to fail for same-image API-path changes and whitespace-only offer edits; restored guard and reran successfully. Added coverage for unchanged pins, added/removed/renamed offers, production offer movement, release descriptions, missing pins, unreadable/invalid source files and invalid offer folders."
+  - at: 2026-12-05T09:38:51.994Z
+    commit: 300e74cdc0b9
+    text: "followup: report: Removed the handler-local offer selector in favor of one shared pure pages selector, and replaced the console image-only submission rule with one release/offer comparison used at both boundaries. Kept CLI image checks, production revision/absence checks and already-open PR behavior. No new CLI command, dependency or persisted schema. docs/v2-status.md now records these guards, exact uncommitted paths and offline evidence; docs/workstreams.md no longer defers full-content pinning."
+  - at: 2026-12-05T09:38:51.994Z
+    commit: 300e74cdc0b9
+    text: "followup: report: Test it yourself (run with !): cd v2 && go test ./console ./cmd/swhurl-v2 -count=1 -run 'TestPromoteStepsKeepReviewedReleaseAndOffers|TestPromotionSubmitKeepsReviewedReleaseAndOffers'. This was run as part of the focused/full suites. No browser, GitHub publication, merge or cluster verification; no live calls, commit or push. Next gate remains an operator-approved live promotion; health at later manual merge is not guaranteed."
+  - at: 2026-12-05T09:40:51.795Z
+    commit: 300e74cdc0b9
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M92R7AD5KR4TF8TQHE2KQA20/task-197","branch":"dsa/01M92R7AD5KR4TF8TQHE2KQA20/task-197","base":"main","onto":"300e74cdc0b97b49bea53667a1102516b7cbd8d7","start":"300e74cdc0b97b49bea53667a1102516b7cbd8d7","tree":"3a0a0a80556542db6a7638d623b66432b204b6c1"}'

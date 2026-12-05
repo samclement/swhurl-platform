@@ -87,6 +87,9 @@ jobs:
       - name: Test the code graph development aid
         run: make check-codegraph
 
+      - name: Test DNS updater failure handling
+        run: bash tests/host/dns-updater.sh
+
       # The Go checks also compare the rendered records with Git (a records-only push: see repo).
       - name: Render the records
         if: needs.changes.outputs.records_only == 'true'

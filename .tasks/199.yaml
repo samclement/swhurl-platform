@@ -1,0 +1,45 @@
+id: 199
+title: Suspend platform-auth so the old unit cannot interfere, and record the unit state and the read-only adoption check
+state: done
+scope:
+  - clusters/home/platform.yaml
+  - docs/operations.md
+  - docs/architecture.md
+  - docs/current-state.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+checks:
+  - make check
+  - make check-repo
+  - make check-docs
+after:
+  - 198
+reason: null
+notes:
+  - at: 2026-12-05T14:54:07.906Z
+    commit: 1ed3c4a74802
+    text: 'scope: added ["docs/v2-status.md"]; reason: landing 198 left docs/v2-status.md:Uncommitted naming three committed paths, so make check-docs fails on main; correcting that one line in this task'
+  - at: 2026-12-05T14:54:08.093Z
+    commit: 1ed3c4a74802
+    text: "May I add docs/v2-status.md to fix the stale Uncommitted line? -> Approved: change only that line to none; I reproduced the check-docs failure on main."
+  - at: 2026-12-05T14:56:51.324Z
+    commit: 1ed3c4a74802
+    text: "done: Set platform-auth suspend: true in Git, retaining its path, resources, prune and Orphan policy. Documented read-only adoption checks and the live active/not-adopted baseline; corrected the approved stale v2 status line. Required checks pass. No live writes, adoption, rotation or app-call tests; changes remain uncommitted."
+  - at: 2026-12-05T14:56:51.324Z
+    commit: 1ed3c4a74802
+    text: "followup: report: Provisioning owns this handoff. Only the suspension changes manifest semantics; parsed-YAML comparison with HEAD confirms all other unit fields and units unchanged. Removed stale active-delivery wording and the misleading auth-to-app dependency edge; no resources, generated files or inventory were removed."
+  - at: 2026-12-05T14:56:51.324Z
+    commit: 1ed3c4a74802
+    text: "followup: report: Exact documented metadata-only kubectl/jq block passed bash -n and ran successfully. Live platform-auth is still unsuspended, Orphan, Ready/Healthy, last applied df06ec32ab3b; all 15 swhurl-auth ConfigMaps retain platform-auth/flux-system labels and only the old unit inventory lists them. This fails the suspension prerequisite and proves no adoption. No ConfigMap data or Secret values printed."
+  - at: 2026-12-05T14:56:51.324Z
+    commit: 1ed3c4a74802
+    text: "followup: report: Passed baseline and final make check-repo (37 render paths, 17 shell syntax checks), make check-docs (0 errors/warnings), make check (render/policy equality, 83 OTel fixtures, lint, 98 codegraph tests), parsed-YAML contract assertion and git diff --check. Initial stale-status and decorated architecture-table-cell failures were corrected without weakening checks; unavailable Ruby assertion was replaced by a passing Python/PyYAML comparison."
+  - at: 2026-12-05T14:56:51.324Z
+    commit: 1ed3c4a74802
+    text: "followup: report: docs/operations.md is the canonical read-only handoff check: observe suspension first, then require new inventory plus live ownership labels and unchanged UID; old frozen inventory is not an active reconciler. docs/current-state.md records evidence and limits; workstreams row links it. Operator-approved docs/v2-status.md amendment changes only Uncommitted to none; tk scope was already recorded by the caller when the worker attempted it."
+  - at: 2026-12-05T14:56:51.324Z
+    commit: 1ed3c4a74802
+    text: "followup: report: Skipped live suspension/reconciliation, ownership transfer, UID continuity across adoption, rotation and app calls. Risk: the old live owner can still interfere until this Git suspension is published and observed; after suspension new namespace key copies and rotations are held until replacement delivery is verified. Next dependency is review/landing and separately authorized reconciliation/read-only verification before adoption. No commit, push, live patch, deletion or credential change performed; existing live-promotion gate unchanged."
+  - at: 2026-12-05T15:11:59.473Z
+    commit: 1ed3c4a74802
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93AZ75RFE56JTCC4DWXEZAG/task-199","branch":"dsa/01M93AZ75RFE56JTCC4DWXEZAG/task-199","base":"main","onto":"1ed3c4a748029f6b980d8c26a68d63bdeec24065","start":"1ed3c4a748029f6b980d8c26a68d63bdeec24065","tree":"e8bfa0fe567bf88792fb3b7e5f26a162bc936b4f"}'

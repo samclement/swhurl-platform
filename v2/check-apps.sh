@@ -6,6 +6,15 @@ if [ "$#" -ne 0 ]; then
   exit 2
 fi
 cd "$(git rev-parse --show-toplevel)"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Share one CLI with chart acquisition and render/policy checks.
+if [ -z "${SWHURL_V2:-}" ]; then
+  SWHURL_V2="$work/swhurl-v2"
+  (cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go build -o "$SWHURL_V2" ./cmd/swhurl-v2)
+fi
+export SWHURL_V2
 chart=$(bash v2/chart.sh)
 if bash v2/check-rendered.sh --chart "$chart"; then
   echo "[OK] v2's records render to Git and every compiled instance passes Go Kubernetes policy"

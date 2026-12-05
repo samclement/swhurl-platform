@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: One operator-approved live promotion; T6 is offline-complete only
-Uncommitted: `v2/checkrepo/`, `v2/orchestration/checkrepo_test.go`
+Uncommitted: `v2/check-apps.sh`, `v2/check-rendered.sh`, `v2/chart.sh`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -17,7 +17,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 | App policy: Go decisions, legacy checker/API retired | done | [record](current-state.md#legacy-app-policy-retirement-4-november-2026) |
 | The v1 records model, its fixture oracle and the Python nothing ran are retired; unused migration and template auth fixtures removed, live fixtures and chart regression evidence retained. Go chart tests reuse the manifest decoder without Python | done | [offline fixture cleanup, 5 December 2026](current-state.md#unused-migration-and-template-auth-fixtures-removed-offline-5-december-2026), [Go YAML reader, offline 5 December 2026](current-state.md#go-chart-tests-decode-yaml-without-python-offline-5-december-2026) |
 | Workstream check (`check-docs`) in Go | done | [record](current-state.md#workstream-check-findings-name-the-remedy-5-december-2026) |
-| Python-free `check-apps` and explicit chart acquisition | done | [record](current-state.md#check-apps-leaves-python-5-november-2026) |
+| Python-free `check-apps`: one CLI shared by explicit chart acquisition, render comparison and policy, with standalone chart/render checks retained | done | [single-build verification, offline 5 December 2026](current-state.md#dns-regression-in-validate-and-one-cli-per-app-check-offline-5-december-2026) |
 | Notify service in Go, Python implementation retired | done | [retirement](current-state.md#the-python-notify-service-is-retired-5-november-2026), [live cutover](current-state.md#the-notify-service-switches-to-go-5-november-2026) |
 | Notification checker in Go, Python implementation retired | done | [lifecycle acceptance and retirement](current-state.md#notification-checker-lifecycle-acceptance-and-python-retirement-7-november-2026) |
 | Dashboard reconciler in Go (`swhurl-v2 clickstack-dashboards`), Python implementation retired; it also keeps the `Platform: <service>` dashboards of the platform's own services | done | [retirement](current-state.md#the-dashboard-reconcilers-python-is-retired-7-november-2026), [live cutover](current-state.md#the-dashboard-reconciler-switches-to-go-7-november-2026), [platform family](current-state.md#platform-dashboards-13-november-2026) |

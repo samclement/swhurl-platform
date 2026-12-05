@@ -3,6 +3,31 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## DNS regression in Validate and one CLI per app check, offline (5 December 2026)
+
+- **Owning capability: provisioning (compiled app validation).** Task 218 builds one temporary
+  CLI in `check-apps.sh` and exports `SWHURL_V2` to chart acquisition and render/policy checks.
+  All three scripts reuse a supplied binary; standalone `chart.sh` still warms the pinned
+  chart cache and standalone `check-rendered.sh` still compares both record trees without
+  acquiring a chart or running policy. Pinned Go and offline dependency settings are unchanged.
+- **DNS regression:** Validate now invokes the existing `bash tests/host/dns-updater.sh`
+  regression with fake `curl` and `aws`; no test framework or live DNS call was added.
+- **Targeted verification:** the DNS regression passed all five cases before the change.
+  A temporary fake-Go/CLI contract check captured the previous two-build app path and the
+  standalone and argument-refusal paths before editing, then passed with one app-path build,
+  zero builds for supplied binaries, unchanged standalone commands, early argument refusal,
+  temporary CLI/directory cleanup, and build/chart/render/fixture-render/policy failure
+  propagation. Missing supplied binaries fail without rebuilding; all 23 post-change cases pass.
+- **Full verification:** `bash tests/host/dns-updater.sh` (all five cases), `bash -n` for the
+  three changed v2 scripts and all `host/*.sh` and `tests/fixtures/*.sh`, `make check-apps`,
+  `make check-v2`, `make check` and `git diff --check` passed. Both record trees compare with
+  zero differences (207 main-tree and 24 fixture files); all 15 instances pass policy.
+  The standalone `bash v2/chart.sh` and chart-free `bash v2/check-rendered.sh` also passed.
+- **Deleted:** the redundant CLI build in the app-check path, not either standalone entry point.
+- **Limit:** uncommitted pending independent review; no GitHub/CI dispatch, push, reconciliation,
+  cluster or DNS changes. The next gate remains an operator-approved live promotion; calls
+  and signing-key rotation remain unverified live.
+
 ## Compiled app Secrets checked offline (5 December 2026)
 
 - **Owning capability: provisioning (compiled resource validation).** Task 217 makes

@@ -1,0 +1,47 @@
+id: 214
+title: "Audit cleanup 2: delete root apps README and stale Render and push-helper paths"
+state: done
+scope:
+  - apps/README.md
+  - README.md
+  - .github/workflows/render.yml
+  - host/push-main.sh
+  - platform/backup/kustomization.yaml
+  - platform/nats/helmrelease-controller.yaml
+  - platform/notify/networkpolicy.yaml
+checks:
+  - make check
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - test ! -e apps/README.md
+  - git diff --check
+after:
+  - 213
+reason: null
+notes:
+  - at: 2026-12-05T19:11:56.403Z
+    commit: 9328b7c8eb3a
+    text: Only tracked root apps/README.md is dead. Fix README map, remove apps from both post-render status paths and stop deriving a commit label from that root, update stale manifest comments only if equivalence is clear. Preserve .sops.yaml, CLI refusals, app-policy job, live paths and outputs. Blueprint remains historical; no HTML edits. No live or Flux changes.
+  - at: 2026-12-05T19:29:53.353Z
+    commit: dd4207ad5ebf
+    text: "Verification on dd4207ad, uncommitted diff SHA-256 5f862fe9e52c54b18aac5f533b0724853ef4b4ab8f3c309ba184bd4de964b3f6: make check exited 0 (/tmp/task-214-make-check.log); host/*.sh and tests/fixtures/*.sh bash -n, test ! -e apps/README.md, git diff --check passed. /tmp/task-214-check.py passed before edits and with UPDATED=1 after: actual helper functions (fetch/commit/push loop excluded) preserve rendered commit labels/path bodies, no-op, render/check failure stops, deploy label; actual workflow plan accepts platform/clusters/v2-apps/v2-records, ignores docs, drops dead apps root, stops on render failure. Non-comment content of all three platform manifests matches HEAD exactly. No commit/push/live actions; app policy, SOPS, CLI refusals and generated files untouched. Independent actual-diff review requested as durable run 01M93TW2DBQQ7QBQPHCNXDZPS4; approval required before landing."
+  - at: 2026-12-05T21:18:30.640Z
+    commit: dd4207ad5ebf
+    text: "released: Worker run hung for 108 minutes with all edits present in its worktree, no process in flight; stopped without discarding edits"
+  - at: 2026-12-05T21:19:58.466Z
+    commit: dd4207ad5ebf
+    text: "done: Reviewed and retained the interrupted run's scoped cleanup: deleted apps/README.md, corrected the README map, removed dead Render status roots and render-label inference, and updated three manifest comments. All recorded offline checks passed again; no further edits needed. No commit, push or live verification."
+  - at: 2026-12-05T21:19:58.466Z
+    commit: dd4207ad5ebf
+    text: 'followup: report: Re-ran make check successfully (exit 0; /tmp/task-214-relaunch-make-check.log), shell syntax via for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done, test ! -e apps/README.md, and git diff --check; all passed. tk done also reruns the four required checks.'
+  - at: 2026-12-05T21:19:58.466Z
+    commit: dd4207ad5ebf
+    text: "followup: report: Re-ran /tmp/task-214-check.py against HEAD sources in an isolated temporary directory and UPDATED=1 against this worktree; both passed. Exercises actual helper functions without fetch/commit/push: render labels and path bodies, no-op, render/check failures, and deploy label; actual workflow plan accepts platform/clusters/v2-apps/v2-records, ignores docs, drops dead apps root, and stops on render failure."
+  - at: 2026-12-05T21:19:58.466Z
+    commit: dd4207ad5ebf
+    text: "followup: report: Reviewed callers in Render, Deploy v2 and Validate; no caller changes required. All three platform manifests have byte-identical non-comment content to HEAD, and comment targets exist in current compiled output. Deleted only the obsolete tracked apps/README.md. SOPS, CLI refusals, app policy, generated outputs and historical blueprint remain untouched. Diff SHA-256 remains 5f862fe9e52c54b18aac5f533b0724853ef4b4ab8f3c309ba184bd4de964b3f6."
+  - at: 2026-12-05T21:19:58.466Z
+    commit: dd4207ad5ebf
+    text: "followup: report: Changes remain uncommitted for review. Did not execute actual workflow pushes, fetch/commit/push retry loop, cluster reconciliation or live verification; no live or Flux changes. Prior independent durable review result was not available in this relaunch; reviewed the actual diff directly. Next dependency: operator review and approval before any landing or live actions."
+  - at: 2026-12-05T21:23:19.312Z
+    commit: dd4207ad5ebf
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93TQMRC6MRDJEFAS965SEP4/task-214","branch":"dsa/01M93TQMRC6MRDJEFAS965SEP4/task-214","base":"main","onto":"dd4207ad5ebf498626b79bb240d3dd5f2a862f1a","start":"dd4207ad5ebf498626b79bb240d3dd5f2a862f1a","tree":"fc17ab869c55ed5d9226a8547184a3e70bbeb609"}'

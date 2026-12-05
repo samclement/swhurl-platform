@@ -1,0 +1,65 @@
+id: 196
+title: Show actual production changes in console promotion review, including same-image changes
+state: done
+scope:
+  - v2/console/app.go
+  - v2/console/app_test.go
+  - v2/pages/app.go
+  - v2/pages/pages_test.go
+  - v2/cmd/swhurl-v2/console_app.go
+  - v2/cmd/swhurl-v2/console_app_test.go
+  - v2/cmd/swhurl-v2/console/templates/app.html
+  - v2/cmd/swhurl-v2/console/templates/apps.html
+  - v2/cmd/swhurl-v2/console/templates/promotion.html
+  - v2/cmd/swhurl-v2/testdata/app.html
+  - v2/cmd/swhurl-v2/testdata/app-prod.html
+  - v2/cmd/swhurl-v2/testdata/apps.html
+  - v2/cmd/swhurl-v2/testdata/promotion.html
+  - v2/archtest/api.txt
+  - docs/apps.md
+  - docs/console.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/archtest/steps_test.go
+  - docs/api.md
+checks:
+  - (cd v2 && go test ./console ./pages ./cmd/swhurl-v2 ./archtest -count=1 -run "Promot|AppPage|Apps|Pending")
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - make check
+after:
+  - 195
+reason: null
+notes:
+  - at: 2026-12-05T06:53:32.795Z
+    commit: 3a8ec6607298
+    text: "Approved: show what actually changes, not just paths. Same digest and source commit with different API path must be reviewable and explain Image unchanged; API path changes. Retain honest first-production behavior."
+  - at: 2026-12-05T08:49:09.991Z
+    commit: 106eeb156e09
+    text: 'scope: added ["docs/current-state.md"]; reason: Independent reviewer approved one required dated offline evidence entry; no live verification claim.'
+  - at: 2026-12-05T08:49:10.344Z
+    commit: 106eeb156e09
+    text: 'scope: added ["v2/archtest/steps_test.go"]; reason: Independent reviewer conditionally approved registering only the existing console promotion review caller for delivery.PlanPromotion if direct transport wiring requires it; no changes to execution bindings or rules.'
+  - at: 2026-12-05T09:08:43.721Z
+    commit: 62ef7fc2f68d
+    text: 'scope: added ["docs/api.md"]; reason: Independent reviewer approved minimal handwritten T6.5 update for shared production-output preview, required by workstream. Pin contract remains task 197.'
+  - at: 2026-12-05T09:08:43.908Z
+    commit: 62ef7fc2f68d
+    text: "Worker question: add docs/api.md? -> Yes, only the handwritten T6.5 update for production-output preview. No generated reference or review pin changes."
+  - at: 2026-12-05T09:20:43.378Z
+    commit: 62ef7fc2f68d
+    text: "done: Console promotion review now uses delivery.PlanPromotion on the pinned bundle, shows actual before/after production documents and allows same-image/API-path changes. Empty plans suppress promotion; first production states its incomplete diff. Offline checks passed; no live changes. Review pins remain task 197."
+  - at: 2026-12-05T09:20:43.378Z
+    commit: 62ef7fc2f68d
+    text: 'followup: report: Validation passed: focused go tests ./console ./pages ./cmd/swhurl-v2 ./archtest -count=1 -run "Promot|AppPage|Apps|Pending"; make check-v2; make check-repo; make check-docs; make check; git diff --check. Regression tests failed before implementation; handler tests cover same-image/same-source API-path changes, offer additions/removals, no-op, escaped content, invalid profile, repository refusal and first production.'
+  - at: 2026-12-05T09:20:43.378Z
+    commit: 62ef7fc2f68d
+    text: "followup: report: Removed image-equality no-op gating and In sync labels; app/list retain review links. Only direct consoleServer.promotion binding to existing operation:promote added in steps_test.go. Pure diff formatting lives in pages; no new adapter, policy or workflow dependency. Promotion golden renders a real delivery plan; API snapshot updated."
+  - at: 2026-12-05T09:20:43.378Z
+    commit: 62ef7fc2f68d
+    text: "followup: report: docs/v2-status.md and docs/workstreams.md updated in place; one dated offline docs/current-state.md entry added. docs/api.md has only the approved handwritten T6.5 note. Uncommitted for review; no push, publication, browser or cluster verification. First-production diff and shared-render repairs are explicitly outside this preview; full-content review pins are next dependency task 197."
+  - at: 2026-12-05T09:22:55.431Z
+    commit: 62ef7fc2f68d
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M92Q2BKGKTKNPQHEBAZC5FGG/task-196","branch":"dsa/01M92Q2BKGKTKNPQHEBAZC5FGG/task-196","base":"main","onto":"62ef7fc2f68d558d2d139dd8c4d3e81b794880da","start":"62ef7fc2f68d558d2d139dd8c4d3e81b794880da","tree":"d13ad063741f83a6070ac3b60171b7c62d1346d9"}'

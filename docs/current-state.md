@@ -2,6 +2,27 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Console production-output review offline (5 December 2026)
+
+- **Owning capabilities: delivery and console.** The existing promotion handler binds the pinned bundle's
+  inputs directly to `delivery.PlanPromotion`. Delivery still owns selection, validation and whether production
+  changes; the page formats changed records, compiled files and offers as before/after documents, including
+  additions and removals. The image-only no-op shortcut and “In sync” claim are removed; same-image review
+  links remain available. First production explicitly has no complete diff, with no generated preview identity.
+- **Evidence:** [handler and template tests](../v2/cmd/swhurl-v2/console_app_test.go) cover an empty plan,
+  the same image and source commit with a changed API path, offered-document additions/removals, escaped
+  document content, invalid profiles, delivery's repository-change refusal and honest first production. The API-path and offer regressions failed
+  before implementation. [Presentation tests](../v2/pages/pages_test.go) cover changed, added, removed and
+  byte-only JSON changes; the promotion golden now renders a real delivery plan.
+- **Verification:** `(cd v2 && go test ./console ./pages ./cmd/swhurl-v2 ./archtest -count=1 -run "Promot|AppPage|Apps|Pending")`,
+  `make check-v2`, `make check-repo`, `make check-docs`, `make check` and `git diff --check` passed.
+  The first v2 check classified an exported console formatter as a capability operation; moving this pure
+  presentation into `pages` satisfied the unchanged guardrail without expanding step bindings.
+- **Boundary:** no effect adapter, workflow dependency, publication, push, live call, browser or cluster change.
+  Only the existing handler's `PlanPromotion` binding was registered. Shared-render repairs are outside the
+  plan; reviewed-image/production-target pins are unchanged. Full reviewed-content pinning remains task 197.
+  Changes remain uncommitted for review; the operator-approved live promotion gate is still unexercised.
+
 ## Console promotion inputs in one pinned bundle offline (5 December 2026)
 
 - **Owning capability: console.** The archive filter now retains record `offers/asyncapi.yaml` in both

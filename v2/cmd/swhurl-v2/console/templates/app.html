@@ -17,7 +17,7 @@
     <div><span>Replicas</span><span>{{replicas .Row.Report.Live.Workload.ReadyReplicas}}/{{.Row.Report.Target.Replicas}} ready</span></div>
     <div><span>Database (desired)</span><span>{{if .Database}}{{.Database}}{{else}}none{{end}}</span></div>
     <div><span>Promotion</span>{{if .Summary}}{{if eq .Summary.Compare "differs"}}<span class="pill attention" title="Staging and production run different images, and staging is not known to be the newer">Images differ</span>
-      {{else if eq .Summary.Compare "same"}}<span class="pill ok" title="Staging and production run the same image">In sync</span>
+      {{else if eq .Summary.Compare "same"}}<span class="pill ok" title="Staging and production run the same image">Same image</span>
       {{else if eq .Instance.Env "staging"}}<span class="pill" title="Not in production yet">Staging only</span>
       {{else}}<span class="muted">—</span>{{end}}{{else}}{{if eq .Instance.Env "staging"}}<span class="pill" title="Not in production yet">Staging only</span>{{else}}<span class="muted">—</span>{{end}}{{end}}</div>
   </div>
@@ -260,8 +260,7 @@ events.subscribe("{{.Instance.App}}.{{index $c.Publishes 0}}") { event -> ... } 
     </div>
     {{if eq .Instance.Env "staging"}}
     <div class="action-row">
-      {{if and .Summary (eq .Summary.Compare "same")}}<span class="pill ok">In sync</span><span class="muted">Production runs this image: there is nothing to promote.</span>
-      {{else if not .Writable}}<span class="muted">Promotion is v2's: <code>swhurl-v2 promote {{.Instance.App}}</code>, in your own terminal.</span>
+      {{if not .Writable}}<span class="muted">Promotion is v2's: <code>swhurl-v2 promote {{.Instance.App}}</code>, in your own terminal.</span>
       {{else}}<span class="go"><a href="/apps/{{.Instance.App}}/staging/promotion">Review promotion</a></span>
       <span class="muted">{{if .PromotionProblem}}{{.PromotionProblem}}{{else}}See exactly what would go to production, then promote it. Nothing changes until you confirm there.{{end}}</span>{{end}}
     </div>

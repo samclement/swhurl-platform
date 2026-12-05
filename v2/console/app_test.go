@@ -6,6 +6,7 @@ import (
 	deliveryrules "github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -95,7 +96,7 @@ func TestPromotionReviewNeedsStagingRecords(t *testing.T) {
 			}
 			if test.problem == "" {
 				if test.name == "both" {
-					if review.Outcome != "same" || review.Previous != review.Image {
+					if review.Outcome != "update" || review.Previous != review.Image {
 						t.Fatalf("same-image review = %+v", review)
 					}
 				} else if review.Outcome != "create" || review.Previous != "" {
@@ -208,7 +209,7 @@ func TestPromotionReviewRejectsInvalidStagingRecord(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			tree := map[string][]byte{"v2-records/web/staging/instance.json": test.body}
 			review, problem := console.PromotionReview("web", rows, tree)
-			if !strings.Contains(problem, "v2-records/web/staging/instance.json") || review != (pages.PromotionReview{}) {
+			if !strings.Contains(problem, "v2-records/web/staging/instance.json") || !reflect.DeepEqual(review, pages.PromotionReview{}) {
 				t.Fatalf("invalid staging has review=%+v problem=%q", review, problem)
 			}
 		})

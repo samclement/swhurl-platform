@@ -202,7 +202,7 @@ var Steps = map[string]Step{
 	"delivery.DeployImage":                            {[]string{"operation:deploy"}, []string{"cmd/swhurl-v2.cli.deploy"}},
 	"delivery.DeployIn":                               {[]string{"operation:deploy"}, []string{"cmd/swhurl-v2.cli.runStep"}},
 	"delivery.FluxWait":                               {[]string{"verb:flux-wait"}, []string{"cmd/swhurl-v2.cli.fluxWait"}},
-	"delivery.PlanPromotion":                          {[]string{"operation:promote"}, nil},
+	"delivery.PlanPromotion":                          {[]string{"operation:promote"}, []string{"cmd/swhurl-v2.consoleServer.promotion"}},
 	"delivery.Promote":                                {[]string{"operation:promote"}, nil},
 	"delivery.PromoteFirstIn":                         {[]string{"operation:promote"}, []string{"cmd/swhurl-v2.cli.promoteIn"}},
 	"delivery.PromoteIn":                              {[]string{"operation:promote"}, nil},

@@ -1,6 +1,8 @@
 package pages_test
 
 import (
+	"github.com/samclement/swhurl-platform/v2/kernel"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,5 +146,29 @@ func TestCondensed(t *testing.T) {
 	found := pages.Condensed([]pages.Entry{{Level: "bad", Message: "web-staging: newest image is not running"}})
 	if len(found) != 1 || found[0].Message != "web/staging: newest image is not running" {
 		t.Fatalf("condensed = %#v", found)
+	}
+}
+
+func TestPromotionChangesShowsAddedChangedRemovedAndByteOnlyDocuments(t *testing.T) {
+	tree := map[string][]byte{"changed.json": []byte(`{"path":"/old"}`), "same.json": []byte(`{}`),
+		"removed.yaml": []byte("old: API\n"), "bytes.json": []byte(`{ "a": 1 }`)}
+	proposed := []kernel.File{{Path: "changed.json", Document: []byte(`{"path":"/new"}`)},
+		{Path: "same.json", Document: []byte(`{}`)}, {Path: "added.yaml", Document: []byte("new: API\n")},
+		{Path: "bytes.json", Document: []byte(`{"a":1}`)}}
+	changes := pages.PromotionChanges(tree, proposed, []string{"removed.yaml"})
+	if len(changes) != 4 {
+		t.Fatalf("changes = %+v", changes)
+	}
+	if changes[0].Path != "added.yaml" || changes[0].Before != "Not present" || changes[0].After != "new: API\n" {
+		t.Fatalf("addition = %+v", changes[0])
+	}
+	if changes[1].Before != `{ "a": 1 }` || changes[1].After != `{"a":1}` {
+		t.Fatalf("byte-only change = %+v", changes[1])
+	}
+	if !strings.Contains(changes[2].Before, "/old") || !strings.Contains(changes[2].After, "/new") {
+		t.Fatalf("change = %+v", changes[2])
+	}
+	if changes[3].Before != "old: API\n" || changes[3].After != "Removed" {
+		t.Fatalf("removal = %+v", changes[3])
 	}
 }

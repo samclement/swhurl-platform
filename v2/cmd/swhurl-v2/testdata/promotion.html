@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Promote demo-shop · swhurl</title>
+<title>Promote demo-orders · swhurl</title>
 
 <link rel="preload" href="/static/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/console.css?v=93e3b193821e">
@@ -38,26 +38,452 @@
 <main>
 
 
-<p class="page-meta">Read at 09:43 <a class="button quiet" href="/apps/demo-shop/staging/promotion" title="Read the cluster again"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Refresh</a></p>
+<p class="page-meta">Read at 09:43 <a class="button quiet" href="/apps/demo-orders/staging/promotion" title="Read the cluster again"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Refresh</a></p>
 
-<p class="crumbs"><a href="/apps">Deployments</a> › <a href="/apps/demo-shop/staging">demo-shop/staging</a> › Promotion</p>
+<p class="crumbs"><a href="/apps">Deployments</a> › <a href="/apps/demo-orders/staging">demo-orders/staging</a> › Promotion</p>
 <h1>Promote to production</h1>
 
-<p class="lead">Update demo-shop/prod with the staging image you reviewed.</p>
+<p class="lead">Update demo-orders/prod with the staging image you reviewed.</p>
 <dl class="promotion-review">
-<dt>Reviewed image</dt><dd class="mono">ghcr.io/samclement/demo-shop@sha256:<span class="hash" title="d84bdb34d4eeef4034d77e5403f850e35bc4a51b1143e3a83510e1aaad839748">d84bdb34d4ee…</span></dd>
-<dt>Current production</dt><dd class="mono">ghcr.io/samclement/demo-shop@sha256:<span class="hash" title="d0ff5974b6aa52cf562bea5921840c032a860a91a3512f7fe8f768f6bbe005f6">d0ff5974b6aa…</span></dd>
-<dt>The pull request</dt><dd>Carries production's v2 records and what <code>swhurl-v2 records render</code> derives from them. This page does not pre-render that diff.</dd>
+<dt>Reviewed image</dt><dd class="mono">ghcr.io/samclement/demo-orders@sha256:<span class="hash" title="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb">bbbbbbbbbbbb…</span></dd>
+<dt>Current production</dt><dd class="mono">ghcr.io/samclement/demo-orders@sha256:<span class="hash" title="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">aaaaaaaaaaaa…</span></dd>
+<dt>The pull request</dt><dd>Carries production's v2 records and what <code>swhurl-v2 records render</code> derives from them. The changes below compare the pinned production documents with delivery's proposed production output. Shared render repairs are not part of this plan.</dd>
 </dl>
-<form class="wizard promotion-form" method="post" action="/apps/demo-shop/staging/promote">
-<input type="hidden" name="image" value="ghcr.io/samclement/demo-shop@sha256:d84bdb34d4eeef4034d77e5403f850e35bc4a51b1143e3a83510e1aaad839748">
-<input type="hidden" name="target-revision" value="">
+
+
+<dl><dt>API path before</dt><dd>Not present</dd><dt>API path after</dt><dd>/openapi.json</dd></dl>
+<h2>Production changes</h2>
+<details><summary><code>v2-apps/instances/demo-orders/prod/helmrelease.json</code></summary>
+<h3>Before</h3><pre>{
+  &#34;apiVersion&#34;: &#34;helm.toolkit.fluxcd.io/v2&#34;,
+  &#34;kind&#34;: &#34;HelmRelease&#34;,
+  &#34;metadata&#34;: {
+    &#34;name&#34;: &#34;demo-orders&#34;,
+    &#34;namespace&#34;: &#34;demo-orders-prod&#34;
+  },
+  &#34;spec&#34;: {
+    &#34;chart&#34;: {
+      &#34;spec&#34;: {
+        &#34;chart&#34;: &#34;app-template&#34;,
+        &#34;interval&#34;: &#34;30m&#34;,
+        &#34;sourceRef&#34;: {
+          &#34;kind&#34;: &#34;HelmRepository&#34;,
+          &#34;name&#34;: &#34;bjw-s&#34;,
+          &#34;namespace&#34;: &#34;flux-system&#34;
+        },
+        &#34;version&#34;: &#34;5.3.0&#34;
+      }
+    },
+    &#34;install&#34;: {
+      &#34;remediation&#34;: {
+        &#34;retries&#34;: 1
+      }
+    },
+    &#34;interval&#34;: &#34;30m&#34;,
+    &#34;timeout&#34;: &#34;3m&#34;,
+    &#34;upgrade&#34;: {
+      &#34;remediation&#34;: {
+        &#34;retries&#34;: 1
+      }
+    },
+    &#34;values&#34;: {
+      &#34;controllers&#34;: {
+        &#34;main&#34;: {
+          &#34;containers&#34;: {
+            &#34;main&#34;: {
+              &#34;env&#34;: {
+                &#34;HOST_IP&#34;: {
+                  &#34;valueFrom&#34;: {
+                    &#34;fieldRef&#34;: {
+                      &#34;fieldPath&#34;: &#34;status.hostIP&#34;
+                    }
+                  }
+                },
+                &#34;OTEL_EXPORTER_OTLP_ENDPOINT&#34;: &#34;http://$(HOST_IP):4318&#34;,
+                &#34;OTEL_EXPORTER_OTLP_PROTOCOL&#34;: &#34;http/protobuf&#34;,
+                &#34;OTEL_SERVICE_NAME&#34;: &#34;demo-orders&#34;,
+                &#34;SWHURL_APP&#34;: &#34;demo-orders&#34;,
+                &#34;SWHURL_ENV&#34;: &#34;prod&#34;,
+                &#34;SWHURL_NOTIFY_URL&#34;: &#34;http://notify.notify.svc.cluster.local:8080&#34;
+              },
+              &#34;image&#34;: {
+                &#34;digest&#34;: &#34;sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&#34;,
+                &#34;repository&#34;: &#34;ghcr.io/samclement/demo-orders&#34;
+              },
+              &#34;probes&#34;: {
+                &#34;liveness&#34;: {
+                  &#34;custom&#34;: true,
+                  &#34;enabled&#34;: true,
+                  &#34;spec&#34;: {
+                    &#34;httpGet&#34;: {
+                      &#34;path&#34;: &#34;/healthz&#34;,
+                      &#34;port&#34;: 8080
+                    }
+                  }
+                },
+                &#34;readiness&#34;: {
+                  &#34;custom&#34;: true,
+                  &#34;enabled&#34;: true,
+                  &#34;spec&#34;: {
+                    &#34;httpGet&#34;: {
+                      &#34;path&#34;: &#34;/healthz&#34;,
+                      &#34;port&#34;: 8080
+                    }
+                  }
+                },
+                &#34;startup&#34;: {
+                  &#34;custom&#34;: true,
+                  &#34;enabled&#34;: true,
+                  &#34;spec&#34;: {
+                    &#34;failureThreshold&#34;: 24,
+                    &#34;httpGet&#34;: {
+                      &#34;path&#34;: &#34;/healthz&#34;,
+                      &#34;port&#34;: 8080
+                    },
+                    &#34;periodSeconds&#34;: 5
+                  }
+                }
+              },
+              &#34;resources&#34;: {
+                &#34;limits&#34;: {
+                  &#34;memory&#34;: &#34;256Mi&#34;
+                },
+                &#34;requests&#34;: {
+                  &#34;cpu&#34;: &#34;10m&#34;,
+                  &#34;memory&#34;: &#34;256Mi&#34;
+                }
+              },
+              &#34;securityContext&#34;: {
+                &#34;allowPrivilegeEscalation&#34;: false,
+                &#34;capabilities&#34;: {
+                  &#34;drop&#34;: [
+                    &#34;ALL&#34;
+                  ]
+                },
+                &#34;readOnlyRootFilesystem&#34;: true
+              }
+            }
+          },
+          &#34;replicas&#34;: 1
+        }
+      },
+      &#34;defaultPodOptions&#34;: {
+        &#34;automountServiceAccountToken&#34;: false,
+        &#34;securityContext&#34;: {
+          &#34;fsGroup&#34;: 65532,
+          &#34;runAsGroup&#34;: 65532,
+          &#34;runAsNonRoot&#34;: true,
+          &#34;runAsUser&#34;: 65532,
+          &#34;seccompProfile&#34;: {
+            &#34;type&#34;: &#34;RuntimeDefault&#34;
+          }
+        }
+      },
+      &#34;persistence&#34;: {
+        &#34;tmp&#34;: {
+          &#34;globalMounts&#34;: [
+            {
+              &#34;path&#34;: &#34;/tmp&#34;
+            }
+          ],
+          &#34;type&#34;: &#34;emptyDir&#34;
+        },
+        &#34;tokens&#34;: {
+          &#34;globalMounts&#34;: [
+            {
+              &#34;path&#34;: &#34;/var/run/swhurl/tokens&#34;,
+              &#34;readOnly&#34;: true
+            }
+          ],
+          &#34;sources&#34;: [
+            {
+              &#34;serviceAccountToken&#34;: {
+                &#34;audience&#34;: &#34;notify&#34;,
+                &#34;expirationSeconds&#34;: 600,
+                &#34;path&#34;: &#34;notify/token&#34;
+              }
+            }
+          ],
+          &#34;type&#34;: &#34;projected&#34;
+        }
+      },
+      &#34;service&#34;: {
+        &#34;main&#34;: {
+          &#34;controller&#34;: &#34;main&#34;,
+          &#34;ports&#34;: {
+            &#34;http&#34;: {
+              &#34;port&#34;: 8080
+            }
+          }
+        }
+      }
+    }
+  }
+}</pre>
+<h3>After</h3><pre>{
+  &#34;apiVersion&#34;: &#34;helm.toolkit.fluxcd.io/v2&#34;,
+  &#34;kind&#34;: &#34;HelmRelease&#34;,
+  &#34;metadata&#34;: {
+    &#34;annotations&#34;: {
+      &#34;platform.swhurl.com/api-description&#34;: &#34;/openapi.json&#34;,
+      &#34;platform.swhurl.com/offers&#34;: &#34;bbbbbbb&#34;
+    },
+    &#34;name&#34;: &#34;demo-orders&#34;,
+    &#34;namespace&#34;: &#34;demo-orders-prod&#34;
+  },
+  &#34;spec&#34;: {
+    &#34;chart&#34;: {
+      &#34;spec&#34;: {
+        &#34;chart&#34;: &#34;app-template&#34;,
+        &#34;interval&#34;: &#34;30m&#34;,
+        &#34;sourceRef&#34;: {
+          &#34;kind&#34;: &#34;HelmRepository&#34;,
+          &#34;name&#34;: &#34;bjw-s&#34;,
+          &#34;namespace&#34;: &#34;flux-system&#34;
+        },
+        &#34;version&#34;: &#34;5.3.0&#34;
+      }
+    },
+    &#34;install&#34;: {
+      &#34;remediation&#34;: {
+        &#34;retries&#34;: 1
+      }
+    },
+    &#34;interval&#34;: &#34;30m&#34;,
+    &#34;timeout&#34;: &#34;3m&#34;,
+    &#34;upgrade&#34;: {
+      &#34;remediation&#34;: {
+        &#34;retries&#34;: 1
+      }
+    },
+    &#34;values&#34;: {
+      &#34;controllers&#34;: {
+        &#34;main&#34;: {
+          &#34;containers&#34;: {
+            &#34;main&#34;: {
+              &#34;env&#34;: {
+                &#34;HOST_IP&#34;: {
+                  &#34;valueFrom&#34;: {
+                    &#34;fieldRef&#34;: {
+                      &#34;fieldPath&#34;: &#34;status.hostIP&#34;
+                    }
+                  }
+                },
+                &#34;OTEL_EXPORTER_OTLP_ENDPOINT&#34;: &#34;http://$(HOST_IP):4318&#34;,
+                &#34;OTEL_EXPORTER_OTLP_PROTOCOL&#34;: &#34;http/protobuf&#34;,
+                &#34;OTEL_SERVICE_NAME&#34;: &#34;demo-orders&#34;,
+                &#34;SWHURL_APP&#34;: &#34;demo-orders&#34;,
+                &#34;SWHURL_DESCRIPTION&#34;: &#34;Demo orders service&#34;,
+                &#34;SWHURL_ENV&#34;: &#34;prod&#34;,
+                &#34;SWHURL_NOTIFY_URL&#34;: &#34;http://notify.notify.svc.cluster.local:8080&#34;
+              },
+              &#34;image&#34;: {
+                &#34;digest&#34;: &#34;sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&#34;,
+                &#34;repository&#34;: &#34;ghcr.io/samclement/demo-orders&#34;
+              },
+              &#34;probes&#34;: {
+                &#34;liveness&#34;: {
+                  &#34;custom&#34;: true,
+                  &#34;enabled&#34;: true,
+                  &#34;spec&#34;: {
+                    &#34;httpGet&#34;: {
+                      &#34;path&#34;: &#34;/healthz&#34;,
+                      &#34;port&#34;: 8080
+                    }
+                  }
+                },
+                &#34;readiness&#34;: {
+                  &#34;custom&#34;: true,
+                  &#34;enabled&#34;: true,
+                  &#34;spec&#34;: {
+                    &#34;httpGet&#34;: {
+                      &#34;path&#34;: &#34;/healthz&#34;,
+                      &#34;port&#34;: 8080
+                    }
+                  }
+                },
+                &#34;startup&#34;: {
+                  &#34;custom&#34;: true,
+                  &#34;enabled&#34;: true,
+                  &#34;spec&#34;: {
+                    &#34;failureThreshold&#34;: 24,
+                    &#34;httpGet&#34;: {
+                      &#34;path&#34;: &#34;/healthz&#34;,
+                      &#34;port&#34;: 8080
+                    },
+                    &#34;periodSeconds&#34;: 5
+                  }
+                }
+              },
+              &#34;resources&#34;: {
+                &#34;limits&#34;: {
+                  &#34;memory&#34;: &#34;256Mi&#34;
+                },
+                &#34;requests&#34;: {
+                  &#34;cpu&#34;: &#34;10m&#34;,
+                  &#34;memory&#34;: &#34;256Mi&#34;
+                }
+              },
+              &#34;securityContext&#34;: {
+                &#34;allowPrivilegeEscalation&#34;: false,
+                &#34;capabilities&#34;: {
+                  &#34;drop&#34;: [
+                    &#34;ALL&#34;
+                  ]
+                },
+                &#34;readOnlyRootFilesystem&#34;: true
+              }
+            }
+          },
+          &#34;replicas&#34;: 1
+        }
+      },
+      &#34;defaultPodOptions&#34;: {
+        &#34;automountServiceAccountToken&#34;: false,
+        &#34;securityContext&#34;: {
+          &#34;fsGroup&#34;: 65532,
+          &#34;runAsGroup&#34;: 65532,
+          &#34;runAsNonRoot&#34;: true,
+          &#34;runAsUser&#34;: 65532,
+          &#34;seccompProfile&#34;: {
+            &#34;type&#34;: &#34;RuntimeDefault&#34;
+          }
+        }
+      },
+      &#34;persistence&#34;: {
+        &#34;tmp&#34;: {
+          &#34;globalMounts&#34;: [
+            {
+              &#34;path&#34;: &#34;/tmp&#34;
+            }
+          ],
+          &#34;type&#34;: &#34;emptyDir&#34;
+        },
+        &#34;tokens&#34;: {
+          &#34;globalMounts&#34;: [
+            {
+              &#34;path&#34;: &#34;/var/run/swhurl/tokens&#34;,
+              &#34;readOnly&#34;: true
+            }
+          ],
+          &#34;sources&#34;: [
+            {
+              &#34;serviceAccountToken&#34;: {
+                &#34;audience&#34;: &#34;notify&#34;,
+                &#34;expirationSeconds&#34;: 600,
+                &#34;path&#34;: &#34;notify/token&#34;
+              }
+            }
+          ],
+          &#34;type&#34;: &#34;projected&#34;
+        }
+      },
+      &#34;service&#34;: {
+        &#34;main&#34;: {
+          &#34;controller&#34;: &#34;main&#34;,
+          &#34;ports&#34;: {
+            &#34;http&#34;: {
+              &#34;port&#34;: 8080
+            }
+          }
+        }
+      }
+    }
+  }
+}</pre>
+</details><details><summary><code>v2-records/demo-orders/prod/instance.json</code></summary>
+<h3>Before</h3><pre>{
+  &#34;schemaVersion&#34;: 1,
+  &#34;application&#34;: &#34;demo-orders&#34;,
+  &#34;environment&#34;: &#34;prod&#34;,
+  &#34;release&#34;: &#34;rel-sha256:01af1db393a38d6f6f776e1c81332be64147bb7689be9512c232e64eee8808ba&#34;,
+  &#34;configuration&#34;: {
+    &#34;replicas&#34;: 1,
+    &#34;memoryMiB&#34;: 256
+  },
+  &#34;grants&#34;: {
+    &#34;exposure&#34;: &#34;private&#34;
+  },
+  &#34;bindings&#34;: {},
+  &#34;events&#34;: {}
+}</pre>
+<h3>After</h3><pre>{
+  &#34;schemaVersion&#34;: 1,
+  &#34;application&#34;: &#34;demo-orders&#34;,
+  &#34;environment&#34;: &#34;prod&#34;,
+  &#34;release&#34;: &#34;rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5&#34;,
+  &#34;configuration&#34;: {
+    &#34;replicas&#34;: 1,
+    &#34;memoryMiB&#34;: 256
+  },
+  &#34;grants&#34;: {
+    &#34;exposure&#34;: &#34;private&#34;
+  },
+  &#34;bindings&#34;: {},
+  &#34;storage&#34;: {},
+  &#34;events&#34;: {}
+}</pre>
+</details><details><summary><code>v2-records/demo-orders/prod/release.json</code></summary>
+<h3>Before</h3><pre>{
+  &#34;schemaVersion&#34;: 1,
+  &#34;application&#34;: &#34;demo-orders&#34;,
+  &#34;source&#34;: {
+    &#34;repository&#34;: &#34;samclement/demo-orders&#34;,
+    &#34;commit&#34;: &#34;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&#34;
+  },
+  &#34;artifact&#34;: {
+    &#34;image&#34;: &#34;ghcr.io/samclement/demo-orders&#34;,
+    &#34;digest&#34;: &#34;sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&#34;,
+    &#34;mediaType&#34;: &#34;application/vnd.oci.image.manifest.v1&#43;json&#34;,
+    &#34;platform&#34;: &#34;linux/amd64&#34;
+  },
+  &#34;runtime&#34;: {
+    &#34;kind&#34;: &#34;web&#34;,
+    &#34;port&#34;: 8080,
+    &#34;healthPath&#34;: &#34;/healthz&#34;,
+    &#34;uid&#34;: 65532
+  },
+  &#34;telemetry&#34;: true
+}
+</pre>
+<h3>After</h3><pre>{
+  &#34;schemaVersion&#34;: 1,
+  &#34;application&#34;: &#34;demo-orders&#34;,
+  &#34;source&#34;: {
+    &#34;repository&#34;: &#34;samclement/demo-orders&#34;,
+    &#34;commit&#34;: &#34;bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&#34;
+  },
+  &#34;artifact&#34;: {
+    &#34;image&#34;: &#34;ghcr.io/samclement/demo-orders&#34;,
+    &#34;digest&#34;: &#34;sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&#34;,
+    &#34;mediaType&#34;: &#34;application/vnd.oci.image.manifest.v1&#43;json&#34;,
+    &#34;platform&#34;: &#34;linux/amd64&#34;
+  },
+  &#34;runtime&#34;: {
+    &#34;kind&#34;: &#34;web&#34;,
+    &#34;port&#34;: 8080,
+    &#34;healthPath&#34;: &#34;/healthz&#34;,
+    &#34;uid&#34;: 65532
+  },
+  &#34;telemetry&#34;: true,
+  &#34;description&#34;: &#34;Demo orders service&#34;,
+  &#34;apiPath&#34;: &#34;/openapi.json&#34;,
+  &#34;documents&#34;: [
+    &#34;api&#34;
+  ],
+  &#34;releaseId&#34;: &#34;rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5&#34;
+}</pre>
+</details>
+
+<form class="wizard promotion-form" method="post" action="/apps/demo-orders/staging/promote">
+<input type="hidden" name="image" value="ghcr.io/samclement/demo-orders@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb">
+<input type="hidden" name="target-revision" value="inst-sha256:6f3f654a138d12978f4ddfa04058036a1e6c6959357003c9a06cda5f78f4e54f">
 <p class="muted">You merge it on GitHub: no console pull request merges itself. It already carries what <code>swhurl-v2 records render</code> derives, so Flux applies it when it is merged.</p>
 
 <button class="primary">Promote to production</button>
 </form>
 
-<p><a href="/apps/demo-shop/staging">Back to staging</a></p>
+<p><a href="/apps/demo-orders/staging">Back to staging</a></p>
 
 </main>
 <dialog id="confirm"><p></p><div class="toolbar"><button type="button" value="no">Cancel</button><button type="button" class="danger" value="yes">Continue</button></div></dialog>

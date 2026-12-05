@@ -1,7 +1,9 @@
 package pages
 
 import (
+	"bytes"
 	"encoding/json"
+	"github.com/samclement/swhurl-platform/v2/kernel"
 	"math"
 	"slices"
 	"strconv"
@@ -459,7 +461,7 @@ func PendingOf(instance Instance, removing, inGit bool, jobs []Job, pulls []Pend
 		Jobs: found, PRs: pulls, PRsError: prsError}
 }
 
-// PromotionPage is the promotion review: a staging instance's image and what production runs now.
+// PromotionPage is the promotion review: the production output staging proposes.
 type PromotionPage struct {
 	App    string
 	PRs    []PendingPull
@@ -468,27 +470,62 @@ type PromotionPage struct {
 
 // PromotionReview is what a promotion would change, and why it cannot be opened.
 type PromotionReview struct {
-	App                  string
-	Problem              string
-	Outcome              string // create, same or update
-	Image                string
-	Previous             string
-	TargetRevision       string
-	VolumeSizeHelp       string
-	NeedsVolumeSize      bool
-	StagingVolumeSizeMiB int32
+	App                      string
+	Problem                  string
+	Outcome                  string // create, same or update
+	Image                    string
+	Previous                 string
+	TargetRevision           string
+	VolumeSizeHelp           string
+	NeedsVolumeSize          bool
+	StagingVolumeSizeMiB     int32
+	APIPath, PreviousAPIPath string
+	Changes                  []PromotionChange
 }
 
-// PromotionOf computes the review of staging's image against production's.
+// PromotionChange is one changed production document, with absence stated explicitly.
+type PromotionChange struct {
+	Path, Before, After string
+}
+
+// PromotionChanges shows changed plan documents against the pinned tree, including byte-only offer changes.
+func PromotionChanges(tree map[string][]byte, proposed []kernel.File, removed []string) []PromotionChange {
+	changes := []PromotionChange{}
+	for _, file := range proposed {
+		if bytes.Equal(tree[file.Path], file.Document) {
+			continue
+		}
+		before, after := promotionDocument(tree[file.Path]), promotionDocument(file.Document)
+		if before == after {
+			before, after = string(tree[file.Path]), string(file.Document)
+		}
+		changes = append(changes, PromotionChange{Path: file.Path, Before: before, After: after})
+	}
+	for _, path := range removed {
+		changes = append(changes, PromotionChange{Path: path, Before: promotionDocument(tree[path]), After: "Removed"})
+	}
+	slices.SortFunc(changes, func(a, b PromotionChange) int { return strings.Compare(a.Path, b.Path) })
+	return changes
+}
+
+func promotionDocument(body []byte) string {
+	if body == nil {
+		return "Not present"
+	}
+	var formatted bytes.Buffer
+	if json.Indent(&formatted, body, "", "  ") == nil {
+		return formatted.String()
+	}
+	return string(body)
+}
+
+// PromotionOf states the image facts; only delivery's production-output plan can establish an empty promotion.
 func PromotionOf(app string, staging, prod *AppRow) PromotionReview {
 	review := PromotionReview{App: app, Image: staging.ImageReference(), Outcome: "update"}
 	if prod == nil {
 		review.Outcome = "create"
 	} else {
 		review.Previous = prod.ImageReference()
-		if review.Image == review.Previous {
-			review.Outcome = "same"
-		}
 	}
 	if staging.Report != nil && !staging.Report.Promotion.Ready {
 		review.Problem = strings.ReplaceAll(staging.Report.Promotion.Reason, "_", " ")

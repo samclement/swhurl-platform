@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"github.com/samclement/swhurl-platform/v2/adapters/kube"
 	"html"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -16,6 +18,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
 	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
 	"github.com/samclement/swhurl-platform/v2/console"
+	"github.com/samclement/swhurl-platform/v2/delivery"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
 	"github.com/samclement/swhurl-platform/v2/pages"
@@ -291,26 +294,35 @@ func TestPendingNewAppIsByteIdentical(t *testing.T) {
 	compareGolden(t, rendered, "pending-new.html")
 }
 
-// The promotion review compares staging's image with production's, from the same records.
+// The promotion review renders the delivery plan's actual before/after production documents.
 func TestPromotionIsByteIdentical(t *testing.T) {
 	server, err := newConsoleServer(consoleConfig{Dev: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	fixture := readAppFixture(t)
-	rows := fixture.fixtureRows(t)
-	var staging, prod *pages.AppRow
-	for i := range rows {
-		switch rows[i].Instance.Name() {
-		case "demo-shop/staging":
-			staging = &rows[i]
-		case "demo-shop/prod":
-			prod = &rows[i]
-		}
+	tree := map[string][]byte{}
+	for path, body := range parityTree(t) {
+		tree[path] = []byte(body)
 	}
-	review := pages.PromotionOf("demo-shop", staging, prod)
-	data := promotionData{shell: fixtureShell("/apps/demo-shop/staging/promotion", "Promote demo-shop"),
-		PromotionPage: pages.PromotionPage{App: "demo-shop", Review: &review}}
+	prod, err := kernel.DecodeInstance(tree["v2-records/demo-orders/prod/instance.json"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision, err := prod.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := delivery.PlanPromotion(promotionInputs("demo-orders", tree, string(revision)), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	review := pages.PromotionReview{App: "demo-orders", Outcome: "update",
+		Image:          plan.Release.Artifact.Image + "@" + plan.Release.Artifact.Digest,
+		Previous:       plan.Before.Artifact.Image + "@" + plan.Before.Artifact.Digest,
+		TargetRevision: string(revision), APIPath: plan.Release.APIPath, PreviousAPIPath: plan.Before.APIPath,
+		Changes: pages.PromotionChanges(tree, plan.Files, plan.Removed)}
+	data := promotionData{shell: fixtureShell("/apps/demo-orders/staging/promotion", "Promote demo-orders"),
+		PromotionPage: pages.PromotionPage{App: "demo-orders", Review: &review}}
 	var rendered bytes.Buffer
 	if err := server.templates["promotion.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
 		t.Fatal(err)
@@ -595,5 +607,165 @@ func TestPromotionFirstVolumeReviewEffects(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Review uses the delivery plan, not image equality, and renders the actual proposed documents.
+func TestPromotionReviewProductionOutput(t *testing.T) {
+	for _, scenario := range []string{"same", "API path", "offers", "removed offers", "invalid profile", "repository change", "first"} {
+		t.Run(scenario, func(t *testing.T) {
+			tree := parityTree(t)
+			tree["v2-records/demo-orders/prod/release.json"] = string(fixture(t, "r42.json"))
+			prod, err := kernel.DecodeInstance([]byte(tree["v2-records/demo-orders/prod/instance.json"]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			current, err := kernel.DecodeRelease(fixture(t, "r42.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			prod.Release = current.ReleaseID
+			productionBody, err := kernel.EncodeInstance(prod)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree["v2-records/demo-orders/prod/instance.json"] = string(productionBody)
+			tree["v2-records/demo-orders/staging/release.json"] = tree["v2-records/demo-orders/prod/release.json"]
+			stage, err := kernel.DecodeInstance([]byte(tree["v2-records/demo-orders/staging/instance.json"]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			release, err := kernel.DecodeRelease([]byte(tree["v2-records/demo-orders/prod/release.json"]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if scenario == "API path" {
+				release.APIPath = "/api/spec.json"
+			}
+			if scenario == "repository change" {
+				release.Artifact.Image = "ghcr.io/other/orders"
+			}
+			release.ReleaseID = ""
+			release.ReleaseID, err = release.ID()
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, err := kernel.EncodeRelease(release)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree["v2-records/demo-orders/staging/release.json"] = string(body)
+			stage.Release = release.ReleaseID
+			body, err = kernel.EncodeInstance(stage)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree["v2-records/demo-orders/staging/instance.json"] = string(body)
+			if scenario == "offers" {
+				tree["v2-records/demo-orders/staging/offers/openapi.json"] = `{"title":"new API<script>alert(1)</script>"}`
+			}
+			if scenario == "removed offers" {
+				tree["v2-records/demo-orders/prod/offers/openapi.json"] = `{"title":"old API"}`
+				tree["v2-apps/instances/demo-orders/prod/offers/openapi.json"] = `{"title":"old API"}`
+			}
+			if scenario == "invalid profile" {
+				tree["v2/testdata/profile.json"] = `{}`
+			}
+			if scenario == "first" {
+				for path := range tree {
+					if strings.HasPrefix(path, "v2-records/demo-orders/prod/") || strings.HasPrefix(path, "v2-apps/instances/demo-orders/prod/") {
+						delete(tree, path)
+					}
+				}
+			}
+			api := &bulkStatusAPI{}
+			api.add("demo-orders-staging")
+			endpoint := api.serve(t)
+			cluster, err := kube.NewAPI(endpoint.URL, endpoint.Client(), "test-token")
+			if err != nil {
+				t.Fatal(err)
+			}
+			server, err := newConsoleServer(consoleConfig{Dev: true, Reader: cluster, Collector: cluster, Repository: "owner/repo", Token: "token"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := &githubtest.ConsoleFake{Commit: observedRevision, Archive: changeTarball(t, tree)}
+			server.github, server.hasGitHub = source, true
+			server.pin(console.SourceOf{Console: source, Repository: "owner/repo", Token: "token"})
+			request := httptest.NewRequest(http.MethodGet, "/apps/demo-orders/staging/promotion", nil)
+			request.SetPathValue("app", "demo-orders")
+			response := httptest.NewRecorder()
+			server.promotion(response, request)
+			text := response.Body.String()
+			if scenario == "invalid profile" || scenario == "repository change" {
+				if response.Code == http.StatusOK || strings.Contains(text, `class="primary"`) {
+					t.Fatalf("invalid inputs offered promotion: %d %s", response.Code, text)
+				}
+				if scenario == "repository change" && (response.Code != http.StatusConflict || !strings.Contains(text, "image repository cannot change")) {
+					t.Fatalf("delivery refusal not surfaced: %d %s", response.Code, text)
+				}
+				return
+			}
+			if response.Code != http.StatusOK {
+				t.Fatalf("%d: %s", response.Code, text)
+			}
+			var wants []string
+			switch scenario {
+			case "same":
+				wants = []string{"No production changes", "No promotion is needed"}
+			case "API path":
+				wants = []string{"Image unchanged; API path changes", "/api/spec.json", "/openapi.json", "Before", "After", "release.json", `action="/apps/demo-orders/staging/promote"`}
+			case "offers":
+				wants = []string{"Image unchanged", "new API&lt;script&gt;alert(1)&lt;/script&gt;", "openapi.json", "Before", "After", `action="/apps/demo-orders/staging/promote"`}
+			case "removed offers":
+				wants = []string{"old API", "Removed", "v2-records/demo-orders/prod/offers/openapi.json", "v2-apps/instances/demo-orders/prod/offers/openapi.json"}
+			case "first":
+				wants = []string{"Not created yet", "not a complete production diff", "fresh broker identity"}
+			}
+			for _, want := range wants {
+				if !strings.Contains(text, want) {
+					t.Errorf("%s review lacks %q", scenario, want)
+				}
+			}
+			if scenario == "same" && strings.Contains(text, `class="primary"`) {
+				t.Fatal("empty plan offers promotion")
+			}
+		})
+	}
+}
+
+func TestSameImageKeepsPromotionReviewLinks(t *testing.T) {
+	server, err := newConsoleServer(consoleConfig{Dev: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture := readAppFixture(t)
+	app := appData{shell: fixtureShell("/apps/demo-shop/staging", "demo-shop/staging"),
+		AppPage: appPageOf(t, fixture, fixture.tree(), "demo-shop", "staging")}
+	app.Summary.Compare = "same"
+	var rendered bytes.Buffer
+	if err := server.templates["app.html"].ExecuteTemplate(&rendered, "base", app); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "Review promotion") || strings.Contains(rendered.String(), "nothing to promote") || strings.Contains(rendered.String(), "In sync") {
+		t.Fatal("same-image app hides promotion review or claims no changes")
+	}
+	rows := fixture.fixtureRows(t)
+	for i := range rows {
+		if rows[i].Instance.App == "demo-shop" && rows[i].Instance.Env == "prod" {
+			for _, row := range rows {
+				if row.Instance.App == "demo-shop" && row.Instance.Env == "staging" {
+					rows[i].Inventory.Artifact = row.Inventory.Artifact
+				}
+			}
+		}
+	}
+	list := appsData{shell: fixtureShell("/apps", "Deployments"), AppsPage: pages.AppsPageOf(pages.AppsInput{Rows: rows, View: "list", Env: "staging"})}
+	rendered.Reset()
+	if err := server.templates["apps.html"].ExecuteTemplate(&rendered, "base", list); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.String(), "Same image") || !strings.Contains(rendered.String(), `href="/apps/demo-shop/staging/promotion"`) || strings.Contains(rendered.String(), "In sync") {
+		t.Fatal("same-image list hides promotion review or claims release equality")
 	}
 }

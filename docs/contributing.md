@@ -126,6 +126,7 @@ It builds the CLI once for both the API reference and workstream checks; neither
   | Remaining planned work | [plan](plan.md) section 0 |
 
 - Describe what is, not what was: git history records removals.
+- Write current-state evidence and workstream progress pages for the committed tree. Set `Uncommitted: none` before committing a progress page; named paths are only for work still uncommitted during a session. `make check-docs` checks this against Git; see the [progress-page contract and checks](workstreams.md#what-make-check-docs-enforces).
 - Put a caveat next to the step it affects. Mark anything not verified on the cluster.
 
 ## Diagrams

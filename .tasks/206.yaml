@@ -1,0 +1,35 @@
+id: 206
+title: Record the retirement's live evidence in current-state and clear the progress pages for a clean tree
+state: done
+scope:
+  - docs/current-state.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+checks:
+  - make check
+  - make check-docs
+after:
+  - 205
+reason: null
+notes:
+  - at: 2026-12-05T17:33:00.645Z
+    commit: 927a3307245e
+    text: "Dated evidence to record (verified 2026-12-05 after pushing 927a3307 and make flux-reconcile): kustomization platform-auth is NotFound; all 15 swhurl-auth ConfigMaps still exist with UIDs unchanged from the pre-adoption baseline; the 3 callees (demo-orders/prod, demo-orders/staging, demo-shop/staging) are owned by app-<app>-<env>, the 12 others keep owner platform-auth and are orphans on purpose; verify-platform exits 0 (92 OK, no FAIL/WARN for the unit); the dev console Overview reads 'Everything is healthy - 15 app instances, 35 Flux units, 40 health checks' with no needs-attention item and no platform-auth mention; the three callee pods are 1/1 Running with no new restarts. Not verified: any other cluster object referencing the unit by name, and the 12 orphans' removal (not planned)."
+  - at: 2026-12-05T17:33:00.931Z
+    commit: 927a3307245e
+    text: Set Uncommitted to none on the progress pages you touch. Do not add a second copy of operations.md's verification text; one dated entry plus the row that moved.
+  - at: 2026-12-05T17:35:39.983Z
+    commit: 927a3307245e
+    text: "done: Recorded supplied 5 Dec live auth-retirement evidence; updated provisioning progress and registry, removed stale retirement-unverified claims, retained Uncommitted: none. make check, make check-docs and git diff --check passed. Docs only; no live checks repeated."
+  - at: 2026-12-05T17:35:39.983Z
+    commit: 927a3307245e
+    text: "followup: report: Confirmed git status --short before tk done lists only docs/current-state.md, docs/v2-status.md and docs/workstreams.md modified in this worktree. Changes remain uncommitted; no cluster, Flux or console calls were made."
+  - at: 2026-12-05T17:35:39.983Z
+    commit: 927a3307245e
+    text: "followup: report: Supplied evidence: platform-auth NotFound; 15 unchanged ConfigMap UIDs, 3 app-owned callees and 12 intentional orphans; verify-platform exited 0 with 92 OK and no unit FAIL/WARN; console healthy (15 instances, 35 Flux units, 40 checks); callee pods 1/1 Running without new restarts. Operations contract linked, not duplicated."
+  - at: 2026-12-05T17:35:39.983Z
+    commit: 927a3307245e
+    text: "followup: report: Not checked: other cluster objects referencing the retired unit, calls, key rotation or live promotion. Orphan removal is not planned. Next gate remains one operator-approved live promotion; T6 is offline-complete only. No code or files deleted; stale progress claims replaced."
+  - at: 2026-12-05T17:37:20.306Z
+    commit: 927a3307245e
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93M8HN4A13ZMDH4DN39JF3D/task-206","branch":"dsa/01M93M8HN4A13ZMDH4DN39JF3D/task-206","base":"main","onto":"927a3307245ed5a810ebd6ff77bda4075f43d238","start":"927a3307245ed5a810ebd6ff77bda4075f43d238","tree":"c533031d2a3302d444bbe6caf7360d3fecd6763a"}'

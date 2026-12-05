@@ -137,11 +137,6 @@ Look for a recent successful job and both reserved names reported up to date or 
 
 ### Signing keys
 
-**Handoff hold:** the legacy `platform-auth` unit is suspended and its folder is frozen. The renderer now
-puts signing keys in each callee's instance folder; this is an offline delivery change, not proof of live
-adoption. Do not rotate keys or rely on a new callee until its replacement owner is verified via the
-[read-only handoff check](#auth-ownership-handoff). Never resume the old unit against a changed folder.
-
 Apps check each other's calls ([calling another app](apps.md#calling-another-app)) against the cluster's public service-account signing keys. They are public keys, not a Secret, and they live in one place: the `auth` block of the platform profile, [`v2/testdata/profile.json`](../v2/testdata/profile.json), from which v2 renders `v2-apps/instances/<app>/<env>/auth.json` for each callee, owned by its instance unit. (`apps/signing-keys.json`, v1's copy, is gone: nothing wrote it any more, so a rotation would have left two answers.) k3s creates the key pair once and keeps it, so the profile changes only when the cluster is rebuilt or the key is rotated by hand. Until it follows, every call between apps is refused with 401 while browser access keeps working. `make verify-platform` (section "Call identity") reports the difference; to fix it, read the cluster's key set and put it in the profile's `auth.keys` as one JSON string, then render:
 
 ```bash
@@ -155,8 +150,8 @@ git add v2/testdata v2-apps && git commit -m "keys: refresh the token signing ke
 The keys render as `ConfigMap/<namespace>/swhurl-auth` in each callee's compiled folder, listed by its
 `kustomization.yaml` and claimed by that instance. A caller-only or unconnected instance gets none.
 One profile change followed by `records render` updates every callee; the separate platform auth renderer
-and its namespace-wide fan-out are gone. The legacy `platform/auth` folder is retained unchanged while
-`platform-auth` is suspended, with its path, inventory, `prune: true` and `deletionPolicy: Orphan` intact.
+and its namespace-wide fan-out are gone. The retired shared unit and its folder are removed from Git;
+the [handoff](#auth-ownership-handoff) preserves live objects rather than pruning them.
 A callee mounts the keys and its allow-list as files (`SWHURL_AUTH_KEYS_FILE`, `SWHURL_ALLOWED_CALLERS_FILE`)
 and picks a rotation up in about a minute **without a restart**; its image must read them (templates
 TypeScript `v0.2.19`, Kotlin `v0.2.18` on). Older images also receive ConfigMap environment references,
@@ -164,46 +159,36 @@ which refresh only when the pod restarts; they do not get the file-based rotatio
 
 ### Auth ownership handoff
 
-The renderer puts each callee's `swhurl-auth` ConfigMap in its own instance folder at
-`v2-apps/instances/<app>/<env>/auth.json`, beside `namespace.json`, to be applied by that app's Flux
-Kustomization instead of `platform-auth`. The old unit must be observed suspended **before** adoption. `Orphan` only
-protects resources when the unit is deleted; it does not stop reconciliation-time pruning. Keep the old
-folder and inventory intact during this hold. Do not resume it against an emptied or changed folder.
+Each callee's `swhurl-auth` ConfigMap is in its instance folder at
+`v2-apps/instances/<app>/<env>/auth.json`, beside `namespace.json`, applied by that app's Flux
+Kustomization. Adoption of `demo-orders/prod`, `demo-orders/staging` and `demo-shop/staging` was
+verified on 5 December 2026: unchanged UIDs, new app-unit ownership labels and inventory entries,
+unchanged key-data hashes and no pod restarts. The [dated evidence](current-state.md#auth-adoption-and-shared-unit-retirement-5-december-2026)
+records the exact UIDs and the offline retirement boundary.
 
-**Test it yourself — run in your own terminal** (read-only; prints metadata, not ConfigMap data or Secrets):
+The old shared unit was suspended before adoption and retained `deletionPolicy: Orphan` until its
+removal from Git. Deleting that unit preserves its resources; it does not prune them. Never recreate
+or resume the old unit to prune the emptied folder. The three adopted ConfigMaps remain app-owned;
+the twelve non-callee copies remain as unmanaged orphans, not rendered output and not a second source
+of signing keys. Their namespaces are:
+
+- `demo-notifier-prod`, `demo-notifier-staging`, `demo-shop-prod`, `demo-shopper-staging`;
+- `swhurl-try-10-prod`, `swhurl-try-10-staging`, `swhurl-try-30-prod`, `swhurl-try-30-staging`;
+- `test-01-prod`, `test-01-staging`, `test-02-prod`, `test-02-staging`.
+
+Their historical Flux ownership labels can remain after orphaning; labels alone do not establish an
+active owner. No live objects are deleted by this retirement. Deleting the orphan copies is not part
+of it and requires separate approval. Calls and key rotation remain separate live acceptance gates.
+
+**Test it yourself — run with `!`** (offline; no cluster access):
 
 ```bash
-export KUBECONFIG=$HOME/.kube/config
-set -euo pipefail
-kubectl -n flux-system get kustomizations -o json --request-timeout=15s | jq '
-  [.items[] | {unit:.metadata.name, suspended:(.spec.suspend // false),
-    deletionPolicy:.spec.deletionPolicy, path:.spec.path,
-    revision:.status.lastAppliedRevision, conditions:.status.conditions,
-    authInventory:[.status.inventory.entries[]? |
-      select(.id | endswith("_swhurl-auth__ConfigMap"))]} |
-    select(.unit == "platform-auth" or (.authInventory | length) > 0)]'
-kubectl get configmaps -A --field-selector metadata.name=swhurl-auth \
-  -o json --request-timeout=15s | jq '
-  [.items[] | {namespace:.metadata.namespace, name:.metadata.name, uid:.metadata.uid,
-    owner:.metadata.labels["kustomize.toolkit.fluxcd.io/name"],
-    ownerNamespace:.metadata.labels["kustomize.toolkit.fluxcd.io/namespace"]}]'
+make check-repo
 ```
 
-Before adoption, expect `platform-auth` to have `suspended: true`, `deletionPolicy: Orphan` and
-`path: ./platform/auth`. A missing/false suspension means **stop**: the old owner can still interfere.
-Save the metadata output before any separately approved handoff and repeat it afterwards. Adoption is
-proved per ConfigMap only when the intended new unit's inventory lists it, both live Flux ownership labels
-identify that unit and `flux-system`, and its UID is unchanged. The expected post-adoption result is that
-all three callee ConfigMaps keep their UIDs: `demo-orders/prod`, `demo-orders/staging` and `demo-shop/staging`
-gain `kustomize.toolkit.fluxcd.io/name=app-demo-orders-prod`, `app-demo-orders-staging` and
-`app-demo-shop-staging`, respectively (`app-<app>-<env>`); the other 12 keep `platform-auth`. Their
-`kustomize.toolkit.fluxcd.io/namespace` label remains `flux-system`. A missing object, missing new inventory
-entry, old ownership label on a callee or changed UID is not successful in-place adoption. The suspended old inventory may
-still list adopted objects; it is not an active second reconciler. A stale Ready condition or old revision
-on the suspended unit is not a substitute for these checks.
-
-Publishing/reconciling the suspension, introducing a replacement owner, retiring the old inventory and
-exercising calls/key rotation are separate gates; this read-only check changes nothing in the cluster.
+The platform-namespace law rejects any platform unit document whose explicit `metadata.namespace`
+is one of the compiled instance Namespaces. Instance-folder laws also require each mounted auth
+ConfigMap to be present in that folder and reject an unmounted one.
 
 ## Certificate mode
 

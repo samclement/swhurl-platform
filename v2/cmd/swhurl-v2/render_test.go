@@ -447,8 +447,6 @@ func TestRenderPrunesAuthWhenTheLastCallerDisconnects(t *testing.T) {
 	spec.Calls = nil
 	writeRecord(t, path, func() ([]byte, error) { return kernel.EncodeInstance(spec) })
 	auth := "v2-apps/instances/demo-orders/staging/auth.json"
-	legacy := filepath.Join(out, "platform/auth/swhurl-auth-demo-orders-staging.json")
-	writeParityFile(t, legacy, []byte("frozen auth object"))
 	status, document, diagnostic := renderRun(t, files.New(), renderArgs(out, records, "--revision", renderRevision)...)
 	if status != 0 {
 		t.Fatalf("render exited %d: %s", status, diagnostic)
@@ -458,8 +456,5 @@ func TestRenderPrunesAuthWhenTheLastCallerDisconnects(t *testing.T) {
 	}
 	if !slices.Contains(document.Files, files.Outcome{Path: auth, State: files.Removed}) {
 		t.Fatalf("auth removal missing from report: %+v", document.Files)
-	}
-	if data, err := os.ReadFile(legacy); err != nil || string(data) != "frozen auth object" {
-		t.Fatalf("render changed frozen legacy auth: %q, %v", data, err)
 	}
 }

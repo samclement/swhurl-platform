@@ -2,6 +2,47 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+
+## Auth adoption and shared unit retirement (5 December 2026)
+
+- **Owning capability: provisioning.** The completed adoption below is supplied live evidence from
+  task 204 at `6f462687` on 5 December 2026, not a cluster check repeated during this offline task.
+  Each callee's `swhurl-auth` kept its UID, gained the app-unit ownership labels
+  (`kustomize.toolkit.fluxcd.io/name=app-<app>-<env>`, namespace `flux-system`) and appeared in that
+  app unit's inventory:
+
+  | Namespace | Unchanged ConfigMap UID | Owner |
+  | --- | --- | --- |
+  | `demo-orders-prod` | `176c2011-633b-40bb-aaf9-68380f95177e` | `app-demo-orders-prod` |
+  | `demo-orders-staging` | `26a13376-0622-439e-862e-59b59e3072c7` | `app-demo-orders-staging` |
+  | `demo-shop-staging` | `e94abb5c-d11c-4343-be5a-ae5fdba54371` | `app-demo-shop-staging` |
+
+- **Supplied safety evidence:** all fifteen ConfigMap data hashes were unchanged (two keys each),
+  so no key material changed. No pods restarted in the three callee namespaces. The read-only,
+  headless dev console showed the three pages Healthy 1/1 and the old unit suspended;
+  `make verify-platform` exited 0. The other twelve ConfigMaps retained their old ownership labels.
+- **Offline retirement:** `platform-auth` and the sixteen files under `platform/auth` are removed
+  from Git together. The old unit was suspended with `deletionPolicy: Orphan`, so removing the unit
+  preserves live objects rather than pruning them. The three callees stay app-owned; the twelve
+  non-callee copies remain as documented unmanaged orphans. Their canonical namespace list and the
+  prohibition on resuming the old unit to prune are in [key operations](operations.md#auth-ownership-handoff).
+  No orphan deletion or key rotation is part of this change.
+- **Repository law:** `check-repo` compares platform-unit documents' explicit `metadata.namespace`
+  with compiled instance Namespace names. [Table tests](../v2/checkrepo/platform_namespaces_test.go)
+  cover refusal, allowed platform/cluster-scoped documents, instance-local documents, path boundaries
+  and invalid namespace input through `Check`. Before retirement, `make check-repo` failed on exactly
+  the fifteen old ConfigMaps; the focused checker suite passed. The obsolete suspended-folder fixtures
+  and assertions are removed from removal, whole-tree rendering and console branch tests; their other
+  assertions remain, and no complete test case was deleted.
+- **Verification:** `make check`, `make check-v2`, `make check-repo`, `make check-docs` and
+  `git diff --check` passed. The host/fixture shell syntax loop passed; all 36 active render
+  entrypoints validate, rendered-tree comparisons have no differences, and documentation reports
+  zero errors and warnings. The new law stays within the existing render-path check's result contract;
+  checker, orchestration and architecture tests pass without a new budget exemption.
+- **Boundary and next gate:** this task changes files only. No cluster commands, commit, push or
+  reconciliation were performed. Post-retirement live reconciliation, calls, key rotation and the
+  separately approved live promotion remain unverified.
+
 ## First-production preview retains callee auth offline (5 December 2026)
 
 - **Owning capability: delivery.** A direct [preview law](../v2/delivery/preview_test.go) runs

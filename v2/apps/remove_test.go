@@ -45,8 +45,6 @@ func TestRemoveDeletesWhatItNames(t *testing.T) {
 	writer.Contents["v2-apps/instances/demo-orders/staging/namespace.json"] = []byte("{}")
 	writer.Contents["clusters/home/app-demo-orders-staging.json"] = []byte("{}")
 	writer.Contents["v2-apps/instances/demo-orders/staging/auth.json"] = []byte("{}")
-	legacy := "platform/auth/swhurl-auth-demo-orders-staging.json"
-	writer.Contents[legacy] = []byte("frozen auth object")
 	result, err := Remove(removal(t, resolution(t, "", "")), t.TempDir(), writer)
 	if err != nil {
 		t.Fatal(err)
@@ -62,12 +60,6 @@ func TestRemoveDeletesWhatItNames(t *testing.T) {
 	if !written || strings.Contains(string(unitList), "app-demo-orders-staging.json") ||
 		!strings.Contains(string(unitList), "infra.yaml") {
 		t.Errorf("the unit's registration is %s", unitList)
-	}
-	if string(writer.Contents[legacy]) != "frozen auth object" {
-		t.Fatal("removal changed the suspended auth folder")
-	}
-	if _, written := writer.Contents["platform/auth/kustomization.yaml"]; written {
-		t.Fatal("removal wrote the suspended auth folder")
 	}
 	if len(result.Removed) == 0 || len(result.Notes) == 0 {
 		t.Errorf("the report is %+v", result)

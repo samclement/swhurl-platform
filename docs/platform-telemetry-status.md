@@ -2,7 +2,7 @@
 
 Status: in progress
 Gate: slice 4's selective scrape, with its day-long cost baseline (D5)
-Uncommitted: none
+Uncommitted: `v2/dashboards/platform_test.go`, `docs/platform-telemetry-status.md`
 
 **The goal: every platform service is observable in ClickStack the way an app is.** Its logs, its requests
 (rate, errors, latency) and the metrics that say whether it works reach ClickStack. Each service gets a
@@ -44,7 +44,7 @@ Each slice below lists its files, so its session reads those and nothing more.
 | Console and notify telemetry: one JSON line per request (method, route pattern, status, duration) and per job state change, and the console's own job tiles | done | [record](current-state.md#console-and-notify-telemetry-14-november-2026) |
 | The console's own traces and metrics (S3b): a span per request, continuing Traefik's trace, with its reads inside; request and job counters and durations | done | [record](current-state.md#console-traces-and-metrics-14-november-2026) |
 | Service metrics: Flux, cert-manager, oauth2-proxy and Reloader expose Prometheus that nothing scrapes; NATS has no exporter | partial | [baseline](current-state.md#platform-telemetry-baseline-11-november-2026) |
-| Generated dashboards: `App: <app>` for apps, and `Platform: <service>` for the thirteen catalogued platform services, including their scheduled jobs | done | [record](current-state.md#platform-dashboards-13-november-2026) |
+| Generated dashboards: `App: <app>` for apps, and `Platform: <service>` for the thirteen catalogued platform services, including their scheduled jobs; the unit-coverage test no longer exempts the retired shared-auth folder | done | [record](current-state.md#platform-dashboards-13-november-2026), [unit retirement](current-state.md#auth-adoption-and-shared-unit-retirement-5-december-2026) |
 | Scheduled-job row: a platform job's dashboard counts the log line each completed run writes; an app cannot be a scheduled job, and [apps](apps.md#dashboards) now says so | done | [record](current-state.md#platform-dashboards-13-november-2026) |
 
 ## Remaining work

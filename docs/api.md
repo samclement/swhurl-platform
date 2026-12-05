@@ -449,7 +449,7 @@ test drivers must exercise operations (D6).
 | Slice | Current state | Evidence or next gate |
 | --- | --- | --- |
 | T1–T5 | Delivered | [v2 status](v2-status.md#where-it-stands) |
-| T6 | Offline-complete, not live-accepted; contracts below remain binding | [Completion evidence](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026); one [operator-approved live promotion](console.md#t6-live-promotion-acceptance), still unexercised |
+| T6 | Offline-complete, not live-accepted; contracts below remain binding. [Auth retirement](current-state.md#auth-adoption-and-shared-unit-retirement-5-december-2026) removes obsolete shared-folder test fixtures; instance auth removal and console branch ownership contracts are unchanged | [Completion evidence](current-state.md#t6-offline-complete-live-promotion-unexercised-1-december-2026); one [operator-approved live promotion](console.md#t6-live-promotion-acceptance), still unexercised |
 | T7.0–T7.3 publication | Done offline: JSON declarations, generated Markdown, committed-page drift check and this canonical contract | [Publication evidence](current-state.md#api-reference-consolidation-and-publication-offline-1-december-2026) |
 | T7 | Delivered offline only: publication, declared-step guardrail and delivery record complete | [Delivery evidence](current-state.md#t7-delivered-offline-only-1-december-2026); nothing verified live and no live acceptance implied |
 

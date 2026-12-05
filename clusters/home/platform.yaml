@@ -214,32 +214,6 @@ spec:
   wait: true
   timeout: 10m
 ---
-# Freeze the old signing-key owner before any ownership handoff. Keep its path and
-# inventory intact; Orphan alone does not prevent pruning on reconciliation.
-# Read-only adoption checks: docs/operations.md#auth-ownership-handoff.
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: platform-auth
-  namespace: flux-system
-  labels:
-    platform.swhurl.com/alert: failures
-spec:
-  suspend: true
-  dependsOn:
-    - name: infra-base
-  interval: 10m
-  sourceRef:
-    kind: GitRepository
-    name: swhurl-platform
-  path: ./platform/auth
-  # Shared unit: deleting this Kustomization orphans (keeps) its resources.
-  # Removing a resource from Git still prunes it (prune: true).
-  deletionPolicy: Orphan
-  prune: true
-  wait: true
-  timeout: 10m
----
 # Feature flag overrides: one NATS key-value bucket per environment
 # (docs/apps.md#feature-flags). Its own unit because the KeyValue type comes
 # from the stream controller in platform-nats.

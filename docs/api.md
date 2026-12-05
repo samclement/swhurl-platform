@@ -338,6 +338,8 @@ Preconditions, refusals and results retain the owning capability's wording.
 
 <!-- END GENERATED API -->
 
+The console's pinned promotion inputs are described in its [read boundary](console.md#read-performance).
+
 ## Operation contract
 
 The capability declarations own the platform operation vocabulary; the CLI and console decode

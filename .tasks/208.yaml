@@ -1,0 +1,26 @@
+id: 208
+title: Give make console-dev a private JSON kubeconfig so the dev console starts
+state: done
+scope:
+  - Makefile
+  - docs/console.md
+  - docs/commands.md
+  - .pi/skills/verify-swhurl-platform/SKILL.md
+checks:
+  - make check
+  - make check-docs
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T18:05:57.686Z
+    commit: 484dee5c3cdb
+    text: "Evidence (6 December 2026, offline): Makefile:77 runs `console --dev --port` with neither credential, and request.consoleNamed (v2/cmd/swhurl-v2/main.go:1325) refuses both-or-neither, so `make console-dev` stops at `invalid:` before building a server. docs/console.md#run-it-locally records the refusal and that fixing the target is separate work. Fix shape, matching suspend/resume/flux-wait: `$(V2_BUILD); umask 077; kubectl config view --raw -o json > \"$$work/kubeconfig.json\"; \"$$work/swhurl-v2\" console --dev --port \"$${PORT:-8080}\" --kubeconfig \"$$work/kubeconfig.json\"` (the trap in V2_BUILD removes the private file). Keep --dev's documented meaning: loopback, fixed identity, jobs in console/console-jobs-dev, buttons acting with that kubeconfig's rights. Then replace the refusal paragraph in docs/console.md with what is true; docs/commands.md's row already promises it uses your kubeconfig. Needs kubectl and Go 1.26.0."
+  - at: 2026-12-05T18:14:05.158Z
+    commit: 484dee5c3cdb
+    text: 'scope: added [".pi/skills/verify-swhurl-platform/SKILL.md"]; reason: the verification skill repeats the refusal warning (oracle decision 4): correct it in the same change'
+  - at: 2026-12-05T18:14:05.396Z
+    commit: 484dee5c3cdb
+    text: "Oracle decision (openai/gpt-6.1-sol, 5 December 2026): keep consoleNamed's exactly-one-credential rule and fix the recipe; a credential-free --dev is not a supported CLI mode (cli.console always builds a connection). V2_BUILD's trap already removes the kubeconfig; no second trap. Correct the skill's refusal warning too."
+  - at: 2026-12-05T18:15:11.873Z
+    commit: 484dee5c3cdb
+    text: "done: console-dev writes a private JSON kubeconfig (kubectl config view) into V2_BUILD's temp dir, whose trap removes it, and passes --kubeconfig; consoleNamed keeps one credential and --dev its loopback/console-jobs-dev meaning. Corrected docs/console.md, docs/commands.md, the Makefile help and the skill's warning. make check and check-docs exit 0; console-dev served /healthz 200 on 18099."

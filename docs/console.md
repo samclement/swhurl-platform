@@ -351,7 +351,7 @@ Application, Uvicorn access and action audit logs are one-line JSON. Audits reta
 
 The dev console serves the same pages from your checkout on loopback as a fixed identity (`operator@localhost (dev)`). It reads the cluster **with the kubeconfig you supply**, so its buttons act with that account's rights, and it opens real PRs if `GITHUB_TOKEN` is set in your environment. It is not a sandbox.
 
-`make console-dev` currently refuses at startup because its recipe supplies neither `--kubeconfig` nor `--in-cluster`; setting the `KUBECONFIG` environment variable alone does not supply the required CLI flag. For an explicitly approved live run, the [Pi verification skill's console launch](../.pi/skills/verify-swhurl-platform/SKILL.md#opt-in-real-console) builds the binary, writes a private JSON kubeconfig in scratch state and starts it with `console --dev --port 18080 --kubeconfig ...`, recording the process ID for cleanup. Fixing the Make target is separate work. Code layout: [contributing](contributing.md#operator-tooling).
+`make console-dev` builds v2's binary and starts it on loopback with a private JSON copy of your kubeconfig (`kubectl config view --raw -o json`, removed with the build's temporary directory), so it needs `kubectl` and Go 1.26.0. For a run whose actions and evidence you want to keep, the [Pi verification skill's console launch](../.pi/skills/verify-swhurl-platform/SKILL.md#opt-in-real-console) builds the binary in its own scratch tree, writes the same private kubeconfig there and records the process ID for cleanup. Code layout: [contributing](contributing.md#operator-tooling).
 
 
 ### Automatic app dashboards

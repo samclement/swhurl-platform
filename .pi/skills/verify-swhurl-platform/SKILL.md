@@ -90,7 +90,7 @@ Ready means the build succeeded **and Doctor passes on the seeded tree**. A bina
 
 Do not launch it for the default offline proof. First read [local console operation](../../../docs/console.md#run-it-locally). The dev console is **not a sandbox**: given a kubeconfig, it can write its `console/console-jobs-dev` record, and its buttons can mutate the cluster or open real PRs. Different ports do not isolate that shared state. Get approval before driving it; refuse a second concurrent driver. Do not decrypt Secrets to obtain tokens.
 
-`make console-dev` currently refuses at startup: its recipe supplies neither `--kubeconfig` nor `--in-cluster`. Setting `KUBECONFIG` alone does not supply the CLI flag. Do not use that target as a launch recipe until it is fixed separately. With an approved kubeconfig and an unused port, build as above and launch the binary directly from the checkout:
+`make console-dev` builds and launches the same server on port 8080 (or `PORT`) against your kubeconfig; it is no more a sandbox than this launch, and it is the same single `console/console-jobs-dev` driver. With an approved kubeconfig and an unused port, build as above and launch the binary directly from the checkout:
 
 ```bash
 # Only in an explicitly approved live-console run, not the default offline recipe.

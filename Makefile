@@ -26,7 +26,7 @@ SHELL := /usr/bin/env bash
 ## app-logs | Cluster (read) | - | Recent workload logs (FOLLOW=true, TAIL=N, PREVIOUS=true) | APP=<app> ENV=<env>
 ## app-reconcile | Cluster | plan | Fetch Git and reconcile only that instance | APP=<app> ENV=<env>
 ## console-image | Git | - | Pin platform/console to the image published for this commit (images/pin-console.sh)
-## console-dev | Cluster | - | Web console on http://127.0.0.1:8080 as a fixed dev identity (swhurl-v2; needs Go 1.26.0) | [PORT=8080]
+## console-dev | Cluster | - | Web console on http://127.0.0.1:8080 as a fixed dev identity, reading your kubeconfig (swhurl-v2; needs kubectl and Go 1.26.0) | [PORT=8080]
 ##@ Settings
 ## platform-certs-staging | Git | plan | Set CERT_ISSUER in platform-settings to letsencrypt-staging (swhurl-v2 platform-certs; needs Go 1.26.0)
 ## platform-certs-prod | Git | plan | Set CERT_ISSUER in platform-settings to letsencrypt-prod (swhurl-v2 platform-certs; needs Go 1.26.0)
@@ -74,7 +74,9 @@ help:
 # The console is v2's: a Go server, built here, with no Python in its path.
 .PHONY: console-dev
 console-dev:
-	@DRY_RUN=; $(V2_BUILD); "$$work/swhurl-v2" console --dev --port "$${PORT:-8080}"
+	@DRY_RUN=; $(V2_BUILD); \
+	umask 077; kubectl config view --raw -o json > "$$work/kubeconfig.json"; \
+	"$$work/swhurl-v2" console --dev --port "$${PORT:-8080}" --kubeconfig "$$work/kubeconfig.json"
 
 # One or two kubectl or flux calls (host/ops.sh), which read their variables from the environment.
 .PHONY: app-logs app-reconcile

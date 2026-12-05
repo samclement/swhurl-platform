@@ -18,3 +18,4 @@ resources:
   - app-test-02-staging.json
   - app-demo-notifier-prod.json
   - app-test-01-prod.json
+  - app-test-02-prod.json

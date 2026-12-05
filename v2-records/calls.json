@@ -1,7 +1,7 @@
 {
   "kind": "v2-calls",
   "version": 1,
-  "revision": "a6eb04263b9cbca31e3118d2ac35ac79c09538b0",
+  "revision": "ecf3995647912778aa6af6630b80a304b880cb32",
   "pairs": [
     {
       "caller": "demo-shop",
@@ -23,6 +23,12 @@
     }
   ],
   "waiting": [
+    {
+      "caller": "test-02",
+      "callee": "demo-orders",
+      "environment": "prod",
+      "reason": "no_consent"
+    },
     {
       "caller": "test-02",
       "callee": "demo-orders",
@@ -70,6 +76,16 @@
       "stream": "staging-demo-orders",
       "consumer": "test-01_created",
       "subject": "staging.demo-orders.created",
+      "object": "demo-orders-created"
+    },
+    {
+      "subscriber": "test-02",
+      "publisher": "demo-orders",
+      "event": "created",
+      "environment": "prod",
+      "stream": "prod-demo-orders",
+      "consumer": "test-02_created",
+      "subject": "prod.demo-orders.created",
       "object": "demo-orders-created"
     },
     {

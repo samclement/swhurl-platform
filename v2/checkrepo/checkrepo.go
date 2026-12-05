@@ -124,6 +124,7 @@ func Check(r Repository, names Names) Report {
 	settings, settingsResult := checkSettings(r)
 	paths, pathProblems := activePaths(r, found, settings)
 	render := Result{Check: renderPaths, Problems: append(found.problems, pathProblems...)}
+	render.Problems = append(render.Problems, platformNamespaceProblems(r, found.units)...)
 	if len(render.Problems) == 0 {
 		render.Okay = pathsOkay(len(paths))
 	}

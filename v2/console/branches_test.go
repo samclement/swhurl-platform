@@ -21,8 +21,7 @@ func TestConsoleChanges(t *testing.T) {
 				"v2-apps/instances/web/staging/auth.json"},
 			foreign: []string{"v2-records/web/prod/instance.json", "v2-records/other/staging/instance.json",
 				"clusters/home/app-web-prod.json", "apps/web/staging/helmrelease.json",
-				"platform/egress/helmrelease.yaml", "platform/auth/web-staging.json",
-				"platform/auth/swhurl-auth-other-prod.json", "v2-extra/web/staging/instance.json"},
+				"platform/egress/helmrelease.yaml", "v2-extra/web/staging/instance.json"},
 		},
 		{
 			kind: "team", name: "web", env: "staging",

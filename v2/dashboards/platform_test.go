@@ -17,7 +17,6 @@ var coveredUnits = map[string][]string{
 	"infra/issuers":                 nil, // a ClusterIssuer, no workload
 	"infra/traefik":                 {"traefik"},
 	"platform/alerts":               nil, // Flux's Provider and Alert, no workload
-	"platform/auth":                 nil, // rendered ConfigMaps
 	"platform/backup":               {"backup"},
 	"platform/clickstack":           {"clickstack"},
 	"platform/clickstack-operators": nil, // operators, whose lines the log filter drops as noise

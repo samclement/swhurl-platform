@@ -62,7 +62,7 @@ func TestRemoveReviewEffects(t *testing.T) {
 				writeParityFile(t, filepath.Join(dir, path), []byte(body))
 			}
 			var out, diagnostic bytes.Buffer
-			args := []string{"remove", "--app", "demo-orders", "--env", env, "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/testdata/profile.json"), "--calls", filepath.Join(dir, "v2-records/calls.json"), "--out", dir}
+			args := []string{"remove", "--app", "demo-orders", "--env", env, "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/profile.json"), "--calls", filepath.Join(dir, "v2-records/calls.json"), "--out", dir}
 			if status := run(args, &out, &diagnostic, os.ReadFile, files.Disk{}); status != 0 {
 				t.Fatalf("record status=%d: %s", status, diagnostic.String())
 			}

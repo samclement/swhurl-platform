@@ -21,7 +21,11 @@ func promoteFixture(t *testing.T) (staging, prod kernel.InstanceSpec, current, c
 
 func fixture(t *testing.T, name string) []byte {
 	t.Helper()
-	b, err := os.ReadFile("../../testdata/" + name)
+	path := "../../testdata/" + name
+	if name == "profile.json" {
+		path = "../../profile.json"
+	}
+	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

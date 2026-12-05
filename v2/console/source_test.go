@@ -21,7 +21,7 @@ func TestFilterTarball(t *testing.T) {
 		"v2-apps/instances/web/staging/helmrelease.json": `{"kind":"HelmRelease"}`,
 		"v2-apps/instances/web/staging/offers/api.json":  `{"openapi":"3"}`,
 		"v2-apps/instances/web/staging/deployment.json":  `{"kind":"Deployment"}`,
-		"v2/testdata/profile.json":                       `{"kind":"profile"}`,
+		"v2/profile.json":                                `{"kind":"profile"}`,
 		"platform/egress/allocation.json":                `{"kind":"allocation"}`,
 		"docs/notes.md":                                  "not a page's file",
 		"v2-records/web/staging/link.json/":              "",
@@ -31,7 +31,7 @@ func TestFilterTarball(t *testing.T) {
 	}
 	want := []string{"platform/egress/allocation.json", "v2-apps/instances/web/staging/helmrelease.json",
 		"v2-apps/instances/web/staging/offers/api.json", "v2-records/teams.json", "v2-records/web/staging/instance.json",
-		"v2-records/web/staging/release.json", "v2/testdata/profile.json"}
+		"v2-records/web/staging/release.json", "v2/profile.json"}
 	got := make([]string, 0, len(files))
 	for file := range files {
 		got = append(got, file)

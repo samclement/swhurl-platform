@@ -66,7 +66,7 @@ func removalRun(t *testing.T, out string, writer *filestest.Fake) (int, removeRe
 	t.Helper()
 	var stdout, diagnostic bytes.Buffer
 	args := []string{"remove", "--records", filepath.Join(out, "v2-records"), "--app", recordsFixture,
-		"--env", "staging", "--profile", "../../testdata/profile.json", "--calls",
+		"--env", "staging", "--profile", "../../profile.json", "--calls",
 		filepath.Join(out, "v2-records", "calls.json"), "--out", out}
 	status := run(args, &stdout, &diagnostic, os.ReadFile, writer)
 	var report removeReport

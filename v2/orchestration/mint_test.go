@@ -29,7 +29,7 @@ func mintInstance(t *testing.T) []byte {
 // mintProfile is the fixture profile, optionally without its SOPS recipient.
 func mintProfile(t *testing.T, recipient bool) []byte {
 	t.Helper()
-	data, err := os.ReadFile("../testdata/profile.json")
+	data, err := os.ReadFile("../profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}

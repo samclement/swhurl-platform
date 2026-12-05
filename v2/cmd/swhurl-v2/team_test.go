@@ -20,7 +20,7 @@ func teamRun(t *testing.T, out, records, stdin string, args ...string) (int, tea
 	t.Helper()
 	var stdout, diagnostic bytes.Buffer
 	c := cli{readFile: os.ReadFile, writer: files.New(), encrypter: sopstest.New(), stdin: strings.NewReader(stdin)}
-	status := runWith(append([]string{"team", "--records", records, "--profile", "../../testdata/profile.json",
+	status := runWith(append([]string{"team", "--records", records, "--profile", "../../profile.json",
 		"--out", out}, args...), &stdout, &diagnostic, c)
 	var document teamDocument
 	if stdout.Len() > 0 {

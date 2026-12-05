@@ -13,7 +13,11 @@ import (
 // fixture reads one document from the kernel's own fixtures. (Copied from orchestration/deploy_test.go.)
 func fixture(t *testing.T, name string) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "testdata", name))
+	path := filepath.Join("..", "testdata", name)
+	if name == "profile.json" {
+		path = filepath.Join("..", "profile.json")
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

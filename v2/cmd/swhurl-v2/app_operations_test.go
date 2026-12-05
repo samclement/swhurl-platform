@@ -43,7 +43,7 @@ func appRun(t *testing.T, root, command string, extra ...string) (int, appReport
 	writer := filestest.New()
 	var stdout, diagnostic bytes.Buffer
 	args := append([]string{command, "--records", root, "--app", recordsFixture,
-		"--profile", "../../testdata/profile.json", "--out", filepath.Dir(root)}, extra...)
+		"--profile", "../../profile.json", "--out", filepath.Dir(root)}, extra...)
 	status := run(args, &stdout, &diagnostic, os.ReadFile, writer)
 	var report appReport
 	if stdout.Len() > 0 {
@@ -250,7 +250,7 @@ func TestAppOperationsRefuseWhatTheTreeDoesNotHold(t *testing.T) {
 	} {
 		var out, diagnostic bytes.Buffer
 		status := run(append([]string{refused[0]}, append(refused[1:], "--records", root, "--app", recordsFixture,
-			"--profile", "../../testdata/profile.json", "--out", filepath.Dir(root))...), &out, &diagnostic,
+			"--profile", "../../profile.json", "--out", filepath.Dir(root))...), &out, &diagnostic,
 			os.ReadFile, filestest.New())
 		if status != 2 || out.Len() != 0 || !strings.Contains(diagnostic.String(), "usage:") {
 			t.Errorf("%v: exit %d, %q", refused, status, diagnostic.String())

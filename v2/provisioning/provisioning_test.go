@@ -14,7 +14,11 @@ import (
 func input(t *testing.T) rules.Inputs {
 	t.Helper()
 	read := func(name string) []byte {
-		data, err := os.ReadFile("../testdata/" + name)
+		path := "../testdata/" + name
+		if name == "profile.json" {
+			path = "../profile.json"
+		}
+		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +54,11 @@ func TestCompileIntoWritesAndReports(t *testing.T) {
 // resources: nothing in the cluster applies them. A name cannot escape that folder.
 func TestWithOffersWritesTheDocumentsBesideTheManifests(t *testing.T) {
 	read := func(name string) []byte {
-		data, err := os.ReadFile("../testdata/" + name)
+		path := "../testdata/" + name
+		if name == "profile.json" {
+			path = "../profile.json"
+		}
+		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -61,7 +61,7 @@ func TestPromoteReviewEffects(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, diagnostic bytes.Buffer
-	args := []string{"promote", "--app", "demo-orders", "--env", "prod", "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/testdata/profile.json"), "--calls", filepath.Join(dir, "v2-records/calls.json"), "--egress", filepath.Join(dir, "platform/egress/allocation.json"), "--out", dir, "--expect", string(revision)}
+	args := []string{"promote", "--app", "demo-orders", "--env", "prod", "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/profile.json"), "--calls", filepath.Join(dir, "v2-records/calls.json"), "--egress", filepath.Join(dir, "platform/egress/allocation.json"), "--out", dir, "--expect", string(revision)}
 	if status := run(args, &out, &diagnostic, os.ReadFile, files.Disk{}); status != 0 {
 		t.Fatalf("record exited %d: %s", status, diagnostic.String())
 	}
@@ -198,7 +198,7 @@ func TestPromoteStepCreatesFirstProduction(t *testing.T) {
 	writer, encrypter := filestest.New(), sopstest.New()
 	c := cli{writer: writer, encrypter: encrypter, seed: func() ([32]byte, error) { return [32]byte{3}, nil }}
 	summary, err := c.runStep(console.PromoteStep{App: recordsFixture, Env: "prod"},
-		files.Checkout{Root: t.TempDir(), Records: root, Profile: "../../testdata/profile.json"}, changeRevision)
+		files.Checkout{Root: t.TempDir(), Records: root, Profile: "../../profile.json"}, changeRevision)
 	if err != nil || !strings.Contains(summary, "created production selecting") {
 		t.Fatalf("first promotion step: %s %v", summary, err)
 	}

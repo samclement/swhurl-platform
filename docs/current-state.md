@@ -3,6 +3,32 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Live platform profile moved out of testdata offline (5 December 2026)
+
+- **Owning capability: provisioning.** Task 222 implements operator option B: move
+  `v2/testdata/profile.json` to `v2/profile.json` without changing its contents. Console,
+  health checks, Make targets, render/chart scripts, test readers, command/HTML goldens and
+  current instructions now use the new path. Historical evidence retains the old path.
+  Host scripts and workflows have no direct old-path references; their Make targets use the
+  moved profile. The console image already copies `v2/`, so its Dockerfile is unchanged.
+- **Contract:** `--profile` remains explicit, with no new default or compatibility path.
+  The one profile remains outside the roots decoded as Kubernetes manifests. Its SHA-256
+  before and after is `c2056083a3689e1d41fb06fdd7fe08fcf57f2b0bb276e180001e78a82c8086d0`;
+  `git show HEAD:v2/testdata/profile.json | cmp - v2/profile.json` confirms byte equality.
+- **Verified:** the existing console, health/rules, kernel and CLI tests passed before
+  the move. After the move, `make check`, `make check-v2`, `make check-apps`,
+  `make v2-render && git status --porcelain -- v2-apps clusters platform v2-records tests/fixtures`
+  and `git diff --check` exited 0. The generated-tree status was empty; both renders checked
+  207 main-tree and 24 fixture files with zero differences and no writes. The Go checks
+  include formatting, vet and all tests; the combined check includes 98 codegraph tests,
+  repository policy, collector fixtures, lint and documentation checks with zero errors or
+  warnings. `bash -n` passed for `host/*.sh`, `tests/fixtures/*.sh`, `v2/chart.sh` and
+  `v2/check-rendered.sh`. Initial documentation-check failures were corrected by recording
+  the console path contract and the workload-identity page's own uncommitted path.
+- **Limit:** uncommitted for review; no commit, push, deployment or live action. The next
+  workstream gate remains one operator-approved live promotion; calls and signing-key
+  rotation remain unverified live.
+
 ## Console credential and job comments corrected offline (5 December 2026)
 
 - **Owning capability: console.** Task 212 corrects three stale comments: the CLI server

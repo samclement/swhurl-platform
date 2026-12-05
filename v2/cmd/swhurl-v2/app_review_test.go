@@ -87,7 +87,7 @@ func TestAppSettingReviewEffects(t *testing.T) {
 			for path, body := range tree {
 				writeParityFile(t, filepath.Join(dir, path), []byte(body))
 			}
-			recordArgs := append([]string{"app", test.command, "--app", "demo-orders", "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/testdata/profile.json"), "--out", dir}, test.flags...)
+			recordArgs := append([]string{"app", test.command, "--app", "demo-orders", "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/profile.json"), "--out", dir}, test.flags...)
 			if test.command != "move" {
 				recordArgs = append(recordArgs, "--env", "staging")
 			}
@@ -267,7 +267,7 @@ func changeTreeFiles(t *testing.T) map[string]string {
 		"v2-records/teams.json":                        `{"schemaVersion":1,"teams":{"demo":{"description":"demo"}}}`,
 		"v2-records/calls.json":                        `{"kind":"v2-calls","version":1,"revision":"` + changeRevision + `","pairs":[]}`,
 		"platform/egress/allocation.json":              `{"kind":"v2-egress","version":1,"revision":"` + changeRevision + `","instances":[]}`,
-		"v2/testdata/profile.json":                     string(fixture(t, "profile.json")),
+		"v2/profile.json":                              string(fixture(t, "profile.json")),
 	}
 }
 
@@ -338,7 +338,7 @@ func parityTree(t *testing.T) map[string]string {
 	}
 	var stdout, diagnostic bytes.Buffer
 	if status := run([]string{"records", "render", "--records", filepath.Join(dir, "v2-records"), "--profile",
-		filepath.Join(dir, "v2/testdata/profile.json"), "--out", dir, "--revision", changeRevision},
+		filepath.Join(dir, "v2/profile.json"), "--out", dir, "--revision", changeRevision},
 		&stdout, &diagnostic, os.ReadFile, files.Disk{}); status != 0 {
 		t.Fatalf("the parity tree does not render: %s", &diagnostic)
 	}

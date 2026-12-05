@@ -38,7 +38,7 @@ var wantRecords = []files.InstanceRecords{
 
 // under is recordTree keyed under root, as a repository archive reads it.
 func under(root string, without ...string) map[string][]byte {
-	tree := map[string][]byte{"v2/testdata/profile.json": []byte("outside the records")}
+	tree := map[string][]byte{"v2/profile.json": []byte("outside the records")}
 	for file, body := range recordTree {
 		tree[root+"/"+file] = []byte(body)
 	}

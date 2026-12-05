@@ -51,7 +51,7 @@ func TestCommitOf(t *testing.T) {
 // documents every compilation takes are shared. An instance without its app record refuses the page's tree.
 func TestRecords(t *testing.T) {
 	tree := map[string][]byte{
-		"v2/testdata/profile.json":             []byte(`{"kind":"profile"}`),
+		"v2/profile.json":                      []byte(`{"kind":"profile"}`),
 		"v2-records/calls.json":                []byte(`{"kind":"calls"}`),
 		"platform/egress/allocation.json":      []byte(`{"kind":"allocation"}`),
 		"v2-records/web/staging/instance.json": []byte(`{"application":"web"}`),

@@ -681,7 +681,7 @@ func TestPromotionReviewProductionOutput(t *testing.T) {
 				tree["v2-apps/instances/demo-orders/prod/offers/openapi.json"] = `{"title":"old API"}`
 			}
 			if scenario == "invalid profile" {
-				tree["v2/testdata/profile.json"] = `{}`
+				tree["v2/profile.json"] = `{}`
 			}
 			if scenario == "first" {
 				for path := range tree {

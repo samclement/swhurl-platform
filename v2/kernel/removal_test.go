@@ -86,7 +86,7 @@ func TestWithEntries(t *testing.T) {
 // kept — the answer is what the renderer would write for the folder without it.
 // An instance's places are one convention: the compiled folder under the delivery root and the unit under the unit root.
 func TestInstancePaths(t *testing.T) {
-	data, err := os.ReadFile("../testdata/profile.json")
+	data, err := os.ReadFile("../profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}

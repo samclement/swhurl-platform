@@ -154,7 +154,7 @@ func statusVariant(t *testing.T, application, environment string, database, expo
 	return inputs
 }
 func observationInputs(reader kube.Reader) StatusInputs {
-	return StatusInputs{Reader: reader, Revision: revision, RecordsRoot: "v2-records", SharedPaths: []string{"v2/testdata/profile.json", "v2-records/calls.json", "platform/egress/allocation.json"},
+	return StatusInputs{Reader: reader, Revision: revision, RecordsRoot: "v2-records", SharedPaths: []string{"v2/profile.json", "v2-records/calls.json", "platform/egress/allocation.json"},
 		Source: "fake", Now: func() time.Time { return time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC) }, MaxAge: 26 * time.Hour}
 }
 func statusObject(ref observe.Ref, labels map[string]string) map[string]any {
@@ -434,7 +434,7 @@ func TestRevisionRelevanceUsesRecordWriterAndCompilerPaths(t *testing.T) {
 		{"removed generated file", []string{"v2-apps/instances/hello/staging/ingress.json"}, "pending"},
 		{"renamed away previous path", []string{"archive/release.json", "v2-records/hello/staging/release.json"}, "pending"},
 		{"own other env", []string{"v2-records/hello/prod/instance.json"}, "unaffected"},
-		{"shared profile", []string{"v2/testdata/profile.json"}, "pending"},
+		{"shared profile", []string{"v2/profile.json"}, "pending"},
 		{"shared calls", []string{"v2-records/calls.json"}, "pending"},
 		{"shared egress", []string{"platform/egress/allocation.json"}, "pending"},
 	} {

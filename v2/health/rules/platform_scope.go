@@ -19,7 +19,7 @@ import (
 
 // The checkout's files the checks compare the cluster with, relative to its root.
 const (
-	CheckoutProfile    = "v2/testdata/profile.json"
+	CheckoutProfile    = "v2/profile.json"
 	CheckoutTeams      = kernel.RecordsRoot + "/" + kernel.TeamsRecordName
 	CheckoutRecords    = kernel.RecordsRoot
 	CheckoutCompiled   = "v2-apps/instances"

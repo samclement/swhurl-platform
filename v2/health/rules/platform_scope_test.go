@@ -229,19 +229,19 @@ func TestIsolation(t *testing.T) {
 
 func TestSigningKeys(t *testing.T) {
 	runScopeCases(t, "signing-keys", []scopeCase{
-		{"the profile states the cluster's keys", unchanged, CheckOK, "v2/testdata/profile.json states the cluster's 1 signing key(s)"},
+		{"the profile states the cluster's keys", unchanged, CheckOK, "v2/profile.json states the cluster's 1 signing key(s)"},
 		{"and its issuer", unchanged, CheckOK, "token issuer is " + issuer},
 		{"rotated keys fail", func(s *ScopeEvidence) { s.Signing.Keys = []byte(`{"keys":[{"kid":"rotated"}]}`) },
-			CheckBad, "v2/testdata/profile.json does not state the cluster's signing key set, so apps refuse every call between them: " +
+			CheckBad, "v2/profile.json does not state the cluster's signing key set, so apps refuse every call between them: " +
 				"put the cluster's key set in its auth block and re-render the instances from it (docs/operations.md#signing-keys)"},
 		{"another issuer fails", func(s *ScopeEvidence) { s.Signing.Issuer = "https://elsewhere" },
 			CheckBad, "token issuer is https://elsewhere, but the profile states " + issuer},
 		{"a failed read fails", func(s *ScopeEvidence) { s.Signing = SigningEvidence{Unread: observe.ReasonForbidden} },
 			CheckBad, "cannot read the cluster's token issuer or signing keys (kubectl get --raw /openid/v1/jwks)"},
 		{"a profile with no keys fails", func(s *ScopeEvidence) { s.Signing.StatedKeys = "" },
-			CheckBad, "v2/testdata/profile.json states no signing keys"},
+			CheckBad, "v2/profile.json states no signing keys"},
 		{"an unreadable profile fails", func(s *ScopeEvidence) { s.Signing.Unstated = "invalid: profile" },
-			CheckBad, "v2/testdata/profile.json states no signing keys"},
+			CheckBad, "v2/profile.json states no signing keys"},
 	})
 }
 

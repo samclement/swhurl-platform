@@ -39,7 +39,7 @@ func evidenceTree() map[string]string {
 		"v2-apps/instances/api/prod/helmrelease.json":    helm("sha256:c"),
 		"v2-apps/instances/gone/prod/helmrelease.json":   helm("sha256:d"),
 		"v2-records/teams.json":                          `{"teams":{}}`,
-		"v2/testdata/profile.json":                       `{"kind":"profile"}`,
+		"v2/profile.json":                                `{"kind":"profile"}`,
 		"v2/swhurl-v2":                                   "a binary no render takes",
 		"docs/notes.md":                                  "not a page's file",
 		"v2-apps/instances/web/prod/deployment.json":     `{"kind":"Deployment"}`,

@@ -14,6 +14,6 @@ if [ -z "$v2" ]; then
   v2="$work/swhurl-v2"
   (cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go build -o "$v2" ./cmd/swhurl-v2)
 fi
-"$v2" records chart --profile v2/testdata/profile.json \
+"$v2" records chart --profile v2/profile.json \
   --repositories clusters/home/flux-system/sources/helmrepositories.yaml \
   --cache "${XDG_CACHE_HOME:-$HOME/.cache}/swhurl-platform/charts"

@@ -110,11 +110,11 @@
       <p class="muted">A call needs both sides: your app calls {{.Instance.App}}, and {{.Instance.App}} allows your app or its team (<strong>Allow callers</strong> above). Use your app page's <strong>Connect to an app</strong>, or:</p>
       <pre><code>swhurl-v2 app allow --records v2-records --app {{.Instance.App}} --env {{.Instance.Env}} \
       --name &lt;your app or team:team&gt; \
-  --profile v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
+  --profile v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
 swhurl-v2 app connect --records v2-records --app &lt;your app&gt; --env {{.Instance.Env}} \
       --call {{.Instance.App}} \
-  --profile v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
-swhurl-v2 records render --records v2-records --profile v2/testdata/profile.json --out . --revision &lt;commit&gt;</code></pre>
+  --profile v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
+swhurl-v2 records render --records v2-records --profile v2/profile.json --out . --revision &lt;commit&gt;</code></pre>
       <p class="muted">Then, in your code (the stack templates' helper):</p>
       <pre><code>service("{{.Instance.App}}").fetch("/")        // TypeScript
 platform.call("{{.Instance.App}}", "/")        // Kotlin</code></pre>
@@ -126,8 +126,8 @@ platform.call("{{.Instance.App}}", "/")        // Kotlin</code></pre>
       <p class="muted">Receiving events is granted on the platform, from your app page's <strong>Connect to an app</strong>, or:</p>
       <pre><code>swhurl-v2 app subscribe --records v2-records --app &lt;your app&gt; --env {{.Instance.Env}} \
       --event {{.Instance.App}}.{{index $c.Publishes 0}} \
-  --profile v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
-swhurl-v2 records render --records v2-records --profile v2/testdata/profile.json --out . --revision &lt;commit&gt;</code></pre>
+  --profile v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json
+swhurl-v2 records render --records v2-records --profile v2/profile.json --out . --revision &lt;commit&gt;</code></pre>
       <p class="muted">Then, in your code:</p>
       <pre><code>subscribe("{{.Instance.App}}.{{index $c.Publishes 0}}", async (event) => { ... })        // TypeScript
 events.subscribe("{{.Instance.App}}.{{index $c.Publishes 0}}") { event -> ... }            // Kotlin</code></pre>

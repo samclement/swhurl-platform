@@ -62,7 +62,7 @@ func promote(t *testing.T, root string, extra ...string) (int, promoteDocument, 
 	writer := filestest.New()
 	var stdout, diagnostic bytes.Buffer
 	args := append([]string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod",
-		"--profile", "../../testdata/profile.json", "--out", t.TempDir()}, extra...)
+		"--profile", "../../profile.json", "--out", t.TempDir()}, extra...)
 	status := runWithEncrypter(args, &stdout, &diagnostic, os.ReadFile, writer, sopstest.New(),
 		func() ([32]byte, error) { return [32]byte{3}, nil })
 	var document promoteDocument
@@ -220,7 +220,7 @@ func TestPromoteRefusesAnIncompleteCommandLine(t *testing.T) {
 	writer := filestest.New()
 	var stdout, diagnostic bytes.Buffer
 	status := run([]string{"promote", "--records", promoteTree(t), "--app", recordsFixture,
-		"--profile", "../../testdata/profile.json", "--expect", "x", "--out", t.TempDir()},
+		"--profile", "../../profile.json", "--expect", "x", "--out", t.TempDir()},
 		&stdout, &diagnostic, os.ReadFile, writer)
 	if status != 2 || !strings.Contains(diagnostic.String(), "usage:") {
 		t.Fatalf("a command line without --env: exit %d", status)
@@ -271,7 +271,7 @@ func TestPromoteCreatesFirstProductionWithoutAnExpectation(t *testing.T) {
 	writer, encrypter := filestest.New(), sopstest.New()
 	var stdout, diagnostic bytes.Buffer
 	args := []string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod",
-		"--profile", "../../testdata/profile.json", "--out", t.TempDir()}
+		"--profile", "../../profile.json", "--out", t.TempDir()}
 	status := runWithEncrypter(args, &stdout, &diagnostic, os.ReadFile, writer, encrypter,
 		func() ([32]byte, error) { return [32]byte{3}, nil })
 	if status != 0 {
@@ -354,7 +354,7 @@ func TestPromoteFirstFailuresWriteNothing(t *testing.T) {
 			}
 			var stdout, diagnostic bytes.Buffer
 			status := runWithEncrypter([]string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod",
-				"--profile", "../../testdata/profile.json", "--out", t.TempDir()}, &stdout, &diagnostic, os.ReadFile, writer, encrypter, seed)
+				"--profile", "../../profile.json", "--out", t.TempDir()}, &stdout, &diagnostic, os.ReadFile, writer, encrypter, seed)
 			if status != wantStatus || !strings.Contains(diagnostic.String(), want) || writer.Writes != 0 || stdout.Len() != 0 || strings.Contains(diagnostic.String(), "private random failure") {
 				t.Fatalf("exit %d, writes=%d: %s%s", status, writer.Writes, &stdout, &diagnostic)
 			}
@@ -398,7 +398,7 @@ func TestPromoteFirstVolumeSize(t *testing.T) {
 			writeParityFile(t, filepath.Join(root, recordsFixture, "staging", "release.json"), fixture(t, "r43.json"))
 			writer, encrypter := filestest.New(), sopstest.New()
 			var stdout, diagnostic bytes.Buffer
-			args := []string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod", "--profile", "../../testdata/profile.json", "--out", t.TempDir()}
+			args := []string{"promote", "--records", root, "--app", recordsFixture, "--env", "prod", "--profile", "../../profile.json", "--out", t.TempDir()}
 			if test.supplied {
 				args = append(args, "--volume-size", test.size)
 			}

@@ -12,7 +12,7 @@ import (
 )
 
 func TestChartCommandUsesNamedInputsAndReportsOnlyPath(t *testing.T) {
-	profile, err := os.ReadFile("../../testdata/profile.json")
+	profile, err := os.ReadFile("../../profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestChartCommandUsesNamedInputsAndReportsOnlyPath(t *testing.T) {
 func TestChartResolvesTheRealProfileAndRepositoryRegistry(t *testing.T) {
 	var out, diagnostic bytes.Buffer
 	fake := &helmtest.Acquisition{}
-	args := []string{"records", "chart", "--profile", "../../testdata/profile.json", "--repositories",
+	args := []string{"records", "chart", "--profile", "../../profile.json", "--repositories",
 		"../../../clusters/home/flux-system/sources/helmrepositories.yaml", "--cache", t.TempDir()}
 	status := runWith(args, &out, &diagnostic, cli{acquirer: fake, readFile: readInput})
 	if status != 0 || len(fake.Pins) != 1 {

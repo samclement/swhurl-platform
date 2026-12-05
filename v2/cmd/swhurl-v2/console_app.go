@@ -198,7 +198,7 @@ func promotionInputs(app string, tree map[string][]byte, revision string) delive
 		Instance:        tree[kernel.InstanceRecordPath(kernel.RecordsRoot, app, "prod")],
 		Release:         tree[kernel.ReleaseRecordPath(kernel.RecordsRoot, app, "prod")],
 		App:             tree[kernel.AppRecordPath(kernel.RecordsRoot, app)],
-		Profile:         tree["v2/testdata/profile.json"], Calls: tree[pages.ConsoleCallsFile],
+		Profile:         tree["v2/profile.json"], Calls: tree[pages.ConsoleCallsFile],
 		Egress: tree[pages.ConsoleEgressFile], Expected: kernel.InstanceRevision(revision),
 	}
 	inputs.Offers = pages.PromotionOffers(app, "staging", tree)

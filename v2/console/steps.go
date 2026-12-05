@@ -27,7 +27,7 @@ type Step interface {
 }
 
 // profilePath is where a checkout keeps the platform profile.
-const profilePath = "v2/testdata/profile.json"
+const profilePath = "v2/profile.json"
 
 // WorkingCopy is the checkout a change's steps run in: dir is its root, and the records and documents are where every
 // checkout keeps them, the paths each step's line names relative to it.

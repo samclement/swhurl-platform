@@ -93,7 +93,7 @@ func TestJobResumeIsGuarded(t *testing.T) {
 // app and what it connects to reach the change together, and the job starts rather than a refusal of an empty form.
 func TestTheCatalogueUseStartsTheConnection(t *testing.T) {
 	files := map[string]string{}
-	for _, path := range []string{"v2/testdata/profile.json", "v2-records/calls.json", "v2-records/teams.json",
+	for _, path := range []string{"v2/profile.json", "v2-records/calls.json", "v2-records/teams.json",
 		"platform/egress/allocation.json"} {
 		files[path] = repositoryFile(t, path)
 	}

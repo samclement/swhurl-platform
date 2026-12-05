@@ -2318,7 +2318,7 @@ written, because `edit` refuses a setting that sets what is already there.
 
 It reads `CONSOLE_TOKEN` and, unless `--repository` names one, `CONSOLE_REPO` from the environment as `flags` reads
 `NATS_SEED`; neither ever appears in an argument. The platform's own layout is not a flag: the records are
-`v2-records`, the profile is `v2/testdata/profile.json` and the change's output is the extracted tree, stated once
+`v2-records`, the profile is `v2/profile.json` and the change's output is the extracted tree, stated once
 beside the kind that writes them. Exit is 0 when the pull request is open, and 2 with v2's refusal on standard error:
 2 is what every other v2 command answers a refusal with, and the console reads the exit status only for "it refused". A
 kind and its flags are one table (`changeShapes`): a change that states a flag its kind does not take, or omits one it
@@ -2703,7 +2703,7 @@ behaviour. It only reads, and every primitive it needs already existed: the decl
 instance's inventory, and `clickhouse-client` by API-server exec, as `verify` runs it.
 
 **Decision.** `make live-test-team-scenario [ENV=staging]` runs `swhurl-v2 team-scenario --env E --records v2-records
---profile v2/testdata/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json --kubeconfig
+--profile v2/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json --kubeconfig
 K`, with the kubeconfig exported as `restore-sqlite` does; `DRY_RUN=true` runs `--dry-run`, which prints the plan and
 reads nothing. `tools/swhurl/livetests/team_scenario.py` and its tests are deleted; the catalogue keeps the target
 without a `run` function, and `livetests/__init__.py` stays for the other two.

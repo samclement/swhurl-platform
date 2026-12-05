@@ -52,7 +52,7 @@ All web addresses require sign-in: `https://staging-demo-shop.homelab.swhurl.com
 | A team notification | On the shop's page, buy 12 of something: ten or more makes `demo-notifier` tell the team's channel |
 | A promotion | Console → `demo-shop/staging` → **Review promotion** (it needs `demo-orders` in production, which it has) |
 
-**The traffic.** `demo-shopper` visits the shop every half minute (`POST /api/buy`, then `GET /api/shop`): about four requests a minute through `demo-shop` and `demo-orders` and two events, with quantities of one to three so nobody is notified. `demo-orders` keeps the latest 1000 orders. To pause it, Scale `demo-shopper/staging` to zero in the console (or `swhurl-v2 app scale --records v2-records --app demo-shopper --env staging --replicas 0 --profile v2/testdata/profile.json --out .`), commit and push.
+**The traffic.** `demo-shopper` visits the shop every half minute (`POST /api/buy`, then `GET /api/shop`): about four requests a minute through `demo-shop` and `demo-orders` and two events, with quantities of one to three so nobody is notified. `demo-orders` keeps the latest 1000 orders. To pause it, Scale `demo-shopper/staging` to zero in the console (or `swhurl-v2 app scale --records v2-records --app demo-shopper --env staging --replicas 0 --profile v2/profile.json --out .`), commit and push.
 
 **Use them as a pattern.** To call `demo-orders` or receive its event from your own app, use the Catalogue's **Add an app**; to start an app like one of them, choose the same type and stack with `make app-repo` and copy what its README points at.
 
@@ -181,7 +181,7 @@ By default, `swhurl-v2 create` reads the published image's own declaration — i
 | `--image ghcr.io/<owner>/<name>:<tag>@sha256:…` | Required: as `make app-repo` prints it. v2 reads the image's `linux/amd64` manifest and its declaration label through the registry, and states them in the release; an image with no `linux/amd64` index entry, or whose config states another platform, is refused |
 | `--team <team>` | Required: the owning team, a name in `v2-records/teams.json` ([teams and isolation](#teams-and-isolation)) |
 | `--exposure` | `private` (the default) or `authenticated-web` ([who can reach it](#who-can-reach-it)); a worker or a job is private |
-| `--records`, `--profile`, `--out` | Where the records go (`v2-records`), the platform profile every render shares (`v2/testdata/profile.json`), and the repository root |
+| `--records`, `--profile`, `--out` | Where the records go (`v2-records`), the platform profile every render shares (`v2/profile.json`), and the repository root |
 
 To propose the same creation instead, add `--open-pr --requested-by <identity>` to the app, team,
 image and optional exposure inputs, **without** local `--records`, `--profile` or `--out` context.
@@ -377,7 +377,7 @@ A job keeps no database (`database` is refused in its `swhurl.yaml` and by its t
 | `authenticated-web` (the default for a web app made from a stack) | Behind Google sign-in (the shared oauth2-proxy middleware) | Under `homelab.swhurl.com`; derived as `staging-<name>.homelab.swhurl.com` (`<name>.homelab.swhurl.com` in prod) unless given |
 | `public` | No sign-in | A host **outside** `homelab.swhurl.com`, so the shared sign-in cookie never reaches it. v2 does not model it yet: `create` refuses it, and no v2 instance has one |
 
-Set it with `--exposure` at creation, and change it later with the app page's **Change access** form or `swhurl-v2 app expose --records v2-records --app demo-shop --env staging --exposure public --profile v2/testdata/profile.json --out .`. The change rewrites the route, the namespace's exposure label and the unit's dependencies together, derives the host from the app and environment, and refuses a route on a worker. Staging and production may differ, for example a signed-in staging preview of a public app. `make app-status` reports route evidence. The app page labels the exposure from its pinned desired record and shows observed routes and certificate evidence separately.
+Set it with `--exposure` at creation, and change it later with the app page's **Change access** form or `swhurl-v2 app expose --records v2-records --app demo-shop --env staging --exposure public --profile v2/profile.json --out .`. The change rewrites the route, the namespace's exposure label and the unit's dependencies together, derives the host from the app and environment, and refuses a route on a worker. Staging and production may differ, for example a signed-in staging preview of a public app. `make app-status` reports route evidence. The app page labels the exposure from its pinned desired record and shows observed routes and certificate evidence separately.
 
 ## Teams and isolation
 
@@ -434,10 +434,10 @@ A call needs both sides: the caller says which apps it calls (`calls`), and the 
 ```
 # the callee's grant: any demo app in staging may call it (the console's Allow card, or)
 swhurl-v2 app allow --records v2-records --app demo-orders --env staging --name team:demo \
-  --profile v2/testdata/profile.json --out .
+  --profile v2/profile.json --out .
 # the caller's declaration (the console's Connect to an app, or)
 swhurl-v2 app connect --records v2-records --app demo-shop --env staging --call demo-orders \
-  --profile v2/testdata/profile.json --out .
+  --profile v2/profile.json --out .
 ```
 
 Both are kept in each instance's record:
@@ -510,7 +510,7 @@ An app can publish events and receive other apps' events without knowing who is 
 ```
 # the Catalogue's Add an app, or:
 swhurl-v2 app subscribe --records v2-records --app demo-notifier --env staging \
-  --event demo-orders.created --profile v2/testdata/profile.json --out .
+  --event demo-orders.created --profile v2/profile.json --out .
 ```
 
 or, when the subscriber is created, `--subscribe demo-orders.created`. Receiving an event is a [grant](#swhurlyaml): it is set on the platform, not in the app's repository.
@@ -562,7 +562,7 @@ After separately confirming a real credential rotation, **run in your own termin
 
 ```bash
 swhurl-v2 mint --instance v2-records/demo-orders/staging/instance.json \
-  --profile v2/testdata/profile.json --out . --rotate
+  --profile v2/profile.json --out . --rotate
 make -s v2-render     # the compiled files and the broker's user list follow
 ```
 
@@ -919,7 +919,7 @@ Try staging, then use **Review promotion** in the console, or run **in your own 
 
 ```bash
 swhurl-v2 promote --records v2-records --app <app> --env prod \
-  --profile v2/testdata/profile.json --out .
+  --profile v2/profile.json --out .
 make v2-render
 make check
 make check-v2
@@ -1124,7 +1124,7 @@ make app-logs APP=demo-orders ENV=prod       # FOLLOW=true, TAIL=N, PREVIOUS=tru
 make app-reconcile APP=demo-orders ENV=prod  # fetch Git and reconcile this instance's unit now
 make check-apps                              # render equality and Go policy for all v2 instances
 swhurl-v2 app scale --records v2-records --app demo-shopper --env staging --replicas 2 \
-  --profile v2/testdata/profile.json --out .   # a Git edit: commit and push
+  --profile v2/profile.json --out .   # a Git edit: commit and push
 ```
 
 **Review an app setting.**
@@ -1212,7 +1212,7 @@ The rules are in [`alerts.go`](../v2/dashboards/alerts.go). Each alert is tagged
 
 Removal refuses, before writing anything, while **any other instance in the same environment** names the target in its record's `calls`, whether connected or pending on an absent app or consent, or subscribes to one of its events in `subscriptions`. Remove those calls or subscriptions first. These checks read records, not generated variables: a waiting caller or a caller whose files have not rendered yet still blocks removal. Self-references and relationships in another environment do not block it; an unreadable record fails the command rather than being treated as no relationships. A folder whose records name another app or environment than its path (`v2-records/<app>/<env>/`) is refused before anything is written, so a copied record never checks one instance's relationships and deletes another's files.
 
-`swhurl-v2 remove --records v2-records --app <app> --env <env> --profile v2/testdata/profile.json --calls v2-records/calls.json --out .` plans the removal from the records before writing: it deletes the instance's records and compiled folder, its unit file and registration (including `auth.json` inside the compiled folder, if it was a callee); the record report names the whole-tree documents to regenerate with `records render`, including the broker's user list and Reloader's watch list. The app's `app.json` goes only with the last environment. Unrelated files and local data in those folders are kept. **Uninstall** in the console runs it in a scratch checkout and opens a pull request; after you merge, Flux applies the deletion. A compiled folder whose records are gone is pruned, so an instance is removed when its record is, even if old files remain. Once the rendered removal is pushed, Flux uninstalls it, and within about a minute of the last environment's HelmRelease going the dashboard job deletes `App: <app>` ([dashboards](#dashboards); after removing the only app on the cluster, run `make clickstack-dashboards`). The app's telemetry stays in ClickStack until retention, searchable by namespace. An instance with a database keeps its namespace and claim on the cluster: deleting that data is a separate, explicit `make destroy-data` ([lifecycle](operations.md#lifecycle)). Removing staging also removes its automatic deploys; the app repository and its images are untouched.
+`swhurl-v2 remove --records v2-records --app <app> --env <env> --profile v2/profile.json --calls v2-records/calls.json --out .` plans the removal from the records before writing: it deletes the instance's records and compiled folder, its unit file and registration (including `auth.json` inside the compiled folder, if it was a callee); the record report names the whole-tree documents to regenerate with `records render`, including the broker's user list and Reloader's watch list. The app's `app.json` goes only with the last environment. Unrelated files and local data in those folders are kept. **Uninstall** in the console runs it in a scratch checkout and opens a pull request; after you merge, Flux applies the deletion. A compiled folder whose records are gone is pruned, so an instance is removed when its record is, even if old files remain. Once the rendered removal is pushed, Flux uninstalls it, and within about a minute of the last environment's HelmRelease going the dashboard job deletes `App: <app>` ([dashboards](#dashboards); after removing the only app on the cluster, run `make clickstack-dashboards`). The app's telemetry stays in ClickStack until retention, searchable by namespace. An instance with a database keeps its namespace and claim on the cluster: deleting that data is a separate, explicit `make destroy-data` ([lifecycle](operations.md#lifecycle)). Removing staging also removes its automatic deploys; the app repository and its images are untouched.
 
 To propose a removal without deleting local records, use the review effect:
 

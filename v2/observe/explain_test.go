@@ -530,7 +530,7 @@ func TestRevisionFindingReportsDeliveryCurrentness(t *testing.T) {
 		{name: "relevant folder changed", comparisonStatus: "complete", paths: []string{"v2-records/hello/staging/instance.json"},
 			currentnessState: "pending", currentnessReason: "relevant_path_changed", want: finding{observe.Different, ""},
 			verdict: observe.IsNotRunning},
-		{name: "relevant shared file changed", comparisonStatus: "complete", paths: []string{"v2/testdata/profile.json"},
+		{name: "relevant shared file changed", comparisonStatus: "complete", paths: []string{"v2/profile.json"},
 			currentnessState: "pending", currentnessReason: "relevant_path_changed", want: finding{observe.Different, ""},
 			verdict: observe.IsNotRunning},
 		{name: "wrong endpoints grant no exemption", comparisonStatus: "complete", paths: []string{}, wrongEndpoints: true,
@@ -558,7 +558,7 @@ func TestRevisionFindingReportsDeliveryCurrentness(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			base := target()
 			if !tt.noScope {
-				base.Scope = &deliveryrules.ChangeScope{Files: []string{"v2/testdata/profile.json"}, Folders: []string{"v2-records/hello/staging"}}
+				base.Scope = &deliveryrules.ChangeScope{Files: []string{"v2/profile.json"}, Folders: []string{"v2-records/hello/staging"}}
 			}
 			applied := tt.applied
 			if applied == "" && !tt.noApplied {

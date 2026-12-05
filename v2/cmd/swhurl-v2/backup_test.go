@@ -26,7 +26,7 @@ func compiledDatabase(t *testing.T) map[string]map[string]any {
 	}
 	var out, diagnostic strings.Builder
 	status := run([]string{"records", "compile", "--instance", "../../testdata/sqlite.json", "--release", "../../testdata/r43.json",
-		"--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json", "--egress", allocation}, &out, &diagnostic, os.ReadFile, nil)
+		"--app", "../../testdata/app.json", "--profile", "../../profile.json", "--egress", allocation}, &out, &diagnostic, os.ReadFile, nil)
 	if status != 0 {
 		t.Fatalf("compile exit %d: %s", status, diagnostic.String())
 	}
@@ -126,7 +126,7 @@ func TestCommittedProxyIsWhatTheAllocationRenders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile, err := kernel.DecodeProfile(committedFile(t, "v2/testdata/profile.json"))
+	profile, err := kernel.DecodeProfile(committedFile(t, "v2/profile.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

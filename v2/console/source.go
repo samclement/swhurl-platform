@@ -13,7 +13,7 @@ import (
 // The paths a console page may read from the platform repository: compilation inputs, records, offers and
 // generated production output for a complete promotion preview. Nothing else is kept from the archive.
 const (
-	consoleProfile = "v2/testdata/profile.json"
+	consoleProfile = "v2/profile.json"
 	consoleCalls   = kernel.RecordsRoot + "/calls.json"
 	consoleEgress  = "platform/egress/allocation.json"
 	consoleApps    = "v2-apps/instances"

@@ -1,0 +1,45 @@
+id: 213
+title: "Audit cleanup 1: correct the NATS rotation runbook and retire obsolete operator instructions"
+state: done
+scope:
+  - AGENTS.md
+  - clusters/README.md
+  - docs/services.md
+  - docs/console.md
+  - docs/architecture.md
+  - docs/v2-deletion-plan.md
+  - docs/operations.md
+  - docs/bootstrap.md
+  - Makefile
+checks:
+  - make check
+  - (cd v2 && go test ./cmd/swhurl-v2 -run "^TestProfileStatesThePlatformsBroker$" -count=1)
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T19:11:56.232Z
+    commit: 9328b7c8eb3a
+    text: "Approved audit scope: document nats.controllerKey / nats.consoleKey in v2/testdata/profile.json as render inputs, plus matching published .pub file, and the drift test. No rotation. Replace current app-new/app-secret/make test instructions with canonical docs and describe current checks honestly; document Copier or uvx for local repo creation, remove unnecessary PyYAML from MongoDB restore only and scope bootstrap prerequisites. Keep the test-only PyYAML instructions until 216. Mark the deletion plan historical and remove its runnable handoff; label the blueprint archival at its entrypoint, do not edit HTML. Task 210 is separate: do not take its unrelated docs corrections. No live or Flux changes. Record check details via followup: report:."
+  - at: 2026-12-05T19:18:23.429Z
+    commit: 9328b7c8eb3a
+    text: "done: Corrected the NATS controller/console rotation runbook to update profile keys, published public keys and encrypted seeds. Retired obsolete operator instructions, labelled archival docs and removed the runnable migration handoff. Offline checks passed; no rotation, restore, repository creation or live changes performed."
+  - at: 2026-12-05T19:18:23.429Z
+    commit: 9328b7c8eb3a
+    text: "followup: report: Validation from the isolated task worktree: make check passed (all six targets, including 98 codegraph tests, 83 collector fixtures, render equality and 2065 documentation links); make check-v2 passed (gofmt, vet, Go tests, render comparisons). make help displayed the corrected lint description."
+  - at: 2026-12-05T19:18:23.429Z
+    commit: 9328b7c8eb3a
+    text: 'followup: report: (cd v2 && go test ./cmd/swhurl-v2 -run "^TestProfileStatesThePlatformsBroker$" -count=1) passed before and after edits. for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done and git diff --check passed. tk done reruns all four required checks.'
+  - at: 2026-12-05T19:18:23.429Z
+    commit: 9328b7c8eb3a
+    text: "followup: report: Only nine approved paths changed; Makefile changes are help/comment text, with no recipe changes. Removed the obsolete runnable deletion-plan handoff and stale app-new/app-secret/make test instructions; canonical links now explain unsupported app secrets and actual check coverage. Blueprint HTML and test-only PyYAML instructions were left untouched as required."
+  - at: 2026-12-05T19:18:23.429Z
+    commit: 9328b7c8eb3a
+    text: "followup: report: No secrets, profile values, manifests or v2 implementation changed. The existing drift test compares profile/public files, not encrypted seed correspondence; live rotation, MongoDB restore and local Copier repository creation were not exercised. No new tests were needed for documentation/help-only edits. Changes remain uncommitted; next dependency is operator review/landing. Task 210's unrelated corrections and task 216's test-only PyYAML cleanup remain separate."
+  - at: 2026-12-05T19:24:19.767Z
+    commit: 9328b7c8eb3a
+    text: 'followup: report: Addressed the independent reviewer BLOCK in the existing task-213 worktree: docs/architecture.md:115 now names clusters/home/app-*.json instead of app-*.yaml. This followup changed only that glob; all existing task edits were preserved. Reran successfully from this isolated worktree: make check; make check-v2; (cd v2 && go test ./cmd/swhurl-v2 -run "^TestProfileStatesThePlatformsBroker$" -count=1); for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done; git diff --check; make help (corrected lint description still displayed). Task remains done; no claim/release, manual task YAML edits, commits, landing, push or live changes. Live rotation/restore/repository creation remain unverified. Ready for independent re-review.'
+  - at: 2026-12-05T19:26:03.668Z
+    commit: 9328b7c8eb3a
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93SY1B8PDQY9VG1NT1PQSPT/task-213","branch":"dsa/01M93SY1B8PDQY9VG1NT1PQSPT/task-213","base":"main","onto":"9328b7c8eb3a6f54efd96de93971bdd0070b11fe","start":"9328b7c8eb3a6f54efd96de93971bdd0070b11fe","tree":"a5786afa58412882592acdd30b08b220512ecc41"}'

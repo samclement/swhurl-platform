@@ -24,7 +24,6 @@ func TestRemoveReviewEffects(t *testing.T) {
 						delete(tree, path)
 					}
 				}
-				tree["platform/auth/kustomization.yaml"] = strings.Replace(tree["platform/auth/kustomization.yaml"], `,"swhurl-auth-demo-orders-prod.json"`, "", 1)
 			}
 			tree["clusters/home/kustomization.yaml"] = "resources:\n  - infra.yaml\n  - app-demo-caller-staging.json\n  - app-demo-orders-staging.json\n"
 			if env == "prod" {
@@ -101,7 +100,7 @@ func TestRemoveReviewEffects(t *testing.T) {
 				}
 			}
 			carried := publishedContents(t, published)
-			for _, path := range []string{"clusters/home/kustomization.yaml", "platform/auth/kustomization.yaml"} {
+			for _, path := range []string{"clusters/home/kustomization.yaml"} {
 				want, err := os.ReadFile(filepath.Join(dir, path))
 				if err != nil {
 					t.Fatal(err)

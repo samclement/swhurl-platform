@@ -2,6 +2,43 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Callee-owned auth rendering offline (5 December 2026)
+
+- **Owning capability: provisioning.** Instance rendering now writes `auth.json` only when that
+  HelmRelease mounts `swhurl-auth`, lists it in the same folder's kustomization and claims the ConfigMap
+  for the instance. The name, namespace, issuer and key bytes stay the same. Re-rendering adds three
+  files and three registrations: `demo-orders/prod`, `demo-orders/staging` and `demo-shop/staging`.
+  Caller-only and unconnected instances get none; the app-template fixture already matches and is unchanged.
+- **Deleted surface:** the separate auth fan-out renderer, namespace-derived filename helper and unused shared-auth registration editor,
+  the console's permission to carry `platform/auth`, and removal's shared auth file/registration inputs
+  are gone. The removal declaration and generated [API reference](api.md#remove) now describe auth as
+  part of the compiled folder. [Signing keys](operations.md#signing-keys) documents the new path.
+- **Evidence:** [instance tests](../v2/kernel/auth_test.go) cover unconnected/caller/callee/both roles,
+  exact public-key and issuer content, registration and inventory. [Rotation tests](../v2/kernel/render_test.go)
+  retain unchanged HelmRelease bytes for a new issuer/key/caller. [Folder-law tests](../v2/checkrepo/auth_test.go)
+  refuse missing and unmounted key ConfigMaps and namespace/type mismatches without changing document order;
+  [render-entry tests](../v2/checkrepo/rendered_test.go) exercise the law through `RenderPath`.
+  [Removal tests](../v2/apps/remove_test.go) keep a frozen legacy auth object untouched;
+  [console ownership tests](../v2/console/branches_test.go) reject shared auth paths.
+  [Whole-tree rendering](../v2/cmd/swhurl-v2/render_test.go) proves that disconnecting the last caller
+  prunes `auth.json` and keeps legacy platform auth untouched. This regression first caught the missing
+  rendered-filename classification and passed after `auth.json` joined that existing vocabulary.
+- **Verification:** baseline tests passed; the new instance and folder-law tests failed before
+  implementation and pass after it. `make check-v2`, `make check-repo`, `make check-docs`, `make check`
+  and `git diff --check` pass: 207 repository and 24 app-template fixture outputs match, all 37 render
+  entrypoints validate, and documentation reports zero errors/warnings. The first architecture check
+  caught an over-complex law; extracting the chart-mount reader fixed it without changing budgets.
+  Initial documentation checks identified missing progress/API pages and issuer registry wording;
+  the operator approved exactly those consequence-only updates. The Go API snapshot was regenerated
+  for deleted symbols, and `docs/api.md` was regenerated from the removal declaration. Fake-GitHub
+  create/remove review runs confirmed the archived parity reports' new counts and absence of shared auth paths.
+- **Boundary and next gate:** no commit, push, live request, reconciliation, key rotation or cluster
+  change was performed. `platform/auth`, `clusters/` and shared record/allocation bytes are unchanged.
+  The supplied task-200 gate records that the old unit was observed suspended on 5 December, with all
+  15 ConfigMaps unchanged under owner `platform-auth` and UID baseline `/tmp/auth-cm-baseline.json`;
+  this turn did not repeat that live inspection. In-place adoption remains unverified until the next
+  separately approved reconciliation and [inventory/labels/UID check](operations.md#auth-ownership-handoff).
+
 ## Auth owner suspension prepared (5 December 2026)
 
 - **Owning capability: provisioning, Flux resource ownership.** Git now declares `platform-auth`

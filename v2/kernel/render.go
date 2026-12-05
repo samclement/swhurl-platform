@@ -124,8 +124,7 @@ func RenderInstance(spec InstanceFacts, http WorkloadFacts, profile PlatformProf
 	return ResourceSet{files, inventory(spec, http), []string{unitPath}}, nil
 }
 
-// NamespaceOf is the namespace an instance runs in: the one convention both renderers share, so the auth
-// fan-out and the instance's own documents cannot disagree about where an instance lives.
+// NamespaceOf is the namespace an instance runs in.
 func NamespaceOf(application, environment string) string { return application + "-" + environment }
 
 func namespaceName(spec InstanceFacts) string { return NamespaceOf(spec.Application, spec.Environment) }
@@ -676,9 +675,8 @@ func resourcesOf(spec InstanceFacts, http WorkloadFacts, profile PlatformProfile
 		resources = append(resources, resource{"ingress.json", ingress(spec, http, profile)})
 	}
 	if len(spec.Callers) > 0 {
-		// The keys are the platform's object in this namespace (RenderAuth); only the allow-list, whose content
-		// is this instance's, is rendered here.
-		resources = append(resources, resource{"callers.json", callersConfigMap(spec)})
+		resources = append(resources, resource{"auth.json", authConfigMapFor(namespaceName(spec), profile.Auth)},
+			resource{"callers.json", callersConfigMap(spec)})
 	}
 	for _, object := range eventsObjects(spec, http) {
 		resources = append(resources, object)
@@ -1048,8 +1046,8 @@ func inventory(spec InstanceFacts, http WorkloadFacts) []Claim {
 			Claim{Object{"image.toolkit.fluxcd.io", "ImagePolicy", "flux-system", ImagePolicyName(spec.Application)}, by})
 	}
 	if len(spec.Callers) > 0 {
-		// The keys' object belongs to the platform; the allow-list's to this instance.
-		claims = append(claims, Claim{Object{"", "ConfigMap", namespace, callersName(spec)}, by})
+		claims = append(claims, Claim{Object{"", "ConfigMap", namespace, authObjectName}, by},
+			Claim{Object{"", "ConfigMap", namespace, callersName(spec)}, by})
 	}
 	if len(http.Publishes) > 0 {
 		claims = append(claims, Claim{Object{"jetstream.nats.io", "Stream", namespace,

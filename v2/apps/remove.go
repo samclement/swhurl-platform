@@ -18,7 +18,7 @@ type Registration struct {
 }
 
 // RemovalInputs is one instance to remove: its records, the resolution that settles its relationships, the places its
-// own files are, and the two platform registrations its existence holds an entry in.
+// own files are, and the platform registration its existence holds an entry in.
 type RemovalInputs struct {
 	Instance, Release []byte
 	// Calls is the resolution. A removal refuses while the instance is still part of a connected relationship: a
@@ -29,12 +29,9 @@ type RemovalInputs struct {
 	Records, Compiled, Unit string
 	// AppRecord is the app's record, and LastEnvironment says no other environment keeps the app alive, so the
 	// registration takes it with the instance.
-	AppRecord       string
-	LastEnvironment bool
-	// AuthFile is the namespace's auth object.
-	AuthFile         string
+	AppRecord        string
+	LastEnvironment  bool
 	UnitRegistration Registration
-	AuthRegistration Registration
 }
 
 // Removal is what a removal did: the files it wrote and deleted, and what it left to the platform's own renderers.
@@ -45,9 +42,9 @@ type Removal struct {
 	Notes                    []string
 }
 
-// Remove deletes one instance: its records, the files compiled from them and its unit, the namespace's auth object, and
-// the app record when this was the app's last environment. It writes the two registrations without the entries that
-// named them first, so a commit never lists a file it deleted.
+// Remove deletes one instance: its records, the files compiled from them and its unit, and
+// the app record when this was the app's last environment. It writes the unit registration without the entry that
+// named it first, so a commit never lists a file it deleted.
 //
 // The platform's own documents are not re-rendered here. Each is rendered from a pinned revision of the whole tree —
 // the egress allocation and the proxy's objects, the broker's user list, the Reloader's watch list and the resolution —
@@ -62,7 +59,7 @@ func Remove(inputs RemovalInputs, destination string, writer files.Writer) (Remo
 		return Removal{}, err
 	}
 	result := Removal{Application: spec.Application, Environment: spec.Environment}
-	documents, err := registrationFiles(inputs, spec)
+	documents, err := registrationFiles(inputs)
 	if err != nil {
 		return result, err
 	}
@@ -106,38 +103,26 @@ func removable(spec kernel.InstanceSpec, calls [][]byte) error {
 	return nil
 }
 
-// registrationFiles is the platform's kustomizations without the entries that name the instance: its unit, and its
-// namespace's auth object.
-func registrationFiles(inputs RemovalInputs, spec kernel.InstanceSpec) ([]kernel.File, error) {
-	entries := []struct {
-		registration Registration
-		entry        string
-		drop         func([]byte, string) ([]byte, bool, error)
-	}{
-		{inputs.UnitRegistration, path.Base(inputs.Unit), kernel.WithoutEntry},
-		{inputs.AuthRegistration, kernel.AuthFileName(kernel.NamespaceOf(spec.Application, spec.Environment)),
-			kernel.WithoutResource},
+// registrationFiles is the platform's kustomization without the entry that names the instance's unit.
+func registrationFiles(inputs RemovalInputs) ([]kernel.File, error) {
+	listed := inputs.UnitRegistration
+	if listed.Path == "" {
+		return nil, nil
 	}
-	documents := make([]kernel.File, 0, len(entries))
-	for _, listed := range entries {
-		if listed.registration.Path == "" {
-			continue
-		}
-		document, removed, err := listed.drop(listed.registration.Document, listed.entry)
-		if err != nil {
-			return nil, err
-		}
-		if removed {
-			documents = append(documents, kernel.File{Path: listed.registration.Path, Document: document})
-		}
+	document, removed, err := kernel.WithoutEntry(listed.Document, path.Base(inputs.Unit))
+	if err != nil {
+		return nil, err
 	}
-	return documents, nil
+	if !removed {
+		return nil, nil
+	}
+	return []kernel.File{{Path: listed.Path, Document: document}}, nil
 }
 
 // removalPaths is every path a removal deletes, in the order it deletes them: the instance's own files before the
 // app record that outlives them.
 func removalPaths(inputs RemovalInputs) []string {
-	paths := []string{inputs.Compiled, inputs.Records, inputs.Unit, inputs.AuthFile}
+	paths := []string{inputs.Compiled, inputs.Records, inputs.Unit}
 	if inputs.LastEnvironment {
 		paths = append(paths, inputs.AppRecord)
 	}
@@ -147,7 +132,7 @@ func removalPaths(inputs RemovalInputs) []string {
 // removalNotes is what the removal left to the platform's own renderer, named as the command that regenerates it.
 func removalNotes(release kernel.ReleaseBundle) []string {
 	notes := []string{
-		"the platform documents that still name the instance — the resolution, the allocation and the proxy, auth, " +
+		"the platform documents that still name the instance — the resolution, the allocation and the proxy, " +
 			"the broker's user list and the Reloader's watch list: make v2-render",
 	}
 	if release.Database == "sqlite" {

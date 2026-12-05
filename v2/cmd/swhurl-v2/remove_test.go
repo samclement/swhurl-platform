@@ -28,7 +28,7 @@ type removeReport struct {
 	Notes []string `json:"notes"`
 }
 
-// removalTree is a checkout: the instance's records under v2-records, its unit and its auth object registered, and the
+// removalTree is a checkout: the instance's records under v2-records, its unit registered and its auth object in the compiled folder, and the
 // resolution beside them. It returns the destination and the writer primed with the files the instance already has.
 func removalTree(t *testing.T, calls string) (string, *filestest.Fake) {
 	t.Helper()
@@ -36,9 +36,6 @@ func removalTree(t *testing.T, calls string) (string, *filestest.Fake) {
 	out := filepath.Dir(root)
 	registrations := map[string]string{
 		"clusters/home/kustomization.yaml": "resources:\n  - infra.yaml\n  - app-demo-orders-staging.json\n",
-		// v2 renders the auth folder's kustomization as JSON, so its list is a JSON array.
-		"platform/auth/kustomization.yaml": `{"apiVersion":"kustomize.config.k8s.io/v1beta1","kind":"Kustomization",` +
-			`"resources":["swhurl-auth-demo-orders-prod.json","swhurl-auth-demo-orders-staging.json"]}`,
 	}
 	for name, document := range registrations {
 		path := filepath.Join(out, name)
@@ -54,7 +51,7 @@ func removalTree(t *testing.T, calls string) (string, *filestest.Fake) {
 	}
 	writer := filestest.New()
 	for _, path := range []string{"v2-apps/instances/demo-orders/staging/namespace.json",
-		"clusters/home/app-demo-orders-staging.json", "platform/auth/swhurl-auth-demo-orders-staging.json"} {
+		"clusters/home/app-demo-orders-staging.json", "v2-apps/instances/demo-orders/staging/auth.json"} {
 		writer.Contents[path] = []byte("{}")
 	}
 	return out, writer
@@ -95,20 +92,18 @@ func TestRemoveCLI(t *testing.T) {
 	}
 	for _, path := range []string{"v2-records/demo-orders/staging/instance.json", "v2-records/demo-orders/app.json",
 		"v2-apps/instances/demo-orders/staging/namespace.json", "clusters/home/app-demo-orders-staging.json",
-		"platform/auth/swhurl-auth-demo-orders-staging.json"} {
+		"v2-apps/instances/demo-orders/staging/auth.json"} {
 		if _, kept := writer.Contents[path]; kept {
 			t.Errorf("%s survived the removal", path)
 		}
 	}
-	for _, path := range []string{"clusters/home/kustomization.yaml", "platform/auth/kustomization.yaml"} {
+	for _, path := range []string{"clusters/home/kustomization.yaml"} {
 		document := string(writer.Contents[path])
 		if strings.Contains(document, "demo-orders-staging") || !strings.Contains(document, "infra.yaml") &&
 			path == "clusters/home/kustomization.yaml" {
 			t.Errorf("%s is %s", path, document)
 		}
-		if path == "platform/auth/kustomization.yaml" && !strings.Contains(document, "swhurl-auth-demo-orders-prod.json") {
-			t.Errorf("the auth list lost a resource it did not name: %s", document)
-		}
+
 	}
 	if len(report.Notes) == 0 || !strings.Contains(strings.Join(report.Notes, " "), "v2-render") {
 		t.Errorf("the report leaves nothing to the platform: %v", report.Notes)

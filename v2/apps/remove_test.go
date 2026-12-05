@@ -32,11 +32,8 @@ func removal(t *testing.T, calls []byte) RemovalInputs {
 		Instance: testdata(t, "staging.json"), Release: testdata(t, "r42.json"), Calls: [][]byte{calls},
 		Records: "v2-records/demo-orders/staging", Compiled: "v2-apps/instances/demo-orders/staging",
 		Unit: "clusters/home/app-demo-orders-staging.json", AppRecord: "v2-records/demo-orders/app.json",
-		LastEnvironment: true, AuthFile: "platform/auth/demo-orders-staging.json",
-		UnitRegistration: registration("clusters/home/kustomization.yaml", "app-demo-orders-staging.json"),
-		AuthRegistration: Registration{Path: "platform/auth/kustomization.yaml",
-			Document: []byte(`{"apiVersion":"kustomize.config.k8s.io/v1beta1","kind":"Kustomization",` +
-				`"resources":["swhurl-auth-demo-orders-prod.json","swhurl-auth-demo-orders-staging.json"]}`)}}
+		LastEnvironment:  true,
+		UnitRegistration: registration("clusters/home/kustomization.yaml", "app-demo-orders-staging.json")}
 }
 
 // A removal deletes the instance's own files and the entries that named them, and writes the lists without them first.
@@ -47,14 +44,16 @@ func TestRemoveDeletesWhatItNames(t *testing.T) {
 	writer.Contents["v2-records/demo-orders/app.json"] = []byte("{}")
 	writer.Contents["v2-apps/instances/demo-orders/staging/namespace.json"] = []byte("{}")
 	writer.Contents["clusters/home/app-demo-orders-staging.json"] = []byte("{}")
-	writer.Contents["platform/auth/demo-orders-staging.json"] = []byte("{}")
+	writer.Contents["v2-apps/instances/demo-orders/staging/auth.json"] = []byte("{}")
+	legacy := "platform/auth/swhurl-auth-demo-orders-staging.json"
+	writer.Contents[legacy] = []byte("frozen auth object")
 	result, err := Remove(removal(t, resolution(t, "", "")), t.TempDir(), writer)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"v2-records/demo-orders/staging/instance.json",
 		"v2-records/demo-orders/app.json", "v2-apps/instances/demo-orders/staging/namespace.json",
-		"clusters/home/app-demo-orders-staging.json", "platform/auth/demo-orders-staging.json"} {
+		"clusters/home/app-demo-orders-staging.json", "v2-apps/instances/demo-orders/staging/auth.json"} {
 		if _, kept := writer.Contents[path]; kept {
 			t.Errorf("%s survived the removal", path)
 		}
@@ -64,10 +63,11 @@ func TestRemoveDeletesWhatItNames(t *testing.T) {
 		!strings.Contains(string(unitList), "infra.yaml") {
 		t.Errorf("the unit's registration is %s", unitList)
 	}
-	authList, written := writer.Contents["platform/auth/kustomization.yaml"]
-	if !written || strings.Contains(string(authList), "swhurl-auth-demo-orders-staging.json") ||
-		!strings.Contains(string(authList), "swhurl-auth-demo-orders-prod.json") {
-		t.Errorf("the auth registration is %s", authList)
+	if string(writer.Contents[legacy]) != "frozen auth object" {
+		t.Fatal("removal changed the suspended auth folder")
+	}
+	if _, written := writer.Contents["platform/auth/kustomization.yaml"]; written {
+		t.Fatal("removal wrote the suspended auth folder")
 	}
 	if len(result.Removed) == 0 || len(result.Notes) == 0 {
 		t.Errorf("the report is %+v", result)
@@ -217,9 +217,7 @@ func TestCheckoutRefusesAFolderHoldingAnotherInstance(t *testing.T) {
 					filepath.Join(root, "v2-records", "demo-orders", kernel.AppRecordName): testdata(t, "app.json"),
 					filepath.Join(root, "clusters", "home", "kustomization.yaml"): []byte("resources:\n" +
 						"  - app-demo-orders-prod.json\n  - app-demo-orders-staging.json\n  - app-demo-other-staging.json\n"),
-					filepath.Join(root, "platform", "auth", "kustomization.yaml"): []byte(`{"resources":[` +
-						`"swhurl-auth-demo-orders-prod.json","swhurl-auth-demo-orders-staging.json",` +
-						`"swhurl-auth-demo-other-staging.json"]}`),
+
 					checkout.Profile: testdata(t, "profile.json"),
 					checkout.Calls:   resolution(t, "", ""),
 				} {

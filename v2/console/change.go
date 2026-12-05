@@ -274,9 +274,6 @@ func (c Change) Owns(name, env, file string) bool {
 			return true
 		}
 	}
-	if strings.HasPrefix(file, pages.ConsoleAuthFolder+"/") {
-		return true
-	}
 	if file == kernel.AppRecordPath(pages.ConsoleRecordsRoot, name) {
 		return true
 	}

@@ -429,7 +429,7 @@ func TestCalleeMountsTheAuthMaterialAsFiles(t *testing.T) {
 
 // The auth material reaches a callee only as files, so a rotated key, a new issuer or a new caller changes no
 // pod template: the HelmRelease is the same bytes and nothing restarts. What changes is the object the pod
-// mounts — the platform's swhurl-auth for the keys, the instance's own callers for the allow-list — which the
+// mounts — the instance's swhurl-auth for the keys and callers for the allow-list — which the
 // kubelet refreshes in place.
 func TestARotationOrANewCallerChangesNoPodTemplate(t *testing.T) {
 	_, workload := previewFacts()
@@ -466,16 +466,16 @@ func TestARotationOrANewCallerChangesNoPodTemplate(t *testing.T) {
 		if got, _ := render(callee, changed); got != release {
 			t.Fatalf("%s changed the HelmRelease: the pod would restart", name)
 		}
-		before, err := RenderAuth([]string{"orders-staging"}, profile)
+		before, err := RenderInstance(callee, workload, profile)
 		if err != nil {
 			t.Fatal(err)
 		}
-		after, err := RenderAuth([]string{"orders-staging"}, changed)
+		after, err := RenderInstance(callee, workload, changed)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(before.Files[0].Document) == string(after.Files[0].Document) {
-			t.Fatalf("%s left the platform's swhurl-auth unchanged: nothing would reach the pod", name)
+		if reflect.DeepEqual(documentOf(t, before, "auth.json"), documentOf(t, after, "auth.json")) {
+			t.Fatalf("%s left the instance's swhurl-auth unchanged: nothing would reach the pod", name)
 		}
 	}
 	moreCallers := callee
@@ -550,13 +550,6 @@ func TestConnectedPairRendersBothHalves(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The keys are not this instance's file: they are rendered once for every managed namespace (RenderAuth),
-	// so the instance's own folder holds only the allow-list.
-	for _, file := range rendered.Files {
-		if strings.HasSuffix(file.Path, "/auth.json") {
-			t.Fatalf("the instance still renders its own keys: %s", file.Path)
-		}
-	}
 	calleeValues := documentOf(t, rendered, "helmrelease.json")["spec"].(map[string]any)["values"].(map[string]any)
 	calleeContainer := calleeValues["controllers"].(map[string]any)["main"].(map[string]any)["containers"].(map[string]any)["main"].(map[string]any)
 	if calleeContainer["env"].(map[string]any)["SWHURL_ALLOWED_CALLERS_FILE"] == nil {
@@ -578,8 +571,7 @@ func TestConnectedPairRendersBothHalves(t *testing.T) {
 	if len(calleePolicy["egress"].([]any)) != 0 {
 		t.Fatalf("a callee with no calls egresses: %v", calleePolicy["egress"])
 	}
-	// The allow-list's ConfigMap is a claimed object, so ownership sees it — and the keys' object, which the
-	// platform renders, is not claimed by this instance.
+	// Both mounted ConfigMaps belong to the instance.
 	claimed := map[string]bool{}
 	for _, claim := range rendered.Inventory {
 		claimed[claim.Object.Kind+" "+claim.Object.Namespace+"/"+claim.Object.Name] = true
@@ -587,8 +579,8 @@ func TestConnectedPairRendersBothHalves(t *testing.T) {
 	if !claimed["ConfigMap orders-staging/orders-callers"] {
 		t.Fatalf("the allow-list ConfigMap is not claimed: %v", claimed)
 	}
-	if claimed["ConfigMap orders-staging/swhurl-auth"] {
-		t.Fatalf("the instance claims the platform's keys: %v", claimed)
+	if !claimed["ConfigMap orders-staging/swhurl-auth"] {
+		t.Fatalf("the instance does not claim its keys: %v", claimed)
 	}
 }
 

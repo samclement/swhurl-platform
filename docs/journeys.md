@@ -282,8 +282,8 @@ flowchart TB
   teams --> render
   profile --> render
   offers --> render
-  render --> compiled["v2-apps/instances/APP/ENV/<br/>HelmRelease, quota, NetworkPolicy, stream, consumers"]
-  render --> shared["platform/nats/users, platform/egress, platform/auth,<br/>platform/notify routes, calls.json"]
+  render --> compiled["v2-apps/instances/APP/ENV/<br/>HelmRelease, quota, NetworkPolicy, stream, consumers,<br/>callee auth.json"]
+  render --> shared["platform/nats/users, platform/egress,<br/>platform/notify routes, calls.json"]
   render --> unit["clusters/home/app-APP-ENV"]
   compiled --> flux[Flux]
   shared --> flux

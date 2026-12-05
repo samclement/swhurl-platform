@@ -149,13 +149,11 @@ func TestRenderWritesEveryDerivedFile(t *testing.T) {
 	manifests := []string{"namespace.json", "helmrelease.json", "resourcequota.json", "networkpolicy.json",
 		"kustomization.yaml"}
 	want := []string{"v2-records/calls.json", "platform/egress/allocation.json", "platform/egress/configmap.json",
-		"platform/egress/networkpolicy.json", "platform/auth/kustomization.yaml",
-		"platform/auth/swhurl-auth-demo-orders-prod.json", "platform/auth/swhurl-auth-demo-orders-staging.json",
-		"platform/auth/swhurl-auth-demo-shop-staging.json", "platform/nats/users.json", "platform/reloader/values.json",
+		"platform/egress/networkpolicy.json", "platform/nats/users.json", "platform/reloader/values.json",
 		"platform/notify/routes.json", "platform/notify/channels/kustomization.yaml"}
 	// Nothing calls production, so its folder renders no callers.
 	want = append(want, instance("demo-orders", "prod", manifests...)...)
-	want = append(want, instance("demo-orders", "staging", append(slices.Clone(manifests), "callers.json",
+	want = append(want, instance("demo-orders", "staging", append(slices.Clone(manifests), "auth.json", "callers.json",
 		"image-repository.json", "image-policy.json")...)...)
 	want = append(want, instance("demo-shop", "staging", append(slices.Clone(manifests), "image-repository.json",
 		"image-policy.json")...)...)
@@ -433,4 +431,35 @@ func mapsEqual(a, b map[string]string) bool {
 		}
 	}
 	return true
+}
+
+func TestRenderPrunesAuthWhenTheLastCallerDisconnects(t *testing.T) {
+	out, records := renderedTree(t)
+	path := filepath.Join(records, "demo-shop", "staging", instanceFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := kernel.DecodeInstance(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec.Calls = nil
+	writeRecord(t, path, func() ([]byte, error) { return kernel.EncodeInstance(spec) })
+	auth := "v2-apps/instances/demo-orders/staging/auth.json"
+	legacy := filepath.Join(out, "platform/auth/swhurl-auth-demo-orders-staging.json")
+	writeParityFile(t, legacy, []byte("frozen auth object"))
+	status, document, diagnostic := renderRun(t, files.New(), renderArgs(out, records, "--revision", renderRevision)...)
+	if status != 0 {
+		t.Fatalf("render exited %d: %s", status, diagnostic)
+	}
+	if _, err := os.Stat(filepath.Join(out, auth)); !os.IsNotExist(err) {
+		t.Fatalf("unmounted auth ConfigMap survived: %v", err)
+	}
+	if !slices.Contains(document.Files, files.Outcome{Path: auth, State: files.Removed}) {
+		t.Fatalf("auth removal missing from report: %+v", document.Files)
+	}
+	if data, err := os.ReadFile(legacy); err != nil || string(data) != "frozen auth object" {
+		t.Fatalf("render changed frozen legacy auth: %q, %v", data, err)
+	}
 }

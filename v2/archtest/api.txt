@@ -534,7 +534,7 @@ apps: type InstanceInputs struct {provisioningrules.Inputs InstancePath string}
 apps: type Refusal struct {Subject, Reason string}
 apps: type Registration struct {Path string Document []byte}
 apps: type Removal struct {Application, Environment string Written []files.Outcome Removed []files.Outcome Notes []string}
-apps: type RemovalInputs struct {Instance, Release []byte Calls [][]byte Records, Compiled, Unit string AppRecord string LastEnvironment bool AuthFile string UnitRegistration Registration AuthRegistration Registration}
+apps: type RemovalInputs struct {Instance, Release []byte Calls [][]byte Records, Compiled, Unit string AppRecord string LastEnvironment bool UnitRegistration Registration}
 apps: type Setting struct {Name string Team string Apply func(kernel.InstanceSpec, kernel.ReleaseBundle) (kernel.InstanceSpec, error)}
 apps: type StatusInputs struct {provisioningrules.Inputs Revision string RecordsRoot string SharedPaths []string Changes *deliveryrules.Changes Reader kube.Reader Source string Now func() time.Time MaxAge time.Duration Archive func(ctx context.Context, namespace string) (rules.ArchiveList, error)}
 apps: type TeamChange struct {Application string Before kernel.AppSpec After kernel.AppSpec Instances []kernel.InstanceSpec Written []files.Outcome}
@@ -1206,7 +1206,6 @@ kernel: func (Telemetry) CollectorPort() (int32, bool)
 kernel: func AcceptDeclaration(declaration Declaration, spec InstanceSpec, current ReleaseBundle) error
 kernel: func Allocate(facts []EgressFacts, previous []EgressAllocation, backupHost string) ([]EgressAllocation, error)
 kernel: func AppRecordPath(root, application string) string
-kernel: func AuthFileName(namespace string) string
 kernel: func ChangeTeams(registry TeamRegistry, change TeamChange, apps []AppSpec, instances []InstanceSpec) (TeamRegistry, error)
 kernel: func ChannelSecret(channel Channel, address string) ([]byte, error)
 kernel: func ChannelSecretPath(name string) string
@@ -1252,7 +1251,6 @@ kernel: func Ownership(claims []Claim) []Conflict
 kernel: func PlanImageHook(listed []ListedHook, want string) ImageHookPlan
 kernel: func RecordFolder(root, application, environment string) string
 kernel: func ReleaseRecordPath(root, application, environment string) string
-kernel: func RenderAuth(namespaces []string, profile PlatformProfile) (ResourceSet, error)
 kernel: func RenderInstance(spec InstanceFacts, http WorkloadFacts, profile PlatformProfile) (ResourceSet, error)
 kernel: func RenderNotify(registry TeamRegistry) (ResourceSet, error)
 kernel: func RenderProxy(allocations []EgressAllocation, profile PlatformProfile) (ResourceSet, error)
@@ -1277,7 +1275,6 @@ kernel: func WithReplicas(spec InstanceSpec, replicas int32) (InstanceSpec, erro
 kernel: func WithSubscriptions(spec InstanceSpec, subscriptions []string) (InstanceSpec, error)
 kernel: func WithTeam(app AppSpec, team string) (AppSpec, error)
 kernel: func WithoutEntry(document []byte, entry string) ([]byte, bool, error)
-kernel: func WithoutResource(document []byte, name string) ([]byte, bool, error)
 kernel: type AppID string
 kernel: type AppSpec struct {SchemaVersion int32 `json:"schemaVersion"` Application string `json:"application"` Team string `json:"team"` AppID AppID `json:"appId,omitempty"`}
 kernel: type Artifact struct {Image string `json:"image"` Digest string `json:"digest"` MediaType string `json:"mediaType"` Platform string `json:"platform"`}
@@ -1762,7 +1759,6 @@ orchestration: type Stack struct {Name, Repository, Revision, Description string
 orchestration: type StackContract struct {Copier string Stacks []Stack Types []AppType}
 orchestration: type TeamScenarioInputs struct {Instances []provisioningrules.Inputs Environment string Executor kube.Executor}
 pages: const ConsoleAppsRoot = "v2-apps/instances"
-pages: const ConsoleAuthFolder = "platform/auth"
 pages: const ConsoleCallsFile = ConsoleRecordsRoot + "/calls.json"
 pages: const ConsoleChannelsFolder = "platform/notify/channels"
 pages: const ConsoleEgressFile = "platform/egress/allocation.json"

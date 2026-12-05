@@ -49,8 +49,7 @@ make_change() {
       (cd "$work" && make -s v2-render) >/dev/null
       paths=$(changed)
       if [[ -z "$paths" ]]; then echo 'main is rendered (another writer rendered it); nothing to do.'; return; fi
-      apps=$(names_under apps <<<"$paths")
-      message=$(printf 'render: %s (render workflow)\n\n%s' "${apps:-shared files}" "$paths") ;;
+      message=$(printf 'render: shared files (render workflow)\n\n%s' "$paths") ;;
     deploy)
       held=0
       (cd "$work" && make v2-deploy) 2>&1 || held=1

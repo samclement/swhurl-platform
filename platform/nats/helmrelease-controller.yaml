@@ -1,6 +1,6 @@
 # NACK, the NATS JetStream controller: creates the streams and consumers that
-# app instances declare as manifests (apps/<app>/<env>/events.yaml), so a
-# merged change needs no command. It signs in to NATS with its own nkey, whose
+# app instances declare as manifests (v2-apps/instances/<app>/<env>/stream.json
+# and consumer-*.json), so a merged change needs no command. It signs in to NATS with its own nkey, whose
 # seed is secret-controller.sops.yaml and whose public key is in users.yaml.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease

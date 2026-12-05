@@ -3,6 +3,28 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Handoff reviewed, then pushed, and the console redeployed (5 December 2026)
+
+- **Owning capability: delivery** (documentation and task prose, plus the console deploy path).
+  No renderer, record or capability behaviour changed, so no capability slice moved.
+- **Correction:** task 210's item (2) had the drift the wrong way round. The renderer still emits
+  `envFrom` `configMapRef` `swhurl-auth` and `<app>-callers` beside the file mounts, on purpose, so
+  an image older than the files still finds the variables (`v2/kernel/render.go:305-315`, pinned by
+  `TestCalleeMountsTheAuthMaterialAsFiles`); [operations](operations.md#signing-keys) is therefore
+  accurate and `docs/apps.md:483` ("only as files") is the stale sentence. Item (1), the
+  NetworkPolicy claim at `docs/apps.md:469` and `:481`, stands: the rendered policy admits
+  `ipBlock 10.42.0.0/16` on 8080 and caller identity rests on the audience-bound token and the
+  allow-list.
+- **Live:** `a20b44e5` pushed on 5 December 2026. Validate ran its nine jobs green and its deploy
+  job pinned the console at `src-b2523c8c5a23810e` (`e4529c9f`, digest `ac10fbcc...`), one tag
+  ahead of `src-1bf746784819fff5`. `make flux-reconcile` reported every unit current; the console
+  Deployment is 1/1 on that image and `make verify-platform` exited 0.
+- **Entry points checked:** `http://console.homelab.swhurl.com/` answers 301 to https, and
+  `https://console.homelab.swhurl.com/` answers 302 to Google sign-in, so unauthenticated browsers
+  are still sent to the provider rather than served.
+- **Limit:** no app-to-app call was made after the auth handoff, so the token path stays unverified
+  live; task 210 is corrected on disk but not implemented, and its three other claims are unchanged.
+
 ## Workstream check findings name the remedy (5 December 2026)
 
 - **Owning capability: delivery** (the `check-docs` workstream check). Offline change, no cluster,

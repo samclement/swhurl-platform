@@ -2,7 +2,7 @@
 
 One k3s node, one Git repository, one Flux. Flux reconciles `clusters/home` and everything it references; nothing reaches the cluster any other way except the operator commands listed in [how changes reach the cluster](#how-changes-reach-the-cluster).
 
-The [repository blueprint](repository-blueprint.html) is a navigable map of the change path, system boundaries and implementation files. It is a snapshot of commit `3221727` (15 October 2026); where it differs from this page, this page is current. Rebuild it with the `repository-blueprint` skill.
+The [repository blueprint](repository-blueprint.html) is an **archival snapshot**, not current architecture or operator guidance. It maps commit `3221727` (15 October 2026), including retired commands and paths; use this page for the current system and [commands](commands.md) for supported entrypoints.
 
 ## Principles
 
@@ -112,7 +112,7 @@ flowchart LR
 | `platform-console` | The web console, dashboard sync and [notification checker](services.md#alerts), dedicated RBAC, state and Secrets, and the console NetworkPolicy (`platform/console`) | infra-base, oauth2-proxy (sign-in middleware) | settings, SOPS |
 | `app-<app>-<env>` | One app instance (`v2-records/<app>/<env>`) | infra-base; oauth2-proxy if signed-in; platform-image-automation if staging; platform-nats (its NATS key); platform-backup if it has a SQLite database | SOPS (its NATS key); the upload key substituted from `backup-writer` if it has a SQLite database |
 
-Unit definitions: [`clusters/home/flux-system/kustomizations.yaml`](../clusters/home/flux-system/kustomizations.yaml) (roots), [`infra.yaml`](../clusters/home/infra.yaml), [`platform.yaml`](../clusters/home/platform.yaml), `clusters/home/app-*.yaml`. `make test` enforces the rules below: issuers wait for cert-manager, apps never wait for ClickStack or OTel, and decryption is set exactly where a path holds encrypted Secrets.
+Unit definitions: [`clusters/home/flux-system/kustomizations.yaml`](../clusters/home/flux-system/kustomizations.yaml) (roots), [`infra.yaml`](../clusters/home/infra.yaml), [`platform.yaml`](../clusters/home/platform.yaml), `clusters/home/app-*.json`. Issuers wait for cert-manager and apps never wait for ClickStack or OTel; these dependency rules require review, since the retired top-level Python suite no longer asserts them. `make check-repo` checks that the units table lists the shared units and their settings/SOPS inputs, and that each decrypting unit has an encrypted Secret in its path; it does not prove the dependency graph or the reverse decryption requirement. See [validation](contributing.md#validation) for the current checks and lost coverage.
 
 **Waiting.** Every unit waits for its own resources to be healthy (`wait: true`) except `cluster-stack`, which applies the unit definitions and returns, so a slow or failing unit never holds back a new or changed definition. `make flux-reconcile` does the waiting: `swhurl-v2 flux-wait` polls until every unit is Ready at the fetched revision. A unit whose dependency is not Ready yet is retried after 5s (kustomize-controller `--requeue-dependency=5s`, set by `make flux-install`; the Flux default is 30s per `dependsOn` level).
 

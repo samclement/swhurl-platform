@@ -43,7 +43,7 @@ SHELL := /usr/bin/env bash
 ## check-apps | Local | - | v2's records match Git and every compiled instance passes Go Kubernetes policy (needs Go and Helm; no arguments)
 ## check-templates | Local | - | Render each app type from its stack template (v2/contract/stacks.json); its names must be listed and the label its build writes must pass swhurl-v2 declaration (needs network, jq and uvx; builds swhurl-v2 unless SWHURL_V2 names one)
 ## check-otel | Local | - | Render the OTel collectors; validate each config and run the log fixtures in the image its release renders (needs helm, kubectl, jq, openssl, curl and podman, or CONTAINER_RUNTIME=docker) | [CONTAINER_RUNTIME=docker]
-## check-lint | Local | - | Lint the Python tooling and the bash that stays (needs uv)
+## check-lint | Local | - | Lint the codegraph package and tests with Ruff, and tracked/untracked shell scripts with ShellCheck (needs uv)
 ## check-codegraph | Local | - | Unit tests for the code graph development aid (devtools/codegraph)
 ## check-docs | Local | - | Check docs/api.md against the API declarations and the workstream registry and status pages against Git (needs Go 1.26.0)
 ## v2-deps | Local | - | Download v2's approved modules with checksum verification before offline builds and checks
@@ -71,7 +71,7 @@ INSTALL_STEPS = flux-reconcile $(if $(SKIP_VERIFY),,verify-platform)
 help:
 	@awk -f tools/make-help.awk Makefile
 
-# The console is v2's: a Go server, built here, with no Python in its path.
+# The console is v2's Go server; local new-repository rendering also needs git and Copier or uvx.
 .PHONY: console-dev
 console-dev:
 	@DRY_RUN=; $(V2_BUILD); \

@@ -1,0 +1,37 @@
+id: 215
+title: "Audit cleanup 3: delete unreferenced migration and template auth fixtures"
+state: done
+scope:
+  - v2/testdata/legacy/**
+  - tests/fixtures/app-template/platform/auth/**
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - test ! -e v2/testdata/legacy && test ! -e tests/fixtures/app-template/platform/auth && test -f v2/testdata/v1-demo-orders-prod-helmrelease.yaml
+  - git diff --check
+after:
+  - 214
+reason: null
+notes:
+  - at: 2026-12-05T19:11:56.572Z
+    commit: 9328b7c8eb3a
+    text: Retired test TestMigrateReproducesCommittedInstances removed in b5b98f3f. Delete only v2/testdata/legacy and three obsolete app-template platform/auth manifests; retain live fixtures, v1-*.yaml and Go goldens. Check render parity without writing generated files. Preserve dated historical evidence; append one offline current-state entry per repo rules. Read current workstream rules before edits.
+  - at: 2026-12-05T21:28:08.731Z
+    commit: 129ebaf951f8
+    text: "Offline verification: baseline and post-removal make check-v2 exit 0; make check and make check-apps exit 0. Render --check compares 207 main-tree + 24 template files, 0 differences, no writes. REQUIRE_HELM=1 go test -count=1 -v ./cmd/swhurl-v2 -run ^TestClaimConvention$ passes (not skipped). Directory absence/retained HelmRelease assertion, host/fixture bash -n and git diff --check pass. Deleted 148 migration fixtures + 3 obsolete auth manifests; only other edits are three scoped docs. Live fixtures, v1-*.yaml and Go goldens unchanged. Uncommitted diff awaits independent reviewer approval; no main-checkout edits, commit, landing, push or live actions."
+  - at: 2026-12-05T21:28:17.277Z
+    commit: 129ebaf951f8
+    text: "done: Deleted 148 unused migration fixtures and 3 obsolete template auth manifests; updated scoped workstream/status/evidence docs. All required checks pass and render parity is unchanged. Live fixtures, v1 YAML and Go goldens retained. No live verification or actions; diff uncommitted for independent review."
+  - at: 2026-12-05T21:28:17.277Z
+    commit: 129ebaf951f8
+    text: "followup: report: Baseline and post-removal make check-v2, make check, make check-apps, git diff --check, directory absence/retained HelmRelease assertions and host/fixture bash -n all exit 0. Render checks: 207 main-tree + 24 template files, zero differences, nothing written. REQUIRE_HELM=1 targeted TestClaimConvention passes without skipping."
+  - at: 2026-12-05T21:28:17.277Z
+    commit: 129ebaf951f8
+    text: "followup: report: Provisioning cleanup only; docs/v2-status.md updates the retired fixture-oracle row and names both deleted trees on Uncommitted, docs/workstreams.md updates its current-slice row, docs/current-state.md adds one dated offline evidence entry and preserves historical evidence. Next gate is independent review before landing; live promotion and calls/key rotation remain unverified."
+  - at: 2026-12-05T21:31:51.596Z
+    commit: 129ebaf951f8
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M941E5D8TW4GRKW90PM3T5JP/task-215","branch":"dsa/01M941E5D8TW4GRKW90PM3T5JP/task-215","base":"main","onto":"129ebaf951f896f1163719a3512ad70f1850a0c2","start":"129ebaf951f896f1163719a3512ad70f1850a0c2","tree":"a0ddc6d1b21262d9b5eb09513b429b222927a5df"}'

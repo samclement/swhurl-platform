@@ -22,11 +22,11 @@ const (
 	Catalogue    = "v2/contract/names.json"
 )
 
-// The SQLite backup's names: the Secret an instance's unit substitutes its upload-only key from, the file its job and
-// Secret are compiled into, and the label on the job, which is the platform's rather than the app's.
+// The SQLite backup's names: the Secret an instance's unit substitutes its upload-only key from, the compiled
+// Secret file, and the label on the job, which is the platform's rather than the app's.
 const (
 	backupWriter = "backup-writer"
-	backupFile   = "backup.yaml"
+	backupFile   = "backup-secret.json"
 	backupLabel  = "platform.swhurl.com/backup"
 )
 
@@ -46,7 +46,7 @@ const (
 var bootstrap = []string{cluster + "/flux-system", cluster + "/flux-system/sources"}
 
 // manifestRoots are the folders whose YAML and JSON manifests are checked for Secrets.
-var manifestRoots = []string{"clusters", "infra", "platform", "apps"}
+var manifestRoots = []string{"clusters", "infra", "platform", compiled}
 
 // Document is one decoded YAML document. Value is nil for a document that is not a mapping (a list, a scalar or an
 // empty document); Kind and Name are its kind and metadata.name when those are strings.
@@ -94,13 +94,13 @@ type Report struct {
 }
 
 // Needs is the present files Check reads: as text, every Markdown file outside .claude/, every file of the compiled
-// tree and the names catalogue; as manifests, the YAML and JSON under the four manifest roots.
+// tree and the names catalogue; also as manifests, the YAML and JSON under the manifest roots, except app offers.
 func Needs(present []string) (text, manifests []string) {
 	for _, file := range present {
-		switch {
-		case isMarkdown(file), under(file, compiled), file == Catalogue:
+		if isMarkdown(file) || under(file, compiled) || file == Catalogue {
 			text = append(text, file)
-		case isManifest(file):
+		}
+		if isManifest(file) {
 			manifests = append(manifests, file)
 		}
 	}
@@ -151,6 +151,12 @@ func isMarkdown(file string) bool {
 
 // isManifest is a YAML or JSON file under a manifest root: Kustomize applies both, so a Secret in either is checked.
 func isManifest(file string) bool {
+	if under(file, compiled) {
+		parts := strings.Split(strings.TrimPrefix(file, compiled+"/"), "/")
+		if len(parts) > 2 && parts[2] == "offers" {
+			return false // Published app interfaces are not Kubernetes resources.
+		}
+	}
 	return (hasYAMLSuffix(file) || strings.HasSuffix(file, ".json")) &&
 		slices.ContainsFunc(manifestRoots, func(root string) bool { return under(file, root) })
 }

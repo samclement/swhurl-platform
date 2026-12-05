@@ -247,16 +247,16 @@ func TestSecrets(t *testing.T) {
 	}
 }
 
-// The backup writer's Secret in an app's backup file holds only Flux substitutions, so it is not ciphertext.
+// The compiled backup Secret holds only the backup writer's exact Flux substitutions, so it is not ciphertext.
 func TestTheBackupWritersSubstitutedSecretIsExempt(t *testing.T) {
 	files := tree()
-	backup := "apiVersion: v1\nkind: Secret\nmetadata: {name: w}\nstringData:\n  a: ${BACKUP_AWS_ACCESS_KEY_ID}\n  b: ${BACKUP_AWS_SECRET_ACCESS_KEY}\n"
-	files["apps/shop/staging/backup.yaml"] = backup
+	backup := `{"apiVersion":"v1","kind":"Secret","metadata":{"name":"shop-backup","namespace":"shop-staging"},"type":"Opaque","stringData":{"AWS_ACCESS_KEY_ID":"${BACKUP_AWS_ACCESS_KEY_ID}","AWS_SECRET_ACCESS_KEY":"${BACKUP_AWS_SECRET_ACCESS_KEY}"}}`
+	files["v2-apps/instances/shop/staging/backup-secret.json"] = backup
 	if got := problems(checkTree(t, files)); len(got) != 0 {
 		t.Fatalf("problems = %q", got)
 	}
-	files["apps/shop/staging/backup.yaml"] = backup + "  c: plain\n"
-	expectProblem(t, checkTree(t, files), "sops-secrets", "apps/shop/staging/backup.yaml: Git-managed Secret must be a .sops.yaml")
+	files["v2-apps/instances/shop/staging/backup-secret.json"] = strings.Replace(backup, `"stringData":{`, `"stringData":{"c":"plain",`, 1)
+	expectProblem(t, checkTree(t, files), "sops-secrets", "v2-apps/instances/shop/staging/backup-secret.json: Git-managed Secret must be a .sops.yaml")
 }
 
 func TestADecryptingUnitNeedsASecretFile(t *testing.T) {

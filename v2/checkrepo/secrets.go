@@ -17,8 +17,8 @@ const encryptedRegex = "^(data|stringData)$"
 var requiredSettings = []string{"BASE_DOMAIN", "CERT_ISSUER"}
 
 // checkSecrets is every Git-managed Secret under the manifest roots encrypted with SOPS age, and every unit that
-// decrypts holding at least one encrypted Secret file in its folder. The backup writer's Secret in an app's backup
-// file is the one exception: its values are Flux substitutions, not secrets.
+// decrypts holding at least one encrypted Secret file in its folder. The compiled backup Secret is the one
+// exception: its two credential values are exact Flux substitutions, not secrets.
 func checkSecrets(r Repository, units []unit) Result {
 	result := Result{Check: sopsSecrets}
 	count := 0
@@ -38,7 +38,7 @@ func checkSecrets(r Repository, units []unit) Result {
 		}
 	}
 	if len(result.Problems) == 0 {
-		result.Okay = fmt.Sprintf("%d Git-managed Secrets use SOPS age encryption, and each of the %d units that "+
+		result.Okay = fmt.Sprintf("%d Git-managed Secrets use SOPS age encryption or compiled backup substitutions, and each of the %d units that "+
 			"decrypt has one", count, decrypting)
 	}
 	return result
@@ -93,7 +93,7 @@ func kubernetesDocuments(file string, decoded Decoded) string {
 // secretProblem is what is wrong with one Secret in file, or "".
 func secretProblem(file string, secret map[string]any) string {
 	switch {
-	case baseName(file) == backupFile && substitutedOnly(secret):
+	case substitutedOnly(file, secret):
 		return ""
 	case !isEncryptedFile(file):
 		return "Git-managed Secret must be a .sops.yaml or .sops.yml file"
@@ -135,19 +135,34 @@ func payloadProblem(secret map[string]any) string {
 	return ""
 }
 
-// substitutedOnly is a Secret whose every value is a reference to the backup jobs' upload-only key, nothing else.
-func substitutedOnly(secret map[string]any) bool {
-	data, _ := secret["stringData"].(map[string]any)
-	if truthy(secret["data"]) || len(data) == 0 {
+// substitutedOnly matches the compiled backup Secret's identity and its two upload-only credential references.
+func substitutedOnly(file string, secret map[string]any) bool {
+	relative, inside := strings.CutPrefix(file, compiled+"/")
+	parts := strings.Split(relative, "/")
+	if !inside || len(parts) != 3 || parts[2] != backupFile ||
+		!backupIdentity(secret, parts[0], parts[1]) {
 		return false
 	}
-	for _, value := range data {
-		text, _ := value.(string)
-		if !slices.ContainsFunc(backupVariables, func(name string) bool { return text == "${"+name+"}" }) {
+	data, _ := secret["stringData"].(map[string]any)
+	if _, stated := secret["data"]; stated || len(data) != len(backupVariables) {
+		return false
+	}
+	for _, name := range backupVariables {
+		if data[strings.TrimPrefix(name, "BACKUP_")] != "${"+name+"}" {
 			return false
 		}
 	}
 	return true
+}
+
+// backupIdentity is the API identity the compiler assigns an instance's backup Secret.
+func backupIdentity(secret map[string]any, app, env string) bool {
+	if app == "" || env == "" {
+		return false
+	}
+	metadata, _ := secret["metadata"].(map[string]any)
+	return secret["apiVersion"] == "v1" && secret["kind"] == "Secret" && secret["type"] == "Opaque" &&
+		metadata["name"] == app+"-backup" && metadata["namespace"] == app+"-"+env
 }
 
 func isEncryptedFile(file string) bool {

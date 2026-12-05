@@ -62,7 +62,9 @@ console's, reads neither and refuses both flags.
 
 ## Secrets
 
-Each Secret is a SOPS-encrypted Kubernetes Secret beside its consumer: platform Secrets in `platform/<service>/secret.sops.yaml`, app Secrets beside an instance's v1 records in `apps/<app>/<env>/secret.sops.yaml` (v2 models no Secret yet). SOPS encrypts only `data`/`stringData`, and the consuming Flux unit decrypts in-cluster with `flux-system/sops-age`. There is no password; you need the age private key (`SOPS_AGE_KEY_FILE=./age.agekey`). `make check-repo` refuses any Secret in a YAML or JSON manifest under `clusters/`, `infra/`, `platform/` or `apps/` that is not in such an encrypted `.sops.yaml` file; the one exception is an app's `backup.yaml` Secret whose values are only Flux substitutions of the backup writer's key.
+Each Secret is a SOPS-encrypted Kubernetes Secret beside its consumer: platform Secrets in `platform/<service>/secret.sops.yaml`, compiler-owned app event seeds in `v2-apps/instances/<app>/<env>/events.sops.yaml`. [App-defined Secrets remain unsupported](apps.md#secrets). SOPS encrypts only `data`/`stringData`, and the consuming Flux unit decrypts in-cluster with `flux-system/sops-age`. There is no password; you need the age private key (`SOPS_AGE_KEY_FILE=./age.agekey`).
+
+`make check-repo` refuses any Secret in a YAML or JSON manifest under `clusters/`, `infra/`, `platform/` or `v2-apps/instances/` that is not in an encrypted `.sops.yaml` or `.sops.yml` file. An instance's `offers/` subtree holds published API and flag documents, not Kubernetes manifests, and is excluded from this scan (but still checked as text). The only unencrypted exception is the generated `v2-apps/instances/<app>/<env>/backup-secret.json`: a v1 Opaque Secret named `<app>-backup` in namespace `<app>-<env>`, with no `data` field and exactly `AWS_ACCESS_KEY_ID: ${BACKUP_AWS_ACCESS_KEY_ID}` and `AWS_SECRET_ACCESS_KEY: ${BACKUP_AWS_SECRET_ACCESS_KEY}` in `stringData`. A backup filename alone, plaintext, extra fields in the payload, or other substitutions do not qualify.
 
 Rules:
 

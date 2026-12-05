@@ -2,6 +2,22 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## First-production preview retains callee auth offline (5 December 2026)
+
+- **Owning capability: delivery.** A direct [preview law](../v2/delivery/preview_test.go) runs
+  `delivery.PlanPromotion` with no existing production, archives its proposed files and reads them through
+  `console.FilterTarball`. A callee's `v2-apps/instances/demo-orders/prod/auth.json` must exist in the plan
+  and survive byte-for-byte; an unconnected instance must have no auth file in either result.
+- **Documentation:** the [app guide](apps.md#calling-another-app) names callee-local auth rather than
+  shared namespace fan-out and links to the canonical [key operations](operations.md#signing-keys).
+  The render-check comment no longer lists the frozen auth folder. No runtime code was changed or deleted.
+- **Verification:** the existing offline first-production test and both new preview-law cases passed with
+  `cd v2 && go test ./delivery -run 'TestFirstProductionPreviewKeepsCalleeAuth|TestPlanPromotionFirstProductionIsOffline' -count=1 -v`.
+  `make check-v2`, `make check`, `make check-docs` and `git diff --check` passed; all 207 repository
+  and 24 fixture render outputs match, 37 render entrypoints validate, and docs report no errors or warnings.
+- **Boundary and next gate:** offline tests only; no commit, push, PR, reconciliation, key rotation or
+  cluster change. Live auth adoption and the separately approved live promotion remain unverified.
+
 ## Callee-owned auth rendering offline (5 December 2026)
 
 - **Owning capability: provisioning.** Instance rendering now writes `auth.json` only when that

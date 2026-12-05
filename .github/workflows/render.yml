@@ -41,7 +41,7 @@ jobs:
           fetch-depth: 0   # the commit may need to be made again on a newer main
 
       # v2's render writes the resolution, every compiled folder and unit, the egress allocation and the proxy's
-      # objects, platform/auth, the NATS user list and Reloader's watch list from the records.
+      # objects, each callee's v2-apps/instances/<app>/<env>/auth.json, the NATS user list and Reloader's watch list from the records.
       - name: Setup Go
         uses: actions/setup-go@v7
         with:

@@ -55,8 +55,8 @@ A ConfigMap or any other kind outside the folder's Namespaces fails with the ren
 In a folder creating Namespaces, a HelmRelease mounts `swhurl-auth` if and only if that namespace's
 `ConfigMap/swhurl-auth` is present in the same rendered folder. Missing keys and unmounted key ConfigMaps
 fail with the folder path and namespace. This checks app-template `values.persistence` ConfigMap mounts;
-it does not infer pod volumes from arbitrary charts. Folders creating no Namespace (including the frozen
-legacy `platform/auth`) are exempt during the ownership handoff.
+it does not infer pod volumes from arbitrary charts. The callee's ConfigMap lives at
+`v2-apps/instances/<app>/<env>/auth.json`.
 
 **Test it yourself — run with `!`:** `make check-repo` renders and validates every active folder offline;
 `(cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go test ./checkrepo -count=1)`

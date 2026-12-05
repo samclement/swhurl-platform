@@ -2,7 +2,7 @@
 
 Status: in progress
 Gate: slice 4's selective scrape, with its day-long cost baseline (D5)
-Uncommitted: `v2/dashboards/platform_test.go`, `docs/platform-telemetry-status.md`
+Uncommitted: none
 
 **The goal: every platform service is observable in ClickStack the way an app is.** Its logs, its requests
 (rate, errors, latency) and the metrics that say whether it works reach ClickStack. Each service gets a

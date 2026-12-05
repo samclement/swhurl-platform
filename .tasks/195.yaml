@@ -1,0 +1,55 @@
+id: 195
+title: Read the offers and compiled production files required for a complete console preview
+state: done
+scope:
+  - v2/console/source.go
+  - v2/console/source_test.go
+  - v2/console/offers.go
+  - docs/console.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/api.md
+checks:
+  - (cd v2 && go test ./console -count=1 -run "TestFilterTarball|TestBundle")
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - make check
+after:
+  - 194
+reason: null
+notes:
+  - at: 2026-12-05T06:53:32.620Z
+    commit: 3a8ec6607298
+    text: "Approved: read offer documents including asyncapi.yaml and relevant generated production files from the same pinned tree. Keep the added read scope as narrow as the preview contract allows."
+  - at: 2026-12-05T08:49:09.819Z
+    commit: 106eeb156e09
+    text: 'scope: added ["docs/current-state.md"]; reason: Independent reviewer approved one required dated offline evidence entry; no live verification claim.'
+  - at: 2026-12-05T08:54:09.520Z
+    commit: 106eeb156e09
+    text: "Implemented and regression-tested the scoped filter change: record offers/asyncapi.yaml, production files recognised by kernel.Rendered, and production Flux units retained in the same bundle. make check-docs currently refuses because docs/workstreams.md also assigns v2/console/ to the Top-level API workstream whose page is docs/api.md. Need operator approval to add one documentation-only cross-link there; no publication code or API declaration change. Other task checks not yet run."
+  - at: 2026-12-05T08:56:24.109Z
+    commit: 106eeb156e09
+    text: 'scope: added ["docs/api.md"]; reason: Independent reviewer approved a single handwritten cross-link to console.md#read-performance; required by Top-level API workstream and no generated changes.'
+  - at: 2026-12-05T08:56:24.294Z
+    commit: 106eeb156e09
+    text: "Worker question: add docs/api.md? -> Yes, one link below END GENERATED API to console.md#read-performance only. Run make check-docs and make check."
+  - at: 2026-12-05T09:00:45.884Z
+    commit: 106eeb156e09
+    text: "done: The pinned console bundle now keeps record AsyncAPI offers and narrowly selected generated production files, with byte-preservation and revision-isolation regressions. Documentation and all five task checks pass offline. No preview wiring, publication changes, push or live verification; changes remain uncommitted."
+  - at: 2026-12-05T09:00:45.884Z
+    commit: 106eeb156e09
+    text: "followup: report: Validation passed: focused TestFilterTarball/TestBundle tests; make check-v2 (format, vet, full Go and architecture tests, rendered comparison); make check-repo; make check-docs; make check; git diff --check. New regressions failed before implementation. Initial complexity rejection was fixed by splitting path predicates, not changing guardrails."
+  - at: 2026-12-05T09:00:45.884Z
+    commit: 106eeb156e09
+    text: "followup: report: Console capability changed only its archive selection: both environments' record offers/asyncapi.yaml, production files recognised by kernel.Rendered and clusters/home/app-*-prod.json. Existing JSON records, compiled offers and HelmReleases stay supported. Encrypted seeds, unrelated files and non-production manifests stay excluded. No existing code path or public API was deleted; Offers and the bounded cache are unchanged."
+  - at: 2026-12-05T09:00:45.884Z
+    commit: 106eeb156e09
+    text: "followup: report: Updated the canonical console read contract, v2 status row and workstream row, plus one dated offline current-state entry. Added only the independently approved handwritten cross-link below END GENERATED API in docs/api.md; generated content, declarations and publication code are unchanged."
+  - at: 2026-12-05T09:00:45.884Z
+    commit: 106eeb156e09
+    text: "followup: report: Next dependency is task 196's console preview wiring to delivery.PlanPromotion. That API recompiles both sides and does not treat incidental generated drift as a promotion. No browser, GitHub publication, cluster or other live acceptance exercised; no commit/push/live calls made. External operator notification skipped under the no-live-calls constraint."
+  - at: 2026-12-05T09:02:46.057Z
+    commit: 106eeb156e09
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M92P9EGT0ZJV3FXQJAB7A885/task-195","branch":"dsa/01M92P9EGT0ZJV3FXQJAB7A885/task-195","base":"main","onto":"106eeb156e09cfefba76186935478f6fa7ef3a5e","start":"106eeb156e09cfefba76186935478f6fa7ef3a5e","tree":"6300b55497cb004159f2ea9eee2226c00e5dfd3f"}'

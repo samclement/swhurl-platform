@@ -1,0 +1,79 @@
+id: 200
+title: Give a callee its own swhurl-auth ConfigMap in its instance folder, delete RenderAuth, re-render, and add the mount-matches-ConfigMap law
+state: done
+scope:
+  - v2/kernel/**
+  - v2/provisioning/**
+  - v2/apps/**
+  - v2/console/**
+  - v2/pages/**
+  - v2/health/**
+  - v2/delivery/**
+  - v2/cmd/**
+  - v2/checkrepo/**
+  - v2/archtest/api.txt
+  - v2-apps/instances/**
+  - tests/fixtures/app-template/**
+  - docs/apps.md
+  - docs/operations.md
+  - docs/journeys.md
+  - docs/commands.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/contributing.md
+  - docs/v2-status.md
+  - docs/api.md
+  - v2/contract/names.json
+checks:
+  - make check
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - test -z "$(git status --porcelain -- platform/auth)"
+  - '! git grep -n "RenderAuth" -- v2'
+after:
+  - 199
+reason: null
+notes:
+  - at: 2026-12-05T15:15:33.078Z
+    commit: c4fac5b9924b
+    text: "Live gate 1a passed 2026-12-05: platform-auth spec.suspend=true, 15 swhurl-auth ConfigMaps unchanged (owner platform-auth), UIDs in /tmp/auth-cm-baseline.json. platform/auth must stay untouched in this task; adoption happens on the next reconcile."
+  - at: 2026-12-05T15:15:33.259Z
+    commit: c4fac5b9924b
+    text: "Review gate items for 1b: (1) add the regression law 'a HelmRelease mounts swhurl-auth iff ConfigMap/<ns>/swhurl-auth is in that folder' (task 0 laws are blind to it); (2) new-key-path docs land here, including the contributing.md wording nit from task 198 (order-independence vs order-preservation); (3) touch v2/console/{change.go,branches_test.go}, v2/kernel/render_test.go, v2/apps/remove_test.go, v2/cmd/swhurl-v2/{render,remove,remove_review}_test.go and v2/cmd/swhurl-v2/testdata/change-parity/{new,remove}.txt. Deferred to retirement: the law that no platform document names an instance namespace."
+  - at: 2026-12-05T15:25:54.313Z
+    commit: c4fac5b9924b
+    text: 'scope: added ["docs/v2-status.md","docs/api.md","v2/contract/names.json"]; reason: removing RenderAuth/AuthFileName/ConsoleAuthFolder changes the names contract, docs/api.md and the v2 progress row; check-v2/check-docs require them in the same change'
+  - at: 2026-12-05T15:25:54.493Z
+    commit: c4fac5b9924b
+    text: "May scope extend to docs/v2-status.md, docs/api.md, v2/contract/names.json? -> Approved, constrained: names.json only entries the compiler forces to drop, no new entries or renames; api.md only the removed surface, regenerated as the repo already does; v2-status only what the change makes false. Anything not a consequence of deleting the fan-out must stop and ask."
+  - at: 2026-12-05T15:26:38.938Z
+    commit: c4fac5b9924b
+    text: "names.json meaning text + declarations.go doc text? -> Approved exactly: names.json only SWHURL_AUTH_ISSUER_FILE.meaning platform's->instance's; declarations.go doc/description text only (no behaviour/signature/entry change) so regenerated docs/api.md states auth belongs to the compiled folder; no other file."
+  - at: 2026-12-05T15:28:31.083Z
+    commit: c4fac5b9924b
+    text: "released: workflow token budget reached (3M) mid-implementation; worktree kept"
+  - at: 2026-12-05T15:28:31.274Z
+    commit: c4fac5b9924b
+    text: Relaunched in the same worktree after the budget stop; continue from git status rather than restarting the design.
+  - at: 2026-12-05T15:33:31.400Z
+    commit: c4fac5b9924b
+    text: "Correction: the budget notice did not end the original run; the relaunch was a duplicate and has been stopped (committed nothing). Task stays active under the original worker, which is re-reading git status/diff before final validation. My earlier relaunch note is superseded."
+  - at: 2026-12-05T15:34:35.716Z
+    commit: c4fac5b9924b
+    text: "done: Callees now render, register and claim swhurl-auth in their instance folder. Deleted the shared auth fan-out and console/removal paths; re-rendered three callees and added mount/ConfigMap plus pruning regressions. All required offline checks pass. Changes are uncommitted; live adoption and rotation remain unverified."
+  - at: 2026-12-05T15:34:35.716Z
+    commit: c4fac5b9924b
+    text: "followup: report: Validation: baseline Go tests passed; new instance, folder-law and last-caller pruning regressions failed before their fixes and passed after. make check-v2, make check-repo, make check-docs, make check and git diff --check passed. Render equality covers 207 repository and 24 app-template fixture files; check-repo validates 37 render paths and 17 shell files; docs reports 0 errors/warnings. Fake-GitHub create/remove review runs confirmed updated parity-report counts."
+  - at: 2026-12-05T15:34:35.716Z
+    commit: c4fac5b9924b
+    text: "followup: report: Deleted RenderAuth, AuthFileName, unused WithoutResource, shared auth removal inputs/registration reads and console platform/auth ownership allowance. Regenerated the Go API snapshot. Auth files for demo-orders/prod, demo-orders/staging and demo-shop/staging are byte-identical to their frozen legacy ConfigMaps; platform/, clusters/, v2-records/ and the app-template fixture have no changes."
+  - at: 2026-12-05T15:34:35.716Z
+    commit: c4fac5b9924b
+    text: "followup: report: With operator approval, changed only SWHURL_AUTH_ISSUER_FILE.meaning in names.json, clarified the removal declaration and regenerated docs/api.md. Updated docs/v2-status.md only in the compiler progress row and Uncommitted line; updated workstream and dated evidence. Re-read status/diffs after the duplicate session stopped: no stray edits found. No commit, push, live request or reconciliation was performed."
+  - at: 2026-12-05T15:34:35.716Z
+    commit: c4fac5b9924b
+    text: "followup: report: Skipped live adoption, browser/call and key-rotation checks. The folder law checks app-template HelmRelease persistence references in Namespace-creating folders; frozen legacy platform/auth remains exempt until retirement. Next gate: separately approved reconciliation, then confirm each adopted callee ConfigMap's new inventory, Flux ownership labels and unchanged UID against the supplied baseline. Do not resume the old owner against a changed folder."
+  - at: 2026-12-05T15:43:49.019Z
+    commit: c4fac5b9924b
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93CCSKBZDHQG0CRMJ5SB4B6/task-200","branch":"dsa/01M93CCSKBZDHQG0CRMJ5SB4B6/task-200","base":"main","onto":"c4fac5b9924ba5c9bd37528c84708639d0acf155","start":"c4fac5b9924ba5c9bd37528c84708639d0acf155","tree":"0ed4a06be942806ac70beb4f4076396ce16a421a"}'

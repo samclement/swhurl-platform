@@ -331,7 +331,7 @@ Preconditions, refusals and results retain the owning capability's wording.
 | TargetEnv | prod |
 | BothEnvs | true |
 | Preconditions | who asked: the signed-in identity, or --requested-by<br>a GitHub repository and token to open the pull request with<br>first production needs a fresh broker identity and a stated size for any new volume<br>--volume-size MIB states a positive size once for first production from an unsized staging claim; staging&#39;s stated size cannot be overridden, and no storage needs no size<br>first production derives allocation before compilation; existing production needing egress must already have an allocation entry |
-| Refusals | an environment Envs does not list (the change&#39;s environment check)<br>a stated flag Takes does not list, the first by name (the console&#39;s flag check)<br>stale_review: staging selects another image than the --image a person reviewed, or production differs from the reviewed revision or absence (checked at console submit and planning)<br>wrong_release or wrong_application: the candidate is not staging&#39;s release, or crosses apps (SelectPromotion)<br>unsupported: existing production&#39;s image repository (registry and path) or a volume&#39;s user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)<br>invalid: invalid staging facts, an inapplicable or negative volume size, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)<br>stale_instance: production&#39;s record changed since the working copy was read (kernel&#39;s SelectRelease)<br>egress: existing production declares hosts or keeps a database but has no allocation entry; run records render; continued omission is a render bug<br>volume-size: a size was stated for existing production |
+| Refusals | an environment Envs does not list (the change&#39;s environment check)<br>a stated flag Takes does not list, the first by name (the console&#39;s flag check)<br>stale_review: the console review&#39;s staging release, staging or production offer bytes, or production revision or absence changed (checked at submit and planning); CLI --image pins only the image<br>wrong_release or wrong_application: the candidate is not staging&#39;s release, or crosses apps (SelectPromotion)<br>unsupported: existing production&#39;s image repository (registry and path) or a volume&#39;s user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)<br>invalid: invalid staging facts, an inapplicable or negative volume size, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)<br>stale_instance: production&#39;s record changed since the working copy was read (kernel&#39;s SelectRelease)<br>egress: existing production declares hosts or keeps a database but has no allocation entry; run records render; continued omission is a render bug<br>volume-size: a size was stated for existing production |
 | Result | a pull request whose commit selects staging&#39;s release in production&#39;s record and renders what it derives |
 | Effects | review |
 | Surfaces | cli<br>console |
@@ -513,10 +513,13 @@ its route value, stored job action and branch spelling stay unchanged. T6 is off
 
 The owning capability is **delivery**. `promote --open-pr` decodes into the existing
 `PromoteDeclaration` and promotion/render steps, preserving the reviewed-image guard and publisher.
-The console also carries production's reviewed instance revision, or explicit reviewed absence,
-from its pinned page through the form and typed job request. Submission and planning each refuse
-`stale_review` if production appeared, disappeared or changed; a CLI review without a page has no
-reviewed target and takes its target expectation from the downloaded checkout.
+The console also carries staging's selected release ID, one content pin of the actual staging and
+production offer paths and bytes, and production's reviewed instance revision or explicit absence
+from the same pinned page through the form and typed job request. Submission and planning use the
+same check and refuse `stale_review` if any pin moved, including same-image metadata or byte-only
+offer changes. Missing source pins refuse too. Already-open pull requests are not reinterpreted.
+A CLI review without a page retains its image-only source guard and takes its target expectation
+from the downloaded checkout; no command, flag, dependency or persisted schema is added.
 No alias or registry is introduced, and the CLI performs no live readiness read.
 
 | Contract | Record effect (default) | Review effect (`--open-pr`) |

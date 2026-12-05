@@ -6,7 +6,6 @@ import (
 	"html"
 	"html/template"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/samclement/swhurl-platform/v2/delivery"
@@ -202,21 +201,9 @@ func promotionInputs(app string, tree map[string][]byte, revision string) delive
 		Profile:         tree["v2/testdata/profile.json"], Calls: tree[pages.ConsoleCallsFile],
 		Egress: tree[pages.ConsoleEgressFile], Expected: kernel.InstanceRevision(revision),
 	}
-	inputs.Offers = promotionOffers(app, "staging", tree)
-	inputs.ProductionOffers = promotionOffers(app, "prod", tree)
+	inputs.Offers = pages.PromotionOffers(app, "staging", tree)
+	inputs.ProductionOffers = pages.PromotionOffers(app, "prod", tree)
 	return inputs
-}
-
-func promotionOffers(app, env string, tree map[string][]byte) []kernel.File {
-	prefix := kernel.RecordFolder(kernel.RecordsRoot, app, env) + "/offers/"
-	var offers []kernel.File
-	for path, body := range tree {
-		if name, ok := strings.CutPrefix(path, prefix); ok {
-			offers = append(offers, kernel.File{Path: name, Document: body})
-		}
-	}
-	slices.SortFunc(offers, func(a, b kernel.File) int { return strings.Compare(a.Path, b.Path) })
-	return offers
 }
 
 // newApp shows the form that creates an app's repository and opens the pull request that adds it to staging.

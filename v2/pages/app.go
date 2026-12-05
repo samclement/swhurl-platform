@@ -470,22 +470,36 @@ type PromotionPage struct {
 
 // PromotionReview is what a promotion would change, and why it cannot be opened.
 type PromotionReview struct {
-	App                      string
-	Problem                  string
-	Outcome                  string // create, same or update
-	Image                    string
-	Previous                 string
-	TargetRevision           string
-	VolumeSizeHelp           string
-	NeedsVolumeSize          bool
-	StagingVolumeSizeMiB     int32
-	APIPath, PreviousAPIPath string
-	Changes                  []PromotionChange
+	App                            string
+	Problem                        string
+	Outcome                        string // create, same or update
+	Image                          string
+	Previous                       string
+	TargetRevision                 string
+	StagingRelease, OffersRevision string
+	VolumeSizeHelp                 string
+	NeedsVolumeSize                bool
+	StagingVolumeSizeMiB           int32
+	APIPath, PreviousAPIPath       string
+	Changes                        []PromotionChange
 }
 
 // PromotionChange is one changed production document, with absence stated explicitly.
 type PromotionChange struct {
 	Path, Before, After string
+}
+
+// PromotionOffers reads one instance's offered documents from the same pinned tree as its records.
+func PromotionOffers(app, env string, tree map[string][]byte) []kernel.File {
+	prefix := kernel.RecordFolder(kernel.RecordsRoot, app, env) + "/offers/"
+	var offers []kernel.File
+	for path, body := range tree {
+		if name, ok := strings.CutPrefix(path, prefix); ok {
+			offers = append(offers, kernel.File{Path: name, Document: body})
+		}
+	}
+	slices.SortFunc(offers, func(a, b kernel.File) int { return strings.Compare(a.Path, b.Path) })
+	return offers
 }
 
 // PromotionChanges shows changed plan documents against the pinned tree, including byte-only offer changes.

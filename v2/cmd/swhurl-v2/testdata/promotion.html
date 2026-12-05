@@ -477,6 +477,8 @@
 
 <form class="wizard promotion-form" method="post" action="/apps/demo-orders/staging/promote">
 <input type="hidden" name="image" value="ghcr.io/samclement/demo-orders@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb">
+<input type="hidden" name="staging-release" value="rel-sha256:760d0a77db10fe257ba80d01bc5e4d351e4c1d590eafad31569ad7aeebc28ce5">
+<input type="hidden" name="offers-revision" value="44136fa355b3678a">
 <input type="hidden" name="target-revision" value="inst-sha256:6f3f654a138d12978f4ddfa04058036a1e6c6959357003c9a06cda5f78f4e54f">
 <p class="muted">You merge it on GitHub: no console pull request merges itself. It already carries what <code>swhurl-v2 records render</code> derives, so Flux applies it when it is merged.</p>
 

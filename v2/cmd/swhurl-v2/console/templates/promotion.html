@@ -25,6 +25,8 @@
 {{end}}
 <form class="wizard promotion-form" method="post" action="/apps/{{.Review.App}}/staging/promote">
 <input type="hidden" name="image" value="{{.Review.Image}}">
+<input type="hidden" name="staging-release" value="{{.Review.StagingRelease}}">
+<input type="hidden" name="offers-revision" value="{{.Review.OffersRevision}}">
 <input type="hidden" name="target-revision" value="{{.Review.TargetRevision}}">
 {{if eq .Review.Outcome "create"}}{{if .Review.NeedsVolumeSize}}<label>Production volume size (MiB)
 <input type="number" name="volume-size" min="1" max="2147483647" aria-describedby="volume-size-help">

@@ -357,11 +357,16 @@ func (s Server) AppChange(ctx context.Context, instance pages.Instance, one Chan
 	if problem, refused := offered(change, instance.Env, instance.App, rows, tree, fields); refused {
 		return nil, problem, http.StatusBadRequest
 	}
-	image := ""
+	image, stagingRelease, offersRevision := "", "", ""
 	if change == "promote" {
-		if image, err = reviewedImage(fields, row); err != nil {
+		stagingRelease = strings.TrimSpace(firstField(fields, "staging-release"))
+		offersRevision = firstField(fields, "offers-revision")
+		if err := stalePromotion(tree[kernel.ReleaseRecordPath(kernel.RecordsRoot, instance.App, "staging")],
+			pages.PromotionOffers(instance.App, "staging", tree), pages.PromotionOffers(instance.App, "prod", tree),
+			stagingRelease, offersRevision); err != nil {
 			return nil, err.Error(), http.StatusConflict
 		}
+		image = row.ImageReference()
 		if err := reviewedProduction(tree[kernel.InstanceRecordPath(kernel.RecordsRoot, instance.App, "prod")], flags.TargetRevision); err != nil {
 			return nil, err.Error(), http.StatusConflict
 		}
@@ -370,7 +375,8 @@ func (s Server) AppChange(ctx context.Context, instance pages.Instance, one Chan
 		Request: Request{App: instance.App, Env: instance.Env, Settings: settingChanges(flags),
 			Calls: flags.Calls, Subscriptions: flags.Subscriptions, DropCalls: flags.DropCalls,
 			DropSubscriptions: flags.DropSubscriptions, Allows: flags.Allows, Disallows: flags.Disallows,
-			Image: image, VolumeSize: flags.VolumeSize, TargetRevision: flags.TargetRevision}}, "", 0
+			Image: image, StagingRelease: stagingRelease, OffersRevision: offersRevision,
+			VolumeSize: flags.VolumeSize, TargetRevision: flags.TargetRevision}}, "", 0
 }
 
 // reviewedProduction compares the page's target with the pinned tree read at submission.
@@ -403,14 +409,11 @@ func settingChanges(flags pages.ConsoleFormFlags) []SettingChange {
 	return changes
 }
 
-// reviewedImage is the image a promotion's form was reviewed at, refused when staging selects another at the commit
-// this request read. The proposal carries it, so the job refuses a staging that moves after this read too.
-func reviewedImage(fields map[string][]string, staging *pages.AppRow) (string, error) {
-	image := ""
-	if values := fields["image"]; len(values) > 0 {
-		image = strings.TrimSpace(values[0])
+func firstField(fields map[string][]string, name string) string {
+	if values := fields[name]; len(values) > 0 {
+		return values[0]
 	}
-	return image, staleReview(staging.ImageReference(), image)
+	return ""
 }
 
 // appFormRefusal is what a change refuses before its fields are read: a change a page does not offer, an environment

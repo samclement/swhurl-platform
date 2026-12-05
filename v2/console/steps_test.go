@@ -10,7 +10,6 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/apps"
 	"github.com/samclement/swhurl-platform/v2/kernel"
-	"github.com/samclement/swhurl-platform/v2/pages"
 )
 
 // Each typed step runs its own operation and quotes the line a checkout runs it with.
@@ -231,22 +230,6 @@ func TestPromoteStepsRefuseAStagingThatMoved(t *testing.T) {
 	}
 }
 
-// A promotion's form carries the image it was reviewed at, and a form older than the commit the request read, whose
-// staging selects another image now, is refused rather than promoting what nobody reviewed.
-func TestReviewedImage(t *testing.T) {
-	digest := "sha256:" + strings.Repeat("a", 64)
-	staging := &pages.AppRow{Instance: pages.Instance{App: "web", Env: "staging"},
-		Inventory: &pages.Inventory{Artifact: pages.Artifact{Image: "ghcr.io/o/web", Digest: digest}}}
-	image, err := reviewedImage(map[string][]string{"image": {" ghcr.io/o/web@" + digest + " "}}, staging)
-	if err != nil || image != "ghcr.io/o/web@"+digest {
-		t.Fatalf("the reviewed image is %q, %v", image, err)
-	}
-	stale := map[string][]string{"image": {"ghcr.io/o/web@sha256:" + strings.Repeat("b", 64)}}
-	if _, err := reviewedImage(stale, staging); err == nil || !strings.Contains(err.Error(), "stale_review: staging selects ghcr.io/o/web@"+digest) {
-		t.Fatalf("a stale form gave %v", err)
-	}
-}
-
 // A connect, a disconnect or an allow is planned from the working copy's record as CallsStep, SubscriptionsStep or
 // AllowsStep: one step per changed list, calls before subscriptions, then RenderStep. An unchanged list is omitted,
 // a net no-op refuses whole before any step runs, and planning never rewrites the record it read.
@@ -444,6 +427,106 @@ func TestPromoteStepsKeepReviewedProduction(t *testing.T) {
 			}
 			if test.present && step.Expected != current {
 				t.Fatalf("target lost: %+v", step)
+			}
+		})
+	}
+}
+
+// Console job planning checks the same source pins as submission, including same-image metadata and byte-only changes.
+func TestPromoteStepsKeepReviewedReleaseAndOffers(t *testing.T) {
+	for _, move := range []string{"unchanged", "API path", "description", "staging changed", "staging whitespace", "staging added", "staging removed", "staging renamed", "prod changed", "prod added", "prod removed", "missing release", "invalid release", "offers folder", "missing release pin", "missing offers pin"} {
+		t.Run(move, func(t *testing.T) {
+			dir := t.TempDir()
+			tree := WorkingCopy(dir)
+			write := func(path string, body []byte) {
+				t.Helper()
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, body, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			body, err := os.ReadFile("../testdata/r41.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			release, err := kernel.DecodeRelease(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, err := release.ID()
+			if err != nil {
+				t.Fatal(err)
+			}
+			releasePath := kernel.ReleaseRecordPath(tree.Records, "demo-orders", "staging")
+			write(releasePath, body)
+			offer := []byte(`{"title":"API"}`)
+			staging := []kernel.File{{Path: "openapi.json", Document: offer}}
+			production := []kernel.File{{Path: "openapi.json", Document: offer}}
+			for _, env := range []string{"staging", "prod"} {
+				write(filepath.Join(tree.Records, "demo-orders", env, "offers", "openapi.json"), offer)
+			}
+			request := Request{App: "demo-orders", StagingRelease: string(id), OffersRevision: promotionOffersRevision(staging, production)}
+			switch move {
+			case "API path", "description":
+				if move == "API path" {
+					release.APIPath = "/api/spec.json"
+					release.Documents = []string{"api"}
+				} else {
+					release.Description = "different release, same image"
+				}
+				release.ReleaseID = ""
+				body, err = kernel.EncodeRelease(release)
+				if err != nil {
+					t.Fatal(err)
+				}
+				write(releasePath, body)
+			case "missing release":
+				if err := os.Remove(releasePath); err != nil {
+					t.Fatal(err)
+				}
+			case "invalid release":
+				write(releasePath, []byte(`{}`))
+			case "missing release pin":
+				request.StagingRelease = ""
+			case "missing offers pin":
+				request.OffersRevision = ""
+			case "unchanged":
+			default:
+				env, action, _ := strings.Cut(move, " ")
+				folder := filepath.Join(tree.Records, "demo-orders", env, "offers")
+				path := filepath.Join(folder, "openapi.json")
+				switch action {
+				case "changed":
+					write(path, []byte(`{"title":"changed"}`))
+				case "whitespace":
+					write(path, append(offer, '\n'))
+				case "added":
+					write(filepath.Join(folder, "flags.json"), []byte(`{}`))
+				case "removed":
+					if err := os.Remove(path); err != nil {
+						t.Fatal(err)
+					}
+				case "renamed":
+					if err := os.Rename(path, filepath.Join(folder, "renamed.json")); err != nil {
+						t.Fatal(err)
+					}
+				case "folder":
+					if err := os.MkdirAll(filepath.Join(tree.Records, "demo-orders", "staging", "offers", "nested"), 0o755); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			steps, err := promoteSteps(request, tree)
+			if move == "unchanged" {
+				if err != nil || len(steps) != 2 {
+					t.Fatalf("steps=%v error=%v", steps, err)
+				}
+			} else if err == nil || len(steps) != 0 {
+				t.Fatalf("stale or unreadable review planned steps: %v, %v", steps, err)
+			} else if !strings.Contains(move, "release") && move != "offers folder" && !strings.Contains(err.Error(), "stale_review") {
+				t.Fatalf("expected stale_review, got %v", err)
 			}
 		})
 	}

@@ -316,7 +316,11 @@ func TestPromotionIsByteIdentical(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	review := pages.PromotionReview{App: "demo-orders", Outcome: "update",
+	staging, err := kernel.DecodeInstance(tree["v2-records/demo-orders/staging/instance.json"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	review := pages.PromotionReview{App: "demo-orders", Outcome: "update", StagingRelease: string(staging.Release), OffersRevision: "44136fa355b3678a",
 		Image:          plan.Release.Artifact.Image + "@" + plan.Release.Artifact.Digest,
 		Previous:       plan.Before.Artifact.Image + "@" + plan.Before.Artifact.Digest,
 		TargetRevision: string(revision), APIPath: plan.Release.APIPath, PreviousAPIPath: plan.Before.APIPath,
@@ -401,7 +405,7 @@ func TestPromotionFirstProductionPage(t *testing.T) {
 			if err := server.templates["promotion.html"].ExecuteTemplate(&rendered, "base", data); err != nil {
 				t.Fatal(err)
 			}
-			for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="image" value="ghcr.io/o/web@sha256:a"`, `name="target-revision" value=""`, tc.message} {
+			for _, want := range []string{"Create web/prod with the staging image you reviewed.", "Not created yet", `action="/apps/web/staging/promote"`, `name="staging-release" value="` + string(instance.Release) + `"`, `name="offers-revision" value="44136fa355b3678a"`, `name="target-revision" value=""`, tc.message} {
 				if !strings.Contains(rendered.String(), want) {
 					t.Errorf("first production page lacks %q", want)
 				}
@@ -513,7 +517,15 @@ func TestPromotionSubmitKeepsReviewedProduction(t *testing.T) {
 			source := &githubtest.ConsoleFake{Commit: observedRevision, Archive: changeTarball(t, tree)}
 			server := console.Server{Bundle: &console.Bundle{Source: console.SourceOf{Console: source, Repository: "owner/repo", Token: "token"}}, Reader: cluster, Collector: cluster, Now: time.Now}
 			change, _ := console.ChangeNamed("promote")
-			fields := map[string][]string{"image": {"ghcr.io/samclement/demo-orders@" + compiledDigest}, "target-revision": {test.reviewed}, "volume-size": {"2048"}}
+			release, err := kernel.DecodeRelease(fixture(t, "r41.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, err := release.ID()
+			if err != nil {
+				t.Fatal(err)
+			}
+			fields := map[string][]string{"image": {"ghcr.io/samclement/demo-orders@" + compiledDigest}, "staging-release": {string(id)}, "offers-revision": {"44136fa355b3678a"}, "target-revision": {test.reviewed}, "volume-size": {"2048"}}
 			proposal, problem, status := server.AppChange(context.Background(), pages.Instance{App: "demo-orders", Env: "staging"}, change, "promote", fields, "operator@example.test")
 			if test.refused {
 				if status != 409 || !strings.Contains(problem, "stale_review") || proposal != nil {
@@ -767,5 +779,104 @@ func TestSameImageKeepsPromotionReviewLinks(t *testing.T) {
 	}
 	if !strings.Contains(rendered.String(), "Same image") || !strings.Contains(rendered.String(), `href="/apps/demo-shop/staging/promotion"`) || strings.Contains(rendered.String(), "In sync") {
 		t.Fatal("same-image list hides promotion review or claims release equality")
+	}
+}
+
+// Submission carries exactly the page's pins, refusing changes before a proposal job can be queued.
+func TestPromotionSubmitKeepsReviewedReleaseAndOffers(t *testing.T) {
+	for _, move := range []string{"unchanged", "API path", "staging changed", "staging whitespace", "staging added", "staging removed", "staging renamed", "prod changed", "prod added", "prod removed", "missing release pin", "missing offers pin"} {
+		t.Run(move, func(t *testing.T) {
+			tree := changeTreeFiles(t)
+			for _, env := range []string{"staging", "prod"} {
+				tree["v2-records/demo-orders/"+env+"/instance.json"] = strings.Replace(string(fixture(t, "prod.json")), `"prod"`, `"`+env+`"`, 1)
+				tree["v2-records/demo-orders/"+env+"/release.json"] = string(fixture(t, "r41.json"))
+			}
+			for _, env := range []string{"staging", "prod"} {
+				tree["v2-records/demo-orders/"+env+"/offers/openapi.json"] = "{\n  \"title\": \"API\"\n}\n"
+			}
+			pinned := map[string][]byte{}
+			for path, body := range tree {
+				pinned[path] = []byte(body)
+			}
+			rows := []pages.AppRow{
+				{Instance: pages.Instance{App: "demo-orders", Env: "staging"}, Inventory: &pages.Inventory{}},
+				{Instance: pages.Instance{App: "demo-orders", Env: "prod"}, Inventory: &pages.Inventory{}},
+			}
+			review, problem := console.PromotionReview("demo-orders", rows, pinned)
+			if problem != "" {
+				t.Fatal(problem)
+			}
+			fields := map[string][]string{"image": {"ghcr.io/samclement/demo-orders@" + compiledDigest}, "staging-release": {review.StagingRelease}, "offers-revision": {review.OffersRevision}, "target-revision": {review.TargetRevision}}
+			switch move {
+			case "API path":
+				path := "v2-records/demo-orders/staging/release.json"
+				release, err := kernel.DecodeRelease([]byte(tree[path]))
+				if err != nil {
+					t.Fatal(err)
+				}
+				release.APIPath, release.ReleaseID = "/api/spec.json", ""
+				release.Documents = []string{"api"}
+				id, err := release.ID()
+				if err != nil {
+					t.Fatal(err)
+				}
+				body, err := kernel.EncodeRelease(release)
+				if err != nil {
+					t.Fatal(err)
+				}
+				tree[path] = string(body)
+				path = "v2-records/demo-orders/staging/instance.json"
+				instance, err := kernel.DecodeInstance([]byte(tree[path]))
+				if err != nil {
+					t.Fatal(err)
+				}
+				instance.Release = id
+				body, err = kernel.EncodeInstance(instance)
+				if err != nil {
+					t.Fatal(err)
+				}
+				tree[path] = string(body)
+			case "missing release pin":
+				delete(fields, "staging-release")
+			case "missing offers pin":
+				delete(fields, "offers-revision")
+			case "unchanged":
+			default:
+				env, action, _ := strings.Cut(move, " ")
+				folder := "v2-records/demo-orders/" + env + "/offers/"
+				path := folder + "openapi.json"
+				switch action {
+				case "changed":
+					tree[path] = `{"title":"changed"}`
+				case "whitespace":
+					tree[path] += "\n"
+				case "added":
+					tree[folder+"flags.json"] = `{}`
+				case "removed":
+					delete(tree, path)
+				case "renamed":
+					tree[folder+"renamed.json"] = tree[path]
+					delete(tree, path)
+				}
+			}
+			api := &bulkStatusAPI{}
+			api.add("demo-orders-staging")
+			endpoint := api.serve(t)
+			cluster, err := kube.NewAPI(endpoint.URL, endpoint.Client(), "test-token")
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := &githubtest.ConsoleFake{Commit: observedRevision, Archive: changeTarball(t, tree)}
+			server := console.Server{Bundle: &console.Bundle{Source: console.SourceOf{Console: source, Repository: "owner/repo", Token: "token"}}, Reader: cluster, Collector: cluster, Now: time.Now}
+			change, _ := console.ChangeNamed("promote")
+			proposal, problem, status := server.AppChange(context.Background(), pages.Instance{App: "demo-orders", Env: "staging"}, change, "promote", fields, "operator@example.test")
+			if move == "unchanged" {
+				if status != 0 || proposal == nil || proposal.StagingRelease != review.StagingRelease || proposal.OffersRevision != review.OffersRevision {
+					t.Fatalf("status=%d problem=%s proposal present=%t", status, problem, proposal != nil)
+				}
+			} else if status != http.StatusConflict || !strings.Contains(problem, "stale_review") || proposal != nil {
+				t.Fatalf("status=%d problem=%s proposal present=%t", status, problem, proposal != nil)
+			}
+		})
 	}
 }

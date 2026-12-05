@@ -57,12 +57,13 @@ func TestResolve(t *testing.T) {
 
 func TestNeedsReadsTextAndManifestsSeparately(t *testing.T) {
 	present := []string{".claude/x.md", "README.md", "apps/a.yaml", "clusters/home/app-x.json", "clusters/home/sub/y.json",
-		"docs/a.md", "host/x.sh", "platform/p/a.yml", "v2-apps/instances/a/b/c.json", "v2/contract/names.json", "v2/x.yaml"}
+		"docs/a.md", "host/x.sh", "platform/p/a.yml", "v2-apps/instances/a/b/c.json",
+		"v2-apps/instances/a/b/offers/openapi.json", "v2/contract/names.json", "v2/x.yaml"}
 	text, manifests := Needs(present)
-	if want := []string{"README.md", "docs/a.md", "v2-apps/instances/a/b/c.json", "v2/contract/names.json"}; !slices.Equal(text, want) {
+	if want := []string{"README.md", "docs/a.md", "v2-apps/instances/a/b/c.json", "v2-apps/instances/a/b/offers/openapi.json", "v2/contract/names.json"}; !slices.Equal(text, want) {
 		t.Errorf("text %q, want %q", text, want)
 	}
-	want := []string{"apps/a.yaml", "clusters/home/app-x.json", "clusters/home/sub/y.json", "platform/p/a.yml"}
+	want := []string{"clusters/home/app-x.json", "clusters/home/sub/y.json", "platform/p/a.yml", "v2-apps/instances/a/b/c.json"}
 	if !slices.Equal(manifests, want) {
 		t.Errorf("manifests %q, want %q", manifests, want)
 	}
@@ -81,28 +82,6 @@ func TestCompleteNeedsApiVersionKindAndMetadata(t *testing.T) {
 		if err := Complete(path, []Document{whole, partial}); err == nil {
 			t.Errorf("%v passed", partial)
 		}
-	}
-}
-
-// A plaintext Secret is refused in JSON as in YAML; only the backup writer's substitution-only Secret in backup.yaml
-// passes unencrypted.
-func TestCheckSecretsCoversJSONManifests(t *testing.T) {
-	plain := Document{Kind: "Secret", Name: "s", Value: map[string]any{"kind": "Secret", "stringData": map[string]any{"k": "plain"}}}
-	substituted := Document{Kind: "Secret", Name: backupWriter,
-		Value: map[string]any{"kind": "Secret", "stringData": map[string]any{"k": "${" + backupVariables[0] + "}"}}}
-	files := []string{"platform/p/secret.json", "clusters/home/app-x.json", "apps/a/" + backupFile}
-	_, manifests := Needs(files)
-	if !slices.Equal(manifests, files) {
-		t.Fatalf("manifests %q, want %q", manifests, files)
-	}
-	r := Repository{Present: files, Manifests: map[string]Decoded{
-		files[0]: {Documents: []Document{plain}}, files[1]: {Documents: []Document{plain}}, files[2]: {Documents: []Document{substituted}},
-	}}
-	result := checkSecrets(r, nil)
-	want := []string{"clusters/home/app-x.json: Git-managed Secret must be a .sops.yaml or .sops.yml file",
-		"platform/p/secret.json: Git-managed Secret must be a .sops.yaml or .sops.yml file"}
-	if !slices.Equal(result.Problems, want) || result.Okay != "" {
-		t.Errorf("problems %q (okay %q), want %q", result.Problems, result.Okay, want)
 	}
 }
 

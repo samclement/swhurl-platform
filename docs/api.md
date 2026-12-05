@@ -340,6 +340,7 @@ Preconditions, refusals and results retain the owning capability's wording.
 
 The console's pinned promotion inputs are described in its [read boundary](console.md#read-performance).
 The command package's chart-test YAML reader is verified without Python ([offline evidence](current-state.md#go-chart-tests-decode-yaml-without-python-offline-5-december-2026)); API declarations are unchanged.
+The [CheckRepo backup-Secret integration test](../v2/orchestration/checkrepo_test.go) now exercises the generated compiled-instance contract, retaining substitution-positive and plaintext-negative assertions ([offline evidence](current-state.md#compiled-app-secrets-checked-offline-5-december-2026)); API declarations are unchanged.
 
 ## Operation contract
 

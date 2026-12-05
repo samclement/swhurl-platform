@@ -3,6 +3,37 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Compiled app Secrets checked offline (5 December 2026)
+
+- **Owning capability: provisioning (compiled resource validation).** Task 217 makes
+  `checkrepo.Needs` independently select text and decoded manifests: compiled instance
+  JSON/YAML now reaches the Secret check as well as the platform-name check. The retired
+  `apps/` root is no longer scanned. Instance `offers/` documents remain text-only because
+  the compiler does not apply these published API and flag documents as Kubernetes objects.
+- **Narrow exception:** only an instance's generated `backup-secret.json` with its expected
+  API version, type, name, namespace and exact two backup-writer references passes without
+  SOPS. No `data` field is permitted. The old filename-only `backup.yaml` exception is
+  removed; backup filenames elsewhere, plaintext, mixed or extra payloads and unknown or
+  misplaced substitutions fail. The success message distinguishes encrypted Secrets from
+  the compiled backup substitutions. Compiler-owned `events.sops.yaml` seeds use the
+  existing SOPS age and encrypted-payload checks.
+- **Verified:** `(cd v2 && go test ./checkrepo -count=1)` passed before the change. New
+  regression tests failed on the old selection, then passed after the fix. Generated
+  fixtures exercise the real `orchestration.CheckRepo` entry point and manifest decoder,
+  including malformed manifests, encrypted seeds, compiled plaintext JSON/YAML, published
+  offers, and positive/negative backup cases. The existing orchestration backup test was
+  migrated with operator approval, preserving both assertions; the API page gains only
+  an evidence sentence outside its generated section. No real Secret values were printed.
+- **Full verification:** `make check-v2` passed, including unchanged architecture guardrails
+  and zero-difference comparisons of 207 main-tree and 24 fixture files, writing nothing.
+  `make check` passed: 38 Secrets, 25 decrypting units, 36 active render paths, workstreams
+  (zero errors/warnings), API drift, app policy, lint, 98 codegraph tests and both OTel
+  configuration/fixture checks. `git diff --check` passed.
+- **Limit:** offline only; no generated instance, record, cluster, Flux or GitHub change.
+  The diff is uncommitted pending independent review. The next gate remains an
+  operator-approved live promotion; calls and signing-key rotation remain unverified.
+
+
 ## Go chart tests decode YAML without Python, offline (5 December 2026)
 
 - **Owning capability: provisioning (compiled manifest regression tests).** Task 216 changes

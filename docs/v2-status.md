@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: One operator-approved live promotion; T6 is offline-complete only
-Uncommitted: `v2/cmd/swhurl-v2/chart_test.go`
+Uncommitted: `v2/checkrepo/`, `v2/orchestration/checkrepo_test.go`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -23,7 +23,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 | Dashboard reconciler in Go (`swhurl-v2 clickstack-dashboards`), Python implementation retired; it also keeps the `Platform: <service>` dashboards of the platform's own services | done | [retirement](current-state.md#the-dashboard-reconcilers-python-is-retired-7-november-2026), [live cutover](current-state.md#the-dashboard-reconciler-switches-to-go-7-november-2026), [platform family](current-state.md#platform-dashboards-13-november-2026) |
 | Host heartbeat in Go (`swhurl-v2 notifications-heartbeat`), Python implementation retired | done | [cutover and retirement](current-state.md#the-host-heartbeat-runs-go-and-its-python-is-retired-7-november-2026), [offline](current-state.md#the-host-heartbeat-in-go-offline-7-november-2026) |
 | ClickStack bootstrap in Go (`swhurl-v2 clickstack-bootstrap`), Python implementation retired | done | [record](current-state.md#clickstack-bootstrap-runs-go-7-november-2026) |
-| `check-repo` in Go (`swhurl-v2 check-repo` decides; `v2/check-repo.sh` renders, substitutes, parses shell and, with `SCHEMA=1`, validates schemas), Python implementation retired; its SOPS check covers JSON manifests as well as YAML, its manifest reader bounds alias expansion to 100,000 nodes, and rendered folders enforce [namespace membership](contributing.md#rendered-folder-namespaces) without reordering Kustomize output (tested offline) | done | [record](current-state.md#check-repo-runs-go-and-validatepy-is-retired-8-november-2026) |
+| `check-repo` in Go (`swhurl-v2 check-repo` decides; `v2/check-repo.sh` renders, substitutes, parses shell and, with `SCHEMA=1`, validates schemas), Python implementation retired; its SOPS check covers compiled app JSON/YAML manifests and encrypted event seeds, excludes published offers, and accepts only the generated backup Secret's exact credential substitutions, its manifest reader bounds alias expansion to 100,000 nodes, and rendered folders enforce [namespace membership](contributing.md#rendered-folder-namespaces) without reordering Kustomize output (tested offline) | done | [compiled Secret scan, offline 5 December 2026](current-state.md#compiled-app-secrets-checked-offline-5-december-2026) |
 | Git delivery and units | done | [record](current-state.md#first-v2-instance-live-25-october-2026) |
 | Observation | done | [record](current-state.md#first-v2-observation-of-a-live-instance-25-october-2026) |
 | Routes | done | [record](current-state.md#first-v2-route-live-signed-in-exposure-25-october-2026) |

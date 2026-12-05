@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: One operator-approved live promotion; T6 is offline-complete only
-Uncommitted: `docs/api.md`, `docs/apps.md`, `docs/console.md`, `docs/current-state.md`, `docs/v2-status.md`, `docs/workstreams.md`, `v2/archtest/api.txt`, `v2/cmd/swhurl-v2/console/templates/promotion.html`, `v2/cmd/swhurl-v2/console_app.go`, `v2/cmd/swhurl-v2/console_app_test.go`, `v2/cmd/swhurl-v2/testdata/promotion.html`, `v2/console/app.go`, `v2/console/changes.go`, `v2/console/steps.go`, `v2/console/steps_test.go`, `v2/delivery/rules/declarations.go`, `v2/pages/app.go`
+Uncommitted: none
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions; the Go chart tests also call upstream PyYAML. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 

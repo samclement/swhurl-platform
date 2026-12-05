@@ -1,6 +1,7 @@
 package delivery
 
 import (
+	"bytes"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -16,7 +17,8 @@ import (
 
 // PromoteInputs is one promotion's documents: the two instances v2 owns — staging, whose release moves, and
 // production, whose own facts stay — the app record, the platform profile, the two optional documents, the documents
-// staging offers (which production inherits with the release), and the revision of production the caller reviewed.
+// staging and production offer (production inherits staging's documents with the release), and the revision of
+// production the caller reviewed.
 // A first promotion supplies neither production record and no expected revision. VolumeSize states a new volume
 // size only for staging with an unsized claim. OtherEgress holds every other instance's allocation facts, excluding
 // this app's staging and production; their facts come from the pair being promoted.
@@ -24,14 +26,14 @@ type PromoteInputs struct {
 	StagingInstance, StagingRelease []byte
 	Instance, Release, App, Profile []byte
 	Calls, Egress                   []byte
-	Offers                          []kernel.File
+	Offers, ProductionOffers        []kernel.File
 	Expected                        kernel.InstanceRevision
 	VolumeSize                      int32
 	OtherEgress                     []kernel.EgressFacts
 }
 
 // Promotion is what one promotion produced: both releases, the selected instance, the compilation and the files.
-// Compilation is zero for a promotion that changed nothing.
+// Compilation is the proposed production compilation, including for an empty plan.
 type Promotion struct {
 	Staging     kernel.ReleaseBundle
 	Before      kernel.ReleaseBundle
@@ -84,46 +86,123 @@ func newPromotionRequest(inputs PromoteInputs) (promotionRequest, error) {
 	return request, err
 }
 
-// Promote replaces production's release with the one staging selects, and nothing else: production's
-// configuration, grants, calls, storage and broker identity are its own and stay, and its files are compiled from
-// those. The release already selected is a no-op that writes nothing and compiles the pair it kept, so a promotion
-// never leaves production unexplained.
+// PromotionPlan compares production's current and proposed records, compiled files and offers. A nonempty plan
+// holds the complete proposed documents in Files and the paths no longer proposed in Removed. An empty plan has
+// neither. Changed excludes incidental on-disk drift and shared tree rendering. First production's encrypted seed
+// is added only at execution. The embedded Promotion describes the selection, not completed writes.
+type PromotionPlan struct {
+	Promotion
+	Files   []kernel.File
+	Removed []string
+}
+
+// PlanPromotion validates and compiles the production staging proposes, without reading or writing a tree or
+// encrypting a seed. key is the fresh public broker identity for a first production; existing production keeps its
+// own. Both sides use production-owned settings and the same profile, so unrelated rendering repair is not a change.
+func PlanPromotion(inputs PromoteInputs, key string) (PromotionPlan, error) {
+	request, err := newPromotionRequest(inputs)
+	if err != nil {
+		return PromotionPlan{}, err
+	}
+	plan := PromotionPlan{Promotion: Promotion{Staging: request.candidate, Before: request.current,
+		Release: request.candidate}}
+	selected, err := request.selectProduction(inputs.Expected, key, inputs.VolumeSize)
+	if err != nil {
+		return plan, err
+	}
+	plan.Instance = selected
+	if request.egress, err = request.productionEgress(selected, inputs); err != nil {
+		return plan, err
+	}
+	compiled, err := kernel.CompileWith(selected, request.candidate, request.app, request.profile,
+		request.connections, request.egress)
+	if err != nil {
+		return plan, err
+	}
+	proposed, err := provisioning.InstanceDocuments(selected, request.candidate, compiled, inputs.Offers)
+	if err != nil {
+		return plan, err
+	}
+	var before []kernel.File
+	if request.spec.Application != "" {
+		previous, err := kernel.CompileWith(request.spec, request.current, request.app, request.profile,
+			request.connections, request.egress)
+		if err != nil {
+			return plan, err
+		}
+		before, err = provisioning.InstanceDocuments(request.spec, request.current, previous, inputs.ProductionOffers)
+		if err != nil {
+			return plan, err
+		}
+	}
+	plan.Compilation = compiled
+	changed, removed := promotionDifference(before, proposed)
+	plan.Changed = changed
+	if plan.Changed {
+		plan.Files, plan.Removed = proposed, removed
+	}
+	return plan, nil
+}
+
+func promotionDifference(before, proposed []kernel.File) (bool, []string) {
+	previous := make(map[string][]byte, len(before))
+	for _, file := range before {
+		previous[file.Path] = file.Document
+	}
+	changed := false
+	for _, file := range proposed {
+		body, found := previous[file.Path]
+		if !found || !bytes.Equal(body, file.Document) {
+			changed = true
+		}
+		delete(previous, file.Path)
+	}
+	var removed []string
+	for path := range previous {
+		removed = append(removed, path)
+	}
+	slices.Sort(removed)
+	return changed || len(removed) > 0, removed
+}
+
+// Promote executes the same production plan available to offline preview. An empty plan performs no writer,
+// pruner or removal calls. Production's configuration, grants, calls, storage and broker identity stay its own.
 func Promote(inputs PromoteInputs, destination string, writer files.Writer) (Promotion, error) {
 	return promote(inputs, destination, kernel.UserKey{}, writer, nil)
 }
 
 func promote(inputs PromoteInputs, destination string, pair kernel.UserKey, writer files.Writer,
 	encrypter sops.Encrypter) (Promotion, error) {
-	request, err := newPromotionRequest(inputs)
-	if err != nil {
-		return Promotion{}, err
-	}
-	result := Promotion{Staging: request.candidate, Before: request.current, Release: request.current}
-	selected, err := request.selectProduction(inputs.Expected, pair.Public, inputs.VolumeSize)
-	if err != nil {
+	plan, err := PlanPromotion(inputs, pair.Public)
+	result := plan.Promotion
+	if err != nil || !plan.Changed {
 		return result, err
 	}
-	result.Instance = selected
-	if request.egress, err = request.productionEgress(selected, inputs); err != nil {
-		return result, err
+	documents := plan.Files
+	if result.Before.ReleaseID == "" {
+		profile, err := kernel.DecodeProfile(inputs.Profile)
+		if err != nil {
+			return result, err
+		}
+		documents, err = productionSeed(documents, result.Instance, profile, pair, encrypter)
+		if err != nil {
+			return result, err
+		}
 	}
-	if selected.Release == request.spec.Release {
-		_, err := kernel.CompileWith(selected, request.current, request.app, request.profile,
-			request.connections, request.egress)
-		return result, err
+	if len(documents) > 0 {
+		result.Written, err = writer.Write(destination, documents)
+		if err != nil {
+			return result, err
+		}
 	}
-	compiled, err := kernel.CompileWith(selected, request.candidate, request.app, request.profile,
-		request.connections, request.egress)
-	if err != nil {
-		return result, err
+	for _, path := range plan.Removed {
+		removed, err := writer.Remove(destination, path)
+		result.Written = append(result.Written, removed...)
+		if err != nil {
+			return result, err
+		}
 	}
-	documents, err := request.productionDocuments(selected, compiled, inputs.Offers, pair, encrypter)
-	if err != nil {
-		return result, err
-	}
-	result.Compilation, result.Release, result.Changed = compiled, request.candidate, true
-	result.Written, err = provisioning.WriteCompiled(destination, compiled, documents, writer)
-	return result, err
+	return result, nil
 }
 
 func (r promotionRequest) selectProduction(expected kernel.InstanceRevision, key string, volumeSize int32) (kernel.InstanceSpec, error) {
@@ -180,23 +259,19 @@ func (r promotionRequest) productionEgress(selected kernel.InstanceSpec, inputs 
 	return allocated, nil
 }
 
-func (r promotionRequest) productionDocuments(selected kernel.InstanceSpec, compiled kernel.Compilation,
-	offers []kernel.File, pair kernel.UserKey, encrypter sops.Encrypter) ([]kernel.File, error) {
-	documents, err := provisioning.InstanceDocuments(selected, r.candidate, compiled, offers)
-	if err != nil || r.spec.Application != "" {
-		return documents, err
-	}
+func productionSeed(documents []kernel.File, selected kernel.InstanceSpec, profile kernel.PlatformProfile,
+	pair kernel.UserKey, encrypter sops.Encrypter) ([]kernel.File, error) {
 	if encrypter == nil {
 		return nil, &Refusal{"sops", "no_encrypter"}
 	}
-	secret, err := provisioning.EncryptedSeed(selected, pair, r.profile, encrypter)
+	secret, err := provisioning.EncryptedSeed(selected, pair, profile, encrypter)
 	if err != nil {
 		return nil, err
 	}
 	// The seed precedes the record naming its key, and is also the compiled folder's declared input.
 	documents = append([]kernel.File{{Path: kernel.RecordFolder(kernel.RecordsRoot, selected.Application, selected.Environment) + "/" + kernel.EventsSecretFile,
 		Document: secret}}, documents...)
-	return append(documents, kernel.File{Path: kernel.InstanceFolder(selected.Application, selected.Environment, r.profile) + "/" + kernel.EventsSecretFile,
+	return append(documents, kernel.File{Path: kernel.InstanceFolder(selected.Application, selected.Environment, profile) + "/" + kernel.EventsSecretFile,
 		Document: secret}), nil
 }
 
@@ -262,6 +337,11 @@ func promotionIn(checkout files.Checkout, application, environment string,
 		}
 	}
 	inputs.Offers, err = files.ReadOffers(filepath.Join(checkout.Records, application, deployEnvironment,
+		files.OffersFolder))
+	if err != nil {
+		return PromoteInputs{}, err
+	}
+	inputs.ProductionOffers, err = files.ReadOffers(filepath.Join(checkout.Records, application, environment,
 		files.OffersFolder))
 	return inputs, err
 }

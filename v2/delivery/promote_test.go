@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -96,7 +97,7 @@ func TestPromoteIsANoOpForTheReleaseProductionAlreadySelects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Changed || writer.Writes != 0 {
+	if result.Changed || writer.Writes != 0 || writer.Prunes != 0 || writer.Removals != 0 {
 		t.Fatalf("a second promotion changed %v and wrote %d times", result.Changed, writer.Writes)
 	}
 }
@@ -645,5 +646,239 @@ func TestPromoteRefusesImageRepositoryChangesBeforeWrites(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestPromoteUpdatesOffersEvenWhenTheReleaseIsAlreadySelected(t *testing.T) {
+	inputs := selectedPromotion(t)
+	inputs.Offers = []kernel.File{{Path: "openapi.json", Document: []byte(`{"changed":true}`)}}
+	writer := filestest.New()
+	result, err := Promote(inputs, t.TempDir(), writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Changed || writer.Writes != 1 || !bytes.Equal(writer.Contents["v2-records/demo-orders/prod/offers/openapi.json"], inputs.Offers[0].Document) {
+		t.Fatalf("offer-only promotion: changed %v, writes %d", result.Changed, writer.Writes)
+	}
+}
+
+func TestPlanPromotionEmptyKeepsProductionAndNeverCallsTheWriter(t *testing.T) {
+	inputs := selectedPromotion(t)
+	inputs.Offers = []kernel.File{{Path: "openapi.json", Document: []byte(`{}`)}}
+	inputs.ProductionOffers = inputs.Offers
+	plan, err := PlanPromotion(inputs, "not a replacement key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod, err := kernel.DecodeInstance(inputs.Instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Changed || len(plan.Files) != 0 || len(plan.Removed) != 0 || !reflect.DeepEqual(plan.Instance, prod) {
+		t.Fatalf("empty production plan: %+v", plan)
+	}
+	writer := filestest.New()
+	writer.Fail = errors.New("no writer method may be called")
+	result, err := Promote(inputs, t.TempDir(), writer)
+	if err != nil || result.Changed || writer.Writes != 0 || writer.Prunes != 0 || writer.Removals != 0 {
+		t.Fatalf("empty execution: %+v, writer %+v, error %v", result, writer, err)
+	}
+}
+
+func TestPlanPromotionDetectsAPIPathWithTheSameImageAndCommit(t *testing.T) {
+	inputs := selectedPromotion(t)
+	candidate, err := kernel.DecodeRelease(inputs.StagingRelease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate.APIPath = "/api/spec.json"
+	stagePromotionRelease(t, &inputs, candidate)
+	plan, err := PlanPromotion(inputs, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Changed || plan.Release.Artifact != plan.Before.Artifact || plan.Release.Source != plan.Before.Source {
+		t.Fatalf("API-path-only promotion: %+v", plan)
+	}
+	if !slices.ContainsFunc(plan.Files, func(file kernel.File) bool {
+		return file.Path == "v2-records/demo-orders/prod/release.json" && bytes.Contains(file.Document, []byte(candidate.APIPath))
+	}) {
+		t.Fatal("plan does not carry the API path")
+	}
+	writer := filestest.New()
+	result, err := Promote(inputs, t.TempDir(), writer)
+	if err != nil || !result.Changed || !reflect.DeepEqual(writer.Files, plan.Files) {
+		t.Fatalf("execution differs from preview: %v", err)
+	}
+}
+
+func TestPlanPromotionRemovesOffersAndRenderedFiles(t *testing.T) {
+	inputs := selectedPromotion(t)
+	// Production publishes an event that staging's next release no longer declares.
+	prod, err := kernel.DecodeInstance(inputs.Instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := kernel.DecodeRelease(inputs.Release)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current.Publishes, current.ReleaseID = []string{"created"}, ""
+	current.Documents = append(current.Documents, "events")
+	inputs.Release, err = kernel.EncodeRelease(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod.Release, err = current.ID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	prod.Events.Key = kernel.NewUserKey([32]byte{2}).Public
+	inputs.Instance, err = kernel.EncodeInstance(prod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs.Expected, err = prod.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := kernel.DecodeRelease(inputs.StagingRelease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stagePromotionRelease(t, &inputs, candidate)
+	inputs.ProductionOffers = []kernel.File{{Path: "openapi.json", Document: []byte(`{}`)}}
+	plan, err := PlanPromotion(inputs, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantRemoved := []string{
+		"v2-apps/instances/demo-orders/prod/offers/openapi.json",
+		"v2-apps/instances/demo-orders/prod/stream.json",
+		"v2-records/demo-orders/prod/offers/openapi.json",
+	}
+	if !plan.Changed || !reflect.DeepEqual(plan.Removed, wantRemoved) {
+		t.Fatalf("removals: %v", plan.Removed)
+	}
+	writer := filestest.New()
+	for _, path := range wantRemoved {
+		writer.Contents[path] = []byte(`old`)
+	}
+	writer.Contents["unrelated/file.json"] = []byte(`keep`)
+	writer.Contents["v2-apps/instances/demo-orders/prod/image-policy.json"] = []byte(`incidental drift`)
+	result, err := Promote(inputs, t.TempDir(), writer)
+	if err != nil || !result.Changed || !reflect.DeepEqual(writer.Files, plan.Files) || writer.Removals != len(wantRemoved) || writer.Prunes != 0 {
+		t.Fatalf("execution does not match plan: %+v, %v", writer, err)
+	}
+	for _, path := range wantRemoved {
+		if _, found := writer.Contents[path]; found {
+			t.Errorf("kept %s", path)
+		}
+	}
+	if string(writer.Contents["unrelated/file.json"]) != "keep" || string(writer.Contents["v2-apps/instances/demo-orders/prod/image-policy.json"]) != "incidental drift" {
+		t.Fatal("promotion repaired unrelated drift")
+	}
+}
+
+func TestPlanPromotionFirstProductionIsOffline(t *testing.T) {
+	inputs := promoteInputs(t)
+	inputs.Instance, inputs.Release, inputs.Expected = nil, nil, ""
+	pair := kernel.NewUserKey([32]byte{2})
+	plan, err := PlanPromotion(inputs, pair.Public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Changed || plan.Before.ReleaseID != "" || plan.Instance.Events.Key != pair.Public || len(plan.Files) == 0 {
+		t.Fatalf("first production: %+v", plan)
+	}
+	for _, file := range plan.Files {
+		if strings.HasSuffix(file.Path, kernel.EventsSecretFile) {
+			t.Fatal("offline plan encrypted a seed")
+		}
+	}
+	writer, encrypter := filestest.New(), sopstest.New()
+	result, err := promote(inputs, t.TempDir(), pair, writer, encrypter)
+	if err != nil || !reflect.DeepEqual(result.Instance, plan.Instance) || len(encrypter.Calls) != 1 {
+		t.Fatalf("first execution: %+v, %v", result, err)
+	}
+	for _, file := range plan.Files {
+		if !bytes.Equal(writer.Contents[file.Path], file.Document) {
+			t.Errorf("execution changed planned %s", file.Path)
+		}
+	}
+}
+
+type promotionRemoveFailure struct{ *filestest.Fake }
+
+func (w promotionRemoveFailure) Remove(dir, path string) ([]files.Outcome, error) {
+	return nil, errors.New("remove failed")
+}
+
+func TestPromoteReportsRemovalFailureAfterWriting(t *testing.T) {
+	inputs := selectedPromotion(t)
+	inputs.Offers = []kernel.File{{Path: "openapi.json", Document: []byte(`new`)}}
+	inputs.ProductionOffers = []kernel.File{{Path: "old.json", Document: []byte(`old`)}}
+	writer := promotionRemoveFailure{filestest.New()}
+	result, err := Promote(inputs, t.TempDir(), writer)
+	if err == nil || err.Error() != "remove failed" || !result.Changed || len(result.Written) != len(writer.Files) || writer.Writes != 1 {
+		t.Fatalf("partial execution: %+v, %v", result, err)
+	}
+}
+
+func TestPromoteFirstInReadsBothOfferSetsAndRemovesObsoleteCopies(t *testing.T) {
+	checkout := promotionCheckout(t)
+	first, err := PromoteFirstIn(checkout, "demo-orders", "prod", "", [32]byte{2}, 0, files.New(), sopstest.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision, err := first.Instance.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writePromotionFile(t, checkout, "v2-records/demo-orders/staging/offers/openapi.json", []byte(`{"changed":true}`))
+	for _, path := range []string{"v2-records/demo-orders/prod/offers/old.json", "v2-apps/instances/demo-orders/prod/offers/old.json"} {
+		writePromotionFile(t, checkout, path, []byte(`old`))
+	}
+	unused := sopstest.New()
+	result, err := PromoteFirstIn(checkout, "demo-orders", "prod", revision, [32]byte{3}, 0, files.New(), unused)
+	if err != nil || !result.Changed || len(unused.Calls) != 0 {
+		t.Fatalf("offer-only checkout promotion: %+v, %v", result, err)
+	}
+	for _, folder := range []string{"v2-records/demo-orders/prod/offers", "v2-apps/instances/demo-orders/prod/offers"} {
+		body, err := os.ReadFile(filepath.Join(checkout.Root, folder, "openapi.json"))
+		if err != nil || string(body) != `{"changed":true}` {
+			t.Fatalf("offered bytes in %s: %s, %v", folder, body, err)
+		}
+		if _, err := os.Stat(filepath.Join(checkout.Root, folder, "old.json")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("old offer in %s: %v", folder, err)
+		}
+	}
+	writer := filestest.New()
+	writer.Fail = errors.New("no file effects on an empty plan")
+	again, err := PromoteFirstIn(checkout, "demo-orders", "prod", revision, [32]byte{3}, 0, writer, unused)
+	if err != nil || again.Changed || writer.Writes != 0 || writer.Prunes != 0 || writer.Removals != 0 {
+		t.Fatalf("repeat checkout promotion: %+v, writer %+v, %v", again, writer, err)
+	}
+}
+
+func TestPlanPromotionOfferDifferences(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		before, after []kernel.File
+		changed       bool
+		removed       int
+	}{
+		{"identical", []kernel.File{{Path: "openapi.json", Document: []byte(`{}`)}}, []kernel.File{{Path: "openapi.json", Document: []byte(`{}`)}}, false, 0},
+		{"changed bytes", []kernel.File{{Path: "openapi.json", Document: []byte(`{}`)}}, []kernel.File{{Path: "openapi.json", Document: []byte(`{"new":true}`)}}, true, 0},
+		{"only removal", []kernel.File{{Path: "openapi.json", Document: []byte(`{}`)}}, nil, true, 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			inputs := selectedPromotion(t)
+			inputs.ProductionOffers, inputs.Offers = test.before, test.after
+			plan, err := PlanPromotion(inputs, "")
+			if err != nil || plan.Changed != test.changed || len(plan.Removed) != test.removed {
+				t.Fatalf("offer difference: changed %v, removed %v, error %v", plan.Changed, plan.Removed, err)
+			}
+		})
 	}
 }

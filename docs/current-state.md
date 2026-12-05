@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Shared delivery promotion plan offline (5 December 2026)
+
+- **Owning capability: delivery.** `PlanPromotion` is the offline selection and production-output plan used by
+  promotion execution. Both sides compile from production-owned settings and the same profile. The comparison
+  includes canonical records, compiled files and staging versus production offers, not incidental tree-wide repair.
+- **Behaviour:** an empty plan makes no writer, pruner or removal calls. A nonempty plan writes complete proposed
+  production documents and removes explicitly obsolete compiled files and both copies of removed offers. An API-path
+  change is detected with the same image and source commit. First production still derives allocation and storage
+  before compilation; planning accepts its public broker key without encrypting, and execution encrypts its fresh seed.
+- **Structure:** the release model and promotion's existing selection/refusal rules are unchanged. The release-ID
+  short circuit and unplanned folder pruning are replaced by one output comparison; only the new plan export is
+  bound to the existing `operation:promote`, without transport caller permissions.
+- **Evidence:** [delivery tests](../v2/delivery/promote_test.go) cover empty-plan zero effects, production settings,
+  API-path-only changes, offer-only updates, explicit removals, first production, write refusal/failure and partial
+  removal failure. Checkout-level tests prove both offer sets reach the same plan through the existing entry point.
+  The offer-only regression failed before implementation. Retry verification passed:
+  `(cd v2 && go test ./delivery/ ./cmd/swhurl-v2 ./archtest -count=1 -run Promot)`,
+  `make check-v2` (including the full architecture suite), `make check-repo`, `make check-docs` and `make check`.
+- **Boundary:** no publication, Git surgery, reconciliation, credentials or cluster changes. The console's current
+  image-based review is unchanged; integrating it with this API belongs to tasks 195–197. Live acceptance remains
+  a separate operator-approved gate. Changes are uncommitted for independent review.
+
 ## Image repository promotion guard offline (5 December 2026)
 
 - **Owning capability: delivery.** Ordinary promotion into existing production refuses a changed

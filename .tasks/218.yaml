@@ -1,0 +1,48 @@
+id: 218
+title: "Audit cleanup 6: run the DNS failure test in Validate and build the CLI once in check-apps"
+state: done
+scope:
+  - .github/workflows/validate.yml
+  - v2/check-apps.sh
+  - v2/check-rendered.sh
+  - v2/chart.sh
+  - docs/commands.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - bash tests/host/dns-updater.sh
+  - for f in v2/check-apps.sh v2/check-rendered.sh v2/chart.sh; do bash -n "$f" || exit; done
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - make check-apps
+  - make check-v2
+  - make check
+  - git diff --check
+after:
+  - 217
+reason: null
+notes:
+  - at: 2026-12-05T19:11:57.083Z
+    commit: 9328b7c8eb3a
+    text: Invoke existing DNS regression in Validate without adding harness. Reuse one CLI binary per check-apps invocation, preserve standalone chart warming and chart-free render check, use existing SWHURL_V2 convention if suitable. Keep installed dependency/CLI contracts intact. Read workstream rules. No live changes.
+  - at: 2026-12-05T22:09:51.782Z
+    commit: 30b606554e2d
+    text: "Verification: bash tests/host/dns-updater.sh passed all five cases before/after. python3 /tmp/task-218-script-contracts.py --baseline captured two app-path builds plus standalone/argument contracts before edits; post-change python3 /tmp/task-218-script-contracts.py passed 23 cases: one build, supplied CLI reuse without builds, chart/render/policy arguments, standalone paths, malformed arguments, build/chart/main-render/fixture-render/policy failures, missing binary refusal without fallback, and temporary CLI/directory cleanup. Temporary verification only, no committed harness. make check-apps, make check-v2, make check, both syntax loops in the brief, git diff --check, bash v2/chart.sh and bash v2/check-rendered.sh all passed. Logs: /tmp/task-218-check-v2.log and /tmp/task-218-check.log. All changes remain scoped and uncommitted; next dependency is independent review before landing. No live actions, GitHub/CI dispatch, commit, land or push."
+  - at: 2026-12-05T22:09:51.936Z
+    commit: 30b606554e2d
+    text: "done: Validate runs the existing fake-backed DNS regression. check-apps shares one CLI through SWHURL_V2 with chart/render/policy checks; standalone entry points remain intact. Scoped docs updated. All required checks and 23 temporary script-contract cases passed. Uncommitted for independent review; CI execution/live behavior not exercised."
+  - at: 2026-12-05T22:09:51.936Z
+    commit: 30b606554e2d
+    text: "followup: report: Required verification passed: bash tests/host/dns-updater.sh (five cases), bash -n on the three scoped v2 scripts, host/*.sh and tests/fixtures/*.sh, make check-apps, make check-v2, make check, git diff --check. Main/fixture render comparisons: 207/24 files, zero differences; policy: 15 instances, no findings. Real standalone chart.sh and chart-free check-rendered.sh passed."
+  - at: 2026-12-05T22:09:51.936Z
+    commit: 30b606554e2d
+    text: "followup: report: Deleted one redundant CLI build per check-apps invocation; no commands, test assertions, fixtures, dependencies or standalone behavior removed. Existing pinned Go/offline dependency settings and argument/error contracts retained. Supplied missing binaries fail without rebuilding."
+  - at: 2026-12-05T22:09:51.936Z
+    commit: 30b606554e2d
+    text: "followup: report: Provisioning app-validation row in docs/v2-status.md now records single-build behavior and dated evidence; Uncommitted names the three changed scripts. docs/workstreams.md, docs/commands.md and one new current-state entry reflect this slice. No live changes. Independent reviewer approval is required before landing; standing v2 gate remains an operator-approved live promotion, with calls/key rotation unverified."
+  - at: 2026-12-05T22:09:51.936Z
+    commit: 30b606554e2d
+    text: "followup: report: No new test framework, CI dispatch, commit, land, push, reconciliation, cluster or DNS action. GitHub runner execution was not verified; local commands and failure-injection checks passed. Test it yourself: bash tests/host/dns-updater.sh; make check-apps; bash v2/chart.sh; bash v2/check-rendered.sh."
+  - at: 2026-12-05T22:13:26.536Z
+    commit: 30b606554e2d
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M943S422JPGK9XE338QQ7M11/task-218","branch":"dsa/01M943S422JPGK9XE338QQ7M11/task-218","base":"main","onto":"30b606554e2d0aec5ca04c7af238ebf78929737b","start":"30b606554e2d0aec5ca04c7af238ebf78929737b","tree":"ee8829d93c293ac48ded79baecc820bd2ec0eb04"}'

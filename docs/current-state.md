@@ -3,6 +3,19 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Workstream check findings name the remedy (5 December 2026)
+
+- **Owning capability: delivery** (the `check-docs` workstream check). Offline change, no cluster,
+  Flux or console call. The three `Uncommitted` findings now say what to write: commit the work or
+  list its paths on the page's `Uncommitted:` line; set `Uncommitted: none`; or add the missing
+  paths. Each points at
+  [the progress-page convention](workstreams.md#what-a-progress-page-is). The predicates and the
+  path parsing are unchanged.
+- **Verified offline:** an untracked `v2/kernel/zz-probe.go` reproduced the first finding with the
+  new sentence; `go test ./workstreams` asserts each remedy and the reference; `make check`,
+  `make check-v2` and `make check-docs` exit 0.
+- **Limit:** the message names the repair for its own finding only; it does not restate the rule.
+
 ## Shared auth unit retirement verified live (5 December 2026)
 
 - **Owning capability: provisioning.** Supplied live evidence from 5 December 2026 covers the

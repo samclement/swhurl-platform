@@ -258,18 +258,27 @@ func TestAPageOverTheCapFails(t *testing.T) {
 func TestUncommittedNoneWithDirtyPathsFails(t *testing.T) {
 	c := standard()
 	c.Uncommitted = []string{"v2/kernel/render.go", alpha}
-	reports(t, c, "Uncommitted says none, but Alpha has uncommitted work: v2/kernel/render.go")
+	reports(t, c,
+		"Uncommitted says none, but Alpha has uncommitted work: v2/kernel/render.go",
+		`commit that work or list its paths after "Uncommitted:" on this page`,
+		"docs/workstreams.md#what-a-progress-page-is")
 }
 
 func TestNamedUncommittedPathsMustBeDirty(t *testing.T) {
 	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/kernel/render.go`", 1))
-	reports(t, c, "but nothing under v2/ is uncommitted")
+	reports(t, c,
+		"but nothing under v2/ is uncommitted",
+		`set "Uncommitted: none" on this page`,
+		"docs/workstreams.md#what-a-progress-page-is")
 }
 
 func TestUncommittedMustNotOmitDirtyPaths(t *testing.T) {
 	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/other.go`", 1))
 	c.Uncommitted = []string{alpha, "v2/kernel/render.go"}
-	reports(t, c, "Uncommitted omits v2/kernel/render.go")
+	reports(t, c,
+		"Uncommitted omits v2/kernel/render.go",
+		`add the missing paths after "Uncommitted:" on this page or commit them`,
+		"docs/workstreams.md#what-a-progress-page-is")
 }
 
 func TestNamedUncommittedPathsThatMatchPass(t *testing.T) {

@@ -29,6 +29,9 @@ func (c Checkout) trackedProblems(rows []row) []string {
 	return found
 }
 
+// uncommittedHelp points at the rule each finding breaks: the message says what to write, not only what is wrong.
+const uncommittedHelp = "(see docs/workstreams.md#what-a-progress-page-is)"
+
 // uncommittedProblems: `Uncommitted: none` must match a clean workstream, and named paths must cover its dirty ones.
 // A row without paths owns the whole repository.
 func (c Checkout) uncommittedProblems(r row) []string {
@@ -40,18 +43,18 @@ func (c Checkout) uncommittedProblems(r row) []string {
 	switch {
 	case slices.Contains(empty, stated) || stated == "none":
 		if len(dirty) > 0 {
-			return []string{fmt.Sprintf("%s says none, but %s has uncommitted work: %s", where, r.name, firstOf(dirty, 5))}
+			return []string{fmt.Sprintf("%s says none, but %s has uncommitted work: %s; commit that work or list its paths after \"Uncommitted:\" on this page "+uncommittedHelp, where, r.name, firstOf(dirty, 5))}
 		}
 		return nil
 	case len(dirty) == 0:
-		return []string{fmt.Sprintf("%s says %q, but nothing under %s is uncommitted", where, stated, strings.Join(r.scope(), ", "))}
+		return []string{fmt.Sprintf("%s says %q, but nothing under %s is uncommitted; set \"Uncommitted: none\" on this page "+uncommittedHelp, where, stated, strings.Join(r.scope(), ", "))}
 	}
 	var named []string
 	for _, part := range separators.Split(stated, -1) {
 		named = append(named, strings.Trim(strings.TrimSpace(part), "`"))
 	}
 	if stray := slices.DeleteFunc(dirty, func(file string) bool { return underAny(file, named) }); len(stray) > 0 {
-		return []string{fmt.Sprintf("%s omits %s", where, firstOf(stray, 5))}
+		return []string{fmt.Sprintf("%s omits %s; add the missing paths after \"Uncommitted:\" on this page or commit them "+uncommittedHelp, where, firstOf(stray, 5))}
 	}
 	return nil
 }

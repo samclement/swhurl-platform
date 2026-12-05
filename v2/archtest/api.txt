@@ -856,7 +856,7 @@ console: type Redactor struct {}
 console: type Refusal struct {Subject, Reason string}
 console: type RemoveStep struct {App, Env string}
 console: type RenderStep struct {}
-console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string VolumeSize string TargetRevision *string RegistryAction kernel.TeamAction}
+console: type Request struct {App, Env, Team string Settings []SettingChange Calls, Subscriptions, DropCalls, DropSubscriptions []string Allows, Disallows []string Grants, DropGrants []string Description, Rename, Transport, Image string VolumeSize string StagingRelease, OffersRevision string TargetRevision *string RegistryAction kernel.TeamAction}
 console: type Server struct {Bundle *Bundle Reader kube.Reader Collector kube.Collector Data kube.Data Compare func(from, to string) ([]string, bool, error) Now func() time.Time Repository string GitHub bool Stacks func(ctx context.Context, apps []string) map[string]string Jobs func(ctx context.Context) []pages.Job Flags FlagCards}
 console: type SettingChange struct {Setting apps.Setting Value string}
 console: type SettingStep struct {App, Env string Setting apps.Setting Value string}
@@ -1865,6 +1865,7 @@ pages: func Problems(checks Checks, units []Unit) []Problem
 pages: func ProgressOf(job Job, main *Render, live Observed) Progress
 pages: func PromotionChanges(tree map[string][]byte, proposed []kernel.File, removed []string) []PromotionChange
 pages: func PromotionOf(app string, staging, prod *AppRow) PromotionReview
+pages: func PromotionOffers(app, env string, tree map[string][]byte) []kernel.File
 pages: func PullNumber(job Job) int
 pages: func PullOf(open OpenPull) Pull
 pages: func PullTrack(pull Pull, action, target string) Track
@@ -1947,7 +1948,7 @@ pages: type Progress struct {State string Detail string Applied bool Newer strin
 pages: type Promotion struct {Ready bool `json:"ready"` Reason string `json:"reason"`}
 pages: type PromotionChange struct {Path, Before, After string}
 pages: type PromotionPage struct {App string PRs []PendingPull Review *PromotionReview}
-pages: type PromotionReview struct {App string Problem string Outcome string Image string Previous string TargetRevision string VolumeSizeHelp string NeedsVolumeSize bool StagingVolumeSizeMiB int32 APIPath, PreviousAPIPath string Changes []PromotionChange}
+pages: type PromotionReview struct {App string Problem string Outcome string Image string Previous string TargetRevision string StagingRelease, OffersRevision string VolumeSizeHelp string NeedsVolumeSize bool StagingVolumeSizeMiB int32 APIPath, PreviousAPIPath string Changes []PromotionChange}
 pages: type Pull struct {Number int URL string State string Checks string ChecksURL string Plan string When string Commit string}
 pages: type Render struct {Records string Settings string Digest string Release bool Runs string}
 pages: type Report struct {State ReportState `json:"state"` Verdict string `json:"verdict"` Currentness Currentness `json:"currentness"` Promotion Promotion `json:"promotion"` Live Live `json:"live"` Findings []Finding `json:"findings"` Problems []ProblemRow `json:"problems"` Routes []Route `json:"routes"` Certificates []Certificate `json:"certificates"` Target ReportTarget `json:"target"`}

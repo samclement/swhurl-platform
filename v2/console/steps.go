@@ -268,6 +268,7 @@ type Request struct {
 	Grants, DropGrants                                 []string
 	Description, Rename, Transport, Image              string
 	VolumeSize                                         string
+	StagingRelease, OffersRevision                     string
 	// TargetRevision is nil without a target review; an empty value reviews absence.
 	TargetRevision *string
 	// RegistryAction selects a single CLI action; the console keeps its combined edit.
@@ -403,23 +404,11 @@ func removeSteps(request Request, _ files.Checkout) ([]Step, error) {
 	return []Step{RemoveStep{App: request.App, Env: request.Env}, RenderStep{}}, nil
 }
 
-// promoteSteps is a promotion of what staging selects now: it expects the revision production's record states, the
-// instance a promotion changes, so a production changed since the working copy was read refuses rather than being
-// overwritten, and production's files come from the render beside staging's. A request that names the image it was
-// reviewed at is refused when staging selects another in the working copy; one that names none promotes what staging
-// selects, as the command always has. A reviewed target pins production's revision or absence before planning; an
-// absent production record leaves the creation step without an expectation.
+// promoteSteps checks the console's reviewed release, offer bytes and target before planning. CLI requests without
+// those pins keep the command's image-only expectation. An absent production record plans creation.
 func promoteSteps(request Request, tree files.Checkout) ([]Step, error) {
-	if request.Image != "" {
-		data, err := files.Read(kernel.ReleaseRecordPath(tree.Records, request.App, "staging"), "release")
-		if err != nil {
-			return nil, err
-		}
-		staging, err := kernel.DecodeRelease(data)
-		if err != nil {
-			return nil, err
-		}
-		if err := staleReview(staging.Artifact.Image+"@"+staging.Artifact.Digest, request.Image); err != nil {
+	if request.Image != "" || request.StagingRelease != "" || request.OffersRevision != "" {
+		if err := checkReviewedStaging(request, tree); err != nil {
 			return nil, err
 		}
 	}
@@ -437,6 +426,48 @@ func promoteSteps(request Request, tree files.Checkout) ([]Step, error) {
 	}
 	step := PromoteStep{App: request.App, Env: "prod", Expected: expected, VolumeSize: request.VolumeSize}
 	return []Step{step, RenderStep{}}, nil
+}
+
+// checkReviewedStaging reads the checkout before any steps can be planned.
+func checkReviewedStaging(request Request, tree files.Checkout) error {
+	data, err := files.Read(kernel.ReleaseRecordPath(tree.Records, request.App, "staging"), "release")
+	if err != nil {
+		return err
+	}
+	if request.StagingRelease != "" || request.OffersRevision != "" {
+		staging, err := files.ReadOffers(filepath.Join(tree.Records, request.App, "staging", "offers"))
+		if err != nil {
+			return err
+		}
+		production, err := files.ReadOffers(filepath.Join(tree.Records, request.App, "prod", "offers"))
+		if err != nil {
+			return err
+		}
+		if err := stalePromotion(data, staging, production, request.StagingRelease, request.OffersRevision); err != nil {
+			return err
+		}
+	} else {
+		staging, err := kernel.DecodeRelease(data)
+		if err != nil {
+			return err
+		}
+		if err := staleReview(staging.Artifact.Image+"@"+staging.Artifact.Digest, request.Image); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// stalePromotion compares the selected release identity and actual offer bytes, not just the image or document names.
+func stalePromotion(data []byte, staging, production []kernel.File, release, offers string) error {
+	selected, err := kernel.DecodeRelease(data)
+	if err != nil {
+		return err
+	}
+	if string(selected.ReleaseID) != release || promotionOffersRevision(staging, production) != offers {
+		return &Refusal{Subject: "promotion", Reason: "stale_review: staging's release or offered documents changed since review; refresh the staging app page and review production before promotion"}
+	}
+	return nil
 }
 
 // productionRevision distinguishes a reviewed absence from the identity of an existing record.

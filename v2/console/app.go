@@ -66,6 +66,18 @@ func (s Server) AppPage(ctx context.Context, instance pages.Instance, tree map[s
 		VariablesKnown: variablesKnown, Connectable: connectable, Github: s.GitHub}), nil
 }
 
+// Hash paths and exact bytes, not RawMessage: JSON formatting is part of an offered document.
+func promotionOffersRevision(staging, production []kernel.File) string {
+	contents := map[string][]byte{}
+	for env, offers := range map[string][]kernel.File{"staging": staging, "prod": production} {
+		for _, file := range offers {
+			contents[env+"/"+file.Path] = file.Document
+		}
+	}
+	encoded, _ := json.Marshal(contents) // A map of strings to bytes always encodes.
+	return digestOf(encoded)
+}
+
 // FlagDocument is the path an instance's offered flags document takes in the pinned tree.
 func FlagDocument(instance pages.Instance) string {
 	return kernel.RecordFolder(kernel.RecordsRoot, instance.App, instance.Env) + "/offers/" + kernel.DocumentRoles["flags"]
@@ -90,6 +102,8 @@ func PromotionReview(app string, rows []pages.AppRow, tree map[string][]byte) (p
 		return pages.PromotionReview{}, err.Error()
 	}
 	review.TargetRevision = revision
+	review.StagingRelease = string(instance.Release)
+	review.OffersRevision = promotionOffersRevision(pages.PromotionOffers(app, "staging", tree), pages.PromotionOffers(app, "prod", tree))
 	for _, precondition := range deliveryrules.PromoteDeclaration().Preconditions {
 		if strings.HasPrefix(precondition, "--volume-size ") {
 			review.VolumeSizeHelp = precondition

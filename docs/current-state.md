@@ -2,6 +2,28 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Console reviewed release and offers pinned offline (5 December 2026)
+
+- **Owning capability: delivery, through the console review.** The page pins staging's selected release ID,
+  the actual staging and production offer paths and bytes using the existing console content-digest primitive,
+  and production's instance revision or explicit absence. Submission and job planning share one stale-source
+  check; a same-image release metadata change or a byte-only offer edit requires another review before publication.
+  The offer pin is compact, so document size does not inflate the posted form. No extra release hash, CLI command,
+  dependency, persisted schema or live effect was introduced. Already-open pull requests keep their existing behavior.
+- **Evidence:** [submission and rendering tests](../v2/cmd/swhurl-v2/console_app_test.go) cover unchanged pins,
+  same-image API-path movement, offer additions/removals/renames/content and whitespace changes on staging,
+  production offer changes, missing source pins and unchanged production revision/absence guards.
+  [Planning tests](../v2/console/steps_test.go) cover the same source moves, release description changes,
+  missing/invalid release files, invalid offer folders and missing pins, with no steps returned on refusal.
+  Disabling the shared source guard made the same-image API-path and whitespace-only tests fail at both boundaries;
+  restoring it made them pass. The golden form carries the selected release ID and offer-content pin.
+- **Verification:** `(cd v2 && go test ./console ./cmd/swhurl-v2 ./pages ./archtest -count=1 -run Promot)`,
+  `make check-v2`, `make check-repo`, `make check-docs`, `make check` and `git diff --check` passed.
+  The exported API snapshot was regenerated for the ephemeral review/request pins and the shared pure offer selector;
+  the handler's duplicate selector and console image-only submission rule were removed, while CLI image checks remain.
+  Nothing was committed, pushed or called live. Browser, GitHub publication, merge and cluster verification remain
+  unexercised; the next gate is still an operator-approved live promotion, not implied acceptance of one here.
+
 ## Console production-output review offline (5 December 2026)
 
 - **Owning capabilities: delivery and console.** The existing promotion handler binds the pinned bundle's

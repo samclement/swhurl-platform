@@ -23,7 +23,7 @@ func PromoteDeclaration() operations.Declaration {
 		Refusals: []string{
 			"an environment Envs does not list (the change's environment check)",
 			"a stated flag Takes does not list, the first by name (the console's flag check)",
-			"stale_review: staging selects another image than the --image a person reviewed, or production differs from the reviewed revision or absence (checked at console submit and planning)",
+			"stale_review: the console review's staging release, staging or production offer bytes, or production revision or absence changed (checked at submit and planning); CLI --image pins only the image",
 			"wrong_release or wrong_application: the candidate is not staging's release, or crosses apps (SelectPromotion)",
 			"unsupported: existing production's image repository (registry and path) or a volume's user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)",
 			"invalid: invalid staging facts, an inapplicable or negative volume size, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)",

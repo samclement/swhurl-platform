@@ -1,0 +1,46 @@
+id: 198
+title: Add offline laws that keep a folder's documents with the Namespace it creates, in kustomize's own order
+state: done
+scope:
+  - v2/checkrepo/**
+  - v2/orchestration/checkrepo.go
+  - docs/contributing.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check-v2
+  - make check-repo
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T14:35:52.499Z
+    commit: df06ec32ab3b
+    text: 'scope: added ["docs/contributing.md","docs/workstreams.md","docs/current-state.md","docs/v2-status.md"]; reason: docs for the new check law: v2 workstream page + dated current-state row per AGENTS.md; contributing.md is the validation page; v2-status only if the change makes it false'
+  - at: 2026-12-05T14:35:52.678Z
+    commit: df06ec32ab3b
+    text: "May the namespace law reject docs outside the folder's Namespaces and may docs be added? -> Yes: collect the folder's Namespace names first, reject an explicit metadata.namespace outside that set except documents owned by another unit (flux-system ImageRepository/ImagePolicy already in staging instance folders), allow missing metadata.namespace and folders creating no Namespace, preserve kustomize order. Docs approved: contributing.md, workstreams.md, current-state.md, v2-status.md if made false."
+  - at: 2026-12-05T14:36:23.708Z
+    commit: df06ec32ab3b
+    text: "Confirmed contract: two-pass namespace membership; preserve output order; allow missing metadata.namespace and folders creating no Namespace. Operator approved cross-unit-owned document exception; ownership signal still needs identifying in actual rendered data."
+  - at: 2026-12-05T14:36:41.715Z
+    commit: df06ec32ab3b
+    text: "Which cross-unit exception? -> kind+namespace, not ownership: an explicit namespace outside the folder's own is allowed only for image.toolkit.fluxcd.io ImageRepository/ImagePolicy in flux-system; all other documents, ConfigMaps included, stay in the folder's namespace. Option 2 (any external namespace) refused."
+  - at: 2026-12-05T14:42:35.084Z
+    commit: df06ec32ab3b
+    text: "done: Added two-pass rendered-folder namespace validation without reordering Kustomize output, with the explicit flux-system image-automation exception. Added rule and RenderPath regression tests; updated contract and workstream evidence. Offline checks pass; live behavior and optional schema validation not exercised. Changes remain uncommitted."
+  - at: 2026-12-05T14:42:35.084Z
+    commit: df06ec32ab3b
+    text: "followup: report: Owning capability is provisioning's rendered-object validation. Complete collects v1 Namespace names first and rejects foreign explicit namespaces; missing namespaces and folders creating no Namespace remain allowed. Only image.toolkit.fluxcd.io ImageRepository/ImagePolicy in flux-system are exempt; this is not inferred ownership."
+  - at: 2026-12-05T14:42:35.084Z
+    commit: df06ec32ab3b
+    text: "followup: report: Validation passed: pinned offline go test ./checkrepo ./orchestration -count=1; make check-v2; make check-repo (37 render entrypoints and 17 shell syntax checks); make check-docs (0 errors, 0 warnings); make check (app policy/render equality, collector fixtures, lint, codegraph and docs); git diff --check. New tests failed on the old behavior. Initial complexity failure was fixed by separating membership checking, not changing guardrails."
+  - at: 2026-12-05T14:42:35.084Z
+    commit: df06ec32ab3b
+    text: "followup: report: Reused RenderPath's existing Complete call, so no orchestration/API/dependency/config migration was necessary. No code deleted; condensed the workstream's historical current-slice cell and replaced its status with current evidence, documented dirty v2 paths, and added one dated current-state entry. No files outside approved scope changed, and nothing committed, pushed or applied."
+  - at: 2026-12-05T14:42:35.084Z
+    commit: df06ec32ab3b
+    text: "followup: report: Skipped cluster verification and optional SCHEMA=1 validation; membership does not discover Kubernetes resource scope or detect missing metadata.namespace. The existing operator-approved live-promotion gate remains the next workstream dependency; task changes are ready for review."
+  - at: 2026-12-05T14:50:40.250Z
+    commit: df06ec32ab3b
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93A16XFD51G6TNTHEG1V9A2/task-198","branch":"dsa/01M93A16XFD51G6TNTHEG1V9A2/task-198","base":"main","onto":"df06ec32ab3b5fb8f889a88ff1cea8ab56e4da01","start":"df06ec32ab3b5fb8f889a88ff1cea8ab56e4da01","tree":"b89ab4e3c283047a925cfe152cde4527a1f79115"}'

@@ -2,6 +2,25 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Rendered-folder namespace law offline (5 December 2026)
+
+- **Owning capability: provisioning, rendered-object validation.** `checkrepo.Complete` collects the folder's
+  `v1` Namespace names before checking explicit `metadata.namespace` membership; `RenderPath` returns the
+  original substituted output without sorting. The [contract](contributing.md#rendered-folder-namespaces)
+  allows namespace-less objects and folders creating no Namespace, plus only the two image-automation kinds
+  deliberately targeting `flux-system`. No ownership inference, dependency, public API, schema or cluster effect
+  was added; the existing completeness check is retained.
+- **Evidence:** [rule tests](../v2/checkrepo/namespaces_test.go) cover Namespace-first/last order, multiple
+  Namespaces, namespace-less objects, foreign ConfigMaps/Secrets and narrow image-group/kind/namespace matching.
+  [RenderPath test](../v2/checkrepo/rendered_test.go) proves unchanged output on success and a Finding with no output
+  on refusal. Both suites failed on the old implementation's accepted foreign namespaces, then passed with the rule.
+- **Verification:** targeted `go test ./checkrepo ./orchestration -count=1`, `make check-v2` and
+  `make check-repo` passed using the pinned offline Go environment; all 37 active render paths passed.
+  The first full v2 check caught a function-complexity limit; separating membership checking fixed it without
+  changing any guardrail. `make check-docs`, `make check` (including app policy, collector fixtures, lint and
+  codegraph tests) and `git diff --check` also passed. Nothing was applied, committed or pushed; live behavior and
+  optional schema validation remain unexercised. The next workstream gate remains an operator-approved live promotion.
+
 ## Console reviewed release and offers pinned offline (5 December 2026)
 
 - **Owning capability: delivery, through the console review.** The page pins staging's selected release ID,

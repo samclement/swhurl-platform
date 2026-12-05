@@ -10,8 +10,8 @@ import (
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
-// The paths a console page may read from the platform repository: the two documents every instance's compilation
-// takes, the records themselves, and the compiled manifests and offers a page shows. Nothing else is downloaded.
+// The paths a console page may read from the platform repository: compilation inputs, records, offers and
+// generated production output for a complete promotion preview. Nothing else is kept from the archive.
 const (
 	consoleProfile = "v2/testdata/profile.json"
 	consoleCalls   = kernel.RecordsRoot + "/calls.json"
@@ -24,21 +24,38 @@ func selected(file string) bool {
 	if file == consoleProfile || file == consoleCalls || file == consoleEgress || file == stacksPath {
 		return true
 	}
-	if strings.HasPrefix(file, kernel.RecordsRoot+"/") {
-		return strings.HasSuffix(file, ".json")
-	}
 	parts := strings.Split(file, "/")
-	return len(parts) >= 5 && parts[0] == "v2-apps" && parts[1] == "instances" && instanceFile(parts)
+	switch parts[0] {
+	case kernel.RecordsRoot:
+		return recordFile(parts)
+	case "clusters":
+		return productionUnit(parts)
+	case "v2-apps":
+		return len(parts) >= 5 && parts[1] == "instances" && instanceFile(parts)
+	}
+	return false
 }
 
-// instanceFile is whether a compiled instance path is one a page shows: its HelmRelease, or one of its offers
-// documents.
+// recordFile adds the one non-JSON offer document to the existing JSON record read.
+func recordFile(parts []string) bool {
+	return strings.HasSuffix(parts[len(parts)-1], ".json") ||
+		(len(parts) == 5 && parts[3] == "offers" && parts[4] == kernel.DocumentRoles["events"])
+}
+
+// productionUnit is the default profile's generated Flux unit for a production instance.
+func productionUnit(parts []string) bool {
+	return len(parts) == 3 && parts[1] == "home" &&
+		strings.HasPrefix(parts[2], "app-") && strings.HasSuffix(parts[2], "-prod.json")
+}
+
+// instanceFile keeps each instance's HelmRelease and offers, plus production's generated files. Declared inputs
+// such as the encrypted broker seed are not generated output.
 func instanceFile(parts []string) bool {
 	if len(parts) < 5 {
 		return false
 	}
 	if len(parts) == 5 {
-		return parts[4] == "helmrelease.json"
+		return parts[4] == "helmrelease.json" || (parts[3] == "prod" && kernel.Rendered(parts[4]))
 	}
 	return parts[4] == "offers"
 }

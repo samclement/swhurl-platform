@@ -298,6 +298,18 @@ A commit that changes none of the image's inputs has the same hash: nothing to d
 
 ## Read performance
 
+**Pinned bundle for promotion inputs.** The console's archive filter keeps each commit's JSON records,
+plus `asyncapi.yaml` directly under each record instance's `offers/`, so staging and production both retain
+OpenAPI, AsyncAPI and flag documents. It still keeps every compiled instance's HelmRelease and offers;
+for `prod` only it also keeps the direct generated filenames recognised by `kernel.Rendered` (including
+`kustomization.yaml`), and the production Flux units `clusters/home/app-*-prod.json`. It does not add broker
+seed files, arbitrary YAML, unrelated production files, staging's other manifests or shared platform output.
+All these bytes come from the one requested commit and share the existing bounded bundle cache. A missing
+production remains absent; a failed archive read is an error, not absence or a read from moving `main`.
+This prepares the read boundary for delivery's `PlanPromotion`; that API recompiles both sides from records,
+not incidental compiled-file drift. The console's image-based review is not yet wired to the shared plan.
+
+
 An app-details request owns one GitHub client for its platform-file reads and closes it after rendering the HTML. Its first file read resolves `main` once; settings, Release minimums, secret key names, related apps' records and any uncached offer documents then use that commit. Each path is fetched at most once per request, including missing files and failed reads. Independent reads run concurrently, with at most four file reads in flight per page. Local development and injected document readers use the same request deduplication without a GitHub lookup. Existing offer-document caching remains in place.
 
 Missing files and unavailable evidence are different: a failed file or commit lookup never becomes absence, consent or a successful rollout, and never falls back to moving `main`. File answers are discarded after the page, so file-read failures are retried on the next request, except offer descriptions: their existing cache keeps failures for five minutes. This pins platform-file evidence, not an atomic snapshot of Git, cluster and feature flags. PR checks, promotion checks and Activity's merge-commit reads retain their own readers.

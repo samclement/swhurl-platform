@@ -3,6 +3,29 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Unused migration and template auth fixtures removed offline (5 December 2026)
+
+- **Owning capability: provisioning.** Task 215 removes 148 unused files under
+  `v2/testdata/legacy/` and the three obsolete manifests under
+  `tests/fixtures/app-template/platform/auth/`. Their migration oracle test was retired;
+  no current code references either tree. Keeping these copies obscured the single rendered
+  source of truth after the [migration tools retired](#the-snapshot-export-leaves-python-and-v2s-migration-tools-are-retired-8-november-2026)
+  and the [v1 records model retired](#the-unreachable-python-leaves-and-the-console-is-signed-off-12-november-2026).
+- **Retained:** live app-template records and rendered instances, all `v1-*.yaml` fixtures,
+  and Go goldens. In particular, `v2/testdata/v1-demo-orders-prod-helmrelease.yaml` still
+  supplies `TestClaimConvention` with the frozen PVC naming evidence.
+- **Baseline:** `make check-v2` passed before removal; render comparison checked 207 main-tree
+  files and 24 app-template files with zero differences, writing nothing.
+- **Verified after removal:** `make check`, `make check-v2`, `make check-apps`, `git diff --check`
+  and `bash -n` for host and fixture scripts exit 0. Render parity is unchanged at 207 main-tree
+  files and 24 app-template files, zero differences and no writes. The targeted
+  `REQUIRE_HELM=1 go test -count=1 -v ./cmd/swhurl-v2 -run '^TestClaimConvention$'` in `v2/`
+  passes without skipping. Assertions confirm both obsolete directories are absent and the
+  frozen HelmRelease remains; no other testdata, live fixture records or instances changed.
+- **Limit:** offline fixture deletion only; no cluster, Flux, console, GitHub or live call was
+  made. The live promotion gate and unverified calls/key rotation are unchanged. The diff
+  remains uncommitted for independent review before landing.
+
 ## Handoff reviewed, then pushed, and the console redeployed (5 December 2026)
 
 - **Owning capability: delivery** (documentation and task prose, plus the console deploy path).

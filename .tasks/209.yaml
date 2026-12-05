@@ -1,0 +1,28 @@
+id: 209
+title: Make check-docs's Uncommitted messages say what to change
+state: done
+scope:
+  - v2/workstreams/history.go
+  - v2/workstreams/workstreams_test.go
+  - docs/v2-status.md
+  - docs/current-state.md
+  - docs/workstreams.md
+checks:
+  - make check
+  - make check-v2
+  - make check-docs
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T18:05:57.715Z
+    commit: 484dee5c3cdb
+    text: "Evidence (6 December 2026): with one untracked file under v2/, `make check-docs` reports two BAD lines; the Uncommitted one is `docs/v2-status.md: Uncommitted says none, but Go replacement (v2) has uncommitted work: v2/kernel/zz-probe.go`. All three messages in v2/workstreams/history.go:32-60 name the disagreement but not the repair. Make each say what to write: (none + dirty) commit the paths or name them on the line; (named + clean) set `Uncommitted: none` or drop the stale paths; (omits) add the missing paths to that line or commit them. Update the three assertions in v2/workstreams/workstreams_test.go:258-273 to the new text (asserting the remedy, not the whole sentence, keeps them readable). Docs: docs/workstreams.md's progress-page section states the convention the message should point at, so link or quote it there rather than inventing a second rule."
+  - at: 2026-12-05T18:17:28.285Z
+    commit: bdd8476a46b5
+    text: "scope: added [\"docs/workstreams.md\"]; reason: the registry's Go replacement row must move with the workstream check it records (oracle decision 2)"
+  - at: 2026-12-05T18:17:28.483Z
+    commit: bdd8476a46b5
+    text: "Oracle decision (5 December 2026): prose only; predicates and path parsing unchanged. Exact strings in the note order: none+dirty -> 'commit that work or list its paths after \"Uncommitted:\" on this page'; named+clean -> 'set \"Uncommitted: none\" on this page'; omits -> 'add the missing paths after \"Uncommitted:\" on this page or commit them'; each followed by (see docs/workstreams.md#what-a-progress-page-is). Tests assert the remedy substrings, not the whole sentence."
+  - at: 2026-12-05T18:19:10.389Z
+    commit: fda004f0d06f
+    text: "done: The three Uncommitted findings name the repair (commit the work or list its paths; set Uncommitted: none; add the missing paths) and point at docs/workstreams.md#what-a-progress-page-is; predicates and parsing unchanged, tests assert the remedy. A probe under v2/ showed the sentence. v2-status, workstreams and a dated current-state entry record it; make check, check-v2, check-docs exit 0."

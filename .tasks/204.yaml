@@ -1,0 +1,70 @@
+id: 204
+title: Retire the platform-auth unit and platform/auth, add the no-platform-document-in-an-instance-namespace law, and record the live adoption evidence
+state: done
+scope:
+  - clusters/home/platform.yaml
+  - platform/auth/**
+  - v2/checkrepo/**
+  - v2/dashboards/platform_test.go
+  - docs/architecture.md
+  - docs/operations.md
+  - docs/apps.md
+  - docs/commands.md
+  - docs/journeys.md
+  - docs/current-state.md
+  - docs/workstreams.md
+  - docs/v2-status.md
+  - v2/apps/remove_test.go
+  - v2/cmd/swhurl-v2/render_test.go
+  - v2/console/branches_test.go
+  - docs/api.md
+  - docs/platform-telemetry-status.md
+checks:
+  - make check
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - '! git grep -nE "platform/auth|platform-auth" -- v2 clusters platform docs/apps.md docs/operations.md docs/architecture.md docs/commands.md docs/journeys.md'
+after:
+  - 203
+reason: null
+notes:
+  - at: 2026-12-05T16:59:18.025Z
+    commit: 6f46268705f4
+    text: "Live evidence to record (verified 2026-12-05, commit 6f462687): adoption done on 3 callees - demo-orders-prod (uid 176c2011-633b-40bb-aaf9-68380f95177e), demo-orders-staging (26a13376-0622-439e-862e-59b59e3072c7), demo-shop-staging (e94abb5c-d11c-4343-be5a-ae5fdba54371) keep their UIDs, own labels app-<app>-<env>, and appear in each app unit inventory. The other 12 unchanged with platform-auth. All 15 ConfigMap data hashes equal (2 keys), so no key material changed. No pod restarts in the 3 namespaces. Dev console (headless, read-only): overview says platform-auth is suspended; the 3 pages Healthy 1/1. verify-platform exit 0."
+  - at: 2026-12-05T16:59:18.192Z
+    commit: 6f46268705f4
+    text: "Retirement must keep deletionPolicy: Orphan semantics honest and delete no live objects: the 12 non-callee ConfigMaps (demo-notifier-prod/-staging, demo-shop-prod, demo-shopper-staging, swhurl-try-10-prod/-staging, swhurl-try-30-prod/-staging, test-01-prod/-staging, test-02-prod/-staging) stay as documented orphans; document them, do not delete them, and do not resume the unit to prune. The 3 callee ConfigMaps stay owned by their app units."
+  - at: 2026-12-05T16:59:18.365Z
+    commit: 6f46268705f4
+    text: "Also add the deferred law: no platform unit document may name an instance namespace (it would fail today, so it can only land with the folder's removal). platform/auth and its unit go in the same commit; check-repo couples an active path to a unit, so they cannot be separated."
+  - at: 2026-12-05T17:00:31.183Z
+    commit: 6f46268705f4
+    text: "scope: added [\"v2/apps/remove_test.go\",\"v2/cmd/swhurl-v2/render_test.go\",\"v2/console/branches_test.go\"]; reason: the task's required grep check matches obsolete legacy-auth-folder fixtures in these three test files; they must be removed for the check to pass"
+  - at: 2026-12-05T17:00:31.357Z
+    commit: 6f46268705f4
+    text: "Test files scope? -> Approved: remove obsolete legacy-auth-folder fixtures/assertions in remove_test.go, render_test.go, branches_test.go; keep other assertions, delete cases left empty and say so."
+  - at: 2026-12-05T17:07:11.172Z
+    commit: 6f46268705f4
+    text: "scope: added [\"docs/api.md\",\"docs/platform-telemetry-status.md\"]; reason: the touched tests belong to those workstreams, so check-docs' registry rules require their pages updated in the same change"
+  - at: 2026-12-05T17:07:11.363Z
+    commit: 6f46268705f4
+    text: "Docs scope? -> Approved: docs/api.md and docs/platform-telemetry-status.md, minimal - only what this retirement makes false, keep page shape, no restating operations.md; stop and ask if more is needed."
+  - at: 2026-12-05T17:11:14.320Z
+    commit: 6f46268705f4
+    text: "done: Retired the shared auth unit and its 16-file folder together; added a tested platform-to-instance namespace law. Recorded supplied live adoption evidence and the twelve retained orphans; updated canonical docs and status pages. Offline checks pass. No cluster commands, commits or pushes; live retirement, calls and key rotation remain unverified."
+  - at: 2026-12-05T17:11:14.320Z
+    commit: 6f46268705f4
+    text: "followup: report: Validation: make check, make check-v2, make check-repo, make check-docs, git diff --check, the host/fixture bash -n loop and the required git-grep absence check passed. All 36 active render entrypoints validate; rendered-tree comparisons have no differences; docs report zero errors/warnings. git status --short was inspected before tk done and shows all changes in this worktree."
+  - at: 2026-12-05T17:11:14.320Z
+    commit: 6f46268705f4
+    text: "followup: report: Regression evidence: the new Check-entrypoint table tests failed before implementation; before retirement the law rejected exactly the 15 old ConfigMaps. Tests cover instance-namespace refusal, platform and cluster-scoped allowances, instance-local documents, path boundaries and malformed/wrong-kind/missing-name Namespace input. The checker, orchestration and architectural guardrails pass with the existing render-path result contract and no budget exemption."
+  - at: 2026-12-05T17:11:14.320Z
+    commit: 6f46268705f4
+    text: "followup: report: Deleted the suspended unit definition, 15 legacy ConfigMaps and their kustomization, the dashboard coverage exemption, and obsolete suspended-folder fixtures/assertions in the three approved test files. All other assertions remain; no complete test case was deleted. Minimal API and telemetry status edits satisfy overlapping workstream checks without changing runtime contracts."
+  - at: 2026-12-05T17:11:14.320Z
+    commit: 6f46268705f4
+    text: "followup: report: Provisioning progress: docs/v2-status.md now records callee adoption and offline unit retirement rather than an unverified handoff. docs/current-state.md records supplied 2026-12-05 evidence at 6f462687: unchanged UIDs/data for three adopted callees, all 15 data hashes unchanged, no callee pod restarts, dev-console Healthy 1/1 and verify-platform exit 0. These live checks were not rerun. Next dependency is separately approved publication/reconciliation and live verification; twelve non-callee ConfigMaps must remain orphans, never pruned by resuming the retired unit."
+  - at: 2026-12-05T17:18:37.171Z
+    commit: 6f46268705f4
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M93JASFGVQ6PVPK3ESCWV7NT/task-204","branch":"dsa/01M93JASFGVQ6PVPK3ESCWV7NT/task-204","base":"main","onto":"6f46268705f4c076cf050288db51b36ae162ef80","start":"6f46268705f4c076cf050288db51b36ae162ef80","tree":"17be28afcb0a30e9691917bf5501f9938b64c734"}'

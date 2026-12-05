@@ -1,0 +1,16 @@
+id: 210
+title: Correct four documentation claims that contradict the renderer and the passive probe
+state: ready
+scope:
+  - docs/apps.md
+  - docs/operations.md
+  - AGENTS.md
+  - docs/current-state.md
+checks:
+  - make check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T18:20:43.866Z
+    commit: 7077747aacee
+    text: "Oracle decision 4 (5 December 2026), each claim checked against the tree: (1) docs/apps.md:481 table row says the callee's NetworkPolicy admits demo-shop's pods, and :469's diagram label repeats it; the rendered policy (v2-apps/instances/demo-orders/prod/networkpolicy.json) admits an ipBlock 10.42.0.0/16 on 8080 plus traefik for ingress, with policyTypes Ingress and Egress, so identity is enforced by token validation and the allow-list, not by per-caller selectors. (2) docs/operations.md:157-158 says older images also receive ConfigMap environment references; the renderer writes no env references (docs/apps.md:483 says no instance gets the values as environment variables), so an image that cannot read the file variables refuses every token. (3) docs/apps.md:483 links 'ownership evidence and retained orphans'; the twelve orphans were deleted, so the label should say ownership and completed cleanup. (4) AGENTS.md's live-test list says live-test-team-scenario 'only sends one request'; it sends none and reads ClickStack through the Kubernetes exec API. Correct the prose only; do not change the renderer or the probe."

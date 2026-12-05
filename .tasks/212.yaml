@@ -1,0 +1,20 @@
+id: 212
+title: Correct the console's stale read-only and no-credential --dev comments
+state: ready
+scope:
+  - v2/cmd/swhurl-v2/console.go
+  - v2/cmd/swhurl-v2/console_jobs_test.go
+  - docs/api.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-docs
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T18:20:43.903Z
+    commit: 7077747aacee
+    text: "Oracle decision 4 (5 December 2026). Three comments describe behaviour the CLI cannot reach now that console-dev supplies a kubeconfig: v2/cmd/swhurl-v2/console.go calls the console a 'read-only server' although it writes console/console-jobs-dev and can patch units and open PRs when configured; startJobs says 'a server with no cluster record (--dev without a kubeconfig, or a test) runs none', but the CLI requires exactly one of --kubeconfig/--in-cluster (request.consoleNamed); console_jobs_test.go's TestConsoleWithoutARecordRunsNoJob says it 'keeps --dev honest'. Wording to use: a server constructed without a cluster data port runs no jobs; the console CLI requires a cluster credential. Comment/test-description only: no behaviour change, so no new test. docs/api.md must move with v2/cmd/swhurl-v2/ (the Top-level API row owns that path), plus the v2 workstream page, its registry row and one dated current-state entry."

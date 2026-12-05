@@ -3,6 +3,41 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Go chart tests decode YAML without Python, offline (5 December 2026)
+
+- **Owning capability: provisioning (compiled manifest regression tests).** Task 216 changes
+  `yamlDocuments` in `v2/cmd/swhurl-v2/chart_test.go` to read files and reuse
+  `adapters/manifests.YAML.Documents`, rather than starting Python and importing PyYAML.
+  Empty documents/mappings are omitted, object order is retained, and a JSON round trip
+  preserves the chart assertions' `float64` numbers. Read, decode and empty-object failures
+  remain fatal. No caller or existing assertion is removed.
+- **CI and prerequisites:** Validate and Deploy v2 no longer explicitly install PyYAML.
+  Deploy's otherwise-unused Python setup is deleted; Validate keeps Python for codegraph.
+  Copier and its transitive PyYAML dependency, codegraph and the retained chart fixture are
+  unchanged. [Contributing prerequisites](contributing.md#validation) describe this boundary.
+- **Baseline and targeted verification:** the new `TestYAMLDocuments` and the four existing
+  chart tests passed before and after the decoder replacement with `REQUIRE_HELM=1`
+  and `REQUIRE_SOPS=1`, uncached. They cover ordered multi-document streams, empty documents,
+  nested sequences, YAML booleans, strings and JSON-number semantics as well as the chart
+  regressions. The full `adapters/manifests` and `cmd/swhurl-v2` packages then passed
+  `REQUIRE_HELM=1 REQUIRE_SOPS=1 go test ./adapters/manifests ./cmd/swhurl-v2 -count=1 -v`
+  in `v2/` with a temporary PATH directory shadowing `python` and `python3` with failing
+  wrappers. An `import yaml` control failed with exit 127; the test run made zero calls to
+  either wrapper and had zero skipped tests. Adapter malformed-YAML and alias-refusal
+  tests were included. This denies Python execution rather than uninstalling system PyYAML.
+- **Full verification:** `REQUIRE_HELM=1 REQUIRE_SOPS=1 make check-v2` passed, including
+  render comparisons of 207 main-tree and 24 fixture files with zero differences and no writes.
+  The first `make check` failed only because the API workstream requires `docs/api.md` to
+  change with command-package tests. The operator approved that scope addition for the
+  evidence link outside its generated section; no declaration or checker was changed.
+  The rerun of `make check` passed: workstreams (zero errors/warnings), API drift, repository
+  renders, app policy, lint, 98 codegraph tests and both OTel configuration/fixture checks.
+  `git diff --check` also passed.
+- **Limit:** offline only; no CI workflow was dispatched, no deployment or live action was
+  performed, and the diff remains uncommitted for independent review. The next live gate
+  remains an operator-approved promotion; calls and signing-key rotation remain unverified.
+
+
 ## Unused migration and template auth fixtures removed offline (5 December 2026)
 
 - **Owning capability: provisioning.** Task 215 removes 148 unused files under

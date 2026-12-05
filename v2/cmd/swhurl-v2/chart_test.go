@@ -10,26 +10,74 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/samclement/swhurl-platform/v2/adapters/manifests"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 	"github.com/samclement/swhurl-platform/v2/observe"
 )
 
-// yamlDocuments reads a committed YAML file as JSON objects, with PyYAML: it parses locally, where
-// kubectl's client-side dry run still asks the server to recognise an unknown kind, so a test must not
-// depend on a cluster for it. The repository has PyYAML for its own tooling, and CI installs it.
+// yamlDocuments reads YAML objects locally, without a cluster or an external parser.
 func yamlDocuments(t *testing.T, path string) []map[string]any {
 	t.Helper()
-	python := tool(t, "python3")
-	out := output(t, python, "-c",
-		"import json,sys,yaml; print(json.dumps([d for d in yaml.safe_load_all(open(sys.argv[1]).read()) if d]))", path)
-	var documents []map[string]any
-	if err := json.Unmarshal([]byte(out), &documents); err != nil {
-		t.Fatalf("%s is not YAML: %v\n%s", path, err, out)
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(documents) == 0 {
+	decoded, err := (manifests.YAML{}).Documents(text)
+	if err != nil {
+		t.Fatalf("%s is not YAML: %v", path, err)
+	}
+	var objects []map[string]any
+	for _, document := range decoded {
+		if len(document.Value) != 0 {
+			objects = append(objects, document.Value)
+		}
+	}
+	if len(objects) == 0 {
 		t.Fatalf("%s holds no objects", path)
 	}
+	// Keep JSON's float64 numbers, as the chart assertions expect.
+	encoded, err := json.Marshal(objects)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var documents []map[string]any
+	if err := json.Unmarshal(encoded, &documents); err != nil {
+		t.Fatal(err)
+	}
 	return documents
+}
+
+func TestYAMLDocuments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "documents.yaml")
+	if err := os.WriteFile(path, []byte(`---
+# Empty documents and mappings are ignored.
+---
+{}
+---
+kind: First
+spec:
+  port: 8080
+  ratio: 1.5
+  enabled: on
+  version: "1.0"
+  names: [one, two]
+---
+kind: Second
+---
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	documents := yamlDocuments(t, path)
+	if len(documents) != 2 || documents[0]["kind"] != "First" || documents[1]["kind"] != "Second" {
+		t.Fatalf("document boundaries/order: %#v", documents)
+	}
+	spec := documents[0]["spec"].(map[string]any)
+	if spec["port"] != float64(8080) || spec["ratio"] != 1.5 || spec["enabled"] != true || spec["version"] != "1.0" {
+		t.Errorf("scalar values: %#v", spec)
+	}
+	if names, ok := spec["names"].([]any); !ok || len(names) != 2 || names[0] != "one" || names[1] != "two" {
+		t.Errorf("sequence: %#v", spec["names"])
+	}
 }
 
 // need skips a test that lacks an external tool or the cached chart, or fails it under

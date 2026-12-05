@@ -1,0 +1,26 @@
+id: 220
+title: Record dated live evidence for the cleanup push and platform verification
+state: done
+scope:
+  - docs/current-state.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T22:31:41.950Z
+    commit: b0b2b7338e56
+    text: placeholder
+  - at: 2026-12-05T22:31:46.059Z
+    commit: b0b2b7338e56
+    text: "Add one dated current-state entry for the live adoption of the cleanup push b0b2b733 (pushed 5 December 2026): all Flux Kustomizations applied b0b2b733 and Ready=True; make verify-platform exit 0 including platform-nats, platform-image-automation, platform-console, every app instance image current and the host heartbeat. Facts: cleanup slices 213-219 changed docs, deleted retired fixtures/root apps, changed checks and CI only; no app instance, Secret, grant or manifest content changed. Note what was not exercised: no live app promotion, no NATS key rotation, and the new DNS Validate step has not run on a GitHub runner. Follow the existing entry shape and heading style; one entry at the top of the live evidence, no rewriting of older entries. Never record Secret values."
+  - at: 2026-12-05T22:33:44.302Z
+    commit: b0b2b7338e56
+    text: "done: Added exactly one dated current-state entry recording task-note evidence for cleanup push b0b2b733 and successful platform verification; older entries unchanged. make check and git diff --check passed. No cluster reads, commits or pushes; live promotion, NATS key rotation and GitHub-runner DNS validation remain unverified."
+  - at: 2026-12-05T22:33:44.302Z
+    commit: b0b2b7338e56
+    text: "followup: report: Assertion against HEAD passed: exactly one added heading and all previous content byte-for-byte unchanged. Only docs/current-state.md changed; no Secret values recorded and no content deleted."
+  - at: 2026-12-05T22:35:22.414Z
+    commit: b0b2b7338e56
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M945BH7FTRRTZS16GA6NT970/task-220","branch":"dsa/01M945BH7FTRRTZS16GA6NT970/task-220","base":"main","onto":"b0b2b7338e56512d0cb9233a2f8919199326b560","start":"b0b2b7338e56512d0cb9233a2f8919199326b560","tree":"40637362ad87d925ad781de4888e53c50f0f77c5"}'

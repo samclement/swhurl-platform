@@ -1,0 +1,61 @@
+id: 194
+title: Share one delivery-owned promotion plan between preview and execution
+state: done
+scope:
+  - v2/delivery/promote.go
+  - v2/delivery/promote_test.go
+  - v2/delivery/fixtures_test.go
+  - v2/cmd/swhurl-v2/promote.go
+  - v2/cmd/swhurl-v2/promote_test.go
+  - v2/archtest/api.txt
+  - docs/apps.md
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+  - v2/archtest/steps_test.go
+checks:
+  - (cd v2 && go test ./delivery/ ./cmd/swhurl-v2 ./archtest -count=1 -run Promot)
+  - make check-v2
+  - make check-repo
+  - make check-docs
+  - make check
+after:
+  - 193
+reason: null
+notes:
+  - at: 2026-12-05T06:53:32.424Z
+    commit: 3a8ec6607298
+    text: "Approved: use the same production plan for preview and execution, preserve production-owned settings, compare actual proposed output (including offers and removals). An empty plan MUST NOT call the writer or pruner. Same image and source commit with different API path must be detected. Keep first-production support."
+  - at: 2026-12-05T08:23:16.390Z
+    commit: 63c24edcfdb0
+    text: 'scope: added ["docs/current-state.md"]; reason: Independent reviewer confirmed one required dated offline evidence entry; console integration remains in later tasks.'
+  - at: 2026-12-05T08:23:16.567Z
+    commit: 63c24edcfdb0
+    text: "Worker question: widen to console preview now or keep delivery-only? -> Independent reviewer declined console scope; use option 2 with one dated offline evidence entry now scoped. Tasks 195–197 retain the approved console work."
+  - at: 2026-12-05T08:27:37.853Z
+    commit: 63c24edcfdb0
+    text: 'scope: added ["v2/archtest/steps_test.go"]; reason: Independent reviewer approved registration under existing operation:promote with nil Callers only; no relaxation.'
+  - at: 2026-12-05T08:27:38.035Z
+    commit: 63c24edcfdb0
+    text: "Worker question: approve operation ownership binding? -> Yes: add only the plan export binding to operation:promote with nil Callers. No new operation ID, permitted caller, or relaxed guardrail. Later console caller registration is a separate scope decision."
+  - at: 2026-12-05T08:39:30.531Z
+    commit: 63c24edcfdb0
+    text: "released: First worker hit its workflow token budget and stopped; preserve the existing worktree for the one retry."
+  - at: 2026-12-05T08:43:24.188Z
+    commit: 63c24edcfdb0
+    text: "done: Continued the preserved delivery plan implementation: preview and execution share production-output comparison, including offers and removals; empty plans have zero file effects and first production remains supported. Required offline checks pass. Changes remain uncommitted; no console integration, push or live work."
+  - at: 2026-12-05T08:43:24.188Z
+    commit: 63c24edcfdb0
+    text: "followup: report: Validation passed: (cd v2 && go test ./delivery/ ./cmd/swhurl-v2 ./archtest -count=1 -run Promot), make check-v2, make check-repo, make check-docs, make check, and git diff --check. The focused archtest filter selects no tests; check-v2 runs the full architecture suite. Retry logs: /tmp/task194-focused.log, /tmp/task194-check-v2.log, /tmp/task194-check-repo.log, /tmp/task194-check-docs.log, /tmp/task194-check.log."
+  - at: 2026-12-05T08:43:24.188Z
+    commit: 63c24edcfdb0
+    text: "followup: report: Removed the release-ID-only no-op shortcut and unplanned compiled-folder pruning. PlanPromotion compares canonical records, compiled files and both offer sets; execution writes its proposed files and removes its explicit obsolete paths. Tests cover unchanged output, same-image/source API-path change, offer differences/removals, first production, production-owned settings and partial removal failure."
+  - at: 2026-12-05T08:43:24.188Z
+    commit: 63c24edcfdb0
+    text: "followup: report: docs/apps.md documents the plan contract; docs/v2-status.md and docs/workstreams.md update the delivery row; docs/current-state.md records dated offline evidence and retry checks. The plan export is registered only under operation:promote with nil Callers, without relaxing guardrails."
+  - at: 2026-12-05T08:43:24.188Z
+    commit: 63c24edcfdb0
+    text: "followup: report: Skipped console integration and live acceptance by approved scope. Console review remains image-based until tasks 195-197; those tasks are the next dependency. No live behavior, publication, GitHub or cluster effects were verified. An optional CLI test was withdrawn after check-docs required an out-of-scope docs/api.md change; delivery and checkout tests cover the regression, and final checks pass."
+  - at: 2026-12-05T08:45:22.320Z
+    commit: 63c24edcfdb0
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M92MHQ7YNASVHHCSS9R76JNG/task-194","branch":"dsa/01M92MHQ7YNASVHHCSS9R76JNG/task-194","base":"main","onto":"63c24edcfdb011b80e2ef253c5b332777d8197d7","start":"63c24edcfdb011b80e2ef253c5b332777d8197d7","tree":"5e5a4dc555ea6de83a143de71830947039ba4648"}'

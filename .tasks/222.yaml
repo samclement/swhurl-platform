@@ -1,0 +1,53 @@
+id: 222
+title: Move the live platform profile out of testdata to v2/profile.json
+state: done
+scope:
+  - v2/**
+  - Makefile
+  - host/**
+  - docs/**
+  - AGENTS.md
+  - .github/**
+  - .pi/**
+checks:
+  - make check
+  - make check-v2
+  - make check-apps
+  - make v2-render && git status --porcelain -- v2-apps clusters platform v2-records tests/fixtures
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T23:00:24.673Z
+    commit: 24f03ea055b1
+    text: "Operator decision (5 December 2026), option B: git mv v2/testdata/profile.json to v2/profile.json. Pure rename, no content change: update every reference (v2/console/steps.go constant, Makefile, host scripts, tests, docs, workflows, .pi), keep the CLI --profile contract unchanged and add no default. The console image needs no Dockerfile change because it already copies v2/. Do NOT place it under clusters/, infra/, platform/ or v2-apps/: v2/checkrepo decodes every JSON under those roots as a Kubernetes manifest. Rendered output must be byte-identical: prove with v2-render then a clean git status for the generated trees. Keep historical docs/current-state entries that name the old path as dated evidence; only current instructions change. Run every recorded check and record evidence in tk notes."
+  - at: 2026-12-05T23:00:24.846Z
+    commit: 24f03ea055b1
+    text: "after: run after 212 lands to avoid two workers editing docs at once"
+  - at: 2026-12-05T23:23:59.175Z
+    commit: 4f1583d085af
+    text: "done: Moved v2/testdata/profile.json to v2/profile.json with identical bytes; updated current references, test readers/goldens and docs. CLI --profile stays explicit, with no default or fallback. All recorded checks pass; generated trees are byte-identical. Left uncommitted; no live actions or live verification."
+  - at: 2026-12-05T23:23:59.175Z
+    commit: 4f1583d085af
+    text: "followup: report: Profile identity proved with git show HEAD:v2/testdata/profile.json | cmp - v2/profile.json. SHA-256 before/after: c2056083a3689e1d41fb06fdd7fe08fcf57f2b0bb276e180001e78a82c8086d0. Git reports a 100% rename; old file removed, no duplicate or compatibility path."
+  - at: 2026-12-05T23:23:59.175Z
+    commit: 4f1583d085af
+    text: "followup: report: Passed make check; make check-v2; make check-apps; make v2-render && git status --porcelain -- v2-apps clusters platform v2-records tests/fixtures; git diff --check. Baseline and final renders checked 207 main-tree and 24 fixture files, zero differences/no writes; generated-tree status is empty. Combined checks include 98 codegraph tests, collector fixtures, lint, policy and documentation validation. Initial make check found documentation bookkeeping gaps; fixed and rerun successfully."
+  - at: 2026-12-05T23:23:59.175Z
+    commit: 4f1583d085af
+    text: "followup: report: Also passed baseline Go tests for console, health/rules, kernel and CLI; bash -n for host/*.sh, tests/fixtures/*.sh, v2/chart.sh and v2/check-rendered.sh; git diff --cached --check. Assertions verify unchanged historical current-state evidence, unchanged generated API documentation, and literal path-only changes plus gofmt across 71 files outside the explicit test-reader/doc adjustments. No old-path references remain except dated evidence and task history."
+  - at: 2026-12-05T23:23:59.175Z
+    commit: 4f1583d085af
+    text: "followup: report: Updated provisioning/render progress in docs/v2-status.md, the API console path contract and workstream registry, plus one dated current-state entry. Host scripts/workflows have no direct old-path references and use updated Make/Go paths; no Dockerfile change is needed because the console image copies v2/. No commit, land, push, deployment or live action performed. Skipped live verification and unrelated features; old external commands must use v2/profile.json. Next dependency is review/landing by the parent; the workstream's separate live-promotion gate remains operator-approved only. Test it yourself: run make v2-render and confirm git status --porcelain -- v2-apps clusters platform v2-records tests/fixtures prints nothing."
+  - at: 2026-12-05T23:30:16.066Z
+    commit: 4f1583d085af
+    text: "Operator-approved reviewer correction after done: amend scope to include renovate.json solely for its custom-manager profile path pattern; also correct docs/operations.md signing-key git add and drop profile from v2/policy/testdata/README.md's testdata brace list. No other file edits requested. tk scope 222 --add renovate.json --reason ... refused (exit 1: unknown-transition, scope needs ready/active); task is already done, so approval and this lifecycle limitation are recorded here rather than manually changing task state. Re-review follows; no commit, land, push or live actions authorized."
+  - at: 2026-12-05T23:32:22.407Z
+    commit: 4f1583d085af
+    text: "Reviewer BLOCK resolved with exactly three string replacements: renovate.json managerFilePatterns now targets /^v2/profile\\.json$/; docs/operations.md signing-key rotation stages v2/profile.json and v2-apps; v2/policy/testdata/README.md drops profile from the testdata brace list. This supersedes the earlier note claiming every current old-path reference was covered. No other source/doc file bytes were changed in this review follow-up (asserted against a pre-edit snapshot). The done task's scope command refused the approved renovate.json amendment; operator authorization and that lifecycle limitation are recorded in the preceding note. Task state remains done; re-review is next."
+  - at: 2026-12-05T23:32:31.880Z
+    commit: 4f1583d085af
+    text: "Review follow-up validation: make check exited 0 (log /tmp/task222-review-check.log: 98 codegraph tests, collector fixtures, lint, policy, 36 render entrypoints and docs with zero errors/warnings); make check-v2 exited 0 (log /tmp/task222-review-check-v2.log: gofmt, vet, all Go tests and render checks); make check-apps exited 0 (log /tmp/task222-review-check-apps.log: render comparisons and all compiled-instance policy findings empty); make v2-render && git status --porcelain -- v2-apps clusters platform v2-records tests/fixtures exited 0 (207 main-tree and 24 fixture files, zero differences/no writes; status empty); git diff --check exited 0. Also passed git diff --cached --check, explicit empty-generated-status assertion, git show HEAD:v2/testdata/profile.json | cmp - v2/profile.json, and for f in host/*.sh tests/fixtures/*.sh; do [ ! -f \"$f\" ] || bash -n \"$f\"; done. Python assertions passed: Renovate regex selects v2/profile.json and rejects the old path, the moved profile contains the app-template chart-version pair, both documentation corrections are exact, and only the three approved strings changed relative to the follow-up's starting tree. No commit, land, push, deployment or live action performed; live Renovate execution and live cluster verification were not attempted. Existing provisioning/API progress pages were left untouched as requested; the next gate is re-review."
+  - at: 2026-12-05T23:34:39.770Z
+    commit: 4f1583d085af
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M947WB9V278SCTGXS4RRTD1V/task-222","branch":"dsa/01M947WB9V278SCTGXS4RRTD1V/task-222","base":"main","onto":"4f1583d085af1b33bd34956baee2c055332a39ca","start":"4f1583d085af1b33bd34956baee2c055332a39ca","tree":"03aed9061479ae1bb3f1d9a8dd54b8bd262b2d16"}'

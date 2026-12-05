@@ -11,8 +11,9 @@ What has been verified on the live cluster, and when: current facts first, then 
   Kustomizations, each reporting `Ready=True`. `make verify-platform` exited 0, including
   `platform-nats`, `platform-image-automation`, `platform-console`, every app instance image
   current and the host heartbeat.
-- **Limits:** no live app promotion or NATS key rotation was exercised, and the new DNS Validate
-  step has not run on a GitHub runner. This entry records the supplied live evidence; no new
+- **Limits:** no live app promotion or NATS key rotation was exercised; Validate run
+  `47577183403` succeeded on `b0b2b733`, and its “Test DNS updater failure handling” step ran
+  `bash tests/host/dns-updater.sh` on a GitHub runner. This entry records the supplied live evidence; no new
   cluster read was made.
 
 ## DNS regression in Validate and one CLI per app check, offline (5 December 2026)

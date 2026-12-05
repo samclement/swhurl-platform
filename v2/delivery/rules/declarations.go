@@ -25,7 +25,7 @@ func PromoteDeclaration() operations.Declaration {
 			"a stated flag Takes does not list, the first by name (the console's flag check)",
 			"stale_review: staging selects another image than the --image a person reviewed, or production differs from the reviewed revision or absence (checked at console submit and planning)",
 			"wrong_release or wrong_application: the candidate is not staging's release, or crosses apps (SelectPromotion)",
-			"unsupported: a volume's user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)",
+			"unsupported: existing production's image repository (registry and path) or a volume's user would change (SelectPromotion), or a first production volume has no stated size (StartProduction)",
 			"invalid: invalid staging facts, an inapplicable or negative volume size, a source outside staging, or a missing, reused or invalid production broker key (StartProduction)",
 			"stale_instance: production's record changed since the working copy was read (kernel's SelectRelease)",
 			"egress: existing production declares hosts or keeps a database but has no allocation entry; run records render; continued omission is a render bug",

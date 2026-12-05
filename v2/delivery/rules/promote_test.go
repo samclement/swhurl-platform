@@ -2,6 +2,7 @@ package rules
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
 	"strings"
@@ -156,5 +157,51 @@ func TestSelectPromotionKeepsSelectionAndStaleness(t *testing.T) {
 	var refused *kernel.Error // staleness is selection's refusal, in its own vocabulary
 	if !errors.As(err, &refused) || refused.Code != kernel.StaleInstance {
 		t.Fatalf("err %v, want a stale refusal", err)
+	}
+}
+
+func TestSelectPromotionRefusesImageRepositoryChanges(t *testing.T) {
+	for _, image := range []string{"registry.example/samclement/demo-orders", "ghcr.io/samclement/other"} {
+		for _, sameDigest := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/same-digest=%t", image, sameDigest), func(t *testing.T) {
+				staging, prod, current, candidate := promoteFixture(t)
+				candidate.Artifact.Image, candidate.ReleaseID = image, ""
+				if sameDigest {
+					candidate.Artifact.Digest = current.Artifact.Digest
+				}
+				var err error
+				staging.Release, err = candidate.ID()
+				if err != nil {
+					t.Fatal(err)
+				}
+				revision, err := prod.Revision()
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, err := SelectPromotion(staging, prod, current, candidate, revision)
+				factRefusal(t, got, err, "unsupported", "artifact.image")
+				if !strings.Contains(err.Error(), "image repository") {
+					t.Fatalf("refusal does not explain the repository change: %v", err)
+				}
+			})
+		}
+	}
+}
+
+func TestSelectPromotionAllowsSourceRepositoryChanges(t *testing.T) {
+	staging, prod, current, candidate := promoteFixture(t)
+	candidate.Source.Repository, candidate.ReleaseID = "example/other-source", ""
+	var err error
+	staging.Release, err = candidate.ID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision, err := prod.Revision()
+	if err != nil {
+		t.Fatal(err)
+	}
+	selected, err := SelectPromotion(staging, prod, current, candidate, revision)
+	if err != nil || selected.Release != staging.Release {
+		t.Fatalf("same pull repository with new source repository: %+v, %v", selected, err)
 	}
 }

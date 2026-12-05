@@ -2,6 +2,25 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Image repository promotion guard offline (5 December 2026)
+
+- **Owning capability: delivery.** Ordinary promotion into existing production refuses a changed
+  pull registry or repository path with `unsupported` on `artifact.image`, even with equal digests,
+  before file writes. The release record already keeps registry and path without a tag; the app's
+  source repository is not the pull repository. First production and same-repository releases remain allowed.
+- **Structure:** promotion's production-change checks group the repository and volume-owner invariants;
+  selection still owns validation and stale revisions. No migration command or external effect was added.
+- **Evidence:** [pure promotion tests](../v2/delivery/rules/promote_test.go) cover registry/path changes
+  with equal and different digests and allow a source-repository change; [workflow tests](../v2/delivery/promote_test.go)
+  prove zero writes on refusal and successful first production from those same staged repositories.
+  The [checked promotion table](apps.md#console-promotion-what-happens-and-when), operation declaration,
+  generated [API reference](api.md#promote) and exported-value snapshot state the same contract.
+- **Verification:** `(cd v2 && go test ./delivery/... ./cmd/swhurl-v2 -count=1 -run "Promot|SelectPromotion|ProductionFacts")`
+  plus `make check-v2`, `make check-repo`, `make check-docs` and `make check` passed offline.
+  The new refusal tests failed before the rule was added.
+- **Not live-verified:** no publication, push, reconciliation, credentials or cluster changes. Changes remain
+  uncommitted for independent review; any live exercise is a separate operator-approved gate.
+
 ## A promotion adds no database volume: test-01 live (2 December 2026)
 
 - **Owning capabilities: delivery and console.** Two first-time console promotions ran and merged

@@ -46,7 +46,7 @@ func proxyOf(t *testing.T, data string) map[string]any {
 // document says what it was rendered from, and the files are the same bytes.
 func TestProxyRendersAndWrites(t *testing.T) {
 	allocation := allocationFile(t)
-	status, stdout, stderr := runProxy(t, "--allocation", allocation, "--profile", "../../testdata/profile.json")
+	status, stdout, stderr := runProxy(t, "--allocation", allocation, "--profile", "../../profile.json")
 	if status != 0 {
 		t.Fatalf("exit %d: %s", status, stderr)
 	}
@@ -78,7 +78,7 @@ func TestProxyRendersAndWrites(t *testing.T) {
 	}
 
 	destination := t.TempDir()
-	status, stdout, stderr = runProxy(t, "--allocation", allocation, "--profile", "../../testdata/profile.json", "--out", destination)
+	status, stdout, stderr = runProxy(t, "--allocation", allocation, "--profile", "../../profile.json", "--out", destination)
 	if status != 0 {
 		t.Fatalf("exit %d: %s", status, stderr)
 	}
@@ -96,7 +96,7 @@ func TestProxyRendersAndWrites(t *testing.T) {
 		}
 	}
 	// A second run changes nothing.
-	status, stdout, stderr = runProxy(t, "--allocation", allocation, "--profile", "../../testdata/profile.json", "--out", destination)
+	status, stdout, stderr = runProxy(t, "--allocation", allocation, "--profile", "../../profile.json", "--out", destination)
 	if status != 0 || !strings.Contains(stdout, "unchanged egress/configmap.json") {
 		t.Fatalf("exit %d: %s%s", status, stdout, stderr)
 	}
@@ -140,7 +140,7 @@ func TestProxyRefusals(t *testing.T) {
 			if err := os.WriteFile(path, edited, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			status, _, stderr := runProxy(t, "--allocation", path, "--profile", "../../testdata/profile.json")
+			status, _, stderr := runProxy(t, "--allocation", path, "--profile", "../../profile.json")
 			if status != tt.status || !strings.Contains(stderr, tt.want) {
 				t.Fatalf("exit %d: %s, want %d saying %q", status, stderr, tt.status, tt.want)
 			}
@@ -148,7 +148,7 @@ func TestProxyRefusals(t *testing.T) {
 	}
 	// A profile without the platform's proxy cannot render one.
 	profile := map[string]any{}
-	profileData, err := os.ReadFile("../../testdata/profile.json")
+	profileData, err := os.ReadFile("../../profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,13 +175,13 @@ func TestProxyRefusals(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	status, _, stderr = runProxy(t, "--allocation", allocation, "--profile", "../../testdata/profile.json",
+	status, _, stderr = runProxy(t, "--allocation", allocation, "--profile", "../../profile.json",
 		"--out", filepath.Join(checkout, "apps"))
 	if status != 2 || !strings.Contains(stderr, files.RefusedDestination) {
 		t.Fatalf("exit %d: %s", status, stderr)
 	}
 	// A repeated or missing flag is a usage error, not the last value winning.
-	if status, _, _ := runProxy(t, "--allocation", allocation, "--allocation", allocation, "--profile", "../../testdata/profile.json"); status != 2 {
+	if status, _, _ := runProxy(t, "--allocation", allocation, "--allocation", allocation, "--profile", "../../profile.json"); status != 2 {
 		t.Fatalf("a repeated flag: exit %d", status)
 	}
 	if status, _, _ := runProxy(t, "--allocation", allocation); status != 2 {

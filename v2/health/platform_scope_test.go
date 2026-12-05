@@ -64,7 +64,7 @@ func scopeCluster(t *testing.T) (*kubetest.Fake, PlatformAllInputs) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile, err := os.ReadFile("../testdata/profile.json")
+	profile, err := os.ReadFile("../profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}

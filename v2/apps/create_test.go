@@ -63,7 +63,7 @@ func createRepository(label string) *registrytest.Fake {
 
 func createInputs(t *testing.T) CreateInputs {
 	t.Helper()
-	profile, err := os.ReadFile("../testdata/profile.json")
+	profile, err := os.ReadFile("../profile.json")
 	if err != nil {
 		t.Fatal(err)
 	}

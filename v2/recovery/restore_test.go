@@ -20,7 +20,11 @@ import (
 // readFixture is one document the restore is given, from the kernel's own fixtures.
 func readFixture(t *testing.T, name string) []byte {
 	t.Helper()
-	data, err := os.ReadFile("../testdata/" + name)
+	path := "../testdata/" + name
+	if name == "profile.json" {
+		path = "../profile.json"
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

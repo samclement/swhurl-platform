@@ -43,7 +43,7 @@ func deploy(t *testing.T, answered *registrytest.Fake) (int, string, string, *fi
 	writer := filestest.New()
 	var out, diagnostic bytes.Buffer
 	status := runWithRegistry([]string{"app", "deploy", "--instance", "../../testdata/staging.json", "--current-release",
-		"../../testdata/r42.json", "--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json",
+		"../../testdata/r42.json", "--app", "../../testdata/app.json", "--profile", "../../profile.json",
 		"--expect", string(revision), "--out", t.TempDir()}, &out, &diagnostic, os.ReadFile, writer,
 		func(string) (registry.Reader, error) { return answered, nil })
 	return status, out.String(), diagnostic.String(), writer
@@ -178,7 +178,7 @@ func TestDeployCommandRegistryBuildFailure(t *testing.T) {
 	}
 	var out, diagnostic bytes.Buffer
 	status := runWithRegistry([]string{"app", "deploy", "--instance", "../../testdata/staging.json", "--current-release",
-		"../../testdata/r42.json", "--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json",
+		"../../testdata/r42.json", "--app", "../../testdata/app.json", "--profile", "../../profile.json",
 		"--expect", string(revision), "--out", t.TempDir()}, &out, &diagnostic, os.ReadFile, filestest.New(),
 		func(string) (registry.Reader, error) {
 			return nil, &registry.Error{Code: registry.RefusedRequest, Subject: "image", Reason: "invalid_format"}
@@ -349,7 +349,7 @@ func TestDeployDiscoveryStaleRevisionWritesNothing(t *testing.T) {
 	var out, diagnostic bytes.Buffer
 	status := runWithRegistry([]string{"app", "deploy", "--instance", "../../testdata/staging.json",
 		"--current-release", "../../testdata/r42.json", "--app", "../../testdata/app.json",
-		"--profile", "../../testdata/profile.json", "--expect", "inst-sha256:" + strings.Repeat("0", 64),
+		"--profile", "../../profile.json", "--expect", "inst-sha256:" + strings.Repeat("0", 64),
 		"--out", t.TempDir()}, &out, &diagnostic, os.ReadFile, writer,
 		func(string) (registry.Reader, error) { return images, nil })
 	if status != 2 || out.Len() != 0 || writer.Writes != 0 || !strings.Contains(diagnostic.String(), "stale_instance") {

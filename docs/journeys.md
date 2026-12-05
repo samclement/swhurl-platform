@@ -272,7 +272,7 @@ flowchart TB
     inst["APP/ENV/instance.json"]
     teams["teams.json"]
   end
-  profile["v2/testdata/profile.json<br/>platform profile"]
+  profile["v2/profile.json<br/>platform profile"]
   decl -- "image declaration label" --> rel
   docs -- "copied byte for byte" --> offers["APP/ENV/offers/"]
   render{{"swhurl-v2 records render"}}
@@ -324,7 +324,7 @@ Only v2 writes them, and Flux never applies one: Flux applies what they render. 
 | `v2-records/APP/ENV/events.sops.yaml` | The NATS seed (encrypted); its public half is `instance.json`'s `events.key` | `create`, `mint` |
 | `v2-records/teams.json` | Teams, descriptions, one channel each | `swhurl-v2 team` |
 | `v2-records/calls.json` | Resolved call pairs and subscriptions, plus waiting and refused ones | `records render` (derived) |
-| `v2/testdata/profile.json` | Platform facts: signing keys, chart, routing and DNS, telemetry endpoint, NATS, egress, quota, backup location | by hand (reviewed) |
+| `v2/profile.json` | Platform facts: signing keys, chart, routing and DNS, telemetry endpoint, NATS, egress, quota, backup location | by hand (reviewed) |
 | `platform/egress/allocation.json` | Each instance's proxy port and granted hosts | `records render` |
 
 Two identifiers guard concurrent writers. A **release ID** is the content hash of a release. An **instance revision** (`swhurl-v2 instance id`) is what `--expect` names, so `promote` and `app deploy --release` refuse a record that moved since it was reviewed.

@@ -206,7 +206,7 @@ live-test-team-scenario:
 	@$(V2_BUILD); \
 	if [ "$(DRY_RUN)" = true ]; then "$$work/swhurl-v2" team-scenario --dry-run; exit; fi; \
 	umask 077; kubectl config view --raw -o json > "$$work/kubeconfig.json"; \
-	"$$work/swhurl-v2" team-scenario --env "$${ENV:-staging}" --records v2-records --profile v2/testdata/profile.json \
+	"$$work/swhurl-v2" team-scenario --env "$${ENV:-staging}" --records v2-records --profile v2/profile.json \
 		--calls v2-records/calls.json --egress platform/egress/allocation.json --kubeconfig "$$work/kubeconfig.json"
 
 # Every tracked SOPS Secret decrypted in memory (swhurl-v2 check-secrets): placeholders, empty values, probable double
@@ -264,9 +264,9 @@ v2-render:
 	@$(V2_BUILD); \
 	for tree in .:v2-records tests/fixtures/app-template:tests/fixtures/app-template/records; do \
 		out=$${tree%%:*}; records=$${tree#*:}; \
-		if "$$work/swhurl-v2" records render --records "$$records" --profile v2/testdata/profile.json --out "$$out" --check >/dev/null; then \
+		if "$$work/swhurl-v2" records render --records "$$records" --profile v2/profile.json --out "$$out" --check >/dev/null; then \
 			echo "$$out: the tree is what the records render; nothing written"; \
-		else "$$work/swhurl-v2" records render --records "$$records" --profile v2/testdata/profile.json --out "$$out" --revision "$$(git rev-parse HEAD)"; fi; \
+		else "$$work/swhurl-v2" records render --records "$$records" --profile v2/profile.json --out "$$out" --revision "$$(git rev-parse HEAD)"; fi; \
 	done
 
 # Bring every v2-owned staging instance to the newest image its repository publishes, with v2's own records and
@@ -274,7 +274,7 @@ v2-render:
 # run if any refused or failed. Needs Go 1.26.0 and read-only access to the public registry.
 .PHONY: v2-deploy
 v2-deploy:
-	@$(V2_BUILD); 	"$$work/swhurl-v2" app deploy --records v2-records --profile v2/testdata/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json --out .
+	@$(V2_BUILD); 	"$$work/swhurl-v2" app deploy --records v2-records --profile v2/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json --out .
 
 # Preview one notification pass against the caller's cluster, never posting or saving state. The JSON
 # kubeconfig is private and removed with the build directory. No notification topic or token is needed.
@@ -284,7 +284,7 @@ notifications-check:
 	@$(V2_BUILD); \
 	umask 077; kubectl config view --raw -o json > "$$work/kubeconfig.json"; \
 	if [ -z "$${CONSOLE_URL:-}" ]; then \
-		base=$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/testdata/profile.json); \
+		base=$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/profile.json); \
 		CONSOLE_URL="https://console.$$base"; \
 	fi; \
 	export CONSOLE_URL; \
@@ -350,7 +350,7 @@ app-status:
 	@: "$${APP:?usage: make app-status APP=<app> ENV=<env>}" "$${ENV:?usage: make app-status APP=<app> ENV=<env>}"; \
 	$(V2_BUILD); \
 	umask 077; kubectl config view --raw -o json > "$$work/kubeconfig.json"; \
-	"$$work/swhurl-v2" status --records v2-records --app "$$APP" --env "$$ENV" --profile v2/testdata/profile.json \
+	"$$work/swhurl-v2" status --records v2-records --app "$$APP" --env "$$ENV" --profile v2/profile.json \
 		--calls v2-records/calls.json --egress platform/egress/allocation.json --revision "$$(git rev-parse HEAD)" \
 		--kubeconfig "$$work/kubeconfig.json"
 
@@ -371,7 +371,7 @@ restore-sqlite:
 	umask 077; kubectl config view --raw -o json > "$$work/kubeconfig.json"; \
 	if [ -z "$${AWS_ACCESS_KEY_ID:-}" ]; then credentials=$$(aws configure export-credentials --format env); eval "$$credentials"; fi; \
 	"$$work/swhurl-v2" restore --instance "v2-records/$$APP/$$ENV/instance.json" --release "v2-records/$$APP/$$ENV/release.json" \
-		--profile v2/testdata/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json \
+		--profile v2/profile.json --calls v2-records/calls.json --egress platform/egress/allocation.json \
 		--revision "$$(git rev-parse HEAD)" --kubeconfig "$$work/kubeconfig.json" \
 		$${FROM:+--from "$$FROM"} $${MAX_AGE:+--max-age "$$MAX_AGE"} "$${perform[@]}"
 
@@ -385,7 +385,7 @@ app-repo:
 	@: "$${NAME:?usage: make app-repo NAME=<app> TYPE=<type> TEAM=<team>}" "$${TYPE:?usage: make app-repo NAME=<app> TYPE=<type> TEAM=<team>}" "$${TEAM:?usage: make app-repo NAME=<app> TYPE=<type> TEAM=<team>}"; \
 	$(V2_BUILD); \
 	identity="$${REQUESTED_BY:-$$(git config user.name) <$$(git config user.email)>}"; \
-	host="flux-webhook.$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/testdata/profile.json)"; \
+	host="flux-webhook.$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/profile.json)"; \
 	"$$work/swhurl-v2" app-repo --app "$$NAME" --type "$$TYPE" --team "$$TEAM" --requested-by "$$identity" \
 		--hook-host "$$host" $${STACK:+--stack "$$STACK"} $${DESCRIPTION:+--description "$$DESCRIPTION"} \
 		$${OWNER:+--owner "$$OWNER"} $(if $(filter true,$(RESUME)),--resume) $(if $(filter true,$(DRY_RUN)),--dry-run)
@@ -406,13 +406,13 @@ app-hooks:
 	[ -n "$$IMAGE_WEBHOOK_TOKEN" ] || { echo "[ERROR] app-hooks: cannot read the image webhook token from $(APP_HOOKS_TOKEN) (age key at $$key?)" >&2; exit 1; }; \
 	export -n GH_TOKEN IMAGE_WEBHOOK_TOKEN; \
 	$(V2_BUILD); \
-	host="flux-webhook.$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/testdata/profile.json)"; \
+	host="flux-webhook.$$(jq -er '.routing.baseDomain | strings | select(length > 0)' v2/profile.json)"; \
 	GH_TOKEN="$$GH_TOKEN" IMAGE_WEBHOOK_TOKEN="$$IMAGE_WEBHOOK_TOKEN" "$$work/swhurl-v2" app-hooks --records v2-records --owner samclement --hook-host "$$host" $(if $(filter true,$(DRY_RUN)),--dry-run)
 
 # The team registry, v2-records/teams.json, and the notification files v2 renders from it (swhurl-v2 team). Each
 # recipe edits files only: commit and push them. team-channel reads the address without showing it on a terminal,
 # else one line of standard input, and hands it to v2 on standard input, never as an argument. Needs Go 1.26.0.
-V2_TEAM = "$$work/swhurl-v2" team --records v2-records --profile v2/testdata/profile.json --out . --team "$$NAME"
+V2_TEAM = "$$work/swhurl-v2" team --records v2-records --profile v2/profile.json --out . --team "$$NAME"
 .PHONY: team-add team-edit team-remove team-channel
 team-add:
 	@: "$${NAME:?usage: make team-add NAME=<team> [DESCRIPTION=\"what it owns\"]}"; \

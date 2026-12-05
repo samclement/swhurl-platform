@@ -44,7 +44,7 @@ func TestCreateReviewEffects(t *testing.T) {
 				t.Fatalf("lost identity/base: %+v", published)
 			}
 			// Record mode still writes records only; its explicit next render matches review's typed render step.
-			status, out, diagnostic, writer, _ := createCommand(t, append(append([]string{}, inputs...), "--profile", "../../testdata/profile.json"))
+			status, out, diagnostic, writer, _ := createCommand(t, append(append([]string{}, inputs...), "--profile", "../../profile.json"))
 			if status != 0 {
 				t.Fatalf("record exited %d: %s", status, diagnostic)
 			}
@@ -65,7 +65,7 @@ func TestCreateReviewEffects(t *testing.T) {
 				writeParityFile(t, filepath.Join(dir, record), body)
 			}
 			var stdout, stderr bytes.Buffer
-			args := []string{"records", "render", "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/testdata/profile.json"), "--out", dir, "--revision", changeRevision}
+			args := []string{"records", "render", "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/profile.json"), "--out", dir, "--revision", changeRevision}
 			if status := run(args, &stdout, &stderr, os.ReadFile, files.Disk{}); status != 0 {
 				t.Fatalf("record render exited %d: %s", status, stderr.String())
 			}

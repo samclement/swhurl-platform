@@ -2,7 +2,7 @@
 
 Status: proposed
 Gate: phase 0, the issuer decision brief
-Uncommitted: none
+Uncommitted: `docs/workload-identity-status.md`
 
 **The goal: every workload has one identity, and every channel checks it.** Today a workload proves who it is in a
 different way on each channel: an audience-bound Kubernetes token on a call, its own NATS key on events, the proxy port
@@ -50,7 +50,7 @@ instance uses the new one, and only then is the old one removed. Each phase is c
 
 **P1. The identity in the model, offline.** A pure kernel function derives an instance's SPIFFE ID from its app,
 environment and the trust domain in the profile, and [GLOSSARY](../GLOSSARY.md) defines it. Nothing is rendered yet.
-Start at `v2/kernel/identity.go` and `v2/testdata/profile.json`.
+Start at `v2/kernel/identity.go` and `v2/profile.json`.
 
 **P2. A trust domain on the cluster.** With D1's recommendation:
 - a cert-manager CA issuer;

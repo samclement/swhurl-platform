@@ -19,7 +19,11 @@ import (
 
 func fixture(t *testing.T, name string) []byte {
 	t.Helper()
-	b, err := os.ReadFile("../../testdata/" + name)
+	path := "../../testdata/" + name
+	if name == "profile.json" {
+		path = "../../profile.json"
+	}
+	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -505,7 +509,7 @@ func TestCompileOutAdapterOutcomes(t *testing.T) {
 // silently publishes nothing. The documents themselves reach the compiled folder through the same flag.
 func TestCompileReadsTheOffersFolderItIsGiven(t *testing.T) {
 	args := []string{"records", "compile", "--instance", "../../testdata/staging.json", "--release", "../../testdata/r42.json",
-		"--app", "../../testdata/app.json", "--profile", "../../testdata/profile.json", "--out", t.TempDir()}
+		"--app", "../../testdata/app.json", "--profile", "../../profile.json", "--out", t.TempDir()}
 	var out, diagnostic bytes.Buffer
 	absent := append(slices.Clone(args), "--offers", filepath.Join(t.TempDir(), "absent"))
 	if status := run(absent, &out, &diagnostic, os.ReadFile, files.New()); status != 1 ||

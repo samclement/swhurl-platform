@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: One operator-approved live promotion; T6 is offline-complete only
-Uncommitted: `v2/cmd/swhurl-v2/console.go`, `v2/cmd/swhurl-v2/console_jobs_test.go`
+Uncommitted: `v2/`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -59,7 +59,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 | Every instance v2-owned | done | [record](current-state.md#the-ownership-milestone-every-instance-is-v2s-3-november-2026) |
 | Cutover: one writer | done | [record](current-state.md#the-production-cutover-four-instances-31-october-2026) |
 | Checks read v2's tree | done | [record](current-state.md#the-checks-read-v2s-tree-31-october-2026) |
-| One render from the records | done | [record](current-state.md#the-derived-tree-comes-from-v2s-own-records-31-october-2026) |
+| One render from the records; the live platform profile is `v2/profile.json`, outside testdata, with unchanged bytes and generated output | done | [profile move, offline 5 December 2026](current-state.md#live-platform-profile-moved-out-of-testdata-offline-5-december-2026) |
 | One render is the only producer of the platform files; the snapshot export and migration tools are retired | done | [record](current-state.md#the-snapshot-export-leaves-python-and-v2s-migration-tools-are-retired-8-november-2026) |
 | Egress and the proxy | done | [record](current-state.md#the-egress-cutover-v2-renders-the-proxy-and-grants-are-enforced-26-october-2026) |
 | Always-on instance surface | done | [record](current-state.md#the-always-on-instance-surface-is-live-29-october-2026) |

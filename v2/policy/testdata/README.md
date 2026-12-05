@@ -2,7 +2,7 @@
 
 `chart-prod.json` pairs complete compiler-owned source documents with complete, unmodified app-template
 5.3.0 Helm output and the profile's policy constraints. It is synthetic: production `demo-orders` from
-`v2/testdata/{app,prod,r41,profile}.json`, with SQLite (1 GiB), signed-in exposure, a `created` publication,
+`v2/testdata/{app,prod,r41}.json`, with SQLite (1 GiB), signed-in exposure, a `created` publication,
 a resolved call to `billing:8080`, caller `reader`, and resolved `billing.paid` subscription. The public
 broker key is the profile's fixture key. Backup credential fields are compiler substitution references;
 no real seed, credential or Secret value is used.

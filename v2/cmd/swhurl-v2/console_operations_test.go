@@ -31,7 +31,7 @@ func TestConsoleOperationsRoutesStartTheirJobs(t *testing.T) {
 		{"/team-channel/remove", "name=payments", "channel remove", "team:payments"},
 	}
 	files := map[string]string{}
-	for _, path := range []string{"v2/testdata/profile.json", "v2-records/calls.json", "v2-records/teams.json", "platform/egress/allocation.json", "v2/contract/stacks.json"} {
+	for _, path := range []string{"v2/profile.json", "v2-records/calls.json", "v2-records/teams.json", "platform/egress/allocation.json", "v2/contract/stacks.json"} {
 		files[path] = repositoryFile(t, path)
 	}
 	for _, app := range []string{"demo-orders", "demo-notifier"} {

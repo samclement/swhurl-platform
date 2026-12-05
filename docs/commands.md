@@ -21,7 +21,7 @@ Every `make` target, grouped by task. Each is stated once, in a `##` line at the
 
 The `notifications-check` recipe exports the caller's kubeconfig (`KUBECONFIG` or kubectl's default) as JSON into
 a private temporary file, removed on success or failure. Kubeconfig export or profile lookup failure stops before
-Go runs. Console links default to `https://console.<routing.baseDomain>` from `v2/testdata/profile.json`; set
+Go runs. Console links default to `https://console.<routing.baseDomain>` from `v2/profile.json`; set
 `CONSOLE_URL` to override without reading the profile. No notification topic or token is needed. The target always
 passes `--dry-run`, regardless of `DRY_RUN` or `ARGS`. For the scheduled command and direct Go invocation's delivery
 credentials and effects, see [current notification behavior](services.md#current-notification-behavior).

@@ -15,7 +15,11 @@ import (
 func TestFirstProductionPreviewKeepsCalleeAuth(t *testing.T) {
 	fixture := func(name string) []byte {
 		t.Helper()
-		body, err := os.ReadFile(filepath.Join("..", "testdata", name))
+		path := filepath.Join("..", "testdata", name)
+		if name == "profile.json" {
+			path = filepath.Join("..", "profile.json")
+		}
+		body, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}

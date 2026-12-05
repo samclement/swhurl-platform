@@ -21,7 +21,7 @@ func runTeamScenario(t *testing.T, executor *kubetest.Executor, args ...string) 
 }
 
 // The repository's own records: the demo's staging apps form the chain the scenario follows.
-var repositoryRecords = []string{"--records", "../../../v2-records", "--profile", "../../testdata/profile.json",
+var repositoryRecords = []string{"--records", "../../../v2-records", "--profile", "../../profile.json",
 	"--calls", "../../../v2-records/calls.json", "--egress", "../../../platform/egress/allocation.json", "--kubeconfig", "unread.json"}
 
 func TestTeamScenarioDryRunPrintsThePlanAndReadsNothing(t *testing.T) {

@@ -55,7 +55,7 @@ func createCommandLabel(t *testing.T, label string, arguments []string) (int, st
 
 func createArguments(extra ...string) []string {
 	return append([]string{"--app", "example", "--team", "demo", "--image", createRepo + ":" + createTag,
-		"--profile", "../../testdata/profile.json"}, extra...)
+		"--profile", "../../profile.json"}, extra...)
 }
 
 func TestCreateCommandWritesTheRecords(t *testing.T) {
@@ -117,9 +117,9 @@ func TestCreateCommandRefusals(t *testing.T) {
 		reason    string
 	}{
 		{"no team", "", []string{"--app", "example", "--image", createRepo + ":" + createTag, "--profile",
-			"../../testdata/profile.json"}, 2, "usage"},
+			"../../profile.json"}, 2, "usage"},
 		{"a tag the platform does not publish", "", []string{"--app", "example", "--team", "demo", "--image",
-			createRepo + ":latest", "--profile", "../../testdata/profile.json"}, 2, "artifact.image"},
+			createRepo + ":latest", "--profile", "../../profile.json"}, 2, "artifact.image"},
 		{"an image at label version 1", strings.Replace(createLabel, `"schemaVersion":2`, `"schemaVersion":1`, 1),
 			createArguments(), 2, "schemaVersion"},
 		{"a database with no volume", strings.Replace(createLabel, `,"databaseSizeMiB":1024`, ``, 1),

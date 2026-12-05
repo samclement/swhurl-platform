@@ -102,7 +102,7 @@ func TestDeployReviewEffects(t *testing.T) {
 				t.Fatal(err)
 			}
 			var stdout, stderr bytes.Buffer
-			recordArgs := []string{"app", "deploy", "--instance", filepath.Join(dir, "v2-records/demo-orders/staging/instance.json"), "--current-release", filepath.Join(dir, "v2-records/demo-orders/staging/release.json"), "--app", filepath.Join(dir, "v2-records/demo-orders/app.json"), "--profile", filepath.Join(dir, "v2/testdata/profile.json"), "--calls", filepath.Join(dir, "v2-records/calls.json"), "--egress", filepath.Join(dir, "platform/egress/allocation.json"), "--expect", string(revision), "--out", dir}
+			recordArgs := []string{"app", "deploy", "--instance", filepath.Join(dir, "v2-records/demo-orders/staging/instance.json"), "--current-release", filepath.Join(dir, "v2-records/demo-orders/staging/release.json"), "--app", filepath.Join(dir, "v2-records/demo-orders/app.json"), "--profile", filepath.Join(dir, "v2/profile.json"), "--calls", filepath.Join(dir, "v2-records/calls.json"), "--egress", filepath.Join(dir, "platform/egress/allocation.json"), "--expect", string(revision), "--out", dir}
 			if code := runWithRegistry(recordArgs, &stdout, &stderr, os.ReadFile, files.Disk{}, func(string) (registry.Reader, error) { return deployReviewImages(), nil }); code != 0 {
 				t.Fatalf("record: %d %s", code, stderr.String())
 			}

@@ -13,7 +13,11 @@ const revision = "0123456789abcdef0123456789abcdef01234567"
 func input(t *testing.T, calls, egress []byte) provisioningrules.Inputs {
 	t.Helper()
 	read := func(name string) []byte {
-		data, err := os.ReadFile("../testdata/" + name)
+		path := "../testdata/" + name
+		if name == "profile.json" {
+			path = "../profile.json"
+		}
+		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}

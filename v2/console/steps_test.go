@@ -21,56 +21,56 @@ func TestStepsQuoteTheirLines(t *testing.T) {
 	}{
 		{CreateStep{App: "web", Team: "demo", Image: "ghcr.io/o/web:1-abc"}, Create,
 			"swhurl-v2 create --records v2-records --app web --team demo --image ghcr.io/o/web:1-abc" +
-				" --profile v2/testdata/profile.json --out ."},
+				" --profile v2/profile.json --out ."},
 		{CreateStep{App: "web", Team: "demo", Image: "ghcr.io/o/web:1-abc", Exposure: "public-web"}, Create,
 			"swhurl-v2 create --records v2-records --app web --team demo --image ghcr.io/o/web:1-abc" +
-				" --profile v2/testdata/profile.json --out . --exposure public-web"},
+				" --profile v2/profile.json --out . --exposure public-web"},
 		{TeamStep{kernel.TeamChange{Action: kernel.AddTeam, Team: "payments", Description: "Orders"}}, Team,
 			"swhurl-v2 team --records v2-records --team payments --action add --description=Orders" +
-				" --profile v2/testdata/profile.json --out ."},
+				" --profile v2/profile.json --out ."},
 		{TeamStep{kernel.TeamChange{Action: kernel.RenameTeam, Team: "payments", Rename: "billing"}}, Team,
 			"swhurl-v2 team --records v2-records --team payments --action rename --rename=billing" +
-				" --profile v2/testdata/profile.json --out ."},
+				" --profile v2/profile.json --out ."},
 		{TeamStep{kernel.TeamChange{Action: kernel.GiveChannel, Team: "payments", Transport: "ntfy"}}, Team,
 			"swhurl-v2 team --records v2-records --team payments --action channel --transport=ntfy" +
-				" --profile v2/testdata/profile.json --out ."},
+				" --profile v2/profile.json --out ."},
 		{TeamStep{kernel.TeamChange{Action: kernel.RemoveTeam, Team: "payments"}}, Team,
-			"swhurl-v2 team --records v2-records --team payments --action remove --profile v2/testdata/profile.json" +
+			"swhurl-v2 team --records v2-records --team payments --action remove --profile v2/profile.json" +
 				" --out ."},
 		{SettingStep{App: "web", Env: "staging", Setting: apps.Replicas(3), Value: "3"}, Configure,
 			"swhurl-v2 app scale --records v2-records --app web --env=staging --replicas 3" +
-				" --profile v2/testdata/profile.json --out . --calls v2-records/calls.json" +
+				" --profile v2/profile.json --out . --calls v2-records/calls.json" +
 				" --egress platform/egress/allocation.json"},
 		{SettingStep{App: "web", Env: "staging", Setting: apps.Memory(256), Value: "256"}, Configure,
 			"swhurl-v2 app memory --records v2-records --app web --env=staging --limit 256" +
-				" --profile v2/testdata/profile.json --out . --calls v2-records/calls.json" +
+				" --profile v2/profile.json --out . --calls v2-records/calls.json" +
 				" --egress platform/egress/allocation.json"},
 		{SettingStep{App: "web", Env: "prod", Setting: apps.Exposure("authenticated-web"), Value: "authenticated-web"},
 			Configure, "swhurl-v2 app expose --records v2-records --app web --env=prod --exposure authenticated-web" +
-				" --profile v2/testdata/profile.json --out . --calls v2-records/calls.json" +
+				" --profile v2/profile.json --out . --calls v2-records/calls.json" +
 				" --egress platform/egress/allocation.json"},
 		{SettingStep{App: "web", Setting: apps.Setting{Name: "team", Team: "payments"}, Value: "payments"}, Configure,
-			"swhurl-v2 app move --records v2-records --app web --team payments --profile v2/testdata/profile.json" +
+			"swhurl-v2 app move --records v2-records --app web --team payments --profile v2/profile.json" +
 				" --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{CallsStep{App: "web", Env: "staging", Add: []string{"orders"}, Drop: []string{"billing"}}, Connect,
 			"swhurl-v2 app disconnect --records v2-records --app web --env=staging --call billing --profile " +
-				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json" +
+				"v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json" +
 				" && swhurl-v2 app connect --records v2-records --app web --env=staging --call orders --profile " +
-				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
+				"v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{SubscriptionsStep{App: "web", Env: "staging", Add: []string{"orders.shipped"}}, Subscribe,
 			"swhurl-v2 app subscribe --records v2-records --app web --env=staging --event orders.shipped --profile " +
-				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
+				"v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{AllowsStep{App: "web", Env: "staging", Drop: []string{"team:ops"}}, Allow,
 			"swhurl-v2 app disallow --records v2-records --app web --env=staging --name team:ops --profile " +
-				"v2/testdata/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
+				"v2/profile.json --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{RemoveStep{App: "web", Env: "staging"}, Remove,
-			"swhurl-v2 remove --records v2-records --app web --env=staging --profile v2/testdata/profile.json" +
+			"swhurl-v2 remove --records v2-records --app web --env=staging --profile v2/profile.json" +
 				" --calls v2-records/calls.json --out ."},
 		{PromoteStep{App: "web", Env: "prod", Expected: "abc"}, Promote,
-			"swhurl-v2 promote --records v2-records --app web --env=prod --profile v2/testdata/profile.json" +
+			"swhurl-v2 promote --records v2-records --app web --env=prod --profile v2/profile.json" +
 				" --expect=abc --out . --calls v2-records/calls.json --egress platform/egress/allocation.json"},
 		{RenderStep{}, Render,
-			"swhurl-v2 records render --records v2-records --profile v2/testdata/profile.json --out . --revision @base"},
+			"swhurl-v2 records render --records v2-records --profile v2/profile.json --out . --revision @base"},
 	} {
 		if got := test.step.Operation(); got != test.operation {
 			t.Errorf("%+v runs %s, want %s", test.step, got, test.operation)
@@ -84,7 +84,7 @@ func TestStepsQuoteTheirLines(t *testing.T) {
 // A working copy keeps its records and documents where the quoted lines name them.
 func TestWorkingCopy(t *testing.T) {
 	want := files.Checkout{Root: "/w", Records: filepath.FromSlash("/w/v2-records"),
-		Profile: filepath.FromSlash("/w/v2/testdata/profile.json"), Calls: filepath.FromSlash("/w/v2-records/calls.json"),
+		Profile: filepath.FromSlash("/w/v2/profile.json"), Calls: filepath.FromSlash("/w/v2-records/calls.json"),
 		Egress: filepath.FromSlash("/w/platform/egress/allocation.json")}
 	if got := WorkingCopy("/w"); got != want {
 		t.Errorf("the working copy is %+v", got)

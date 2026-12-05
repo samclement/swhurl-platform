@@ -48,7 +48,7 @@ func recordsDeploy(t *testing.T, root string, extra []string,
 	t.Helper()
 	writer := filestest.New()
 	var stdout, diagnostic bytes.Buffer
-	args := append([]string{"app", "deploy", "--records", root, "--profile", "../../testdata/profile.json",
+	args := append([]string{"app", "deploy", "--records", root, "--profile", "../../profile.json",
 		"--out", t.TempDir()}, extra...)
 	status := runWithRegistry(args, &stdout, &diagnostic, os.ReadFile, writer, images)
 	var document deployRecordsDocument
@@ -179,7 +179,7 @@ func TestDeployRecordsRefusesAHalfReadTreeAndDeliversNothing(t *testing.T) {
 	}
 	writer := filestest.New()
 	var stdout, diagnostic bytes.Buffer
-	status := runWithRegistry([]string{"app", "deploy", "--records", half, "--profile", "../../testdata/profile.json",
+	status := runWithRegistry([]string{"app", "deploy", "--records", half, "--profile", "../../profile.json",
 		"--out", t.TempDir()}, &stdout, &diagnostic, os.ReadFile, writer,
 		answering(registrytest.Scenario{Tags: []string{nextTag}}))
 	if status != 2 || !strings.Contains(diagnostic.String(), "demo-orders/staging has no release.json") {

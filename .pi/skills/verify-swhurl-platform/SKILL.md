@@ -71,7 +71,7 @@ sha256sum "$BIN" > "$EVIDENCE/binary.sha256"
 unset GITHUB_TOKEN APP_REPOS_TOKEN IMAGE_WEBHOOK_TOKEN NATS_SEED NATS_URL OTEL_EXPORTER_OTLP_ENDPOINT
 export KUBECONFIG="$SCRATCH/no-kubeconfig"
 RECORDS="$SCRATCH/v2-records"
-PROFILE="$SCRATCH/v2/testdata/profile.json"
+PROFILE="$SCRATCH/v2/profile.json"
 # Capture each real command separately, including failures. Never use shell xtrace with credentials.
 drive() {
   local label=$1 code=0

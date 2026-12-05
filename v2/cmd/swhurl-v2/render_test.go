@@ -99,7 +99,7 @@ func renderRun(t *testing.T, writer files.Writer, args ...string) (int, renderDo
 
 // renderArgs is a render of a records tree into its checkout.
 func renderArgs(out, records string, extra ...string) []string {
-	return append([]string{"--records", records, "--profile", "../../testdata/profile.json", "--out", out}, extra...)
+	return append([]string{"--records", records, "--profile", "../../profile.json", "--out", out}, extra...)
 }
 
 // treeContents is every file under a folder and its bytes, so a test can say a run changed nothing.

@@ -631,6 +631,10 @@ Console jobs carry the resolved operation. T6 is offline-complete; live promotio
 
 ### T6.9 Console route/job baseline
 
+Console archive reads, previews and emitted commands use the live platform profile at
+`v2/profile.json`. The CLI keeps an explicit `--profile` argument with no new default
+([profile move evidence](current-state.md#live-platform-profile-moved-out-of-testdata-offline-5-december-2026)).
+
 The console CLI requires exactly one cluster credential (`--kubeconfig` or `--in-cluster`),
 including with `--dev`. It persists jobs and supports configured mutations; only a server
 constructed without a cluster data port runs no jobs ([comment correction evidence](current-state.md#console-credential-and-job-comments-corrected-offline-5-december-2026)).

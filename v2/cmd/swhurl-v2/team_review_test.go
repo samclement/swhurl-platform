@@ -45,7 +45,7 @@ func TestTeamReviewEffects(t *testing.T) {
 				writeParityFile(t, filepath.Join(dir, path), []byte(body))
 			}
 			var stdout, stderr bytes.Buffer
-			recordArgs := append(append([]string{}, args...), "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/testdata/profile.json"), "--out", dir)
+			recordArgs := append(append([]string{}, args...), "--records", filepath.Join(dir, "v2-records"), "--profile", filepath.Join(dir, "v2/profile.json"), "--out", dir)
 			c := cli{readFile: os.ReadFile, writer: files.Disk{}, encrypter: sopstest.New(), stdin: strings.NewReader(teamAddress + "\n")}
 			if status := runWith(recordArgs, &stdout, &stderr, c); status != 0 {
 				t.Fatalf("record: %s", &stderr)

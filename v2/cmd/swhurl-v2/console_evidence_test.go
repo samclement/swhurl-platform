@@ -29,7 +29,7 @@ func webProdFiles() map[string]string {
 		"v2-records/web/prod/instance.json":           `{"replicas":1,"release":"r1"}`,
 		"v2-records/web/prod/release.json":            `{"artifact":{"digest":"sha256:x"}}`,
 		"v2-apps/instances/web/prod/helmrelease.json": `{"spec":{"values":{"controllers":{"main":{"containers":{"main":{"image":{"digest":"sha256:x"}}}}}}}}`,
-		"v2/testdata/profile.json":                    `{"kind":"profile"}`,
+		"v2/profile.json":                             `{"kind":"profile"}`,
 	}
 }
 

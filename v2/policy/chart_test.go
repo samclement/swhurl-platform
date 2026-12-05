@@ -33,7 +33,7 @@ func TestFullFeatureFixtureMatchesRealPinnedChart(t *testing.T) {
 	var profile struct {
 		Chart struct{ Name, Version string }
 	}
-	if raw, err := os.ReadFile("../testdata/profile.json"); err != nil || json.Unmarshal(raw, &profile) != nil {
+	if raw, err := os.ReadFile("../profile.json"); err != nil || json.Unmarshal(raw, &profile) != nil {
 		t.Fatal("the platform profile names no chart")
 	}
 	chart := filepath.Join(cache, "swhurl-platform/charts", profile.Chart.Name+"-"+profile.Chart.Version)

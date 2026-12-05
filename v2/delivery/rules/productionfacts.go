@@ -31,7 +31,7 @@ var ProductionFacts = []ProductionFact{
 	{"release", "application", "same app", "same app"},
 	{"release", "source.repository", "replaced", "replaced"},
 	{"release", "source.commit", "replaced", "replaced"},
-	{"release", "artifact.image", "replaced", "replaced"},
+	{"release", "artifact.image", "replaced", "same repository"},
 	{"release", "artifact.digest", "replaced", "replaced"},
 	{"release", "artifact.mediaType", "replaced", "replaced"},
 	{"release", "artifact.platform", "replaced", "replaced"},

@@ -216,6 +216,13 @@ func TestProductionFactsReleaseBehavior(t *testing.T) {
 				t.Fatal(err)
 			}
 			selected, err := SelectPromotion(staging, prod, current, candidate, revision)
+			if row.Field == "artifact.image" {
+				factRefusal(t, selected, err, "unsupported", "artifact.image")
+				if row.Existing != "same repository" {
+					t.Fatalf("%q does not state the observed repository refusal", row.Existing)
+				}
+				return
+			}
 			if err != nil || selected.Release != id || selected.Release == current.ReleaseID {
 				t.Fatalf("existing does not select the staged release: %+v, %v", selected, err)
 			}

@@ -13,6 +13,7 @@ import (
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/files/filestest"
 	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
+	"github.com/samclement/swhurl-platform/v2/delivery/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
@@ -594,5 +595,55 @@ func TestPromoteExistingDatabaseNeedsAnAllocationEvenForANoOp(t *testing.T) {
 	result, err := Promote(inputs, t.TempDir(), writer)
 	if err != nil || result.Changed || writer.Writes != 0 {
 		t.Fatalf("allocated database no-op: %v changed=%v writes=%d", err, result.Changed, writer.Writes)
+	}
+}
+
+func TestPromoteRefusesImageRepositoryChangesBeforeWrites(t *testing.T) {
+	for _, image := range []string{"registry.example/samclement/demo-orders", "ghcr.io/samclement/other"} {
+		for _, sameDigest := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/same-digest=%t", image, sameDigest), func(t *testing.T) {
+				inputs := promoteInputs(t)
+				candidate, err := kernel.DecodeRelease(inputs.StagingRelease)
+				if err != nil {
+					t.Fatal(err)
+				}
+				current, err := kernel.DecodeRelease(inputs.Release)
+				if err != nil {
+					t.Fatal(err)
+				}
+				candidate.Artifact.Image, candidate.ReleaseID = image, ""
+				if sameDigest {
+					candidate.Artifact.Digest = current.Artifact.Digest
+				}
+				if inputs.StagingRelease, err = kernel.EncodeRelease(candidate); err != nil {
+					t.Fatal(err)
+				}
+				staging, err := kernel.DecodeInstance(inputs.StagingInstance)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if staging.Release, err = candidate.ID(); err != nil {
+					t.Fatal(err)
+				}
+				if inputs.StagingInstance, err = kernel.EncodeInstance(staging); err != nil {
+					t.Fatal(err)
+				}
+				writer := filestest.New()
+				result, err := Promote(inputs, t.TempDir(), writer)
+				var refusal *rules.Error
+				if !errors.As(err, &refusal) || refusal.Code != rules.Unsupported || refusal.Field != "artifact.image" {
+					t.Fatalf("expected image-repository refusal, got %v", err)
+				}
+				if result.Changed || len(result.Written) != 0 || writer.Writes != 0 {
+					t.Fatalf("refusal changed production or wrote files: %+v, %d writes", result, writer.Writes)
+				}
+				// With no existing production, the same staged repository is a valid first release.
+				inputs.Instance, inputs.Release, inputs.Expected = nil, nil, ""
+				result, err = promote(inputs, t.TempDir(), kernel.NewUserKey([32]byte{2}), writer, sopstest.New())
+				if err != nil || !result.Changed || result.Release.Artifact.Image != image || writer.Writes == 0 {
+					t.Fatalf("first production did not take staging's repository: %+v, %v", result, err)
+				}
+			})
+		}
 	}
 }

@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: One operator-approved live promotion; T6 is offline-complete only
-Uncommitted: none
+Uncommitted: `v2/testdata/legacy/`, `tests/fixtures/app-template/platform/auth/`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions; the Go chart tests also call upstream PyYAML. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -15,7 +15,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 | Release selection and identity (`app deploy` selection/discovery modes verified offline); the registry adapter reads a single-platform manifest only when its config states `linux/amd64`, as it reads an index only through its `linux/amd64` entry (tested offline) | done | [deploy/release evidence, 30 November 2026](current-state.md#deploy-and-release-selection-share-app-deploy-offline-30-november-2026) |
 | Deterministic compiler; each callee's signing keys are rendered and claimed in its own instance folder. Folder laws pair auth mounts with ConfigMaps; no platform unit document may name an instance namespace. Shared auth unit retirement and operator-authorised orphan deletion are verified live: twelve non-callee copies were deleted after zero workload references were confirmed; only the three app-owned callee ConfigMaps remain, with unchanged UIDs and clear post-deletion health. Calls/key rotation remain unverified | done | [live retirement, 5 December 2026](current-state.md#shared-auth-unit-retirement-verified-live-5-december-2026) |
 | App policy: Go decisions, legacy checker/API retired | done | [record](current-state.md#legacy-app-policy-retirement-4-november-2026) |
-| The v1 records model, its fixture oracle and the Python nothing ran | done | [record](current-state.md#the-unreachable-python-leaves-and-the-console-is-signed-off-12-november-2026) |
+| The v1 records model, its fixture oracle and the Python nothing ran are retired; unused migration and template auth fixtures removed, live fixtures and chart regression evidence retained | done | [offline fixture cleanup, 5 December 2026](current-state.md#unused-migration-and-template-auth-fixtures-removed-offline-5-december-2026) |
 | Workstream check (`check-docs`) in Go | done | [record](current-state.md#workstream-check-findings-name-the-remedy-5-december-2026) |
 | Python-free `check-apps` and explicit chart acquisition | done | [record](current-state.md#check-apps-leaves-python-5-november-2026) |
 | Notify service in Go, Python implementation retired | done | [retirement](current-state.md#the-python-notify-service-is-retired-5-november-2026), [live cutover](current-state.md#the-notify-service-switches-to-go-5-november-2026) |

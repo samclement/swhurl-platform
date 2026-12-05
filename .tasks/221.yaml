@@ -1,0 +1,20 @@
+id: 221
+title: Replace the now-false DNS runner limit in the dated cleanup evidence
+state: done
+scope:
+  - docs/current-state.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T22:38:43.206Z
+    commit: 256a661c1a9c
+    text: 'The Cleanup push adopted entry (5 December 2026) limits line says the new DNS Validate step has not run on a GitHub runner. It has now: Validate run 47577183403 on b0b2b733 completed success, its job "Test DNS updater failure handling" ran bash tests/host/dns-updater.sh, and Validate on 256a661c also succeeded. Replace only that clause with the runner evidence (run id and that the step ran), keep the remaining limits (no live promotion, no NATS key rotation), and keep the entry dated; no other files, no rewriting older entries.'
+  - at: 2026-12-05T22:40:02.009Z
+    commit: 256a661c1a9c
+    text: "done: Corrected only the dated cleanup DNS clause with successful Validate run 47577183403 on b0b2b733 and its DNS test step/script; preserved promotion and NATS limits. make check and git diff --check passed. No cluster reads, commit, land or push; runner evidence supplied by the task, not independently rechecked."
+  - at: 2026-12-05T22:41:45.280Z
+    commit: 256a661c1a9c
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M945R96AZJTHYWR2XEJM8E3B/task-221","branch":"dsa/01M945R96AZJTHYWR2XEJM8E3B/task-221","base":"main","onto":"256a661c1a9c1371ab4bbe3876523d999d6a6e06","start":"256a661c1a9c1371ab4bbe3876523d999d6a6e06","tree":"90a0bd2542eebdb04afa2ace1d2b644c7d2b6c28"}'

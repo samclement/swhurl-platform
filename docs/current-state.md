@@ -3,6 +3,25 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Console credential and job comments corrected offline (5 December 2026)
+
+- **Owning capability: console.** Task 212 corrects three stale comments: the CLI server
+  persists jobs and supports configured mutations rather than being read-only; only a server
+  constructed without a cluster data port runs no jobs. The CLI requires exactly one of
+  `--kubeconfig` or `--in-cluster`, including with `--dev`.
+- **Scope:** comments and test-description wording only; no executable code, test names,
+  assertions, fixtures, generated API declarations or behaviour changed. No new test is needed.
+  The [API baseline](api.md#t69-console-routejob-baseline), v2 console row and registry agree.
+- **Verified:** `make check`, `make check-v2`, `make check-docs` and `git diff --check`
+  exited 0. The checks include 98 codegraph tests, Go vet/tests and render comparisons
+  of 207 main-tree and 24 fixture files with zero differences and no writes; the docs check
+  reports zero errors and warnings. A Python assertion compared each changed Go file with
+  `HEAD` after removing whole-line comments: all remaining lines are identical. A separate
+  assertion confirms the generated API region is unchanged.
+- **Limit:** uncommitted for review; no commit, push, deployment or live action. The next gate
+  remains one operator-approved live promotion; calls and signing-key rotation remain
+  unverified live.
+
 ## Cleanup push adopted and platform verified (5 December 2026)
 
 - **Scope:** cleanup tasks 213–219 changed documentation, deleted retired fixtures and root

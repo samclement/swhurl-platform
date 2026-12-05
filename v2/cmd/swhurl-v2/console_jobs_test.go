@@ -55,8 +55,8 @@ func TestConsoleJobsComeFromItsRecord(t *testing.T) {
 	}
 }
 
-// TestConsoleWithoutARecordRunsNoJob keeps --dev honest: with no cluster record the server reads no jobs and has no
-// stream to offer, so a page shows what Git holds and nothing else.
+// TestConsoleWithoutARecordRunsNoJob checks that a server constructed without a cluster data port runs no jobs.
+// The console CLI requires a cluster credential, including in --dev.
 func TestConsoleWithoutARecordRunsNoJob(t *testing.T) {
 	server, err := newConsoleServer(consoleConfig{Dev: true})
 	if err != nil {

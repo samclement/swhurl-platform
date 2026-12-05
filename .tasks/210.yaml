@@ -1,6 +1,6 @@
 id: 210
 title: Correct four documentation claims that contradict the renderer and the passive probe
-state: ready
+state: done
 scope:
   - docs/apps.md
   - docs/operations.md
@@ -17,3 +17,12 @@ notes:
   - at: 2026-12-05T18:36:41.000Z
     commit: 76ed085d5583
     text: "Correction (5 December 2026) to item (2) above, checked against the tree before implementing: the renderer does still emit ConfigMap environment references. v2/kernel/render.go:305-315 sets the container's envFrom to configMapRef swhurl-auth and configMapRef <app>-callers beside the file mounts, on purpose, so an image built before the files existed still finds the variables; TestCalleeMountsTheAuthMaterialAsFiles (v2/kernel/render_test.go:361-411) pins it, and every rendered callee release carries it (v2-apps/instances/demo-orders/staging/helmrelease.json, spec.values.controllers.main.containers.main.envFrom). So docs/operations.md:157-158 is accurate and must not be changed. The stale sentence is docs/apps.md:483, whose 'only as files' and 'no instance gets the values as environment variables' contradict both the renderer and operations.md. Item (2) is therefore: correct docs/apps.md:483 and leave docs/operations.md alone. Items (1), (3) and (4) stand as written."
+  - at: 2026-12-05T23:02:34.847Z
+    commit: 24f03ea055b1
+    text: "done: Corrected caller-policy wording, file/envFrom auth refresh semantics, completed-cleanup link text, and the passive team-scenario probe description. Prose only in docs/apps.md and AGENTS.md; operations.md unchanged. make check and git diff --check passed. No renderer/probe changes, commit, push or live verification."
+  - at: 2026-12-05T23:02:34.847Z
+    commit: 24f03ea055b1
+    text: "followup: report: Verified prose against the rendered demo-orders/prod NetworkPolicy, addCalleeMaterial and TestCalleeMountsTheAuthMaterialAsFiles, the team-scenario orchestration/exec path, and existing cleanup evidence. Removed false claims; added no runtime code. make check exited 0 (log: /tmp/tk-210-make-check.log). Changes remain uncommitted for review; no live actions."
+  - at: 2026-12-05T23:06:57.086Z
+    commit: 24f03ea055b1
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M94700JD32A0KC38RPD9GZQ0/task-210","branch":"dsa/01M94700JD32A0KC38RPD9GZQ0/task-210","base":"main","onto":"24f03ea055b169536a5edff1441c35fbffcf698a","start":"24f03ea055b169536a5edff1441c35fbffcf698a","tree":"3edc1f018149cac189016af4e9a2c1c7d9919c38"}'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every file v2 derives from the records must be what Git holds: the resolution (v2-records/calls.json), each
 # instance's compiled folder and unit (v2-apps/ and clusters/home/app-*.json), the egress allocation and the
-# proxy's two files, the auth folder, NATS's user list and Reloader's watch list, and the same for the app-template
+# proxy's two files, NATS's user list and Reloader's watch list, and the same for the app-template
 # live test's fixture (tests/fixtures/app-template). `records render --check` renders them from the records in the
 # working tree and compares, so an uncommitted record change counts; it writes nothing.
 # make check-v2 runs it, which is how CI runs it. How to re-render: docs/services.md#egress-proxy.

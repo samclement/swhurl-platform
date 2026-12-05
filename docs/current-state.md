@@ -3,6 +3,18 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Cleanup push adopted and platform verified (5 December 2026)
+
+- **Scope:** cleanup tasks 213–219 changed documentation, deleted retired fixtures and root
+  apps, and changed checks and CI only. No app instance, Secret, grant or manifest content changed.
+- **Live evidence:** cleanup push `b0b2b733`, pushed on 5 December 2026, was applied by all Flux
+  Kustomizations, each reporting `Ready=True`. `make verify-platform` exited 0, including
+  `platform-nats`, `platform-image-automation`, `platform-console`, every app instance image
+  current and the host heartbeat.
+- **Limits:** no live app promotion or NATS key rotation was exercised, and the new DNS Validate
+  step has not run on a GitHub runner. This entry records the supplied live evidence; no new
+  cluster read was made.
+
 ## DNS regression in Validate and one CLI per app check, offline (5 December 2026)
 
 - **Owning capability: provisioning (compiled app validation).** Task 218 builds one temporary

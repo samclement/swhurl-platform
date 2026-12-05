@@ -114,7 +114,7 @@ jobs:
           chmod +x "$dir/sops"
           echo "$dir" >> "$GITHUB_PATH"
 
-      # check-v2 also renders platform/egress, platform/auth, platform/nats and platform/reloader from the records
+      # check-v2 also renders platform/egress, each callee's v2-apps/instances/<app>/<env>/auth.json, platform/nats and platform/reloader from the records
       # and diffs them (v2/check-rendered.sh).
       - name: Check v2 and its design rules
         env:

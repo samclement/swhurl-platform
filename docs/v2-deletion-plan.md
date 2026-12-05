@@ -83,7 +83,7 @@ the template check reads the producer's JSON through `swhurl-v2 declaration` and
 
 `platform-signing-keys` is a **delete** row, and `apps/signing-keys.json` went with it in phase 4: `verify`'s
 `signing-keys` check compares the profile's `auth.keys` and `auth.issuer` with the cluster, the policy reads the same
-block, and `platform/auth/` is rendered from it, so a rotated key has one source and one recipe
+block, and each callee's `v2-apps/instances/<app>/<env>/auth.json` is rendered from it, so a rotated key has one source and one recipe
 ([operations](../docs/operations.md#signing-keys)).
 
 **Dependencies that move with the table:**

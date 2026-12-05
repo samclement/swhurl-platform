@@ -253,7 +253,7 @@ check-v2:
 		&& go vet ./... && go test -count=1 ./... && ./check-rendered.sh
 
 # Render the whole tree from v2's records: the resolution, every compiled folder and unit, the egress allocation and
-# the proxy's objects, platform/auth, NATS's user list and Reloader's watch list; then the same for the app-template
+# the proxy's objects, each callee's v2-apps/instances/<app>/<env>/auth.json, NATS's user list and Reloader's watch list; then the same for the app-template
 # live test's fixture (tests/fixtures/app-template, from its own records). It writes only when a tree disagrees with
 # its records -- the check ignores the commit the two documents record -- so the Render workflow, which runs this on
 # every push, does not bump that line on every push. Needs Go 1.26.0.

@@ -1752,7 +1752,7 @@ its file and the migration tooling that has nothing left to act on. The Python e
 `tools/swhurl/v2snapshot.py` (259 lines) wrote one pinned revision's records and object identities as JSON, and seven
 commands read it with `--snapshot`. Two facts made it removable. Everything it produced is already rendered by
 `swhurl-v2 records render`, which builds the same value in memory from `v2-records/` and calls the same Go helpers to write
-the resolution, the egress allocation, `platform/auth`, NATS's users and Reloader's list; only `make v2-users` and
+the resolution, the egress allocation, each callee's `v2-apps/instances/<app>/<env>/auth.json`, NATS's users and Reloader's list; only `make v2-users` and
 `make v2-reloader` still took the Python route, and their caller was the Deploy v2 bot. And the migration tools have
 nothing left to convert: `apps/` holds only a README and every unit in `clusters/home/` is a v2 JSON unit, so
 `shadow`, `migrate` and `preview` cannot run on anything real.

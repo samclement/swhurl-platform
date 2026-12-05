@@ -3,6 +3,25 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Shared auth unit retirement verified live (5 December 2026)
+
+- **Owning capability: provisioning.** Supplied live evidence was verified on 5 December 2026
+  after pushing `927a3307` and running `make flux-reconcile`; no live checks were repeated during
+  this docs-only task. The `platform-auth` Kustomization is `NotFound`.
+- **Object continuity:** all fifteen `swhurl-auth` ConfigMaps still exist with UIDs unchanged from
+  the pre-adoption baseline. The three callees (`demo-orders/prod`, `demo-orders/staging` and
+  `demo-shop/staging`) are owned by `app-<app>-<env>`; the other twelve retain the historical
+  `platform-auth` owner label and are intentional orphans. The [adoption evidence](#auth-adoption-and-shared-unit-retirement-5-december-2026)
+  records the callee UIDs; the [handoff contract](operations.md#auth-ownership-handoff) owns the
+  orphan list and safety rules.
+- **Health evidence:** `make verify-platform` exited 0 with 92 OK and no FAIL/WARN for the retired
+  unit. The dev console Overview read “Everything is healthy - 15 app instances, 35 Flux units,
+  40 health checks”, with no needs-attention item and no `platform-auth` mention. The three callee
+  pods were 1/1 Running with no new restarts.
+- **Limits and next gate:** other cluster objects referencing the unit by name were not checked.
+  Orphan removal was not verified and is not planned. Calls, key rotation and the separately
+  approved live promotion remain unverified; the live-promotion gate is unchanged.
+
 ## Auth adoption and shared unit retirement (5 December 2026)
 
 - **Owning capability: provisioning.** The completed adoption below is supplied live evidence from
@@ -40,8 +59,9 @@ What has been verified on the live cluster, and when: current facts first, then 
   zero errors and warnings. The new law stays within the existing render-path check's result contract;
   checker, orchestration and architecture tests pass without a new budget exemption.
 - **Boundary and next gate:** this task changes files only. No cluster commands, commit, push or
-  reconciliation were performed. Post-retirement live reconciliation, calls, key rotation and the
-  separately approved live promotion remain unverified.
+  reconciliation were performed during that offline task. Post-retirement reconciliation is now
+  [verified above](#shared-auth-unit-retirement-verified-live-5-december-2026); calls, key rotation and
+  the separately approved live promotion remain unverified.
 
 ## First-production preview retains callee auth offline (5 December 2026)
 

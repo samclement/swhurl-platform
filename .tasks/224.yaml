@@ -1,0 +1,50 @@
+id: 224
+title: Point the Renovate profile regex at v2/profile.json
+state: done
+scope:
+  - renovate.json
+  - docs/v2-status.md
+  - docs/workstreams.md
+  - docs/current-state.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T23:34:59.950Z
+    commit: e8ae70364c00
+    text: 'Task 222 moved v2/testdata/profile.json to v2/profile.json but the Renovate regex manager still targets the old path: renovate.json:42 "managerFilePatterns": ["/^v2/testdata/profile\\.json$/"]. Without the fix the app-template chart.version bump in the profile silently stops. Change only that regex to /^v2/profile\\.json$/ and run the recorded checks. Nothing else; the descriptions already say "v2 profile".'
+  - at: 2026-12-05T23:39:48.214Z
+    commit: e8ae70364c00
+    text: "The requested single regex line is changed in renovate.json and left uncommitted. make check exited 2 twice (directly and via tk done): check-docs rejects pre-existing stale Uncommitted claims in docs/v2-status.md and docs/workload-identity-status.md. git diff --check passed directly and via tk done. tk done refused checks-failed; log ../../../.tasks/logs/224-1.log. No other files changed, no commit/push/live actions. Next session needs those out-of-scope documentation blockers resolved or operator-approved scope growth before rerunning tk done. Live Renovate discovery was not verified."
+  - at: 2026-12-05T23:39:52.581Z
+    commit: e8ae70364c00
+    text: "released: One-line fix is complete, but tk done refuses because make check fails on stale Uncommitted claims in two out-of-scope status pages; recorded checks and blocker in task note."
+  - at: 2026-12-05T23:42:15.034Z
+    commit: e8ae70364c00
+    text: 'scope: added ["docs/v2-status.md","docs/workstreams.md","docs/current-state.md"]; reason: check-docs owns chart-update/registry paths: a Renovate change needs its workstream row and one dated evidence entry'
+  - at: 2026-12-05T23:42:15.364Z
+    commit: e8ae70364c00
+    text: "Resume: apply the one-line regex change, then the documentation bookkeeping check-docs demands (workstream row if the change makes it false, and one dated current-state entry noting the Renovate discovery was not verified live). Nothing else."
+  - at: 2026-12-05T23:44:34.861Z
+    commit: e8ae70364c00
+    text: "Waiting for task 226 to land its fix to docs/workload-identity-status.md's stale Uncommitted line. Current scope preserved: existing Renovate regex fix retained, docs/v2-status.md says Uncommitted: none, and one dated current-state entry records the change and live-discovery limit. Workstream row remains accurate, unchanged. make check exited 2 with only the workload-identity Uncommitted error (/tmp/task-224-make-check.log); git diff --check passed. Operator directed release until 226 lands, then resume this worktree, rerun recorded checks and tk done. No commit, land, push or live action."
+  - at: 2026-12-05T23:44:35.062Z
+    commit: e8ae70364c00
+    text: "released: Waiting for task 226 to land the out-of-scope workload-identity Uncommitted bookkeeping fix; operator instructed keeping current scope and releasing."
+  - at: 2026-12-06T08:28:42.801Z
+    commit: d52afe08085d
+    text: "done: Retargeted the Renovate profile regex to v2/profile.json on d52afe08, preserving tasks 225/226 docs. Added dated offline evidence and cleared the landed v2 Uncommitted claim. make check, check-v2, check-docs, diff --check and JS assertions passed. Live Renovate discovery unverified; independent review next."
+  - at: 2026-12-06T08:28:42.801Z
+    commit: d52afe08085d
+    text: "followup: report: Initial status was exactly the three expected unstaged files at e8ae7036. Saved a mode-600 scoped diff to /tmp/task-224-scoped-diff.I1eF2W, confirmed the docs were only task 224 draft evidence and Uncommitted, restored only those drafts, verified HEAD was an ancestor of main and fast-forwarded this branch with git merge --ff-only main to d52afe08. Existing newer evidence retained."
+  - at: 2026-12-06T08:28:42.801Z
+    commit: d52afe08085d
+    text: "followup: report: make check exited 0 (/tmp/task-224-make-check.RrnfrG); make check-v2 exited 0 (/tmp/task-224-check-v2.FIij8C), including formatting, vet, uncached Go tests and read-only render checks of 207 main-tree and 24 fixture files, zero differences/writes. Final make check-docs and git diff --check exited 0. Node.js assertions read the actual config, accept v2/profile.json only, reject old/nested/suffixed/near-miss paths and verify the existing manager extracts the pinned chart name/version with app-template grouping."
+  - at: 2026-12-06T08:28:42.801Z
+    commit: d52afe08085d
+    text: "followup: report: No deletions or v2 code edits. docs/workstreams.md remains accurate and unchanged; docs/workload-identity-status.md untouched. No commit, land, push, deployment or live action. Skipped live Renovate discovery and operator notification network request under the explicit network restriction; regex assertion does not verify hosted Renovate behavior. Changes remain uncommitted for independent review; the live gate remains an operator-approved promotion."
+  - at: 2026-12-06T08:32:41.152Z
+    commit: d52afe08085d
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M948ZH48HPMSCCWBY1T6MVJ6/task-224","branch":"dsa/01M948ZH48HPMSCCWBY1T6MVJ6/task-224","base":"main","onto":"d52afe08085dcf2f01c172eb5a73cb02049f81a9","start":"d52afe08085dcf2f01c172eb5a73cb02049f81a9","tree":"2d3d492a9dc9d588ceb5f58efaae1ae05f93977b"}'

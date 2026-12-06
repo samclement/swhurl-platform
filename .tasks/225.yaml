@@ -1,0 +1,47 @@
+id: 225
+title: Fix the remaining stale --dev honest comment in console_actions_test
+state: done
+scope:
+  - v2/cmd/swhurl-v2/console_actions_test.go
+  - docs/v2-status.md
+  - docs/api.md
+checks:
+  - make check
+  - make check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T23:35:04.767Z
+    commit: e8ae70364c00
+    text: 'v2/cmd/swhurl-v2/console_actions_test.go:121 (TestARootConsoleWithoutJobsRefusesAForm) still says it "keeps --dev honest". Task 212 fixed that framing elsewhere; this is the last instance. Rewrite that test description only: the console CLI requires a cluster credential, and a server constructed without a cluster data port runs no jobs and says why. Assertions, behaviour and every other file unchanged. Run the recorded checks, then tk done.'
+  - at: 2026-12-05T23:42:30.204Z
+    commit: e8ae70364c00
+    text: "Comment-only edit is complete and uncommitted in v2/cmd/swhurl-v2/console_actions_test.go; assertions and behavior unchanged, no other files edited. make check-v2 and git diff --check passed both directly and via tk done. make check exited 2 both times: docs/workload-identity-status.md has a stale Uncommitted claim; check-docs also demands docs/v2-status.md and docs/api.md for this comment-only change. tk done refused checks-failed; log ../../../.tasks/logs/225-1.log. These documentation files are outside the explicit scope, so no edits or check bypasses were attempted. Next session needs operator-approved resolution of documentation gates before tk done can succeed. No commit, push or live actions; no live verification."
+  - at: 2026-12-05T23:42:33.333Z
+    commit: e8ae70364c00
+    text: "released: Comment edit complete, but tk done refused because make check fails documentation gates outside the explicit single-file scope; see task note and ../../../.tasks/logs/225-1.log."
+  - at: 2026-12-05T23:43:27.370Z
+    commit: e8ae70364c00
+    text: 'scope: added ["docs/v2-status.md","docs/api.md"]; reason: check-docs requires the v2 workstream page and API page to move with any v2/cmd change, even comment-only'
+  - at: 2026-12-05T23:43:28.507Z
+    commit: e8ae70364c00
+    text: "Resume once 226 lands: scope now includes docs/v2-status.md and docs/api.md, which check-docs demands for a v2/cmd change. Keep it comment-only plus the minimum bookkeeping; do not edit docs/workload-identity-status.md (226 owns it). Then make check and tk done."
+  - at: 2026-12-06T08:21:07.601Z
+    commit: 73b3e9b80ea8
+    text: "done: Corrected the remaining console --dev test comment; assertions and behavior unchanged. Updated only API wording and v2 Uncommitted bookkeeping. make check, make check-v2 and git diff --check passed. No live verification or changes; independent review next."
+  - at: 2026-12-06T08:21:07.601Z
+    commit: 73b3e9b80ea8
+    text: "followup: report: Verified HEAD e8ae7036 was an ancestor of main and the only dirty path was the intended console_actions_test.go comment. git merge --ff-only main succeeded on this worktree branch, preserving the edit and task 226 progress/evidence; HEAD and main are 73b3e9b8. No commit, tk land, push, main-worktree edit or cluster action."
+  - at: 2026-12-06T08:21:07.601Z
+    commit: 73b3e9b80ea8
+    text: "followup: report: Direct checks exited 0: make check (including check-docs with 0 errors/warnings, 98 codegraph tests and 36 render entrypoints); make check-v2 (gofmt, vet, uncached Go suite including cmd/swhurl-v2 and workstreams, rendered checks: 207 and 24 files, 0 differ); git diff --check. tk done reruns all recorded checks and stores its log."
+  - at: 2026-12-06T08:21:07.601Z
+    commit: 73b3e9b80ea8
+    text: "followup: report: Console capability only: removed the stale keeps --dev honest framing, no code or assertions deleted. docs/api.md now says a server without a cluster data port runs no jobs and says why. docs/v2-status.md now names the dirty CLI test file instead of landed v2/workstreams edits; retained all newly landed evidence. No capability state or live gate changed."
+  - at: 2026-12-06T08:21:07.601Z
+    commit: 73b3e9b80ea8
+    text: "followup: report: Test it yourself: make check; make check-v2; git diff --check. Independent reviewer gate next, then task 224 clears the v2 Uncommitted line after 225 lands. Skipped live/browser/cluster verification because this is comment-only; pending Uncommitted cleanup is intentional until landing."
+  - at: 2026-12-06T08:25:34.530Z
+    commit: 73b3e9b80ea8
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M948ZJZ28TGM9P0XN721GTZH/task-225","branch":"dsa/01M948ZJZ28TGM9P0XN721GTZH/task-225","base":"main","onto":"73b3e9b80ea8ea77cd3bd7527802e4e797e3b1fb","start":"73b3e9b80ea8ea77cd3bd7527802e4e797e3b1fb","tree":"9d84ee015b0e32b8b1795f6022d96f79cd5f5fa6"}'

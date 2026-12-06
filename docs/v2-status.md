@@ -2,7 +2,7 @@
 
 Status: approved
 Gate: One operator-approved live promotion; T6 is offline-complete only
-Uncommitted: `v2/`
+Uncommitted: `v2/workstreams/`
 
 **The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
@@ -16,7 +16,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 | Deterministic compiler; each callee's signing keys are rendered and claimed in its own instance folder. Folder laws pair auth mounts with ConfigMaps; no platform unit document may name an instance namespace. Shared auth unit retirement and operator-authorised orphan deletion are verified live: twelve non-callee copies were deleted after zero workload references were confirmed; only the three app-owned callee ConfigMaps remain, with unchanged UIDs and clear post-deletion health. Calls/key rotation remain unverified | done | [live retirement, 5 December 2026](current-state.md#shared-auth-unit-retirement-verified-live-5-december-2026) |
 | App policy: Go decisions, legacy checker/API retired | done | [record](current-state.md#legacy-app-policy-retirement-4-november-2026) |
 | The v1 records model, its fixture oracle and the Python nothing ran are retired; unused migration and template auth fixtures removed, live fixtures and chart regression evidence retained. Go chart tests reuse the manifest decoder without Python | done | [offline fixture cleanup, 5 December 2026](current-state.md#unused-migration-and-template-auth-fixtures-removed-offline-5-december-2026), [Go YAML reader, offline 5 December 2026](current-state.md#go-chart-tests-decode-yaml-without-python-offline-5-december-2026) |
-| Workstream check (`check-docs`) in Go | done | [record](current-state.md#workstream-check-findings-name-the-remedy-5-december-2026) |
+| Workstream check (`check-docs`) in Go; `Uncommitted` excludes only its own status page | done | [offline self-reference regression, 6 December 2026](current-state.md#workstream-status-self-reference-fixed-offline-6-december-2026) |
 | Python-free `check-apps`: one CLI shared by explicit chart acquisition, render comparison and policy, with standalone chart/render checks retained | done | [single-build verification, offline 5 December 2026](current-state.md#dns-regression-in-validate-and-one-cli-per-app-check-offline-5-december-2026) |
 | Notify service in Go, Python implementation retired | done | [retirement](current-state.md#the-python-notify-service-is-retired-5-november-2026), [live cutover](current-state.md#the-notify-service-switches-to-go-5-november-2026) |
 | Notification checker in Go, Python implementation retired | done | [lifecycle acceptance and retirement](current-state.md#notification-checker-lifecycle-acceptance-and-python-retirement-7-november-2026) |

@@ -3,6 +3,29 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Workstream status self-reference fixed offline (6 December 2026)
+
+- **Owning capability: health, workstream progress checks.** Task 226 excludes a row's own
+  status page only from its `Uncommitted` assertion. Registry ownership, changed-page
+  enforcement and all other diagnostics are unchanged. The workload-identity status page
+  now says `Uncommitted: none`; the v2 page names the actual `v2/workstreams/` edits for review.
+- **Regression captured before the fix:** the existing `go test ./workstreams` passed,
+  while `make check-docs` exited 2 on the workload-identity page's self-reference. The new
+  `TestUncommittedExcludesOnlyTheRowsOwnStatusPage` failed (exit 1) on the original checker
+  for explicit status-file ownership, directory ownership and whole-repository ownership:
+  status-only `none` was rejected, a stale self-list passed, and an accurate real-edit list
+  was rejected. After the fix, `go test ./workstreams -count=1` passed, including the
+  regression table and the existing changed-page and diagnostic checks. Real owned edits
+  with `none` or a list omitting those edits remain rejected.
+- **Verified:** `make check-docs`, `make check-v2`, `make check` and `git diff --check`
+  exited 0. The full v2 check included formatting, vet, uncached Go tests and read-only
+  render comparisons: 207 main-tree and 24 fixture files checked, zero differences and
+  no writes. The API reference drift check passed without changing `docs/api.md`.
+- **Boundary:** offline checker and documentation only; no application runtime, cluster,
+  GitHub, commit, push or landing actions. Independent reviewer approval remains required
+  before landing; the conductor owns final docs-only cleanup if landing leaves v2's
+  `Uncommitted` claim stale.
+
 ## Live platform profile moved out of testdata offline (5 December 2026)
 
 - **Owning capability: provisioning.** Task 222 implements operator option B: move

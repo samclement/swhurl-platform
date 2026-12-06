@@ -39,7 +39,7 @@
       "description": "v2's profile pins app-template for every app instance; bump it with the platform's three app-template releases (docs/operations.md#chart-updates).",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^v2/testdata/profile\\.json$/"
+        "/^v2/profile\\.json$/"
       ],
       "matchStrings": [
         "\"name\": \"(?<depName>app-template)\",\\s*\"version\": \"(?<currentValue>[^\"]+)\""

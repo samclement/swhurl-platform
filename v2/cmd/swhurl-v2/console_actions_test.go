@@ -118,8 +118,8 @@ func TestAUnitPageResolvesItsName(t *testing.T) {
 	}
 }
 
-// TestARootConsoleWithoutJobsRefusesAForm keeps --dev honest: a console with no record runs nothing and says why,
-// rather than starting a job nothing would remember.
+// TestARootConsoleWithoutJobsRefusesAForm checks that a server constructed without a cluster data port runs no jobs
+// and says why. The console CLI requires a cluster credential, including in --dev.
 func TestARootConsoleWithoutJobsRefusesAForm(t *testing.T) {
 	server, err := newConsoleServer(consoleConfig{Dev: true})
 	if err != nil {

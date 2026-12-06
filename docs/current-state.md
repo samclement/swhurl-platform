@@ -3,6 +3,23 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Profile move and documentation follow-ups verified live (6 December 2026)
+
+- **Point-in-time evidence for `c4468aea`:** the supplied task 227 note records
+  post-integration `make check` and `make check-v2` passing, with render comparisons
+  unchanged across 207 main-tree and 24 fixture files.
+- **Live verification already observed:** `make flux-reconcile`, `make verify-platform`
+  (`Validation passed.`) and `make app-status APP=test-02 ENV=staging` all exited 0.
+  The app status was `Current`, with its revision matching.
+- **Console and CI at the initial read:** `make verify-platform` warned that the console
+  still ran the prior image while GitHub Validate was in progress. GitHub Render had
+  passed; Validate was still in progress. This evidence does not establish a console
+  upgrade or a completed Validate run.
+- **Boundary:** this entry records supplied observations, not fresh live checks. Hosted
+  Renovate discovery, authentication and live promotion remain unverified. Independent
+  review is required before landing; the next live gate remains an operator-approved
+  promotion.
+
 ## Renovate targets the moved platform profile offline (6 December 2026)
 
 - **Owning capability: provisioning.** Task 224 updates only Renovate's profile file

@@ -1,9 +1,5 @@
 # Workload identity (SPIFFE): progress, remaining phases and the next gate
 
-Status: proposed
-Gate: phase 0, the issuer decision brief
-Uncommitted: none
-
 **The goal: every workload has one identity, and every channel checks it.** Today a workload proves who it is in a
 different way on each channel: an audience-bound Kubernetes token on a call, its own NATS key on events, the proxy port
 it was allocated for egress. When this is done, each instance has one [SPIFFE](https://spiffe.io) ID, derived from
@@ -120,9 +116,8 @@ tokens could do this without SPIFFE, so the brief decides whether it belongs her
   2. Delete the delivered phase from Remaining work and the decisions it settled; move a settled rule to Durable
      decisions in one line.
   3. Rewrite **Next** in "Resume here".
-  4. Set `Status`, `Gate` and `Uncommitted` here and the same `State` and `Next gate` in
-     [workstreams](workstreams.md). Only one workstream may be `in progress`.
+  4. Update the state in [workstreams](workstreams.md) if it changed.
   5. Add one dated [current state](current-state.md) entry with the commands run and what was seen.
 - Add this workstream's paths to its registry row when its first phase changes files outside `docs/`.
 - A map, not a log: history is `git log -p -- docs/workload-identity-status.md`. Contracts stay on their owning pages
-  and are linked. `make check-docs` enforces the shape, the registry match and the 250-line cap.
+  and are linked. `make check-docs` enforces the progress-page shape and 250-line cap.

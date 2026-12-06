@@ -12,9 +12,9 @@ import (
 )
 
 const workstreamRegistry = "# Workstreams\n\n" +
-	"| Workstream | Kind | State | Current slice | Next gate | Needs | Page | Paths |\n" +
-	"| --- | --- | --- | --- | --- | --- | --- | --- |\n" +
-	"| Plan | main | approved | a slice | the next item | approval | [plan](plan.md) | — |\n"
+	"| Workstream | Kind | State | Page | Paths |\n" +
+	"| --- | --- | --- | --- | --- |\n" +
+	"| Plan | main | approved | [plan](plan.md) | — |\n"
 
 // workstreamTree writes a registry naming a plain page into a temporary checkout, and a fake Git that lists both.
 func workstreamTree(t *testing.T, uncommitted ...string) (string, *gittest.Fake) {

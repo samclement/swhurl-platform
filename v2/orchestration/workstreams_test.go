@@ -13,9 +13,9 @@ import (
 // The use case reads what the check uses, in the rounds Needs names: the registry, then its page; never a present
 // Markdown file nothing names.
 func TestCheckWorkstreamsReadsWhatTheCheckUses(t *testing.T) {
-	registry := "| Workstream | Kind | State | Current slice | Next gate | Needs | Page | Paths |\n" +
-		"| --- | --- | --- | --- | --- | --- | --- | --- |\n" +
-		"| Plan | main | approved | a slice | the next item | approval | [plan](plan.md) | — |\n"
+	registry := "| Workstream | Kind | State | Page | Paths |\n" +
+		"| --- | --- | --- | --- | --- |\n" +
+		"| Plan | main | approved | [plan](plan.md) | — |\n"
 	present := []string{"README.md", "docs/plan.md", "docs/workstreams.md"}
 	reader := gittest.New("/repo", git.Checkout{Tracked: present, Present: present})
 	var read []string

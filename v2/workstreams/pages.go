@@ -8,8 +8,6 @@ import (
 )
 
 var (
-	// blockFields are what a status page states near its top; the registry states the first two as well.
-	blockFields = []string{"Status", "Gate", "Uncommitted"}
 	// A progress page is a map, not a log: this is its shape, and its size is the forcing function.
 	sections         = []string{"Where it stands", "Remaining work", "Deferred features", "Durable decisions", "How this page is kept"}
 	capability       = []string{"Capability", "State", "Evidence"}
@@ -18,48 +16,8 @@ var (
 	sliceRecord      = regexp.MustCompile(`(?m)^##\s+Slice record\b`)
 )
 
-const (
-	// blockLines is how near the top a status page states its block.
-	blockLines = 25
-	// MaxLines is the most lines a progress page may have.
-	MaxLines = 250
-)
-
-// block is the `Key: value` lines a status page states near its top, the first occurrence of each winning.
-func block(text string) map[string]string {
-	stated := map[string]string{}
-	all := lines(text)
-	for _, line := range all[:min(blockLines, len(all))] {
-		key, value, found := strings.Cut(line, ":")
-		if _, seen := stated[key]; found && slices.Contains(blockFields, key) && !seen {
-			stated[key] = strings.TrimSpace(value)
-		}
-	}
-	return stated
-}
-
-// blockProblems is where a status page's own state and gate disagree with its row.
-func (c Checkout) blockProblems(r row) []string {
-	where, stated := r.file(), block(c.Markdown[r.file()])
-	var missing []string
-	for _, key := range blockFields {
-		if _, found := stated[key]; !found {
-			missing = append(missing, key)
-		}
-	}
-	if len(missing) > 0 {
-		return []string{fmt.Sprintf("%s: a status page states %s in its first %d lines; missing %s", where,
-			strings.Join(blockFields, ", "), blockLines, strings.Join(missing, ", "))}
-	}
-	var found []string
-	if stated["Status"] != r.state {
-		found = append(found, fmt.Sprintf("%s: Status is %q but the registry says %q", where, stated["Status"], r.state))
-	}
-	if stated["Gate"] != r.gate {
-		found = append(found, fmt.Sprintf("%s: Gate is %q but the registry says %q", where, stated["Gate"], r.gate))
-	}
-	return found
-}
+// MaxLines is the most lines a progress page may have.
+const MaxLines = 250
 
 // progressProblems checks a progress page's shape, not just its block: it is overwritten, not appended to.
 func (c Checkout) progressProblems(r row) []string {

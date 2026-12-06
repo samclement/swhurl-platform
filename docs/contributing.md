@@ -113,7 +113,7 @@ It builds the CLI once for both the API reference and workstream checks; neither
   | --- | --- |
   | Everyday loop, task index | [README](../README.md) |
   | Reusable agent-assisted software change procedure | [Software change workflow](software-change-workflow.md) |
-  | Where each workstream stands and what finishes it, and how one resumes | [Workstreams](workstreams.md) |
+  | Workstream index, state and links to handoffs | [Workstreams](workstreams.md) |
   | Go replacement: the goal, what it has done, the remaining Python, the deferred features | [v2 status](v2-status.md) |
   | Bare host to running platform | [bootstrap](bootstrap.md) |
   | Health, Secrets, certificates, lifecycle, chart updates, backups, troubleshooting | [operations](operations.md) |
@@ -126,7 +126,7 @@ It builds the CLI once for both the API reference and workstream checks; neither
   | Remaining planned work | [plan](plan.md) section 0 |
 
 - Describe what is, not what was: git history records removals.
-- Write current-state evidence and workstream progress pages for the committed tree. Set `Uncommitted: none` before committing a progress page; named paths are only for work still uncommitted during a session. `make check-docs` checks this against Git; see the [progress-page contract and checks](workstreams.md#what-make-check-docs-enforces).
+- Write evidence and next actions on their [owning pages](workstreams.md#what-a-progress-page-is). Use `git status` for uncommitted work.
 - Put a caveat next to the step it affects. Mark anything not verified on the cluster.
 
 ## Diagrams

@@ -300,4 +300,6 @@ A throwaway read-only probe (`/tmp/vct-probe/`, not kept) parsed v1 from Git obj
 
 ## 9. Handoff
 
+**Next if resumed:** get operator approval for step 4 (`diff`). Steps 0–3 and `view` are available now.
+
 Read this page, `AGENTS.md` and [contributing](contributing.md). Apply sections 4 and 5 to every change; if a change needs a different contract, update section 4 in the same change. Work one step at a time, in order; record each step's v1 evidence and surprises in section 6 before starting the next. Do not change v1 or v2 behaviour, read credentials or the cluster, add dependencies, commit or push without instruction.

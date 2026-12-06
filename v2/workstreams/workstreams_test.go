@@ -10,12 +10,10 @@ import (
 // so a test that only shows the passing case proves nothing.
 
 const (
-	head = "| Workstream | Kind | State | Current slice | Next gate | Needs | Page | Paths |\n" +
-		"| --- | --- | --- | --- | --- | --- | --- | --- |\n"
-	statusBlock = "Status: approved\nGate: a decision\nUncommitted: none\n"
-	alpha       = "docs/alpha-status.md"
-	page        = "# Alpha: status\n\n" + statusBlock +
-		"\n## Where it stands\n\n" +
+	head = "| Workstream | Kind | State | Page | Paths |\n" +
+		"| --- | --- | --- | --- | --- |\n"
+	alpha = "docs/alpha-status.md"
+	page  = "# Alpha: status\n\n## Where it stands\n\n" +
 		"| Capability | State | Evidence |\n| --- | --- | --- |\n" +
 		"| the model | done | [the model](#where-it-stands) |\n" +
 		"\n## Remaining work\n\n1. the next thing.\n" +
@@ -26,14 +24,14 @@ const (
 		"\n## How this page is kept\n\nOverwritten, not appended to.\n"
 )
 
-type registryRow struct{ name, kind, state, gate, needs, page, paths string }
+type registryRow struct{ name, kind, state, page, paths string }
 
 func defaults() registryRow {
-	return registryRow{"Alpha", "main", "approved", "a decision", "operator approval", "[alpha status](alpha-status.md)", "`v2/`"}
+	return registryRow{"Alpha", "main", "approved", "[alpha status](alpha-status.md)", "`v2/`"}
 }
 
 func (r registryRow) String() string {
-	return fmt.Sprintf("| %s | %s | %s | a slice | %s | %s | %s | %s |\n", r.name, r.kind, r.state, r.gate, r.needs, r.page, r.paths)
+	return fmt.Sprintf("| %s | %s | %s | %s | %s |\n", r.name, r.kind, r.state, r.page, r.paths)
 }
 
 // checkout is a consistent checkout: the registry with table, the status page when page is not "", and v2/ tracked.
@@ -92,7 +90,7 @@ func reports(t *testing.T, c Checkout, want ...string) {
 func TestAConsistentRegistryPasses(t *testing.T) {
 	passes(t, standard())
 	results := Check(standard())
-	if len(results) != 10 || results[0].Okay != Registry+" declares 1 workstreams" {
+	if results[0].Okay != Registry+" declares 1 workstreams" {
 		t.Fatalf("results: %+v", results)
 	}
 }
@@ -119,7 +117,7 @@ func TestATableWithoutRowsFails(t *testing.T) {
 }
 
 func TestARowMustHaveEveryCellAndALinkedPage(t *testing.T) {
-	reports(t, checkout(head+strings.Replace(defaults().String(), "| a slice |", "", 1), page), "not 8")
+	reports(t, checkout(head+strings.Replace(defaults().String(), "| approved |", "", 1), page), "not 5")
 	r := defaults()
 	r.page = "alpha-status.md"
 	reports(t, checkout(head+r.String(), page), "Page must be a Markdown link")
@@ -129,12 +127,6 @@ func TestKindAndStateMustBeKnown(t *testing.T) {
 	r := defaults()
 	r.kind, r.state = "extra", "nearly"
 	reports(t, checkout(head+r.String(), page), `Kind is "extra"`, `State is "nearly"`)
-}
-
-func TestARowWithoutANextGateOrNeedFails(t *testing.T) {
-	r := defaults()
-	r.gate, r.needs = "—", ""
-	reports(t, checkout(head+r.String(), page), "Next gate is empty", "Needs is empty")
 }
 
 func TestAnOwnedPathMustHoldATrackedFile(t *testing.T) {
@@ -164,21 +156,8 @@ func TestANamedHeadingMustExist(t *testing.T) {
 func TestOnlyOneWorkstreamMayBeInProgress(t *testing.T) {
 	one, two := defaults(), defaults()
 	one.state, two.name, two.state = "in progress", "Beta", "in progress"
-	reports(t, checkout(head+one.String()+two.String(), strings.Replace(page, "Status: approved", "Status: in progress", 1)),
+	reports(t, checkout(head+one.String()+two.String(), page),
 		"2 workstreams are in progress (Alpha, Beta); one at a time")
-}
-
-func TestAStatusPageMustStateItsBlock(t *testing.T) {
-	reports(t, checkout(head+defaults().String(), "# Alpha: status\n\nNo block here.\n"), "missing Status, Gate, Uncommitted")
-	// The block is read from the first lines only.
-	late := "# Alpha: status\n" + strings.Repeat("\n", blockLines) + statusBlock
-	reports(t, checkout(head+defaults().String(), late), "missing Status, Gate, Uncommitted")
-}
-
-func TestThePageAndRegistryMustAgree(t *testing.T) {
-	text := strings.Replace(strings.Replace(page, "Status: approved", "Status: blocked", 1), "Gate: a decision", "Gate: something else", 1)
-	reports(t, checkout(head+defaults().String(), text),
-		`Status is "blocked" but the registry says "approved"`, `Gate is "something else"`)
 }
 
 func TestAStatusPageNoRowNamesFails(t *testing.T) {
@@ -187,12 +166,12 @@ func TestAStatusPageNoRowNamesFails(t *testing.T) {
 	reports(t, c, "docs/other-status.md: a status page no row of docs/workstreams.md names")
 }
 
-func TestAPlainPageNeedsNoStatusBlock(t *testing.T) {
+func TestTheIndexCanLinkAnExistingPlan(t *testing.T) {
 	r := defaults()
 	r.page = "[plan](plan.md)"
 	c := checkout(head+r.String(), "")
 	c.Present = append(c.Present, "docs/plan.md")
-	c.Markdown["docs/plan.md"] = "# Plan\n\nNo status block.\n"
+	c.Markdown["docs/plan.md"] = "# Plan\n"
 	passes(t, c)
 }
 
@@ -255,79 +234,6 @@ func TestAPageOverTheCapFails(t *testing.T) {
 	passes(t, checkout(head+defaults().String(), page+strings.Repeat("filler\n", MaxLines-len(lines(page)))))
 }
 
-func TestUncommittedNoneWithDirtyPathsFails(t *testing.T) {
-	c := standard()
-	c.Uncommitted = []string{"v2/kernel/render.go", alpha}
-	reports(t, c,
-		"Uncommitted says none, but Alpha has uncommitted work: v2/kernel/render.go",
-		`commit that work or list its paths after "Uncommitted:" on this page`,
-		"docs/workstreams.md#what-a-progress-page-is")
-}
-
-func TestUncommittedExcludesOnlyTheRowsOwnStatusPage(t *testing.T) {
-	for _, paths := range []string{"`v2/`, `" + alpha + "`", "`v2/`, `docs/`", "—"} {
-		t.Run(paths, func(t *testing.T) {
-			for _, test := range []struct {
-				name, stated, want string
-				dirty              []string
-			}{
-				{"status only", "none", "", []string{alpha}},
-				{"stale self-list", "`" + alpha + "`", "but nothing under", []string{alpha}},
-				{"real edit needs a list", "none", "Uncommitted says none", []string{alpha, "v2/file.go"}},
-				{"self-list omits real edit", "`" + alpha + "`", "Uncommitted omits v2/file.go", []string{alpha, "v2/file.go"}},
-				{"accurate real edit", "`v2/file.go`", "", []string{alpha, "v2/file.go"}},
-			} {
-				t.Run(test.name, func(t *testing.T) {
-					r := defaults()
-					r.paths = paths
-					c := checkout(head+r.String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: "+test.stated, 1))
-					c.Uncommitted = test.dirty
-					if test.want == "" {
-						passes(t, c)
-					} else {
-						reports(t, c, test.want)
-					}
-				})
-			}
-		})
-	}
-}
-
-func TestNamedUncommittedPathsMustBeDirty(t *testing.T) {
-	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/kernel/render.go`", 1))
-	reports(t, c,
-		"but nothing under v2/ is uncommitted",
-		`set "Uncommitted: none" on this page`,
-		"docs/workstreams.md#what-a-progress-page-is")
-}
-
-func TestUncommittedMustNotOmitDirtyPaths(t *testing.T) {
-	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/other.go`", 1))
-	c.Uncommitted = []string{alpha, "v2/kernel/render.go"}
-	reports(t, c,
-		"Uncommitted omits v2/kernel/render.go",
-		`add the missing paths after "Uncommitted:" on this page or commit them`,
-		"docs/workstreams.md#what-a-progress-page-is")
-}
-
-func TestNamedUncommittedPathsThatMatchPass(t *testing.T) {
-	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/kernel/`; v2/file.go", 1))
-	c.Uncommitted = []string{alpha, "v2/file.go", "v2/kernel/render.go"}
-	passes(t, c)
-}
-
-// A row without paths owns the whole repository: anything dirty is its uncommitted work.
-func TestARowWithoutPathsOwnsEverything(t *testing.T) {
-	r := defaults()
-	r.paths = "—"
-	c := checkout(head+r.String(), page)
-	c.Uncommitted = []string{"apps/demo/instance.yaml"}
-	reports(t, c, "Alpha has uncommitted work: apps/demo/instance.yaml")
-	c.Markdown[alpha] = strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/`", 1)
-	c.Uncommitted = nil
-	reports(t, c, "but nothing under . is uncommitted")
-}
-
 func TestACitedCommitMustBeReachableFromARef(t *testing.T) {
 	c := checkout(head+defaults().String(), page+"\nCommitted in `abcdef1234`, and again in `abcdef1234`.\n")
 	c.Commits = []string{"deadbeef00000000000000000000000000000000"}
@@ -348,8 +254,8 @@ func TestAShallowCheckoutSkipsCitationsRatherThanFailingThem(t *testing.T) {
 	}
 }
 
-func TestChangingAWorkstreamWithoutItsPageFails(t *testing.T) {
-	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: v2/", 1))
+func TestDirtyWorkstreamRequiresAPageEditNotAPathList(t *testing.T) {
+	c := standard()
 	c.Uncommitted = []string{"v2/kernel/render.go"}
 	reports(t, c, "v2/kernel/render.go changed without docs/alpha-status.md")
 	c.Uncommitted = []string{alpha, "v2/kernel/render.go"}
@@ -358,7 +264,7 @@ func TestChangingAWorkstreamWithoutItsPageFails(t *testing.T) {
 
 // An untracked file is a change too: the page changes with it.
 func TestANewFileIsAChange(t *testing.T) {
-	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: v2/", 1))
+	c := standard()
 	c.Present = append(c.Present, "v2/new.go")
 	c.Uncommitted = []string{"v2/new.go"}
 	reports(t, c, "v2/new.go changed without docs/alpha-status.md")
@@ -435,11 +341,4 @@ func TestPathsAreBoundedByFolders(t *testing.T) {
 	if failures != 1 || !strings.Contains(out, "Paths names v2, which holds no tracked file") {
 		t.Fatalf("%d failures:\n%s", failures, out)
 	}
-}
-
-// The block's first line of each key wins, so a later example in the page cannot change what it states.
-func TestTheFirstBlockLineWins(t *testing.T) {
-	passes(t, checkout(head+defaults().String(), strings.Replace(page, "\n## Where it stands", "\nStatus: blocked\n\n## Where it stands", 1)))
-	reports(t, checkout(head+defaults().String(), strings.Replace(page, "Status: approved", "Status: blocked\nStatus: approved", 1)),
-		`Status is "blocked"`)
 }

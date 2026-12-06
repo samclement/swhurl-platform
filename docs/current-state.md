@@ -3,6 +3,12 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Workstream handoffs simplified offline (6 December 2026)
+
+- The workstream index keeps state, handoff links and owned paths. The linked pages keep the next action; Git reports uncommitted files.
+- The checker still requires a handoff update for owned changes, validates evidence and bounds progress pages.
+- `make check-docs`, `make check`, `make check-v2` and `git diff --check` passed. All 207 main-tree and 24 fixture render comparisons were unchanged. No cluster configuration or live service changed.
+
 ## Profile move and documentation follow-ups verified live (6 December 2026)
 
 - **Point-in-time evidence for `c4468aea`:** the supplied task 227 note records

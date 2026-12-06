@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	columns = []string{"Workstream", "Kind", "State", "Current slice", "Next gate", "Needs", "Page", "Paths"}
+	columns = []string{"Workstream", "Kind", "State", "Page", "Paths"}
 	kinds   = []string{"main", "sidequest"}
 	states  = []string{"proposed", "approved", "in progress", "blocked", "parked", "done"}
 	// empty is what a cell says when it says nothing.
@@ -18,9 +18,9 @@ const statusSuffix = "-status.md"
 
 // row is one workstream as the registry states it.
 type row struct {
-	name, kind, state, gate, needs string
-	page                           string // docs/-relative path, plus an optional #anchor
-	paths                          []string
+	name, kind, state string
+	page              string // docs/-relative path, plus an optional #anchor
+	paths             []string
 }
 
 // file is the row's page as a repository path; "" for a page outside the repository, which no file is.
@@ -69,17 +69,17 @@ func parseRow(line string) (row, string) {
 	if len(cell) != len(columns) {
 		return row{}, fmt.Sprintf("%s: a row has %d cells, not %d: %s", Registry, len(cell), len(columns), clip(strings.TrimSpace(line), 80))
 	}
-	targets := links(cell[6])
+	targets := links(cell[3])
 	if len(targets) == 0 {
-		return row{}, fmt.Sprintf("%s: %s: Page must be a Markdown link, found %q", Registry, cell[0], cell[6])
+		return row{}, fmt.Sprintf("%s: %s: Page must be a Markdown link, found %q", Registry, cell[0], cell[3])
 	}
 	var paths []string
-	for _, path := range strings.Split(cell[7], ",") {
+	for _, path := range strings.Split(cell[4], ",") {
 		if path = strings.Trim(strings.TrimSpace(path), "`"); !slices.Contains(empty, path) {
 			paths = append(paths, path)
 		}
 	}
-	return row{name: cell[0], kind: cell[1], state: cell[2], gate: cell[4], needs: cell[5], page: targets[0], paths: paths}, ""
+	return row{name: cell[0], kind: cell[1], state: cell[2], page: targets[0], paths: paths}, ""
 }
 
 func clip(text string, n int) string {
@@ -98,11 +98,6 @@ func (c Checkout) rowProblems(r row) []string {
 	}
 	if !slices.Contains(states, r.state) {
 		found = append(found, fmt.Sprintf("%s: State is %q; expected one of %s", where, r.state, strings.Join(states, ", ")))
-	}
-	for _, cell := range [][2]string{{"Next gate", r.gate}, {"Needs", r.needs}} {
-		if slices.Contains(empty, cell[1]) {
-			found = append(found, fmt.Sprintf("%s: %s is empty; state what finishes it or what it waits for", where, cell[0]))
-		}
 	}
 	page, anchor, _ := strings.Cut(r.page, "#")
 	switch file := r.file(); {

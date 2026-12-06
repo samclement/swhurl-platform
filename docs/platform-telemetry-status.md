@@ -1,9 +1,5 @@
 # Platform telemetry: progress, remaining slices and the next gate
 
-Status: in progress
-Gate: slice 4's selective scrape, with its day-long cost baseline (D5)
-Uncommitted: none
-
 **The goal: every platform service is observable in ClickStack the way an app is.** Its logs, its requests
 (rate, errors, latency) and the metrics that say whether it works reach ClickStack. Each service gets a
 generated `Platform: <service>` dashboard from the same reconciler that makes `App: <app>` dashboards. The
@@ -117,13 +113,11 @@ its tests. Afterwards, update the uncovered boundaries in [services](services.md
   2. Delete the delivered slice from Remaining work, and the open decisions it settled; move a settled rule
      to Durable decisions in one line.
   3. Rewrite **Next** in "Resume here" to say the next slice and its first action.
-  4. Set `Status`, `Gate` and `Uncommitted` here and the same `State` and `Next gate` in
-     [workstreams](workstreams.md). Only one workstream may be `in progress`.
+  4. Update the state in [workstreams](workstreams.md) if it changed.
   5. Add one dated [current state](current-state.md) entry with the commands run and what was seen.
-- A session that stops mid-slice lists its uncommitted paths in `Uncommitted` and writes the one next action
-  in **Next**, so the following session starts there without re-reading the transcript.
+- A session that stops mid-slice leaves its next action in **Next**. Use Git to inspect the checkout.
 - A map, not a log: no session narratives or slice records. History is
   `git log -p -- docs/platform-telemetry-status.md`. Contracts stay on their owning pages and are linked.
-- `make check-docs` enforces the shape, the registry match and the 250-line cap. A change to
+- `make check-docs` enforces the progress-page shape and 250-line cap. A change to
   `host/telemetry-inventory.sh` must also change this page; a change under `v2/` also changes
   [v2 status](v2-status.md).

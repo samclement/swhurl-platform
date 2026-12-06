@@ -514,9 +514,9 @@ validation from deployment; remaining Python entrypoint/chart glue is not policy
 
 ### The workstream check in Go (approved 5 November 2026)
 
-`make check-docs` is `swhurl-v2 workstreams --repo-root .`; the Python checker and its tests are deleted. The rules
-are the [registry's](workstreams.md#what-make-check-docs-enforces), unchanged but for one deliberate tightening: a
-change is anything `git status` reports, so a new untracked file under a workstream's paths also needs its page.
+`make check-docs` runs `swhurl-v2 workstreams --repo-root .` alongside the generated API reference check.
+The [index rules](workstreams.md#what-make-check-docs-enforces) use `git status` to identify edits under owned paths,
+including new untracked files, without restating those paths in Markdown.
 
 - **Facts and owners:** Git owns what the checkout holds (`adapters/git`: tracked files, present files, uncommitted
   paths, whether the clone is shallow, every commit a ref reaches); the Markdown files own the record. Existence means

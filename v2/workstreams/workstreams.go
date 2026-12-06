@@ -3,9 +3,8 @@
 //
 // Progress drifts because status is prose: a page says "pending review" after the review, or a sidequest quietly
 // becomes the main line, and only re-reading finds it. So the state lives once, in the table, and Check compares it
-// with the repository: the table's shape, one workstream in progress, pages and paths that resolve, each status page's
-// block against its row and against `git status`, cited commits a ref reaches, a change under a workstream's paths
-// that also changes its page, and each progress page's shape and size.
+// with the repository: the index's shape, one workstream in progress, pages and paths that resolve, cited commits a ref
+// reaches, a change under a workstream's paths that also changes its page, and each progress page's shape and size.
 //
 // Nothing here judges whether a contract is good. It catches the record going stale, which is what makes a long
 // migration hard to resume. Every input is an argument: the Git facts and the Markdown text are read by the caller.
@@ -78,12 +77,10 @@ func Check(c Checkout) []Result {
 	pages := c.statusPages(rows)
 	results := []Result{
 		result(problems, fmt.Sprintf("%s declares %d workstreams", Registry, len(rows))),
-		result(each(rows, c.rowProblems), "every workstream names a page that resolves, a next gate and what it waits for"),
+		result(each(rows, c.rowProblems), "every workstream names a page that resolves"),
 		inProgress(rows),
-		result(each(pages, c.blockProblems), fmt.Sprintf("%d status page(s) agree with the registry", len(pages))),
 		result(each(pages, c.progressProblems), fmt.Sprintf("%d progress page(s) keep the progress shape", len(pages))),
 		result(c.trackedProblems(rows), "every owned path holds a tracked file"),
-		result(each(pages, c.uncommittedProblems), "uncommitted work matches each status page"),
 		c.cited(pages),
 		result(each(rows, c.changedProblems), "no workstream code changed without its page"),
 		result(c.orphanProblems(rows), "every status page is named by the registry"),

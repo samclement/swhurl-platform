@@ -7,16 +7,11 @@ import (
 	"strings"
 )
 
-var (
-	// cited is a commit a page names: an abbreviated or full hash in backticks.
-	cited = regexp.MustCompile("`([0-9a-f]{7,40})`")
-	// separators split the paths an Uncommitted line names.
-	separators = regexp.MustCompile(`[,;]`)
-)
+// cited is a commit a page names: an abbreviated or full hash in backticks.
+var cited = regexp.MustCompile("`([0-9a-f]{7,40})`")
 
-// trackedProblems: every path a row owns must hold a tracked file, not merely exist on this disk. A folder of
-// untracked files exists in one checkout and nowhere else, so a claim it satisfies would pass here and fail on a
-// fresh clone, which is exactly what a reader has.
+// trackedProblems: every path a row owns must hold a tracked file, not merely exist on this disk. An untracked
+// folder only exists in one checkout, so a claim it satisfies would fail on a fresh clone.
 func (c Checkout) trackedProblems(rows []row) []string {
 	var found []string
 	for _, r := range rows {
@@ -27,44 +22,6 @@ func (c Checkout) trackedProblems(rows []row) []string {
 		}
 	}
 	return found
-}
-
-// uncommittedHelp points at the rule each finding breaks: the message says what to write, not only what is wrong.
-const uncommittedHelp = "(see docs/workstreams.md#what-a-progress-page-is)"
-
-// uncommittedProblems: `Uncommitted: none` must match a clean workstream, and named paths must cover its dirty ones.
-// A row without paths owns the whole repository; the status page itself is excluded only from this assertion.
-func (c Checkout) uncommittedProblems(r row) []string {
-	stated := block(c.Markdown[r.file()])["Uncommitted"]
-	dirty := slices.DeleteFunc(slices.Clone(c.Uncommitted), func(file string) bool {
-		return file == r.file() || (len(r.paths) > 0 && !underAny(file, r.paths))
-	})
-	where := r.file() + ": Uncommitted"
-	switch {
-	case slices.Contains(empty, stated) || stated == "none":
-		if len(dirty) > 0 {
-			return []string{fmt.Sprintf("%s says none, but %s has uncommitted work: %s; commit that work or list its paths after \"Uncommitted:\" on this page "+uncommittedHelp, where, r.name, firstOf(dirty, 5))}
-		}
-		return nil
-	case len(dirty) == 0:
-		return []string{fmt.Sprintf("%s says %q, but nothing under %s is uncommitted; set \"Uncommitted: none\" on this page "+uncommittedHelp, where, stated, strings.Join(r.scope(), ", "))}
-	}
-	var named []string
-	for _, part := range separators.Split(stated, -1) {
-		named = append(named, strings.Trim(strings.TrimSpace(part), "`"))
-	}
-	if stray := slices.DeleteFunc(dirty, func(file string) bool { return underAny(file, named) }); len(stray) > 0 {
-		return []string{fmt.Sprintf("%s omits %s; add the missing paths after \"Uncommitted:\" on this page or commit them "+uncommittedHelp, where, firstOf(stray, 5))}
-	}
-	return nil
-}
-
-// scope is what a row's paths cover, as a message names it.
-func (r row) scope() []string {
-	if len(r.paths) == 0 {
-		return []string{"."}
-	}
-	return r.paths
 }
 
 // cited: every commit a status page cites must be reachable from a ref, not merely in the object store. A rewritten

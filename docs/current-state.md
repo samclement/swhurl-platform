@@ -3,6 +3,22 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Renovate targets the moved platform profile offline (6 December 2026)
+
+- **Owning capability: provisioning.** Task 224 updates only Renovate's profile file
+  regex from `v2/testdata/profile.json` to `v2/profile.json`, so the app-template
+  custom manager targets the moved live profile. Version matching and grouping are unchanged.
+- **Verified:** a Node.js assertion using `renovate.json` accepts only the new profile
+  path, rejects the old path and near-misses, and confirms the existing custom manager
+  extracts the profile's pinned chart name and version with unchanged grouping.
+- **Verified:** `make check`, `make check-v2` and `git diff --check` exited 0.
+  The v2 check included formatting, vet, uncached Go tests and read-only render comparisons:
+  207 main-tree and 24 fixture files checked, zero differences and no writes. The v2 status
+  page now says `Uncommitted: none` because the CLI and checker changes have landed.
+- **Limit:** Renovate discovery was not verified live.
+  No commit, push, reconciliation or live action was performed; the next live gate remains
+  an operator-approved promotion.
+
 ## Workstream status self-reference fixed offline (6 December 2026)
 
 - **Owning capability: health, workstream progress checks.** Task 226 excludes a row's own

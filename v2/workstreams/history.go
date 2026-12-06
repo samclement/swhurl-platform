@@ -33,11 +33,11 @@ func (c Checkout) trackedProblems(rows []row) []string {
 const uncommittedHelp = "(see docs/workstreams.md#what-a-progress-page-is)"
 
 // uncommittedProblems: `Uncommitted: none` must match a clean workstream, and named paths must cover its dirty ones.
-// A row without paths owns the whole repository.
+// A row without paths owns the whole repository; the status page itself is excluded only from this assertion.
 func (c Checkout) uncommittedProblems(r row) []string {
 	stated := block(c.Markdown[r.file()])["Uncommitted"]
 	dirty := slices.DeleteFunc(slices.Clone(c.Uncommitted), func(file string) bool {
-		return len(r.paths) > 0 && !underAny(file, r.paths)
+		return file == r.file() || (len(r.paths) > 0 && !underAny(file, r.paths))
 	})
 	where := r.file() + ": Uncommitted"
 	switch {

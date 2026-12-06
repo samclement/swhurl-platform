@@ -2,7 +2,7 @@
 
 Status: proposed
 Gate: phase 0, the issuer decision brief
-Uncommitted: `docs/workload-identity-status.md`
+Uncommitted: none
 
 **The goal: every workload has one identity, and every channel checks it.** Today a workload proves who it is in a
 different way on each channel: an audience-bound Kubernetes token on a call, its own NATS key on events, the proxy port

@@ -264,6 +264,35 @@ func TestUncommittedNoneWithDirtyPathsFails(t *testing.T) {
 		"docs/workstreams.md#what-a-progress-page-is")
 }
 
+func TestUncommittedExcludesOnlyTheRowsOwnStatusPage(t *testing.T) {
+	for _, paths := range []string{"`v2/`, `" + alpha + "`", "`v2/`, `docs/`", "—"} {
+		t.Run(paths, func(t *testing.T) {
+			for _, test := range []struct {
+				name, stated, want string
+				dirty              []string
+			}{
+				{"status only", "none", "", []string{alpha}},
+				{"stale self-list", "`" + alpha + "`", "but nothing under", []string{alpha}},
+				{"real edit needs a list", "none", "Uncommitted says none", []string{alpha, "v2/file.go"}},
+				{"self-list omits real edit", "`" + alpha + "`", "Uncommitted omits v2/file.go", []string{alpha, "v2/file.go"}},
+				{"accurate real edit", "`v2/file.go`", "", []string{alpha, "v2/file.go"}},
+			} {
+				t.Run(test.name, func(t *testing.T) {
+					r := defaults()
+					r.paths = paths
+					c := checkout(head+r.String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: "+test.stated, 1))
+					c.Uncommitted = test.dirty
+					if test.want == "" {
+						passes(t, c)
+					} else {
+						reports(t, c, test.want)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestNamedUncommittedPathsMustBeDirty(t *testing.T) {
 	c := checkout(head+defaults().String(), strings.Replace(page, "Uncommitted: none", "Uncommitted: `v2/kernel/render.go`", 1))
 	reports(t, c,

@@ -57,8 +57,8 @@ spec:
           main:
             image: &operator-image
               repository: ghcr.io/samclement/swhurl-console
-              tag: src-fa759a1caffcebc1
-              digest: sha256:d332f2e24f23f662e173f627c95df4a535335e9f0135555fe59c02bea5db0cb0
+              tag: src-9d7f6fdde3c2670b
+              digest: sha256:87eb23b52a3339721679a53f54c17b8107d206a8843db9bdccb86c9f13a678d2
             env:
               CONSOLE_REPO: samclement/swhurl-platform
               # The console's own traces and metrics go to its node's collector, as an app's do

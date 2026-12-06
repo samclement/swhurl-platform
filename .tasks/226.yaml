@@ -1,0 +1,53 @@
+id: 226
+title: Clear the two stale Uncommitted claims that make main red
+state: done
+scope:
+  - docs/v2-status.md
+  - docs/workload-identity-status.md
+  - v2/workstreams/history.go
+  - v2/workstreams/workstreams_test.go
+  - docs/workstreams.md
+  - docs/current-state.md
+  - docs/api.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-05T23:43:26.471Z
+    commit: e8ae70364c00
+    text: 'main at e8ae7036 fails make check-docs with two findings: docs/v2-status.md:5 says Uncommitted "`v2/`" and docs/workload-identity-status.md:5 says "`docs/workload-identity-status.md`", but nothing is uncommitted. Set both to "Uncommitted: none". Change nothing else on either page — no Status, Gate, rows or prose. Run make check and git diff --check, then tk done.'
+  - at: 2026-12-05T23:45:35.995Z
+    commit: e8ae70364c00
+    text: "Only the two requested Uncommitted lines were changed to none; no other edits. Baseline make check-docs reproduced both reported findings (exit 2). After correction, make check failed (exit 2): check-docs now counts docs/workload-identity-status.md itself as uncommitted work, rejecting its none claim. git diff --check passed standalone and in tk done. tk done refused checks-failed: make check; log ../../../.tasks/logs/226-1.log. Initial make check output: /tmp/pi-tool-output-967111f4-c96f-43cf-a3cf-2b91ff66f98b.txt (tool display truncated). Cannot get green without a scope/verification decision; no checker workaround, commit, push or live actions attempted. Edits remain uncommitted for review."
+  - at: 2026-12-05T23:45:36.283Z
+    commit: e8ae70364c00
+    text: "released: Requested two-line fix complete, but make check rejects the workload-identity page correction itself as uncommitted work; tk done refused. Scope forbids checker changes and user forbids committing."
+  - at: 2026-12-06T08:08:36.450Z
+    commit: e8ae70364c00
+    text: 'scope: added ["v2/workstreams/history.go","v2/workstreams/workstreams_test.go","docs/workstreams.md","docs/current-state.md","docs/api.md"]; reason: Operator approved the narrow self-reference fix: exclude a status page itself only from Uncommitted, and test it; land together with the workload-identity status correction. API page only if check-docs requires it.'
+  - at: 2026-12-06T08:08:36.629Z
+    commit: e8ae70364c00
+    text: "Approved continuation: in uncommittedProblems, omit the row’s own status file from the dirty set for the Uncommitted assertion only; do not change workstream ownership, changed-page enforcement, registry paths, or other diagnostics. Add regression cases that the status-only change with none passes, a stale self-list is refused when only that page is dirty, and real other owned edits still require an accurate list. Correct workload-identity to none in the same diff, document rule in workstreams, and add one dated offline evidence entry. Go work itself must still be truthfully named in the v2 Uncommitted line during review; if landing leaves that line stale, let the conductor handle the final docs-only cleanup after all v2 edits. Run make check-docs, make check-v2, make check and git diff --check; prove test catches original regression. No other paths or harness changes, commits, pushes or live actions."
+  - at: 2026-12-06T08:13:16.082Z
+    commit: e8ae70364c00
+    text: "done: Fixed the Uncommitted self-reference in workstream checks only. Added a failing-before/passing-after regression table, corrected workload-identity to none, and kept v2 Go edits truthfully listed. Updated canonical rule, progress row and dated offline evidence. Required checks pass; runtime unchanged. No commits, landing, pushes or live actions; independent approval remains a landing gate."
+  - at: 2026-12-06T08:13:16.082Z
+    commit: e8ae70364c00
+    text: "followup: report: Before the checker fix, (cd v2 && GOTOOLCHAIN=go1.26.0 GOPROXY=off GOSUMDB=off CGO_ENABLED=0 go test ./workstreams) passed; make check-docs exited 2 on the workload-identity status-page self-reference. After adding the regression but before fixing history.go, go test ./workstreams -run ^TestUncommittedExcludesOnlyTheRowsOwnStatusPage$ -count=1 exited 1: status-only none, stale self-list, and accurate real-edit-list cases exposed the defect for explicit file, directory and repository-wide ownership."
+  - at: 2026-12-06T08:13:16.082Z
+    commit: e8ae70364c00
+    text: "followup: report: After the fix, go test ./workstreams -count=1, make check-docs, make check-v2, make check, and git diff --check all exited 0. Re-ran make check-docs and git diff --check after final evidence edits. make check-v2 ran formatting, vet, uncached Go tests, and read-only render comparisons (207 main-tree and 24 fixture files, zero differences, no writes). Logs: /tmp/task-226-check-v2.log and /tmp/task-226-check.log. tk done reruns the registered make check and git diff --check checks."
+  - at: 2026-12-06T08:13:16.082Z
+    commit: e8ae70364c00
+    text: "followup: report: Scope is six changed files: v2/workstreams/history.go and workstreams_test.go; docs/workstreams.md, v2-status.md, workload-identity-status.md and current-state.md. Only the exact own-page dirty-set exclusion changed; registry ownership, changed-page enforcement and diagnostic strings are unchanged. Removed no files, dependencies or runtime paths. docs/api.md was not needed: generated API drift check passed unchanged. Preserved unrelated .tasks work; task commands record only task 226 state/evidence."
+  - at: 2026-12-06T08:13:16.082Z
+    commit: e8ae70364c00
+    text: "followup: report: Health/workstream progress checks advanced offline: the v2 status capability row now links the 6 December regression evidence, and its Uncommitted line accurately names v2/workstreams/. No application runtime, cluster, GitHub, commit, push or landing effect was performed. Independent review was not performed here and must approve before landing. If landing leaves the v2 Uncommitted claim stale, the conductor owns the final docs-only cleanup; this task deliberately does not pre-clear it."
+  - at: 2026-12-06T08:13:16.082Z
+    commit: e8ae70364c00
+    text: "followup: report: Test it yourself (run with !): make check-docs; make check-v2; make check; git diff --check. All four commands were run successfully here. Live behavior and independent reviewer approval are unverified; unchanged runtime and no live actions are intentional."
+  - at: 2026-12-06T08:17:47.265Z
+    commit: e8ae70364c00
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M949ETXA6XQ9JZ8E7TK5Y59R/task-226","branch":"dsa/01M949ETXA6XQ9JZ8E7TK5Y59R/task-226","base":"main","onto":"e8ae70364c004062f062431ee5bf4f37359c181d","start":"e8ae70364c004062f062431ee5bf4f37359c181d","tree":"a61be2e13aa3fad5b2006aff9a008cc6f6a446a2"}'

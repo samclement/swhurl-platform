@@ -637,7 +637,7 @@ Console archive reads, previews and emitted commands use the live platform profi
 
 The console CLI requires exactly one cluster credential (`--kubeconfig` or `--in-cluster`),
 including with `--dev`. It persists jobs and supports configured mutations; only a server
-constructed without a cluster data port runs no jobs ([comment correction evidence](current-state.md#console-credential-and-job-comments-corrected-offline-5-december-2026)).
+constructed without a cluster data port runs no jobs and says why ([comment correction evidence](current-state.md#console-credential-and-job-comments-corrected-offline-5-december-2026)).
 
 The console capability's baseline tests pin the existing form routes, proposal resolution,
 job labels, persistence across a console replacement, and all 16 operation IDs and branch

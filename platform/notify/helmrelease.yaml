@@ -48,8 +48,8 @@ spec:
           main:
             image:
               repository: ghcr.io/samclement/swhurl-console
-              tag: src-fa759a1caffcebc1 # image: console
-              digest: sha256:d332f2e24f23f662e173f627c95df4a535335e9f0135555fe59c02bea5db0cb0 # image: console
+              tag: src-9d7f6fdde3c2670b # image: console
+              digest: sha256:87eb23b52a3339721679a53f54c17b8107d206a8843db9bdccb86c9f13a678d2 # image: console
             command: [swhurl-v2, notify-serve]
             resources:
               requests:

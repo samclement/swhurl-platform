@@ -415,6 +415,14 @@ make verify-platform
 
 Compare `mongorestore`'s document count with the backup's `.json` metadata. Restored users keep the passwords they had when the backup was taken. Backups from the chart 1.x install hold the same `hyperdx` database. Run on the live cluster on 29 September 2026 ([current state](current-state.md#clickstack-340-fresh-install)); ClickStack was down for about 15 seconds plus the app's shutdown.
 
+### Independent recovery drill
+
+**Next:** Walk [bootstrap](bootstrap.md) and the recovery procedure above offline. Check that each command, prerequisite and expected result still matches the repository. The separate-machine rebuild and restore have no recorded acceptance; a same-host rehearsal or a restore into the existing cluster does not close this gate.
+
+Before running a drill, agree with the operator on the disposable machine, the isolated Git source and kubeconfig, read-only access to the backup, and cleanup. The drill must not follow live `main`, use live write or notification credentials, change live DNS, issue public certificates, or modify the live cluster or backup bucket. Use a self-signed certificate. Stop if any step crosses that boundary.
+
+The gate passes when a fresh machine rebuilt from the docs can restore MongoDB and a SQLite app from off-host backups, verify their contents against the archive metadata, and serve the restored app and ClickStack. Record timings, any deliberately excluded checks, and the actual result in [current state](current-state.md). This handoff does not authorise running the drill.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |

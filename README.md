@@ -2,7 +2,7 @@
 
 A small app platform on one k3s node at home. You start an app from a template, connect it to other apps, and promote it from staging to production. A web console shows everything that runs and turns each change into a pull request. Flux applies whatever is on `main`.
 
-The cluster is live. [Current state](docs/current-state.md) records what has been verified on it and when. [The plan](docs/plan.md), section 0, lists what is left to build.
+The cluster is live. [Current state](docs/current-state.md) records what has been verified on it and when. [Workstreams](docs/workstreams.md) links to remaining work and its handoffs.
 
 ## What the platform consists of
 

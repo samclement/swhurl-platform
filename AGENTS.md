@@ -10,7 +10,8 @@ GitOps source for a live single-node k3s homelab. Flux applies `main`; changes r
 
 ## Rules
 
-- Update documentation in the same change as behaviour. Each topic has one canonical page (map below); link, don't copy. Describe what is, not what was. A change under `v2/` or `devtools/codegraph/` updates the workstream's linked page. Overwrite the row that moved, add one dated `current-state` entry, and delete what the change made false. `docs/workstreams.md` indexes the handoffs and owns workstream state; Git owns checkout status. `make check-docs` checks the index and progress pages' shape, size, states and evidence links.
+- Update documentation in the same change as behaviour. Each topic has one canonical page (map below); link, don't copy. Describe what is, not what was. A change under `v2/` or `devtools/codegraph/` updates the workstream's linked page. Overwrite the row that moved, add one dated `current-state` entry, and delete what the change made false. `make check-docs` checks the index and progress pages' shape, size, states and evidence links.
+- Keep one canonical source per fact. `docs/workstreams.md` owns workstream state; its linked pages own milestone gates and next actions. `tk` owns individual task state when a task is tracked there. `docs/current-state.md` owns dated verification evidence; Git owns checkout status and history. Link to the owner instead of copying its list or summary into another plan.
 - Validate before every commit: `make check` (CI also runs `make check-templates`; run it yourself before pinning a template, changing app types or changing the image-declaration producer; see [validation](docs/contributing.md#validation)). For script, Makefile or layout changes also run `for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f"; done`. The top-level Python suite and its automatic plan-only dry runs are retired; Go, backup and codegraph tests remain.
 - Commit to `main` after validation, push, `make flux-reconcile`, verify on the cluster (`make verify-platform`, `make app-status`), then record dated evidence in `docs/current-state.md`.
 - Confirm with the user before hard-to-reverse live actions: deleting data (`make destroy-data`, namespaces, PVs), rotating real credentials, changing where backups go, or anything under `flux-system`. `make app-repo` and the console's **Start a new app** create a real public GitHub repository and package; name throwaway ones `swhurl-try-<n>`. Once a throwaway's instance is removed, delete its repository and package with the tokens in the gitignored `secrets/` (`github-cleanup.sops.yaml` for repositories, `github-packages.sops.yaml` for packages; decrypt with `SOPS_AGE_KEY_FILE=./age.agekey`, and check the token is not empty: `gh` falls back to its own login, which cannot delete). Any other repository is the user's to delete.
@@ -54,7 +55,6 @@ GitOps source for a live single-node k3s homelab. Flux applies `main`; changes r
 | Code graph development aid: design, contracts, roadmap | `docs/visual-change-tool.md` |
 | Platform services' telemetry and dashboards: slices, decisions, resume steps | `docs/platform-telemetry-status.md` |
 | Workload identity (SPIFFE): phases, decisions, resume steps | `docs/workload-identity-status.md` |
-| Remaining planned work | `docs/plan.md` section 0 |
 
 ## Commands
 

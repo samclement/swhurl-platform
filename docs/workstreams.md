@@ -8,7 +8,7 @@ Use this index to find a workstream and its handoff. The linked page owns the cu
 | --- | --- | --- | --- | --- |
 | Go replacement (v2) | main | approved | [v2 status](v2-status.md) | `v2/`, `v2-apps/`, `v2-records/`, `images/backup/`, `tests/` |
 | Top-level API | main | approved | [API reference](api.md#publication-and-remaining-gate) | `v2/cmd/swhurl-v2/`, `v2/console/`, `v2/orchestration/` |
-| Live platform | main | approved | [plan index](plan.md#0-where-this-paused-and-what-is-left) | — |
+| Live platform | main | approved | [independent recovery drill](operations.md#independent-recovery-drill) | — |
 | Platform telemetry | sidequest | in progress | [status page](platform-telemetry-status.md) | `host/telemetry-inventory.sh`, `infra/traefik/`, `v2/dashboards/` |
 | Workload identity (SPIFFE) | sidequest | proposed | [status page](workload-identity-status.md) | `docs/workload-identity-status.md` |
 | Code graph | sidequest | parked | [handoff](visual-change-tool.md#9-handoff) | `devtools/codegraph/` |

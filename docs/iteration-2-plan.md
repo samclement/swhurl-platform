@@ -2,7 +2,7 @@
 
 **This page is the contract: records, identity, selection, the compiler, the refusal codes, the layers and the guardrails. The replacement is live: v2 owns every instance, the records and the checks that read them. The goal is deeper than that — one Go implementation and no Python — and its progress, remaining work and deferred features live in [v2 status](v2-status.md). [Status and the registry](workstreams.md) are separate; dated evidence is in [current state](current-state.md).**
 
-This plan develops the recommendations in [the architecture review](architecture-review.md). [Architecture](architecture.md) remains the canonical description of deployed behaviour; [plan](plan.md) section 0 remains the index of approved work and links here for the v2 contracts.
+This plan develops the recommendations in [the architecture review](architecture-review.md). [Architecture](architecture.md) remains the canonical description of deployed behaviour; [workstreams](workstreams.md) indexes the current handoffs.
 
 ## Goal and recommendation
 
@@ -625,7 +625,7 @@ The one list of features v2 does not model, and what reopens each, lives in
 - Confirm integration with existing validation before claiming v2 is safely ignored or checked by it.
 - Do not claim live readiness from offline tests. Live phases need observed evidence recorded in [current state](current-state.md).
 - Confirm hard-to-reverse actions separately: data deletion, real credential rotation, backup destination changes and changes under `flux-system`.
-- Once execution is approved, keep phase status and remaining decisions here and link from `docs/plan.md` section 0. Do not create another parallel status artifact.
+- Keep current v2 phase status and next actions in [v2 status](v2-status.md); keep approved implementation contracts here.
 
 ### Guardrails
 

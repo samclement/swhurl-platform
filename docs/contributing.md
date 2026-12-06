@@ -123,7 +123,6 @@ It builds the CLI once for both the API reference and workstream checks; neither
   | Web console: use, deploy, token, protection | [console](console.md) |
   | Units, dependencies, ownership, how changes reach the cluster | [architecture](architecture.md) |
   | Dated live evidence | [current state](current-state.md) |
-  | Remaining planned work | [plan](plan.md) section 0 |
 
 - Describe what is, not what was: git history records removals.
 - Write evidence and next actions on their [owning pages](workstreams.md#what-a-progress-page-is). Use `git status` for uncommitted work.

@@ -32,5 +32,5 @@ Keep it to one screen. Use a table only when there are three or more options sco
 
 ## After the decision
 
-- Record a decision that changes what runs or how the repo is organised in `docs/plan.md` (open work) or the canonical page for the topic. Don't create a separate decision log.
+- Record an approved decision on the canonical page for its topic. If it changes the next gate, update the linked workstream handoff. Don't create a separate decision log.
 - If the operator's answer revealed a criterion missing from the list above, say so at the end of the turn so it can be added here.

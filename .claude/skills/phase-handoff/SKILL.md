@@ -1,6 +1,6 @@
 ---
 name: phase-handoff
-description: Outline multi-step work before starting it and hand off cleanly after each phase — plan section 0 updated, a three-line status (done, left, next) and any operator actions. Use when starting or finishing a phase of docs/plan.md, a cleanup step, or any change spanning several commits or reconciles.
+description: Outline multi-step work before starting it and hand off cleanly after each phase — the canonical handoff updated, a three-line status (done, left, next) and any operator actions. Use for a workstream phase, a cleanup step, or any change spanning several commits or reconciles.
 ---
 
 # Phase handoff
@@ -20,12 +20,12 @@ Once the outline is approved, carry on step to step without asking again. Stop o
 
 ## After each phase
 
-1. Update `docs/plan.md` section 0: mark done items with the date and remove finished detail (Git keeps it); keep what is left specific enough to start cold.
+1. Update the handoff linked from `docs/workstreams.md` if the next gate changed. Remove finished detail (Git keeps it); make the next action specific enough to start cold.
 2. Record live evidence in `docs/current-state.md` as `AGENTS.md` describes.
 3. End the turn with:
    - **Done:** what changed, with commits.
-   - **Left:** the remaining items, in order, pointing at section 0.
+   - **Left:** link to the canonical handoff for what remains.
    - **Next:** the one next step, and any decision only the operator can make.
    - **Test it yourself** if anything the operator can see changed.
 
-Keep this short. The plan file is the record; the message is the pointer.
+Keep this short. The handoff is the record; the message is the pointer.

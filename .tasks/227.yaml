@@ -1,0 +1,29 @@
+id: 227
+title: Record live verification of the profile move and docs follow-ups
+state: done
+scope:
+  - docs/current-state.md
+checks:
+  - make check-docs
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-06T08:36:41.918Z
+    commit: c4468aea7638
+    text: "One dated entry only (6 Dec 2026), record the already-observed results for c4468aea: post-integration make check and make check-v2 passed, render comparison 207 + 24 unchanged; make flux-reconcile, make verify-platform (Validation passed.) and make app-status APP=test-02 ENV=staging all exited 0; app status Current, revision matches. verify-platform warned the console still ran the prior image while Validate was in progress; at initial read GitHub Render passed, Validate in progress. Do not claim upgraded console, hosted Renovate, auth, or live promotion verification. Preserve all existing dated evidence. Run make check as well as recorded checks. No network/live calls or actions."
+  - at: 2026-12-06T08:38:17.130Z
+    commit: c4468aea7638
+    text: "done: Added one 6 Dec 2026 entry for supplied c4468aea evidence; all prior evidence preserved. Recorded docs/diff checks pass. Network-isolated make check exits 2: OTel requires a chart download. No fresh live/CI verification; console upgrade, hosted Renovate, auth and promotion remain unverified."
+  - at: 2026-12-06T08:38:17.130Z
+    commit: c4468aea7638
+    text: "followup: report: make check-docs and git diff --check exited 0. Python assertion proved exactly one dated entry added and existing evidence preserved byte-for-byte. No deletions or files changed outside docs/current-state.md."
+  - at: 2026-12-06T08:38:17.130Z
+    commit: c4468aea7638
+    text: "followup: report: Ran unshare --user --map-root-user --net env UV_OFFLINE=1 make check (exit 2). check-otel failed on chart repository DNS in the isolated network; check-repo, check-apps (207 + 24 unchanged), check-docs, lint and 98 codegraph tests passed. Full local log: /tmp/task-227-make-check.log."
+  - at: 2026-12-06T08:38:17.130Z
+    commit: c4468aea7638
+    text: "followup: report: No live/CI calls, commits, landing, push or main edits. Notification omitted to obey no-network instruction. Changes remain uncommitted; independent check required before landing."
+  - at: 2026-12-06T08:41:15.281Z
+    commit: c4468aea7638
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M957Z90W42AJP500Z0RZH0K2/task-227","branch":"dsa/01M957Z90W42AJP500Z0RZH0K2/task-227","base":"main","onto":"c4468aea7638dbeb3527ecf96872257ea84f04d0","start":"c4468aea7638dbeb3527ecf96872257ea84f04d0","tree":"6b454c278a51653566bb4f7855815a4a19600188"}'

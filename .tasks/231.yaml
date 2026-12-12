@@ -1,0 +1,42 @@
+id: 231
+title: Verify published renderer CI and normal console rollout
+state: done
+scope:
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T17:51:06.303Z
+    commit: bbdc94f61947
+    text: "Operator-approved platform bootstrap publication completed: normal git push origin main advanced9c3a6ba5 tobbdc94f6 (combined history). Before push, durable merged-main check01M9NNZS4DA39KTA0JV5DNDM3P exited0 in57839ms: make check, make check-v2, host/fixture shell syntax, git diff --check. Exact renderer source13339625f878ad3ad060bebca22fb185df502c92 remains immutable bootstrap input. Monitor hosted Validate for pushed SHA and normal console auto-deploy to completion using durable background waits (no sleep polling). Run documented make flux-reconcile, make verify-platform, make app-status at appropriate point and capture results, using verification skill instructions; do not create apps or change credentials, flux-system resources, template refs or live configuration. Preserve unrelated task metadata. Update dated canonical evidence and status only for observed CI/rollout state; production app creation remains Copier. No new push from worker: parent lands evidence then decides if covered by existing publication approval. Read release/job status without exposing tokens or secrets. Stop on failure, do not fix adjacent code/live issues. Record exact hosted run IDs, resulting console image and verification outcomes/gaps in tk notes."
+  - at: 2026-12-12T17:57:26.884Z
+    commit: bbdc94f61947
+    text: "Hosted Validate 49006252649 attempt 1 completed success for bbdc94f619478bffc7b8cf5475b267eafbcbea9f (durable watcher 01M9NP3ZZPH39RR7BYADWKZH9Z exit 0); Build the console image job 150734426891 and Deploy the console job 150735307681 succeeded. Bot pushed 1e1a398a07d70f75f4f9e536997a57dc11b2efd5, changing only console and notify HelmRelease pins, to ghcr.io/samclement/swhurl-console:src-5b8daacd6408c886@sha256:d5ef51d9b3a54f0e1f67688e868b9e4673612b20870a697f62a118792edc840c. Flux source reached the bot SHA, console and notify pods Ready on that image digest with zero restarts, and both console-dashboards and console-notifications jobs succeeded on that image. Leased live verification 01M9NPBJ8QW8A1DX4XBMDXZCB7 against a separate checkout of the bot SHA has already terminated: make flux-reconcile exit 0, both kubectl rollout status calls exit 0, make verify-platform exit 0 (Validation passed.). The durable wrapper exited 1 when its ignored evidence/checkout directory disappeared during the first make app-status APP=demo-notifier ENV=prod; that command outcome was not captured, and no later app-status ran. No duplicate watcher or repeat reconcile."
+  - at: 2026-12-12T17:58:40.636Z
+    commit: bbdc94f61947
+    text: "done: Recorded the published apps renderer, hosted Validate, and normal console rollout. Flux reconciliation and platform verification passed at the bot revision. The live evidence wrapper failed during the first app-status, so per-instance status was not verified. No source changes, push, app creation or cutover."
+  - at: 2026-12-12T17:58:40.636Z
+    commit: bbdc94f61947
+    text: "followup: report: Platform publication bbdc94f619478bffc7b8cf5475b267eafbcbea9f includes exact renderer 13339625f878ad3ad060bebca22fb185df502c92. gh run watch 49006252649 --repo samclement/swhurl-platform --exit-status --interval 30 exited 0 (durable run 01M9NP3ZZPH39RR7BYADWKZH9Z). Validate attempt 1 and all 9 jobs succeeded, including pinned Copier template check 150734511045, console build 150734426891 and deploy 150735307681. GitHub emitted Node 20 action deprecation annotations, not failed checks."
+  - at: 2026-12-12T17:58:40.636Z
+    commit: bbdc94f61947
+    text: "followup: report: Bot commit 1e1a398a07d70f75f4f9e536997a57dc11b2efd5 pinned console and notify to ghcr.io/samclement/swhurl-console:src-5b8daacd6408c886@sha256:d5ef51d9b3a54f0e1f67688e868b9e4673612b20870a697f62a118792edc840c. Flux source reported that exact SHA. Both deployment rollout status commands exited 0; console-746bd7df48-s5ljz and notify-8cbdc86f6-n6bc9 were Ready on the digest with zero restarts. console-dashboards-29951636 and console-notifications-29951636 succeeded on that image at 17:56 UTC."
+  - at: 2026-12-12T17:58:40.636Z
+    commit: bbdc94f61947
+    text: "followup: report: At separate deployed checkout 1e1a398a, with KUBECONFIG=$HOME/.kube/config, make flux-reconcile exited 0 and make verify-platform exited 0 (Validation passed.; console image matched tooling). Leased verification 01M9NPBJ8QW8A1DX4XBMDXZCB7 exited 1 after its ignored evidence directory disappeared during make app-status APP=demo-notifier ENV=prod. No command outcome was captured for that instance, no later app-status ran, and no rerun occurred. The durable log is the surviving evidence. Browser/sign-in and live app creation not run."
+  - at: 2026-12-12T17:58:40.636Z
+    commit: bbdc94f61947
+    text: "followup: report: Updated docs/current-state.md (dated hosted/live evidence and explicit app-status gap) and docs/v2-status.md (Copier row advances only the renderer publication gate). make check-docs and git diff --check preflight exited 0; tk done runs make check and git diff --check under the machine lease. Parent owns landing the uncommitted docs and any base synchronization or decision to rerun app-status; this worker did not move the task branch or push."
+  - at: 2026-12-12T17:58:40.636Z
+    commit: bbdc94f61947
+    text: "followup: report: Next apps gate: publish matching validated immutable workflows, then generated caller repins and verification against the final template SHAs, both published seed images and first-run Go creator metadata/seed lookup. Production app-repo, console creation and make check-templates remain pinned to Copier until separately approved cutover."
+  - at: 2026-12-12T18:02:05.309Z
+    commit: 1e1a398a07d7
+    text: "Reviewer APPROVE evidence closure: docs honest; logs verified all9 hosted jobs, deployment digests, flux-reconcile/verify-platform and acceptance pass. App-status gap explicit; browser/sign-in/app creation untested. Main fast-forwarded to bot1e1a398a, preserving pins. Land docs only; template/workflow release, caller repins and production cutover remain separate gates."
+  - at: 2026-12-12T18:02:06.456Z
+    commit: 1e1a398a07d7
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9NP2WY7591FH9AYSQBSFEGN/task-231","branch":"dsa/01M9NP2WY7591FH9AYSQBSFEGN/task-231","base":"main","onto":"1e1a398a07d70f75f4f9e536997a57dc11b2efd5","start":"bbdc94f619478bffc7b8cf5475b267eafbcbea9f","tree":"0221cb4e6a90d5cfd7df9ec00d6317f715381e8d"}'

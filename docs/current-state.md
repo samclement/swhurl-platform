@@ -3,11 +3,24 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Both Go template workflows and caller pins verified (12 December 2026)
+
+**Apps capability.** Independent review approved the immutable reusable workflow and generated caller publication gates for both stacks. The caller in each final template source pins the separate released workflow commit.
+
+| Stack | Final template source | Immutable reusable workflow | Hosted Template run at final source |
+| --- | --- | --- | --- |
+| TypeScript | [`7a652e851d6c3441d2b7b616160d49102626bb8d`](https://github.com/samclement/swhurl-app-template-typescript/commit/7a652e851d6c3441d2b7b616160d49102626bb8d) | [`v0.2.27` at `f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e`](https://github.com/samclement/swhurl-app-template-typescript/blob/f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e/.github/workflows/app.yml) | [49029947390](https://github.com/samclement/swhurl-app-template-typescript/actions/runs/49029947390): API, web app and worker; 79 tests passed |
+| Kotlin | [`2cd3766363da05cd8301563d9e6ad1341087d4a5`](https://github.com/samclement/swhurl-app-template-kotlin/commit/2cd3766363da05cd8301563d9e6ad1341087d4a5) | [`v0.2.26` at `ab963c6a36d1a2ba94e31038fa8955be76c168f3`](https://github.com/samclement/swhurl-app-template-kotlin/blob/ab963c6a36d1a2ba94e31038fa8955be76c168f3/.github/workflows/app.yml) | [49030027477](https://github.com/samclement/swhurl-app-template-kotlin/actions/runs/49030027477): API and worker passed |
+
+- **Hosted and registry evidence:** both `main` push runs passed render, build, smoke, declaration validation and seed publication on every leg. All five published GitHub Container Registry seeds matched their tested smoke images' manifest and config digests, full template source revision and validated declaration bytes.
+- **Caller evidence:** fixtures used the verified acquired source revision as `_commit` and the pinned platform catalogue's answers. The unmodified readers from the released workflows resolved exactly the three TypeScript and two Kotlin seed keys, without fallback.
+- **Boundary:** this records existing hosted and registry evidence, not a new run. Ordinary app first-image jobs were skipped. No live Go creator metadata handoff, app creation or seed image copy was verified. The [platform cutover](v2-status.md#remaining-python) did not occur; production still uses Copier.
+
 ## Go renderer published and console rollout verified (12 December 2026)
 
 - **Apps capability:** platform `main` includes the exact [bootstrap renderer revision](#go-template-bootstrap-verified-offline-12-december-2026) through publication commit `bbdc94f619478bffc7b8cf5475b267eafbcbea9f`. Hosted [Validate run 49006252649](https://github.com/samclement/swhurl-platform/actions/runs/49006252649) passed, including the pinned Copier template checks. The [image build](https://github.com/samclement/swhurl-platform/actions/runs/49006252649/job/150734426891) published and the [console deploy job](https://github.com/samclement/swhurl-platform/actions/runs/49006252649/job/150735307681) pinned `ghcr.io/samclement/swhurl-console:src-5b8daacd6408c886@sha256:d5ef51d9b3a54f0e1f67688e868b9e4673612b20870a697f62a118792edc840c` for console and notify at `1e1a398a07d70f75f4f9e536997a57dc11b2efd5`.
 - **Live:** against a separate checkout of that bot commit, `make flux-reconcile` exited 0 and Flux reported that revision. Both Deployments rolled out; the console and notify pods were Ready on the pinned digest with zero restarts. `console-dashboards` and `console-notifications` completed on the same image. `make verify-platform` exited 0 (`Validation passed.`) and confirmed that the console image matched the checkout.
-- **Not verified:** the local evidence directory disappeared during the first `make app-status`, so no per-instance result was captured. No browser, sign-in or app creation journey was run. Production creation and template checks still use Copier; the [template release and cutover gates](v2-status.md#remaining-python) are open.
+- **Not verified:** the local evidence directory disappeared during the first `make app-status`, so no per-instance result was captured. No browser, sign-in or app creation journey was run. The rollout did not switch production creation or template checks from Copier.
 
 ## Go template bootstrap verified offline (12 December 2026)
 
@@ -24,7 +37,7 @@ What has been verified on the live cluster, and when: current facts first, then 
   declaration labels, and runtime smoke checks including SQLite persistence where applicable.
 - **Boundary:** the scratch metadata checks did not exercise published seed images or first-run
   lookup and copy. This offline verification did not publish a repository, create a live app,
-  change the cluster or rerun the pinned Copier template checks. See the [hosted platform verification](#go-renderer-published-and-console-rollout-verified-12-december-2026) and [remaining template gates](v2-status.md#remaining-python).
+  change the cluster or rerun the pinned Copier template checks. See the [hosted platform verification](#go-renderer-published-and-console-rollout-verified-12-december-2026) and [hosted template publication evidence](#both-go-template-workflows-and-caller-pins-verified-12-december-2026).
 
 ## Local Go app template renderer verified offline (12 December 2026)
 

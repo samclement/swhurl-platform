@@ -1,0 +1,43 @@
+id: 230
+title: Validate and publish the Go renderer bootstrap revision
+state: done
+scope:
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T17:37:47.174Z
+    commit: 13339625f878
+    text: "Operator explicitly approved publishing PLATFORM renderer first after validation, understanding normal console auto-deploy may occur while app creation remains Copier. This task prepares docs/evidence and validates only; worker must not push from worktree. Parent lands via tk land then publishes main under that approval. Template migrations landed locally: TypeScript7e92a77b13767744a0417f8a5589443b3276149f, Kotlin78b0f3a78e78d83ea0ecc54c092970394af98220. Renderer13339625f878ad3ad060bebca22fb185df502c92. Update canonical v2-status row and dated current-state evidence honestly for local renderer/template milestone; no claim remote CI, seed lookup, production cutover or runtime removal completed. Read template task2/3 notes if evidence needed; never edit siblings. Run post-merge make check/make check-v2 and syntax checks as applicable; check-templates remains legacy pins and no pin/type/producer change in this task. Preserve unrelated .tasks/213.yaml,223.yaml,229.yaml and other metadata; no stashing/rebasing or unrelated staging. No template push, workflow releases, caller repins, live app creation, flux-system changes or credential operations. On green parent lands/pushes platform only and watches Validate/normal deploy; final immutable renderer SHA and workflow/seed bootstrap remain subsequent gates."
+  - at: 2026-12-12T17:42:22.580Z
+    commit: 13339625f878
+    text: "done: Updated the canonical Copier status row and dated evidence for the local Go renderer and both locally landed template migrations. Post-merge and task checks passed. Docs only; no push, deployment, production cutover or Copier runtime removal."
+  - at: 2026-12-12T17:42:22.580Z
+    commit: 13339625f878
+    text: 'followup: report: On platform HEAD and local main 13339625f878ad3ad060bebca22fb185df502c92, pi-durable-subagents hold machine -- bash -ec ran make check; make check-v2; for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f"; done; git diff --check. All exited 0. Six host scripts, no matching fixture scripts; make check also passed 17 repo shell syntax checks. Render comparisons: 207 platform + 24 fixture files, zero differences. Log /tmp/swhurl-task230-post-merge.E6wfz8.log SHA-256 591660ffd85e62d7fe603ec25c11dfaa5c6a9f27ee3f77c1fa87575bd70c0255.'
+  - at: 2026-12-12T17:42:22.580Z
+    commit: 13339625f878
+    text: "followup: report: Final pi-durable-subagents hold machine -- tk done 230 reran make check, make check-v2 and git diff --check on the docs worktree; all passed. Output: /tmp/swhurl-task230-done.0yXgdM.log. Legacy make check-templates was not run: catalogue pins, app types and image-declaration producer unchanged. No production code, dependency or template changes; only the superseded docs wording was removed."
+  - at: 2026-12-12T17:42:22.580Z
+    commit: 13339625f878
+    text: "followup: report: Sibling task records (read-only) report leased bash check-template.sh, git diff --check and tk validate passed for TypeScript task 2 (7e92a77b13767744a0417f8a5589443b3276149f: web-app/api/worker) and Kotlin tasks 2/3 (78b0f3a78e78d83ea0ecc54c092970394af98220: api/worker). These offline parity, provenance-fixture, build, OCI-label and runtime-smoke checks are not hosted CI or first-run seed proof."
+  - at: 2026-12-12T17:42:22.580Z
+    commit: 13339625f878
+    text: "followup: report: Parent only: land task 230, publish platform main under the explicit approval, then monitor Validate and the normal console auto-deploy. Use exact renderer source 13339625f878ad3ad060bebca22fb185df502c92 for immutable bootstrap inputs, not a moving main ref or the later docs commit. Worker did not push, deploy or alter unrelated metadata. App creation remains Copier."
+  - at: 2026-12-12T17:42:22.580Z
+    commit: 13339625f878
+    text: "followup: report: Subsequent gates, not approved by this task: wire, validate and release matching immutable reusable workflows before generated caller repins; verify final published template SHAs, matching seed images, and creator acquisition/render/exclusive metadata plus first-run seed lookup and copy before catalogue/production cutover. Remove Copier from the console runtime only after that cutover. Hosted results and live app creation unverified."
+  - at: 2026-12-12T17:48:17.116Z
+    commit: 13339625f878
+    text: "Publication readiness reviewer HOLD after fetch: actual origin/main9c3a6ba5 has13 staging deploy commits absent local main13339625, local has5 unpushed commits. Cannot fast-forward push. Exact renderer history includes unrelated06d4410c (functional v2 workstream reporting) and d1ab07d4 (duplicate backlog retirement docs/agent guidance). Proposed operator gate: merge histories preserving13 deploys and renderer13339625, include those ancestors, validate combined tree then normal push/hosted rollout check. No merge/rebase/push performed; docs review green but pre-merge validation cannot prove combined remote tree."
+  - at: 2026-12-12T17:49:11.396Z
+    commit: 13339625f878
+    text: Operator approved merging divergent histories preserving all remote deploy commits and exact renderer SHA, including unrelated ancestors, followed by combined-tree validation and normal platform push. No force push/rebase. Stop for conflicts; no silent resolution. Publication remains platform only; production Copier remains.
+  - at: 2026-12-12T17:49:11.559Z
+    commit: 13339625f878
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9NNAEJH6WXCG9KMPPJYBE5E/task-230","branch":"dsa/01M9NNAEJH6WXCG9KMPPJYBE5E/task-230","base":"main","onto":"13339625f878ad3ad060bebca22fb185df502c92","start":"13339625f878ad3ad060bebca22fb185df502c92","tree":"f0d54ef205ae74be8320fb7593894dbd0b9c5279"}'

@@ -41,7 +41,7 @@ What one binary means in practice:
 - The pure model, parsing, validation and offline CLI need no Python or external executables at runtime.
 - A server can embed templates, CSS and HTMX and share the domain package with the CLI; CLI and console may be one binary but take separate credentials and permissions.
 - Git, SOPS, Helm and Flux stay explicit adapter dependencies; do not embed large libraries only to reduce the executable count.
-- Copier and scaffolding stay outside the v2 boundary.
+- Production scaffolding still uses Copier; v2 also has an [offline Go template renderer](#37-local-go-app-template-contract).
 - A container starts non-root with CA certificates and an explicit temporary directory; an empty base image is not a goal.
 - The console image currently carries Python, git, kubectl, Helm and SOPS; removing Python alone does not remove the rest.
 
@@ -321,7 +321,7 @@ An ownership map, not a directory list: a capability's directory earns a package
 
 | Capability | Owns | Code today (until its slice moves it) |
 | --- | --- | --- |
-| apps | App and environment records, instance lifecycle, the intent to run a selected release, and an instance's status | `apps/` creation, editing, SetTeam, removal, status and status-all; pure instance records and lifecycle rules remain in `kernel` |
+| apps | App and environment records, instance lifecycle, the intent to run a selected release, and an instance's status | `apps/` creation, editing, SetTeam, removal, status and status-all; `apps/rules` owns local template rendering; pure instance records and lifecycle rules remain in `kernel` |
 | delivery | Release identity and selection, staging-to-production promotion, deployment, the evidence that the requested revision landed, and a deployment's health | `delivery/` and `delivery/rules/` (including deployment health in `health.go` and image acceptance in `image.go`); release selection in `kernel/select.go`; `observe/explain.go` presents delivery’s currentness as `unit.revision`, without its own revision parser |
 | provisioning | Translating declared intent into platform configuration: resource generation, allocation and validation of rendered objects | an instance's compilation, declaration and optional-document validation in `provisioning/rules`; its folder/record writers and encrypted seed construction in `provisioning/`; the compiler and whole-tree rendering in `kernel`, egress allocation, `policy` |
 | connectivity | What an app may call, publish, subscribe to or reach: the meaning of those declarations and grants | `connectivity/rules` declaration changes (`Connect`, `Allow` and `Egress`, returning the `Declaration` and `Connections` a change states), document readers and the offered documents' types (`Offers`, `OfferedAPI`, `OfferedEvent`, decoded by `adapters/appsource` and worded by `pages`), and `connectivity/rules/{calls,events}` resolvers, all pure; `kernel` retains document types and rendering; provisioning turns declarations into enforcement |
@@ -635,7 +635,7 @@ Several structural v2 design rules are checked as code in [`v2/archtest`](../v2/
 | --- | --- |
 | `approved-modules` | v2 imports only the standard library, its own packages and the [approved third-party modules](#third-party-modules), each only from the adapters (and, where listed, the tests) it was approved for; `go.mod` requires exactly those modules at their approved versions, with no `replace`, `exclude` or `tool` directive. Pure packages import standard packages alone (rule `pure`). |
 | `layers` | Every v2 package has a declared layer (0 pure model, 1 adapters, 2 use cases, 3 commands) and imports only v2 packages in lower layers, except that a fake may import the adapter it fakes and a pure package may import another pure package that `PureDependencies` lists for it, the owner of a type or verdict it reports ([why](#capability-map)). A workflow package may import another only through a named directional `WorkflowDependencies` entry; both endpoints must be declared layer-2 packages listed in `Orchestration`, and self edges and cycles are rejected even if not yet imported. This grants no other peer or upward imports, and pure-to-effect imports remain forbidden. A new package is given its layer in `Layers`. |
-| `pure` | Pure packages import only the allowlisted standard packages, print nothing and assign no package variable ([why](#the-pure-model)). Time, identifiers and snapshots are arguments: `time` is allowed for parsing and comparing a *supplied* timestamp, and its clock functions (`time.Now`, `time.Since`, `time.Until`, timers and ticks) are refused by call. |
+| `pure` | Pure packages import only the allowlisted standard packages, print nothing and assign no package variable ([why](#the-pure-model)). Time, identifiers and snapshots are arguments: `time` is allowed for parsing and comparing a *supplied* timestamp, and its clock functions (`time.Now`, `time.Since`, `time.Until`, timers and ticks) are refused by call. `text/template` renders supplied strings in memory; app template file access is in the CLI. |
 | `no-subprocess` | v2 code (not its tests) starts processes only in the SOPS adapter `adapters/sops` (encryption, and local decryption with a key file the operator's command names, [§27](#27-check-secrets-in-go-approved-13-november-2026)), the approved chart-rendering adapter `adapters/helm`, the read-only checkout adapter `adapters/git` and the template-rendering adapter `adapters/copier`, names no `kubectl` or `flux` command anywhere, and imports `syscall` only in `cmd/swhurl-v2`, where it names the SIGTERM a pod is replaced with ([why](#kubernetes-the-api-server-not-kubectl)). SOPS avoids a second implementation of age and its envelope; Helm avoids a second chart engine; Git avoids a second reader of its index and object store; Copier avoids a second template renderer. The Git exception, approved 5 November 2026, is [four fixed reads of one checkout](#the-workstream-check-in-go-approved-5-november-2026), with no write, fetch or general command runner. The Helm exception, approved 4 November 2026, is `helm template` for app-policy checks and, approved 5 November 2026, explicit profile-pinned `helm pull` for the check cache ([contract](#chart-acquisition-approved-5-november-2026)): no cluster reads, install, upgrade, implicit dependency fetching or arbitrary command runner. The Copier exception, approved 9 November 2026, is [one pinned render of a public stack template](#23-the-console-server-in-go-the-pages-the-jobs-and-the-consoles-last-python-proposed-9-november-2026), with no credential in its environment or arguments. The checked allowlist admits exactly the four adapter directories, not their fakes or subpackages; boundary tests exercise the fixed Helm and Copier invocations. The signal exception starts nothing: a pod's replacement sends SIGTERM, and the console takes no new job and waits up to 840 seconds for the ones it runs, inside the pod's 900. |
 | `public-api` | The exported API of every library package matches `archtest/api.txt`, so an interface change is a deliberate, reviewed diff. |
 | `budgets` | No function exceeds complexity 10 or 60 lines unless `archtest/budgets.json` lists it with a reason; a listed function may shrink but not grow, and its entry goes once it fits. |
@@ -3356,3 +3356,69 @@ imported. Regression fixtures accept a locally supplied named edge without chang
 reverse and unlisted peers, and keep pure-to-effect and all other prohibited imports forbidden. These named edges
 do not prove business ownership compliance. Unmodelled features remain in the
 [canonical deferred list](v2-status.md#deferred-features). Verification is offline, not a live-effect claim.
+
+## 37. Local Go app template contract
+
+Apps owns the render rule in `v2/apps/rules`. The stack and app type are explicit and must be offered
+by `v2/contract/stacks.json`, which supplies their feature answers. The template is a trusted local
+source directory (the repository's `template/`, not its checkout root); the command neither fetches
+nor identifies the revision of that directory. It does not run Git, Copier, or a build, read
+credentials, contact a service, or create a repository.
+
+The source tree contains regular files only, including dotfiles. Symlinks and special files are
+refused and empty directories are not emitted. A `.tmpl` suffix marks the **body** for evaluation
+with Go `text/template` using `[[` and `]]`; the suffix is removed from the output name. For example,
+`README.md.tmpl` containing `# [[ .AppName ]]` becomes `README.md` with the chosen name in its
+heading. All unmarked bodies are copied byte for byte, including binary files. Executable files
+stay executable. Paths are literal, with no substitutions or expressions; `[[` and `{{` are refused
+in path components. Names cannot escape the output or name `.git`.
+
+An optional `template-manifest.json` at the source root is metadata, not an output file. It contains
+one JSON array of conditions, each with three string fields: `path`, `answer`, and `equals`.
+For example:
+
+```json
+[
+  {"path": "web/index.html.tmpl", "answer": "frontend", "equals": "vite"},
+  {"path": "db/seed.sql", "answer": "database", "equals": "sqlite"}
+]
+```
+
+`path` names exactly one existing source file relative to the template root, with `/` separators
+and the `.tmpl` suffix if marked. No globs, directory rules, or expressions. A listed file is
+included only when its answer equals the specified value; an omitted file's body is not evaluated.
+Unlisted files are always included. Allowed tests are `kind` (`web` or `worker`), `database` (`none`
+or `sqlite`), `api` (`none` or `openapi`), and `frontend` (`none` or `vite`). Duplicate path entries,
+references to the manifest or to missing files, unknown fields, and unsupported answer/value pairs
+are rejected.
+
+Templates receive `.AppName`, `.Description`, `.Kind`, `.Database`, `.API`, and `.Frontend`.
+Names use the existing lowercase DNS-label form (at most 40 characters; `notify` is reserved).
+Descriptions are one line of at most 200 characters with single spaces; a blank description defaults
+to `A swhurl app`. Omitted `frontend` means `none`. The standard Go template functions are available,
+plus `json STRING` to quote a string for JSON or YAML and `replace STRING OLD NEW` for literal
+replacement (for example, escaping `$` inside a quoted Kotlin string). There is no Copier answers
+file, prompt, Jinja interpretation, task hook, or update-in-place mode.
+
+From the platform repository root, with `TEMPLATE_DIR` set to an absolute path to a migrated
+TypeScript `template/` directory:
+
+```sh
+work=$(mktemp -d)
+go build -C v2 -o "$work/swhurl-v2" ./cmd/swhurl-v2
+"$work/swhurl-v2" app-template render --template "$TEMPLATE_DIR" --contract v2/contract/stacks.json \
+  --stack typescript --type api --app contract-check --out "$work/app"
+"$work/swhurl-v2" names --catalogue v2/contract/names.json --app-dir "$work/app"
+"$work/swhurl-v2" image-declaration --app-dir "$work/app" > "$work/label.txt"
+"$work/swhurl-v2" declaration --label "$work/label.txt" --app contract-check --team demo --exposure private
+```
+
+Use a fresh output path per render, with an existing parent. Before writing, the renderer checks
+the manifest, paths, included bodies, and file/directory collisions among the selected paths.
+Each output file is created exclusively. If the filesystem resolves its name to an existing entry
+(for example, two spellings that differ only by case on a case-insensitive volume), the command
+fails without overwriting that entry. A write failure can leave a partial new directory. The render
+command is quiet on success. The example shows the offline declaration checks, not a build
+or deploy. Render TypeScript's `web-app`, `api` and `worker`, and Kotlin's `api` and `worker`, before
+switching the production path. Until then the console, `app-repo` and `make check-templates` still
+use Copier; removal from the console image follows the production cutover, not the local renderer.

@@ -224,17 +224,18 @@ var Pure = []string{"health/rules", "notifications/rules/incident", "notificatio
 // (its own key generation, which draws randomness, is never called), and `encoding/base32` and
 // `encoding/binary` state the nkeys text form. `crypto/subtle` compares the notify webhook's secret with the one the
 // caller read, in constant time. `time` is here for the timestamps a caller supplies — parsing,
-// formatting and comparing them — not for the clock, which pureBannedCalls still refuses. `net/url` builds and
+// formatting and comparing them — not for the clock, which pureBannedCalls still refuses. `text/template`
+// executes app templates with Parse on supplied strings, never reads a file. `net/url` builds and
 // escapes the links a page shows: no I/O, clock or environment. Adding one is a reviewed change to this list.
 var PureImports = []string{
 	"bytes", "crypto/ed25519", "crypto/sha256", "crypto/subtle", "encoding/base32", "encoding/base64", "encoding/binary", "encoding/hex",
-	"encoding/json", "errors", "fmt", "maps", "math", "math/big", "net/url", "regexp", "slices", "sort", "strconv", "strings", "time",
+	"encoding/json", "errors", "fmt", "maps", "math", "math/big", "net/url", "regexp", "slices", "sort", "strconv", "strings", "text/template", "time",
 	"unicode", "unicode/utf8",
 }
 
 // Printing is an effect even with an allowed package, and so is asking for the current time: a pure package
 // formats and compares the times it was given, never the clock.
-var pureBannedCalls = []string{"fmt.Print", "fmt.Printf", "fmt.Println", "time.Now", "time.Since", "time.Until",
+var pureBannedCalls = []string{"template.ParseFiles", "template.ParseGlob", "template.ParseFS", "fmt.Print", "fmt.Printf", "fmt.Println", "time.Now", "time.Since", "time.Until",
 	"time.After", "time.Tick", "time.Sleep", "time.NewTimer", "time.NewTicker", "time.AfterFunc"}
 
 // Where two layers live: adapters under adapters/, commands under cmd/. Use cases are the packages Orchestration lists.

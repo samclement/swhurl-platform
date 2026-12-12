@@ -1,0 +1,65 @@
+id: 228
+title: Define and test the Go app template contract and local renderer
+state: done
+scope:
+  - v2/apps/rules/**
+  - v2/cmd/swhurl-v2/*template*.go
+  - v2/archtest/**
+  - docs/iteration-2-plan.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/allocation.go
+  - v2/cmd/swhurl-v2/allocation_test.go
+  - v2/cmd/swhurl-v2/api.go
+  - v2/cmd/swhurl-v2/api_test.go
+  - docs/api.md
+checks:
+  - (cd v2 && go test ./apps/... ./cmd/swhurl-v2/... ./archtest/...)
+  - make check-v2
+  - make check
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T13:45:40.130Z
+    commit: d1ab07d490a4
+    text: "Approved five-task migration: this is task 0; then migrate TypeScript and Kotlin templates in their own repositories, switch platform production creation and template gate, then remove Python tooling from console. Cross-repository dependencies are conductor gates, never ../ scopes or cross-repo after IDs. Operator approved reusing Git/filesystem adapters for read-only public pinned acquisition and temporary checkout lifecycle; no GitHub permission changes. All publication/pushes and deployment remain separate approval gates. Production Copier wiring remains unchanged in this task. Preserve unrelated .tasks/213.yaml and .tasks/223.yaml. Template sibling .dsa directories are not currently ignored: operator approval required before adding ignores/starting workers there. Record exact render-only command and contract in done/followup notes for subsequent task checks. Parent base is main."
+  - at: 2026-12-12T13:48:15.184Z
+    commit: d1ab07d490a4
+    text: 'scope: added ["v2/cmd/swhurl-v2/main.go"]; reason: Operator approved adding main.go solely to register the already-approved render-only command, flags and help in the existing dispatcher.'
+  - at: 2026-12-12T13:48:15.371Z
+    commit: d1ab07d490a4
+    text: Worker asked whether main.go may be added for render-only command registration, flag parsing and help -> Operator approved. No broader dispatcher refactor or production wiring change approved.
+  - at: 2026-12-12T13:52:32.604Z
+    commit: d1ab07d490a4
+    text: 'scope: added ["v2/cmd/swhurl-v2/allocation.go","v2/cmd/swhurl-v2/allocation_test.go","v2/cmd/swhurl-v2/api.go","v2/cmd/swhurl-v2/api_test.go","docs/api.md"]; reason: Operator approved these five exact paths solely for render-only command classification, registration assertions and generated API documentation.'
+  - at: 2026-12-12T13:52:32.821Z
+    commit: d1ab07d490a4
+    text: Worker requested allocation.go, allocation_test.go, api.go, api_test.go and docs/api.md for mandatory command guardrails -> Operator approved those exact paths, limited to the render-only command. Operator also directed using a reviewer for subsequent approvals; reviewer may assess bounded implementation-scope requests within the approved design, not authorise publication, deployment, destructive actions, dependencies or material design changes.
+  - at: 2026-12-12T14:02:57.547Z
+    commit: d1ab07d490a4
+    text: "done: Added an offline Go app-template contract, pure renderer and local CLI. Verified all five catalogue pairs, deterministic tree rendering and refusals; built binary passed the offline declaration smoke. No production Copier changes, sibling edits, publication, deployment or live verification. Next: migrate and verify both template repositories."
+  - at: 2026-12-12T14:02:57.547Z
+    commit: d1ab07d490a4
+    text: 'followup: report: From the platform root with TEMPLATE_DIR set to the absolute path of a migrated sibling template/ tree: work=$(mktemp -d); pi-durable-subagents hold machine -- go build -C v2 -o "$work/swhurl-v2" ./cmd/swhurl-v2; STACK=typescript; TYPE=api; "$work/swhurl-v2" app-template render --template "$TEMPLATE_DIR" --contract v2/contract/stacks.json --stack "$STACK" --type "$TYPE" --app contract-check --out "$work/$STACK-$TYPE". Use a fresh out path (parent exists) each time; TypeScript: web-app/api/worker. Kotlin: api/worker. Optional --description TEXT.'
+  - at: 2026-12-12T14:02:57.547Z
+    commit: d1ab07d490a4
+    text: 'followup: report: Verify each rendered tree from the platform root: OUT="$work/$STACK-$TYPE"; "$work/swhurl-v2" names --catalogue v2/contract/names.json --app-dir "$OUT" && "$work/swhurl-v2" image-declaration --app-dir "$OUT" > "$work/label.txt" && "$work/swhurl-v2" declaration --label "$work/label.txt" --app contract-check --team demo --exposure private. Also run each sibling’s own build/checks later; neither sibling was edited or built here.'
+  - at: 2026-12-12T14:02:57.547Z
+    commit: d1ab07d490a4
+    text: "followup: report: Contract in docs/iteration-2-plan.md#37-local-go-app-template-contract: trusted local regular files; no symlinks. Go text/template in each slash-delimited path component (empty omits subtree) and .tmpl bodies (.tmpl removed); plain bytes/dotfiles and exec bit retained. Fields .AppName .Description .Kind .Database .API .Frontend; helpers json STRING and replace STRING OLD NEW. Stack/type feature answers come from stacks.json, omitted frontend=none, default description=A swhurl app. No Copier/Jinja/answer file, hooks, remote acquisition or update-in-place. Invalid inputs or collisions write nothing; output filesystem failure may leave partial fresh directory."
+  - at: 2026-12-12T14:02:57.547Z
+    commit: d1ab07d490a4
+    text: "followup: report: (cd v2 && go test ./apps/... ./cmd/swhurl-v2/... ./archtest/...), make check-v2, make check, git diff --check and bash -n on host/*.sh/tests/fixtures/*.sh passed. Render comparison 207 main-tree + 24 fixture files, zero differences. Executed the render/names/image-declaration/declaration chain on a synthetic TypeScript API (web + SQLite). No design-rule budget changes. docs/v2-status.md moved the Copier row; docs/current-state.md records evidence. Nothing removed from production. The unchanged legacy make check-templates was not run; no pin, app-type or image-declaration producer change."
+  - at: 2026-12-12T14:08:58.765Z
+    commit: d1ab07d490a4
+    text: "Reviewer HOLD before landing: implementation uses {{ }} bodies and executable path templates rather than approved marked-file [[ ]] and explicit conditional-file manifest; operator must choose restore versus approve changed contract. P1: CLI file creation can overwrite case aliases (Readme/README) on case-insensitive filesystems; require exclusive creation and regression check. Reviewer ran no tests; no real sibling verified. No landing or publication authorised while hold remains."
+  - at: 2026-12-12T14:11:38.215Z
+    commit: d1ab07d490a4
+    text: "Operator chose option 1: restore approved [[ ]] marked-body templates and explicit conditional-file manifest, not executable path templates. Fix case-alias overwrite with exclusive output creation. Task 228 remains unmerged and review-held; corrective task 229 continues in its existing worktree, retaining original base main and exact worker branch. Do not land 228 until corrective work is validated and reviewer clears the hold."
+  - at: 2026-12-12T14:24:54.463Z
+    commit: d1ab07d490a4
+    text: "Reviewer APPROVE after task229 correction: both holds cleared; marked .tmpl bodies evaluate [[ ]], literal paths, explicit manifest, O_EXCL writer and meaningful hard-link preservation regression. Reviewer ran focused uncached Go Template tests and tracked whitespace check. Land implementation once under task228 with original worktree/branch/base; do not land task229 separately. Task229 record remains separately present in main task store; broad suites were worker-verified, native case-fold volume and real sibling builds not verified."
+  - at: 2026-12-12T14:24:54.649Z
+    commit: d1ab07d490a4
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9N81E6HJ0E7RJ86F7M020SG/task-228","branch":"dsa/01M9N81E6HJ0E7RJ86F7M020SG/task-228","base":"main","onto":"d1ab07d490a48cf687eaa25db4068e1357a3e1d7","start":"d1ab07d490a48cf687eaa25db4068e1357a3e1d7","tree":"a51d9e719191f29db0244fed739289afbf63c412"}'

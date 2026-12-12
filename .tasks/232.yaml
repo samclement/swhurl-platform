@@ -1,0 +1,36 @@
+id: 232
+title: Record completed immutable workflow and caller publication gates
+state: done
+scope:
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T21:50:39.142Z
+    commit: 1f328011c077
+    text: "Current approved template publication stage completed and reviewer-approved in both sibling tk7 notes. TypeScript final source7a652e851d6c3441d2b7b616160d49102626bb8d uses immutable releasef19ea8533fecdfc7f38ffe1497a754a57fcb7f7e v0.2.27, hosted49029947390 all3 legs/79tests and actual3registry seeds/readers verified. Kotlin final source2cd3766363da05cd8301563d9e6ad1341087d4a5 uses immutable releaseab963c6a36d1a2ba94e31038fa8955be76c168f3 v0.2.26, hosted49030027477 bothlegs/2registry seeds/readers verified. Read sibling tk7 actual evidence notes, no duplicate verification. Update canonical Copier row to close only workflow/caller publication gates and next actions: platform shared creator/fetch/provenance wiring, template gate pins and runtime Python removal remain unimplemented and require next approval. Dated evidence links actual hosted runs/final source refs; no copied task ledger or fabricated live proof. Live creator/copy/ordinary first image absent; production still Copier. Known existing CSV3+events P2 separate proposal, do not fix. Docs only no pushes/deps/live/source changes, parent lands after review. Preserve unrelated task files."
+  - at: 2026-12-12T21:52:59.155Z
+    commit: 1f328011c077
+    text: "done: Closed both reviewed template workflow and caller publication gates in the canonical Copier row and one dated evidence entry. Production remains on Copier. No proof rerun, ordinary first image, live Go creator handoff or seed copy verified. Docs only, uncommitted for parent review and landing."
+  - at: 2026-12-12T21:52:59.155Z
+    commit: 1f328011c077
+    text: "followup: report: TypeScript final source 7a652e851d6c3441d2b7b616160d49102626bb8d pins workflow f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e (v0.2.27); hosted main-push Template run https://github.com/samclement/swhurl-app-template-typescript/actions/runs/49029947390 passed all 3 legs and 79 tests. Actual GHCR manifest/config digests, full revision and declaration bytes matched the tested smoke images; the released reader resolved all 3 keys using acquired-source fixtures."
+  - at: 2026-12-12T21:52:59.155Z
+    commit: 1f328011c077
+    text: "followup: report: Kotlin final source 2cd3766363da05cd8301563d9e6ad1341087d4a5 pins workflow ab963c6a36d1a2ba94e31038fa8955be76c168f3 (v0.2.26); hosted main-push Template run https://github.com/samclement/swhurl-app-template-kotlin/actions/runs/49030027477 passed both legs. Actual GHCR manifest/config digests, full revision and declaration bytes matched the tested smoke images; the released reader resolved both keys using acquired-source fixtures. Both reviewer approvals were for publication only; ordinary first-image jobs skipped."
+  - at: 2026-12-12T21:52:59.155Z
+    commit: 1f328011c077
+    text: "followup: report: Replaced obsolete unpublished/workflow-release/caller-repin gate text in docs/v2-status.md and stale references in docs/current-state.md. Read both sibling tk7 notes and checked the local source/tag IDs and caller workflow SHA pins read-only; did not rerun hosted, registry or reader proof. Leased make check-docs exited 0 (0 errors, 0 warnings); git diff --check preflight exited 0. This leased tk done runs the required make check and git diff --check."
+  - at: 2026-12-12T21:52:59.155Z
+    commit: 1f328011c077
+    text: "followup: report: Next dependency after parent review/landing is separate approval for the shared Go creator, verified fetch/source provenance and first-run handoff, then platform template pins/checks and finally runtime Python removal. All remain unimplemented; CSV3+events is a separate proposal. No sibling, production, live, dependency or push changes."
+  - at: 2026-12-12T21:56:49.665Z
+    commit: 1f328011c077
+    text: "Reviewer APPROVE docs-only landing: one dated evidence entry and canonical row close only both workflow/caller gates, exact sibling source/workflow IDs matched. Actual acceptance make check/diff pass reviewed, no heavy rerun. Live creation/seed copy/ordinary first image unproved; production remains Copier. Next approval shared Go creator/acquisition/provenance/handoff then platform pins/checks and console Python removal."
+  - at: 2026-12-12T21:56:49.829Z
+    commit: 1f328011c077
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9P3SEKGEK95492VNX6J23G1/task-232","branch":"dsa/01M9P3SEKGEK95492VNX6J23G1/task-232","base":"main","onto":"1f328011c07755351488d8c6a421de679626fb12","start":"1f328011c07755351488d8c6a421de679626fb12","tree":"7a6f79219f44ae5e3b8345f16d9b0e0178350a64"}'

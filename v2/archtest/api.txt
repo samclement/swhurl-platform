@@ -500,8 +500,10 @@ adapters/sops: type Error struct {Reason string}
 apps/rules: func ExposeDeclaration() operations.Declaration
 apps/rules: func NewDeclaration() operations.Declaration
 apps/rules: func RemoveDeclaration() operations.Declaration
+apps/rules: func RenderTemplate(source []TemplateFile, app, description string, answers map[string]string) ([]TemplateFile, error)
 apps/rules: func ScaleDeclaration() operations.Declaration
 apps/rules: func TeamDeclaration() operations.Declaration
+apps/rules: type TemplateFile struct {Path string Data []byte Executable bool}
 apps: func (*Refusal) Error() string
 apps: func (Created) Summary() string
 apps: func (Edition) Summary() string

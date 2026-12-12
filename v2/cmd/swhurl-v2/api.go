@@ -80,6 +80,7 @@ var apiOperations = []apiOperation{
 	{"destroy-data", "cluster", cliOnly},
 	{"team-scenario", "read", cliOnly},
 	{"lifecycle-test", "cluster", cliOnly},
+	{"app-template render", "derivation", cliOnly},
 	{"app-template-test", "cluster", cliOnly},
 	{"verify", "read", cliAndConsole},
 	{"notify-serve", "read", cliOnly},

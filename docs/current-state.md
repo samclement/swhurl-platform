@@ -3,6 +3,12 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Local Go app template renderer verified offline (12 December 2026)
+
+- **Owning capability: apps.** The [local template contract and command](iteration-2-plan.md#37-local-go-app-template-contract) use `[[ ]]` only in marked bodies. Paths are literal; an explicit manifest selects conditional files. Tests exercise all five catalogue stack/type pairs, literal and marked bodies, and refusal of invalid conditions and paths, collisions, symlinks, and existing output.
+- **Verified offline:** the focused renderer and CLI tests passed. The exclusive writer refused a hard-linked output path without overwriting its original bytes; an overlay that restored truncating creation failed the regression test by replacing those bytes. A built binary ran `app-template render`, `names`, `image-declaration` and `declaration` against a synthetic TypeScript API template: the manifest selected the API file, omitted the frontend file, and the declaration reported a web app with SQLite, without fetching or building an image.
+- **Boundary:** no sibling template was migrated, and no repository, image, deployment or cluster was changed. Production `app-repo`, the console and the pinned Copier template gate are unchanged. After review, the next dependency is to migrate and verify the two sibling template trees against the local command before the production switch.
+
 ## Workstream handoffs simplified offline (6 December 2026)
 
 - The workstream index keeps state, handoff links and owned paths. The linked pages keep the next action; Git reports uncommitted files.

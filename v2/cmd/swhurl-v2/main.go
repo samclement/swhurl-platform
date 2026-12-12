@@ -109,6 +109,7 @@ const usage = `usage:
   swhurl-v2 team-scenario (--records DIR --env ENVIRONMENT --profile PROFILE.json --kubeconfig KUBECONFIG.json \
       [--calls CALLS.json] [--egress EGRESS.json] | --dry-run)
   swhurl-v2 lifecycle-test (--kubeconfig KUBECONFIG.json | --dry-run)
+  swhurl-v2 app-template render --template DIR --contract FILE --stack STACK --type TYPE --app NAME --out DIR [--description TEXT]
   swhurl-v2 app-template-test (--kubeconfig KUBECONFIG.json | --dry-run)
   swhurl-v2 destroy-data --target pvc/NAMESPACE/NAME|pv/NAME --confirm TARGET --kubeconfig KUBECONFIG.json [--dry-run]
   swhurl-v2 verify (--kubeconfig KUBECONFIG.json | --in-cluster) [--scope cluster] [--source NAME] [--json]
@@ -473,6 +474,9 @@ bound to, and cleans them up last, even after a failed step or an interrupt. --d
 nothing. Leftovers from an earlier run are one [ERROR] line and exit 1 with nothing changed; a failed check or step
 exits 1 after the report.
 
+app-template render reads a local Go template directory and a stack catalogue, then writes the selected app type
+into a new directory. It creates no GitHub repository, reads no cluster and does not run Copier.
+
 app-template-test deploys the two instances v2 renders from the fixture records under tests/fixtures/app-template,
 read from this checkout and reconciled from the pushed revision: it creates each rendered unit with its path pointed
 into the fixture, checks the worker has no Service or Ingress, and checks the web app's pod defaults, its route's
@@ -638,6 +642,7 @@ func commands() map[string]func(cli, request) int {
 		"destroy-data":            cli.destroyData,
 		"team-scenario":           cli.teamScenario,
 		"lifecycle-test":          cli.lifecycleTest,
+		"app-template render":     cli.renderAppTemplate,
 		"app-template-test":       cli.appTemplateTest,
 		"verify":                  cli.verify,
 		"notify-serve":            cli.notifyServe,
@@ -687,6 +692,7 @@ type request struct {
 	review                                      *changeSpec
 	action, description, rename, transport      string
 	listen, appDir, catalogue, rendered         string
+	templateDir                                 string
 	statePath, port                             string
 	stateFlag, maxAgeFlag                       *once
 	rotate, check, json, inCluster, all, dryRun bool
@@ -766,6 +772,8 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 	r.registerInputs(flags)
 	r.registerExtras(flags, r.command)
 	switch r.command {
+	case "app-template render":
+		r.registerAppTemplateFlags(flags)
 	case "app-repo":
 		r.registerAppRepoFlags(flags)
 	case "app-hooks":
@@ -1250,6 +1258,7 @@ var requiredFlags = map[string]func(*request) []string{
 	"destroy-data":            func(r *request) []string { return []string{r.target, r.kubeconfig} },
 	"team-scenario":           (*request).teamScenarioNamed,
 	"lifecycle-test":          (*request).lifecycleTestNamed,
+	"app-template render":     (*request).appTemplateNamed,
 	"app-template-test":       (*request).lifecycleTestNamed,
 	"verify":                  (*request).verifyNamed,
 	"notify-serve":            func(r *request) []string { return []string{r.listen} },

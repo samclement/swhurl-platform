@@ -310,7 +310,7 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: SOURCE_REVISION=${{ steps.source.outputs.revision }}
-          # Layer cache in GitHub Actions (mode=max keeps the tools and deps stages too), so a
+          # Layer cache in GitHub Actions (mode=max keeps the tools stage too), so a
           # change under v2/ rebuilds only the v2 stage and the last layers.
           cache-from: type=gha,scope=console
           cache-to: type=gha,mode=max,scope=console

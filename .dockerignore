@@ -1,7 +1,5 @@
 # Image builds (images/*/Dockerfile) see only what they copy; never keys or Secrets.
 *
 !images/backup/
-!pyproject.toml
-!uv.lock
 !v2/
 **/__pycache__

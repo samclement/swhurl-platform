@@ -41,9 +41,9 @@ What one binary means in practice:
 - The pure model, parsing, validation and offline CLI need no Python or external executables at runtime.
 - A server can embed templates, CSS and HTMX and share the domain package with the CLI; CLI and console may be one binary but take separate credentials and permissions.
 - Git, SOPS, Helm and Flux stay explicit adapter dependencies; do not embed large libraries only to reduce the executable count.
-- Production scaffolding still uses Copier; v2 also has an [offline Go template renderer](#37-local-go-app-template-contract).
+- App scaffolding uses the [verified Go creator](#verified-go-app-repository-creator); standalone local rendering is offline.
 - A container starts non-root with CA certificates and an explicit temporary directory; an empty base image is not a goal.
-- The console image currently carries Python, git, kubectl, Helm and SOPS; removing Python alone does not remove the rest.
+- The [console image](console.md#deploy-a-new-console) carries Git, CA certificates, Helm and SOPS; no Python runtime or kubectl.
 
 ### Go-specific contracts
 
@@ -920,8 +920,8 @@ and `v2/go.sum`. Only `v2/` is checked out; source and binary stay in the runner
 outside every app build context. A failed build or producer invocation stops before image publication;
 there is no Python fallback. The app checkout remains the source of truth for the declaration.
 
-Copier's template-only rendering still uses uv/Python; image assertions and SQLite smoke checks may
-still use the runner's Python standard library. This slice does not claim Python-free template CI.
+This producer slice did not change the template renderer or remove the runner's Python image assertions
+and SQLite smoke checks. The renderer has since [moved to Go](#37-local-go-app-template-contract).
 Assertions cover declaration version 2, default/minimum memory and the embedded API/events/flags.
 Validate both complete template matrices (four TypeScript, three Kotlin) before immutable releases;
 then advance the generated callers and platform catalogue to those tested releases and run
@@ -2067,6 +2067,9 @@ flags in a rendered variable, the console's server and its 18 templates, and `ap
 
 ## 23. The console server in Go: the pages, the jobs and the console's last Python (proposed 9 November 2026)
 
+Historical console-port design. The Copier step and Python in the image are superseded by the
+[verified Go creator](#verified-go-app-repository-creator) and [current image](console.md#deploy-a-new-console).
+
 **Decision.** The console stops being Starlette and Python. One command, `swhurl-v2 console`, serves the same 12
 pages, the three redirects, the eight POSTs and the job stream, with the same markup, CSS, JS, URLs, identity rule
 and GitHub tokens; the 18 Jinja templates are rewritten as `html/template` in which no page logic remains. The
@@ -2993,6 +2996,9 @@ copies `tools/`, so Validate rebuilds and deploys it; `make verify-platform` the
 
 ## 35. The last of `tools/`: the ClickStack render test pulls its own chart, and Validate's classifier is bash (approved 13 November 2026)
 
+Historical cleanup. The [current image inputs](contributing.md#operator-tooling) no longer include the
+Copier lock or Python project configuration.
+
 The gate after §34. Two things outside the tests still ran Python: `charts.py` (with `run.py`, `platform.py` and
 `yamlio.py` under it), which only the ClickStack render test in `tests/test_manifest_policy.py` used, and
 `tools/ci_changes.py`, which Validate's first job ran to sort a change's paths.
@@ -3014,9 +3020,8 @@ The gate after §34. Two things outside the tests still ran Python: `charts.py` 
   (`platform/notify/channels/channel-<team>.sops.yaml`); the jobs then render with `make -s v2-render` before checking,
   as before. A pull request whose range cannot be read is now checked as committed, as a push already was.
 - The console image copies no `tools/`, no platform-settings ConfigMap and no `v2/contract/`: only the Python tooling
-  read them, and the Go console reads the stack catalogue from the pinned tree. `images/content-tag.sh console`
-  hashes `images/console`, `.dockerignore`, `pyproject.toml`, `uv.lock` and `v2`, and `v2/coexistence_test.go`
-  requires `v2` among them, no longer `tools`, and allows no `COPY` of `v2/contract/`.
+  read them, and the Go console reads the stack catalogue from the pinned tree. `v2/coexistence_test.go`
+  requires `v2` among the image hash inputs, no longer `tools`, and allows no runtime-stage `COPY` of `v2/contract/`.
 
 **What stays Python.** The tests in `tests/` (they check Git's content and run the make targets and scripts), the
 code graph aid, the host's connectivity probe and Copier in the console image.

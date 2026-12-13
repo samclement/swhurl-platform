@@ -114,6 +114,7 @@ var commandAllocation = []allocated{
 	{binding: "destroy-data", step: "cli.destroyData", spelling: "data destroy"},
 	{binding: "team-scenario", step: "cli.teamScenario", spelling: "test scenario", excluded: excludedTestDriver},
 	{binding: "lifecycle-test", step: "cli.lifecycleTest", spelling: "test lifecycle", excluded: excludedTestDriver},
+	{binding: "app-template prepare", step: "cli.prepareAppTemplate", spelling: "app-template prepare"},
 	{binding: "app-template render", step: "cli.renderAppTemplate", spelling: "app-template render"},
 	{binding: "app-template-test", step: "cli.appTemplateTest", spelling: "test template", excluded: excludedTestDriver},
 	{binding: "verify", step: "cli.verify", spelling: "platform verify"},

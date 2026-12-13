@@ -28,7 +28,7 @@ const (
 )
 
 // appContract is the stack catalogue in miniature: one stack and one type, as v2/contract/stacks.json states them.
-const appContract = `{"kind":"platform-stacks","version":1,"copier":"copier@9.18.2",
+const appContract = `{"kind":"platform-stacks","version":1,
  "stacks":{"typescript":{"repository":"samclement/swhurl-app-template-typescript","revision":"` + appRevision + `","description":"Node and TypeScript."}},
  "types":{"web-app":{"title":"Web app","text":"A site people use.","stacks":["typescript"],
    "answers":{"kind":"web","database":"sqlite","api":"openapi","frontend":"vite"},"exposure":"authenticated-web"},

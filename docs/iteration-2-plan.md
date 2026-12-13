@@ -938,25 +938,11 @@ and exits 1 when it printed one; a malformed catalogue or usage is 2, an unreada
 (1). The decision (`kernel.NameCatalogue`) is pure; the command reads the tree inside an `os.Root`. A family entry
 (`SWHURL_SERVICE_<APP>_URL`) lists its upper-case members and its prefix alone. No adapter or subprocess is added.
 
-Both catalogues are v2's files with one writer each: `v2/contract/names.json` (`platform-names` version 1: each
-name's surface, meaning and availability) and `v2/contract/stacks.json` (`platform-stacks` version 1: the Copier
-version, each stack's repository, pinned revision and description, and each app type's title, text, stacks, answers
-and starting exposure). Until their consumers are ported, Python reads them: `interface.entries()` on first use (the
-module's import still reads nothing), and `contract.py` builds `STACKS`, `STACK_REVISIONS`, `STACK_DESCRIPTIONS`,
-`APP_TYPES` and `COPIER` from the file with unchanged values. The console image copies `v2/contract/`, its only
-exception to copying no v2 sources.
-
-The script clones each stack at its revision, renders each type and the answers no type has (a worker with a
-database) with Copier in parallel, then runs `names`, `image-declaration` and `declaration` per rendered type,
-printing equivalent `[OK]`/`[WARN]`/`[BAD]` lines: a name is reported against `v2/contract/names.json`, and an
-outside render that writes no `swhurl.yaml` counts as accepted. The Python pre-check of answers against `copier.yml`
-has two replacements: Copier's own refusal (its validator, or a choice the question no longer offers) is the template
-refusing it, and an answer the rendered app's `.copier-answers.yml` does not record (Copier ignores one to a question
-the template no longer asks) fails the type. A check that stops without a result line fails, and a catalogue with no
-stack, or a stack with no type, is a failure rather than nothing checked. It takes no arguments, `SWHURL_V2` or a build names the binary (no `PATH` lookup), and Copier
-runs through `uvx` unless `copier` is on `PATH`: Copier is the only Python left on this path. Acceptance: Go tests for
-the decision and the command, the shell tested with fake `git`, `copier`, `go` and `swhurl-v2`, and the same verdicts
-as the Python coordinator against the pinned templates.
+The two catalogues are v2's files: `v2/contract/names.json` (`platform-names` version 1: each
+name's surface, meaning and availability) and `v2/contract/stacks.json` (`platform-stacks` version
+1: each stack's repository, pinned revision and description, and each app type's title, text,
+stacks, answers and starting exposure). For the current Go gate and its acquisition and
+provenance contract, see the [verified Go creator](#verified-go-app-repository-creator).
 
 ## 11. The console port: strangled from inside (approved 3 November 2026)
 
@@ -3444,20 +3430,29 @@ job share the same creator. New creation checks that the name is free, then:
    objects, not a reopened local template tree. Both source readers
    allow up to 1,024 entries and 8 MiB of file bodies; paths are at most 1,024 bytes. Rendering limits
    accumulated output to 8 MiB, including provenance where present, before any GitHub write.
-3. Renders the tree and stages it in fresh scratch, exclusively creating each file, including
+3. Renders the tree, checks the file list with the GitHub first-commit writer's validator, then stages
+   it in fresh scratch, exclusively creating each file, including
    `.copier-answers.yml`. That root name is reserved (case and directory aliases too); only the
-   creator emits it. It contains the verified full SHA as `_commit` and the same validated `kind`,
+   verified preparation emits it. It contains the verified full SHA as `_commit` and the same validated `kind`,
    `database`, `api` and `frontend` values as bare lines for the
    [released seed readers](current-state.md#both-go-template-workflows-and-caller-pins-verified-12-december-2026).
-   Before creating the repository, the creator checks the staged file list with the same validator
-   as the GitHub first-commit writer. For example, that writer refuses a path containing `..` even
-   within a filename such as `a..b`. The first commit uses exactly the staged bytes and executable
+   The writer refuses a path containing `..` even within a filename such as `a..b`. The first
+   commit uses exactly the staged bytes and executable
    flags. No preparation failure creates a repository, pushes a commit, adds a webhook or opens a
    pull request.
 4. Creates the public repository, pushes its first commit, adds the image webhook, waits for the app's
    own first image, and opens the ordinary staging pull request. Duplicate names refuse before fetching;
    dry run and resume do not fetch or render. Resume waits on the existing repository instead of writing to it.
 
-The creator and stack source pins are one cutover: the creator-only tree still carries the old Copier
-pins and `make check-templates`, so **do not push or deploy it**. Switch the source pins and template
-checks in the next approved slice; retire Copier from the image only after the combined cutover.
+`swhurl-v2 app-template prepare --contract FILE --stack STACK --type TYPE --app NAME --out DIR
+[--description TEXT]` runs steps 1–3 against the supplied catalogue, without checking whether the
+new app name is taken. It writes to a new local directory (whose parent must exist), not to a
+repository, and is quiet on success. A write error can leave a partial new directory. It takes no
+credentials and does not contact a registry or cluster. Unlike `app-template render`, it does
+need public HTTPS access, and writes provenance only for a verified pin.
+
+`make check-templates` uses this entry point and checks the exact provenance lines consumed by the
+released seed readers and the rendered app's names and declaration. The catalogue pins the
+released template source commits, not their separate workflow releases. The creator and these
+pins and checks are one cutover; [console image cleanup and publication](v2-status.md#remaining-python)
+remain separate gates.

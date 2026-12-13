@@ -58,6 +58,7 @@ Every dispatched command except `api` is listed once.
 | destroy-data | cluster | cli |
 | team-scenario | read | cli |
 | lifecycle-test | cluster | cli |
+| app-template prepare | derivation | cli |
 | app-template render | derivation | cli |
 | app-template-test | cluster | cli |
 | verify | read | cli<br>console |

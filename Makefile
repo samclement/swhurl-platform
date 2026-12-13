@@ -41,7 +41,7 @@ SHELL := /usr/bin/env bash
 ## check | Local | - | The offline checks in parallel; CI also renders the templates (check-templates)
 ## check-repo | Local | - | Doc links and tables, SOPS structure, settings and render paths (swhurl-v2); render and substitute each path, shell syntax; SCHEMA=1 adds flux-schema (needs Go) | [SCHEMA=1]
 ## check-apps | Local | - | v2's records match Git and every compiled instance passes Go Kubernetes policy (needs Go and Helm; no arguments)
-## check-templates | Local | - | Render each app type from its stack template (v2/contract/stacks.json); its names must be listed and the label its build writes must pass swhurl-v2 declaration (needs network, jq and uvx; builds swhurl-v2 unless SWHURL_V2 names one)
+## check-templates | Local | - | Check the pinned Go template for every app type: verified source, seed metadata, platform names and instance declaration (needs HTTPS, Git and jq; builds swhurl-v2 unless SWHURL_V2 names one)
 ## check-otel | Local | - | Render the OTel collectors; validate each config and run the log fixtures in the image its release renders (needs helm, kubectl, jq, openssl, curl and podman, or CONTAINER_RUNTIME=docker) | [CONTAINER_RUNTIME=docker]
 ## check-lint | Local | - | Lint the codegraph package and tests with Ruff, and tracked/untracked shell scripts with ShellCheck (needs uv)
 ## check-codegraph | Local | - | Unit tests for the code graph development aid (devtools/codegraph)

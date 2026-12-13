@@ -212,16 +212,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Copier, the one Python tool left on this path, runs through uvx (v2/check-templates.sh); git and jq are the
-      # runner's.
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v6
-        with:
-          version: '0.10.9'
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      # The check runs the names check, the producer and v2's own creation rules, so it needs the binary.
+      # The check acquires the public pins with Git and runs the Go creator preparation and app contract checks.
       - uses: actions/setup-go@v7
         with:
           go-version-file: v2/go.mod

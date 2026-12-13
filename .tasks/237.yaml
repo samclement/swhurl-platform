@@ -1,0 +1,54 @@
+id: 237
+title: Verify Go creator switch and Python-free console rollout
+state: done
+scope:
+  - docs/current-state.md
+  - docs/v2-status.md
+checks:
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-13T10:16:50.161Z
+    commit: d743643a1b2b
+    text: "Operator approved publication/deploy: merged all remote staging deployments without conflicts, validated combined tree makecheck/check-v2/diff twice (first push rejected by 3 newer deploy commits, second merge clean, revalidated), normal push advanced3bc8fcdf tod743643a1b2bd4d2f365def1c92e034b4f9a49c6. This tree contains reviewed Go creator233+236, final template pins/gate234 and Pythonfree console image235. Hosted Validate must pass; console auto-deploy then normal rollout; backup image publishes on shared dockerignore hash but no rollout. Run documented flux-reconcile/verify-platform/app-status with verification skill; monitor via durable waits no polling/duplicate. Do not create apps, change creds/flux-system/templates/pins or live config. Do not fix adjacent live issues. Record run IDs/final image/rollout/verification and honest gaps via tk notes, update dated evidence docs. Real public app creation/firstimage seedcopy still separate approval and must not be claimed."
+  - at: 2026-12-13T10:19:21.779Z
+    commit: d743643a1b2b
+    text: "CHECKPOINT before durable wait: hosted Validate run 49097311513 for main SHA d743643a1b2bd4d2f365def1c92e034b4f9a49c6 observed in_progress at 2026-12-13T10:18Z (created 10:16:44Z). Render run 49097311604 already succeeded. pages-build-deployment runs 49097309464/49095613201 failing (pre-existing pages issue, out of scope). Waiting via ONE durable watcher (gh run watch --exit-status --compact, request task237-validate-49097311513) for completion; on success the run's Deploy the console job should push the bot pin commit for console+notify. Next after wake: record run conclusion + bot pin commit SHA/image digest, then Flux reconcile + pod readiness, then make flux-reconcile / verify-platform / app-status. Forbidden live actions and docs updates happen only after observed hosted+rollout evidence."
+  - at: 2026-12-13T10:24:31.015Z
+    commit: d743643a1b2b
+    text: "released: First verification workflow reached cumulative token budget while waiting on hosted Validate; checkpoint recorded. One relaunch in same worktree with larger budget."
+  - at: 2026-12-13T10:25:22.581Z
+    commit: d743643a1b2b
+    text: "Hosted Validate run 49097311513 (main SHA d743643a1b2b...) concluded success at 2026-12-13T10:19:31Z; Deploy the console job 151027818352 step 'Pin the console on main (deploys it)' succeeded 10:19:29Z. Bot pin commit 1fc7f90079538658d160f002509e9ca5db27c926 'deploy: console image src-85cf3eb00fb195e9 (Validate)' updated platform/console/helmrelease.yaml + platform/notify/helmrelease.yaml to image ghcr.io/samclement/swhurl-console tag src-85cf3eb00fb195e9 digest sha256:a9d709109bf43d616025fd27e1b3e56eb665753cfdad85ede484eceac54f260b. Backup image job 151027186942 also success. Render run 49097311604 success (already recorded). Proceeding to flux-reconcile then pod/CronJob readiness."
+  - at: 2026-12-13T10:26:07.971Z
+    commit: d743643a1b2b
+    text: "Pre-reconcile read-only observation at 10:25Z: Flux had already auto-reconciled the pin commit. console pod console-7c95f59964-frpq4 (1/1 Running, 6m) and notify pod notify-f47f5d57b-m4mwq (1/1 Running, 6m) both run ghcr.io/samclement/swhurl-console:src-85cf3eb00fb195e9@sha256:a9d709109bf43d616025fd27e1b3e56eb665753cfdad85ede484eceac54f260b. console CronJobs console-dashboards + console-notifications also on the pinned image (last schedule 50s ago, recent runs Completed; two older Error runs from 5-7d ago are pre-existing, out of scope). notify has no CronJobs. Now running make flux-reconcile."
+  - at: 2026-12-13T10:26:21.661Z
+    commit: d743643a1b2b
+    text: "make flux-reconcile succeeded (exit 0): source + cluster-sources + cluster-stack all reconciled to main@sha1:1fc7f90079538658d160f002509e9ca5db27c926; swhurl-v2 flux-wait listed all 35 flux units [OK]. Next: make verify-platform, then app-status for a couple of instances."
+  - at: 2026-12-13T10:26:57.356Z
+    commit: d743643a1b2b
+    text: "make verify-platform passed (exit 0, 'Validation passed.'). Highlights: notify service running src-85cf3eb00fb195e9 'as the console'; console image src-85cf3eb00fb195e9 built from current tooling; dashboard/alert sync and notification checker both succeeded in last 5m; all 35 Flux kustomizations OK; ingress/alerts/isolation/events/egress/backups/webhooks/secrets/heartbeat OK. Next: app-status for demo-orders-prod and demo-shop-prod."
+  - at: 2026-12-13T10:27:28.179Z
+    commit: d743643a1b2b
+    text: "make app-status (exit 0) for demo-orders/prod and demo-shop/prod: both report release settled, workload present, image running, ready ready, replicas as_intended, TLS ready, backup current. Both show unit.revision different / state updating because records were read at HEAD d743643a while Flux applied 1fc7f900 (bot pin commit); that commit touched only platform/console+notify helmreleases, so neither instance's own files changed — the flag is the known global one-commit-behind artifact, not an instance defect."
+  - at: 2026-12-13T10:29:01.009Z
+    commit: d743643a1b2b
+    text: "done: Verified Go creator switch and Python-free console rollout live. Validate 49097311513 passed; bot pin 1fc7f900 set console+notify to src-85cf3eb00fb195e9@sha256:a9d70910...; flux-reconcile, verify-platform and app-status (demo-orders/prod, demo-shop/prod) all exited 0. Docs updated; signed-in creation, seed copy, first app image unverified."
+  - at: 2026-12-13T10:29:01.009Z
+    commit: d743643a1b2b
+    text: "followup: report: Validate run 49097311513 (main d743643a1b2b...) success 2026-12-13T10:19:31Z; Deploy the console job 151027818352 pinned console+notify at bot commit 1fc7f90079538658d160f002509e9ca5db27c926 to ghcr.io/samclement/swhurl-console:src-85cf3eb00fb195e9@sha256:a9d709109bf43d616025fd27e1b3e56eb665753cfdad85ede484eceac54f260b. Render run 49097311604 success; pages-build-deployment 49097309464/49095613201 failing pre-existing (out of scope)."
+  - at: 2026-12-13T10:29:01.009Z
+    commit: d743643a1b2b
+    text: "followup: report: make flux-reconcile exit 0 (all 35 units main@sha1:1fc7f900...); console+notify pods Ready zero restarts on pinned digest; console-dashboards+console-notifications CronJobs on pinned image, recent runs Completed. make verify-platform exit 0 'Validation passed.': console image matches tooling, notify on console tag, dashboard/alert sync + notification checker OK in last 5m."
+  - at: 2026-12-13T10:29:01.009Z
+    commit: d743643a1b2b
+    text: "followup: report: make app-status APP=demo-orders ENV=prod and APP=demo-shop ENV=prod both exit 0 (release settled, image running, ready, replicas as_intended, TLS ready, backup current); both show unit.revision different only because records read at d743643a while Flux applied 1fc7f900 which touched only console/notify pins. Gaps: no browser sign-in, live app creation, seed-image copy or first app image."
+  - at: 2026-12-13T10:32:15.453Z
+    commit: 1fc7f9007953
+    text: "Gemini reviewer APPROVE docs-only delta: claims match recorded hosted/rollout evidence (Validate49097311513, botpin1fc7f900 src-85cf3eb00fb195e9 digesta9d70910, flux, pods, verify-platform, app-status lag caveat, live-creation gaps); check-docs and diff clean. Parent fast-forwarded localmain to bot pin, moved edits into task worktree for lifecycle-valid landing; no push yet."
+  - at: 2026-12-13T10:32:15.634Z
+    commit: 1fc7f9007953
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9QEFSMF4640WX0RMEHF376X/task-237","branch":"dsa/01M9QEFSMF4640WX0RMEHF376X/task-237","base":"main","onto":"1fc7f90079538658d160f002509e9ca5db27c926","start":"d743643a1b2bd4d2f365def1c92e034b4f9a49c6","tree":"a058a5a1f51d05e743be346f14d6d8a45af57c6e"}'

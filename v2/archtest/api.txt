@@ -1710,6 +1710,7 @@ orchestration: func Flux(ctx context.Context, inputs FluxInputs) error
 orchestration: func ImageDeclaration(reader appsource.Reader, root string) (string, error)
 orchestration: func LifecycleTest(ctx context.Context, inputs LifecycleTestInputs) ([]lifecycletest.Line, error)
 orchestration: func Mint(inputs MintInputs, destination string, writer files.Writer, encrypter sops.Encrypter) (MintOutcome, error)
+orchestration: func PrepareAppTemplate(ctx context.Context, selected appsrules.TemplateSelection, templates git.TemplateSource, work, out string, note func(string)) ([]github.NewFile, error)
 orchestration: func RenderPath(root string, reader git.Reader, decoder manifests.Decoder, read func(path string) ([]byte, error), path string, rendered []byte) (string, error)
 orchestration: func ScalarText(value any) string
 orchestration: func SetCertIssuer(inputs CertIssuerInputs, issuer string, dryRun bool, root string, decoder manifests.Decoder, writer files.Writer) (certissuer.Outcome, error)

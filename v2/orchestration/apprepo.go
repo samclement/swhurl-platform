@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -123,11 +124,8 @@ func publishRepository(ctx context.Context, inputs AppRepoInputs, selected appsr
 			". Waiting for its first image")
 		return commit, nil
 	}
-	tree, err := prepareAppTemplate(ctx, inputs, selected)
+	tree, err := PrepareAppTemplate(ctx, selected, inputs.Templates, inputs.Work, filepath.Join(inputs.Work, "rendered"), inputs.Note)
 	if err != nil {
-		return "", err
-	}
-	if err := github.ValidateFirstCommitFiles(tree); err != nil {
 		return "", err
 	}
 	url, err := inputs.Repos.Create(ctx, inputs.ReposToken, inputs.Owner, inputs.Name, appDescription(inputs.Description, selected.Stack))

@@ -3,6 +3,20 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Go creator and pinned template gate verified locally (13 December 2026)
+
+- **Apps capability:** `make check-templates` ran [the creator's verified preparation](iteration-2-plan.md#verified-go-app-repository-creator)
+  against the [two final template source pins](#both-go-template-workflows-and-caller-pins-verified-12-december-2026)
+  over anonymous public HTTPS. All five offered pairs passed the provenance, platform names,
+  image-declaration and instance creation checks. Kotlin `web-app` was refused as unoffered.
+- **Seed lookup and failures:** the exact released seed-reader scripts, with only the commit API
+  read stubbed to return the verified SHA, emitted the expected three TypeScript and two Kotlin
+  image keys from the actual new provenance files. CLI tests refused wrong or unavailable commits,
+  template-owned provenance, first-commit-invalid paths and existing destinations without replacing
+  files. The shell gate failed on empty or incomplete catalogues and on an injected prepare failure.
+- **Boundary:** no GitHub write, image build or copy, live app, push or cluster action. Independent
+  review and local landing are next, then console image cleanup (task 235). Publication is separate.
+
 ## Shared Go app creator verified offline (13 December 2026)
 
 - **Apps capability:** the CLI and console share the verified Go app creator. It has no Copier
@@ -19,8 +33,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   bounds decoded template/output bytes, not raw Git transfer, Git scratch disk or Go evaluation
   allocations. The local command requires a stable source tree; remote acquisition reads Git
   objects rather than filesystem paths from a checkout. No browser,
-  live repository creation, seed copy, cluster action, push or deployment ran. Do not publish this
-  tree with the old pins; the next slice switches the pins and checker as one combined cutover.
+  live repository creation, seed copy, cluster action, push or deployment ran. This was the
+  creator-only verification before the pinned gate above.
 
 ## Both Go template workflows and caller pins verified (12 December 2026)
 

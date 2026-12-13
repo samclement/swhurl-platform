@@ -108,6 +108,7 @@ const usage = `usage:
   swhurl-v2 team-scenario (--records DIR --env ENVIRONMENT --profile PROFILE.json --kubeconfig KUBECONFIG.json \
       [--calls CALLS.json] [--egress EGRESS.json] | --dry-run)
   swhurl-v2 lifecycle-test (--kubeconfig KUBECONFIG.json | --dry-run)
+  swhurl-v2 app-template prepare --contract FILE --stack STACK --type TYPE --app NAME --out DIR [--description TEXT]
   swhurl-v2 app-template render --template DIR --contract FILE --stack STACK --type TYPE --app NAME --out DIR [--description TEXT]
   swhurl-v2 app-template-test (--kubeconfig KUBECONFIG.json | --dry-run)
   swhurl-v2 destroy-data --target pvc/NAMESPACE/NAME|pv/NAME --confirm TARGET --kubeconfig KUBECONFIG.json [--dry-run]
@@ -473,6 +474,10 @@ bound to, and cleans them up last, even after a failed step or an interrupt. --d
 nothing. Leftovers from an earlier run are one [ERROR] line and exit 1 with nothing changed; a failed check or step
 exits 1 after the report.
 
+app-template prepare fetches the stack catalogue's pinned public GitHub source, verifies its commit and
+writes the same rendered files and seed provenance as app-repo to a new local directory. It needs no
+credentials and does not create a repository, contact a registry, or read a cluster.
+
 app-template render reads a local Go template directory and a stack catalogue, then writes the selected app type
 into a new directory. It creates no GitHub repository, reads no cluster and does not run Copier.
 
@@ -641,6 +646,7 @@ func commands() map[string]func(cli, request) int {
 		"destroy-data":            cli.destroyData,
 		"team-scenario":           cli.teamScenario,
 		"lifecycle-test":          cli.lifecycleTest,
+		"app-template prepare":    cli.prepareAppTemplate,
 		"app-template render":     cli.renderAppTemplate,
 		"app-template-test":       cli.appTemplateTest,
 		"verify":                  cli.verify,
@@ -771,7 +777,7 @@ func (r *request) parseFlags(args []string) (*flag.FlagSet, error) {
 	r.registerInputs(flags)
 	r.registerExtras(flags, r.command)
 	switch r.command {
-	case "app-template render":
+	case "app-template prepare", "app-template render":
 		r.registerAppTemplateFlags(flags)
 	case "app-repo":
 		r.registerAppRepoFlags(flags)
@@ -1257,6 +1263,7 @@ var requiredFlags = map[string]func(*request) []string{
 	"destroy-data":            func(r *request) []string { return []string{r.target, r.kubeconfig} },
 	"team-scenario":           (*request).teamScenarioNamed,
 	"lifecycle-test":          (*request).lifecycleTestNamed,
+	"app-template prepare":    (*request).appTemplateNamed,
 	"app-template render":     (*request).appTemplateNamed,
 	"app-template-test":       (*request).lifecycleTestNamed,
 	"verify":                  (*request).verifyNamed,

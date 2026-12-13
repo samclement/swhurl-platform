@@ -221,15 +221,6 @@ func (g tracedGitHub) AppFile(ctx context.Context, repository, token, path strin
 	return got.body, got.held, err
 }
 
-func (g tracedGitHub) PublicFile(ctx context.Context, repository, revision, path string) ([]byte, bool, error) {
-	got, err := traced(ctx, g.trace, "github.PublicFile", repositoryAttributes(repository, path),
-		func(ctx context.Context) (found, error) {
-			body, held, err := g.inner.PublicFile(ctx, repository, revision, path)
-			return found{body, held}, err
-		})
-	return got.body, got.held, err
-}
-
 func (g tracedGitHub) Compare(ctx context.Context, repository, token, from, to string) ([]string, bool, error) {
 	type compared struct {
 		paths     []string

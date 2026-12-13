@@ -108,7 +108,7 @@ The true unit of compilation is not always one application folder. It is an appl
 
 These effects are not one transaction. Failure after repository creation cannot honestly be reported as “nothing happened.” The recovery path is meaningful functionality, not incidental bookkeeping.
 
-Evidence: [`apprepo.go`](../v2/orchestration/apprepo.go) and [`copier.go`](../v2/adapters/copier/copier.go).
+Evidence: [`apprepo.go`](../v2/orchestration/apprepo.go). The earlier implementation used the Copier adapter; see the [verified Go creator contract](iteration-2-plan.md#verified-go-app-repository-creator).
 
 #### Git is not the authority for every kind of state
 

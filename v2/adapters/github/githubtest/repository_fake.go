@@ -107,8 +107,11 @@ func (f *RepositoryFake) Head(_ context.Context, repository, token string) (stri
 
 func (f *RepositoryFake) FirstCommit(_ context.Context, repository, token, parent, message string,
 	files []github.NewFile) (string, error) {
-	if token == "" || repository == "" || parent == "" || message == "" || len(files) == 0 {
+	if token == "" || repository == "" || parent == "" || message == "" {
 		return "", &github.Error{Reason: "invalid commit"}
+	}
+	if err := github.ValidateFirstCommitFiles(files); err != nil {
+		return "", err
 	}
 	if err := f.fail("firstcommit"); err != nil {
 		return "", err

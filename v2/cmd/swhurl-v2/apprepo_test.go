@@ -2,18 +2,19 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/samclement/swhurl-platform/v2/adapters/copier/copiertest"
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/adapters/git/gittest"
 	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
 	"github.com/samclement/swhurl-platform/v2/adapters/registry"
 	"github.com/samclement/swhurl-platform/v2/adapters/registry/registrytest"
 	"github.com/samclement/swhurl-platform/v2/adapters/sops/sopstest"
-	"github.com/samclement/swhurl-platform/v2/orchestration"
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 )
 
 const appHead = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -22,27 +23,10 @@ const appHead = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 var appRepoTag = "1-" + createCommit[:7]
 
 // appRepoSources is a new app's command with every effect a fake: the platform repository a change downloads, the
-// console's publisher, the repository write port, Copier, and the registry its first image is read from.
+// console's publisher, the repository write port and the registry its first image is read from.
 func appRepoSources(t *testing.T) (*githubtest.ConsoleFake, *githubtest.PublisherFake, *githubtest.RepositoryFake, *registrytest.Fake) {
 	t.Helper()
 	source, publisher := changeSources(t)
-	contractDocument, err := os.ReadFile("../../contract/stacks.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contract, err := orchestration.ReadStackContract(contractDocument)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stack, found := contract.Stack("typescript")
-	if !found {
-		t.Fatal("the catalogue has no typescript stack")
-	}
-	questions, err := os.ReadFile("../../adapters/copier/testdata/copier.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	source.Public = map[string]string{stack.Repository + "@" + stack.Revision + "/copier.yml": string(questions)}
 	repos := githubtest.NewRepository(githubtest.RepositoryFixture{Repository: "samclement/notes",
 		Missing: "samclement/taken", CreatedURL: "https://github.com/samclement/notes", Head: appHead, Commit: createCommit})
 	repos.Existing = nil
@@ -55,6 +39,12 @@ func appRepoSources(t *testing.T) (*githubtest.ConsoleFake, *githubtest.Publishe
 	return source, publisher, repos, images
 }
 
+type appRepoTemplateFixture struct{}
+
+func (appRepoTemplateFixture) FetchTemplate(_ context.Context, _, _, revision string) (string, []appsrules.TemplateFile, error) {
+	return revision, []appsrules.TemplateFile{{Path: "README.md.tmpl", Data: []byte("# [[ .AppName ]]\n")}}, nil
+}
+
 // appRepoRun runs the command as the console does, with the tokens and repository in the environment.
 func appRepoRun(t *testing.T, repos *githubtest.RepositoryFake, images *registrytest.Fake, env map[string]string,
 	args ...string) (int, string, string, *githubtest.PublisherFake) {
@@ -62,7 +52,7 @@ func appRepoRun(t *testing.T, repos *githubtest.RepositoryFake, images *registry
 	source, publisher, _, _ := appRepoSources(t)
 	var stdout, diagnostic bytes.Buffer
 	c := cli{readFile: os.ReadFile, writer: files.Disk{}, consoleSource: source, publisher: publisher,
-		repositoryWriter: repos, renderer: copiertest.New(),
+		repositoryWriter: repos, templateSource: appRepoTemplateFixture{},
 		registries: func(string) (registry.Reader, error) { return images, nil },
 		seed:       func() ([32]byte, error) { return [32]byte{3}, nil },
 		encrypter:  sopstest.New(),
@@ -204,5 +194,21 @@ func TestAppRepoCLIKeepsEveryBootstrapSetting(t *testing.T) {
 		if !strings.Contains(body, quoted) {
 			t.Errorf("the staging change does not carry %q:\n%s", quoted, body)
 		}
+	}
+}
+
+func TestAppRepoCLIStopsBeforeRepositoryAndPullRequestOnWrongTemplateCommit(t *testing.T) {
+	source, publisher, repos, _ := appRepoSources(t)
+	var stdout, diagnostic bytes.Buffer
+	c := cli{readFile: os.ReadFile, consoleSource: source, publisher: publisher,
+		repositoryWriter: repos, templateSource: &gittest.TemplateFake{Commit: appHead},
+		getenv: func(name string) string { return appRepoTokens()[name] }}
+	if status := runWith(appRepoArgs(), &stdout, &diagnostic, c); status != 2 ||
+		!strings.Contains(diagnostic.String(), "acquired template commit does not match") {
+		t.Fatalf("exit %d: %s\n%s", status, diagnostic.String(), stdout.String())
+	}
+	if len(repos.Created)+len(repos.Firsts)+len(repos.NewHooks)+len(repos.Updated)+
+		len(publisher.Pulls)+len(publisher.Refs)+len(publisher.Commits)+len(publisher.Trees)+len(publisher.Blobs) != 0 {
+		t.Fatal("a template preparation failure wrote to GitHub")
 	}
 }

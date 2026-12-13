@@ -66,10 +66,10 @@ func TestCheckApprovedModules(t *testing.T) {
 
 func TestCheckLayers(t *testing.T) {
 	m := fixture(t, map[string]string{
-		"kernel/a.go":           "package kernel\n\nimport \"example.com/v2/cmd/swhurl-v2\"\n",
-		"cmd/swhurl-v2/main.go": "package main\n\nimport \"example.com/v2/kernel\"\n",
-		"newpkg/b.go":           "package newpkg\n",
-		"only/b_test.go":        "package only\n",
+		"kernel/a.go":              "package kernel\n\nimport \"example.com/v2/cmd/swhurl-v2\"\n",
+		"cmd/swhurl-v2/console.go": "package main\n\nimport \"example.com/v2/kernel\"\n",
+		"newpkg/b.go":              "package newpkg\n",
+		"only/b_test.go":           "package only\n",
 		// observe may import recovery/rules (a PureDependencies edge); recovery/rules may not import observe back.
 		"observe/o.go":        "package observe\n\nimport \"example.com/v2/recovery/rules\"\n",
 		"recovery/rules/r.go": "package rules\n\nimport \"example.com/v2/observe\"\n",
@@ -315,11 +315,16 @@ func TestCheckNoSubprocess(t *testing.T) {
 		"adapters/git/git.go":   "package git\n\nimport \"os/exec\"\n\nvar c = exec.Command(\"git\", \"status\")\n",
 		// An allowed adapter's fake is not the adapter: it starts nothing.
 		"adapters/git/gittest/fake.go": "package gittest\n\nimport \"os/exec\"\n\nvar c = exec.Command(\"git\")\n",
-		// The command may name SIGTERM, which starts nothing; nothing else may import syscall.
-		"cmd/swhurl-v2/main.go": "package main\n\nimport \"syscall\"\n\nvar s = syscall.SIGTERM\n",
-		"orchestration/jobs.go": "package orchestration\n\nimport \"syscall\"\n\nvar s = syscall.SIGTERM\n",
+		// Only console drain and the public template Git process group can name signals.
+		"cmd/swhurl-v2/console.go":  "package main\n\nimport \"syscall\"\n\nvar s = syscall.SIGTERM\n",
+		"adapters/git/template.go":  "package git\n\nimport \"syscall\"\n\nfunc cancel() { syscall.Kill(-1, syscall.SIGKILL) }\n",
+		"adapters/git/elsewhere.go": "package git\n\nimport \"syscall\"\n",
+		"adapters/copier/copier.go": "package copier\n\nimport \"os/exec\"\n",
+		"orchestration/jobs.go":     "package orchestration\n\nimport \"syscall\"\n\nvar s = syscall.SIGTERM\n",
 	})
 	expect(t, checkNoSubprocess(m),
+		"no-subprocess adapters/copier/copier.go:3: imports os/exec",
+		"no-subprocess adapters/git/elsewhere.go:3: imports syscall",
 		"no-subprocess adapters/git/gittest/fake.go:3: imports os/exec",
 		"no-subprocess adapters/registry/registry.go:3: imports os/exec",
 		"no-subprocess adapters/sops/sops.go:6: names the kubectl command",

@@ -3,6 +3,25 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Shared Go app creator verified offline (13 December 2026)
+
+- **Apps capability:** the CLI and console share the verified Go app creator. It has no Copier
+  adapter or separate GitHub question-file read. The local render stays offline and provenance-free.
+- **Offline evidence:** real Git against a local immutable fixture checks the full fetched SHA,
+  validates the whole template listing before reading blobs and preserves binary bytes and modes.
+  Creator tests exercise first-commit metadata bytes, duplicate name, dry run and resume, and
+  assert no GitHub writes on failed acquisition, wrong SHA, render, reserved-path, scratch or limit failures.
+  New regressions failed before the correction: `a..b.tmpl` reached repository creation in the
+  creator fixture, and `FirstCommit` uploaded an earlier valid blob before refusing `a..b` in the
+  HTTP fixture. With shared preflight both refuse before any mutation. Local render, names, and
+  declaration checks also passed for all five variants at the released source commits below.
+- **Boundary:** the [creator contract](iteration-2-plan.md#verified-go-app-repository-creator)
+  bounds decoded template/output bytes, not raw Git transfer, Git scratch disk or Go evaluation
+  allocations. The local command requires a stable source tree; remote acquisition reads Git
+  objects rather than filesystem paths from a checkout. No browser,
+  live repository creation, seed copy, cluster action, push or deployment ran. Do not publish this
+  tree with the old pins; the next slice switches the pins and checker as one combined cutover.
+
 ## Both Go template workflows and caller pins verified (12 December 2026)
 
 **Apps capability.** Independent review approved the immutable reusable workflow and generated caller publication gates for both stacks. The caller in each final template source pins the separate released workflow commit.

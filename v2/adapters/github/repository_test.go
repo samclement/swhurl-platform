@@ -79,6 +79,20 @@ func TestRepositoryContract(t *testing.T) {
 	})
 }
 
+func TestRepositoryFirstCommitValidatesAllFilesBeforeUploadingAny(t *testing.T) {
+	scene := githubtest.RepositoryScenario()
+	server, kept := repositoryServer(t, scene)
+	writer := github.NewRepositoryWriter(&http.Client{Transport: consoleTransport(t, server)})
+	_, err := writer.FirstCommit(t.Context(), scene.Repository, "token", scene.Head, "Start notes",
+		[]github.NewFile{{Path: "README.md"}, {Path: "a..b"}})
+	if len(*kept) != 0 {
+		t.Fatalf("invalid files sent %d GitHub requests", len(*kept))
+	}
+	if err == nil || !strings.Contains(err.Error(), `invalid commit: unsafe file path "a..b"`) {
+		t.Fatalf("expected a path refusal, got %v", err)
+	}
+}
+
 // What each write sends: a public repository with one initial commit, a first tree over no base, a commit whose one
 // parent is main, a ref moved to it, and the image webhook's own body.
 func TestRepositoryRequests(t *testing.T) {

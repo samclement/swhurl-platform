@@ -41,13 +41,7 @@ func consoleServer(t *testing.T, fixture githubtest.ConsoleFixture) *httptest.Se
 		}
 		io.WriteString(w, fixture.AppBody)
 	})
-	mux.HandleFunc("/repos/samclement/swhurl-app-template-typescript/contents/copier.yml", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("ref") != fixture.Revision || r.Header.Get("Authorization") != "" {
-			http.NotFound(w, r)
-			return
-		}
-		io.WriteString(w, fixture.TemplateBody)
-	})
+
 	mux.HandleFunc("/repos/owner/repo/git/trees/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.TrimPrefix(r.URL.Path, "/repos/owner/repo/git/trees/") != fixture.Revision || r.URL.RawQuery != "recursive=1" {
 			http.NotFound(w, r)

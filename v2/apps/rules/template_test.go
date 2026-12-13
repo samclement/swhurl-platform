@@ -21,7 +21,7 @@ func TestRenderTemplateFileTree(t *testing.T) {
 	}
 	// Test conditions independently; this is a file-tree fixture, not a catalogue entry.
 	answers := map[string]string{"kind": "web", "database": "none", "api": "none", "frontend": "vite"}
-	got, err := RenderTemplate(source, " fixture-app ", `A "quoted" price of $5`, answers)
+	got, err := renderFixture(source, " fixture-app ", `A "quoted" price of $5`, answers)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestRenderTemplateRefusesBadTemplate(t *testing.T) {
 			Data: []byte(`[{"path":"index","answer":"kind","equals":"web"}]`)}}, "no files to render"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := RenderTemplate(tt.in, "app", "", answers)
+			got, err := renderFixture(tt.in, "app", "", answers)
 			if got != nil || err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("files %v, err %v; want %q", got, err, tt.want)
 			}
@@ -86,7 +86,7 @@ func TestRenderTemplateRefusesBadManifest(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			source := []TemplateFile{{Path: "page.tmpl"}, {Path: templateManifest, Data: []byte(tt.document)}}
-			got, err := RenderTemplate(source, "app", "", answers)
+			got, err := renderFixture(source, "app", "", answers)
 			if got != nil || err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("files %v, err %v; want %q", got, err, tt.want)
 			}
@@ -116,9 +116,17 @@ func TestRenderTemplateInputValidation(t *testing.T) {
 		} else if tt.key != "" {
 			delete(answers, tt.key)
 		}
-		_, err := RenderTemplate([]TemplateFile{{Path: "app.txt"}}, app, tt.description, answers)
+		_, err := renderFixture([]TemplateFile{{Path: "app.txt"}}, app, tt.description, answers)
 		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%+v: got %v; want %q", tt, err, tt.want)
 		}
 	}
+}
+
+func renderFixture(source []TemplateFile, app, description string, answers map[string]string) ([]TemplateFile, error) {
+	data, err := newTemplateData(app, description, answers)
+	if err != nil {
+		return nil, err
+	}
+	return (TemplateSelection{data: data}).Render(source)
 }

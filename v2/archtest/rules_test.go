@@ -43,8 +43,8 @@ var Rules = []Rule{
 	{"pure", "pure packages import only allowlisted standard packages, print nothing and keep no mutable package state",
 		"pass the value in as a parameter (time, identifiers, snapshots) or move the effect into an adapter",
 		"the-pure-model"},
-	{"no-subprocess", "v2 code starts processes only in adapters/sops, adapters/helm, adapters/git and adapters/copier, names no kubectl or flux command, and names a process signal (syscall) only in cmd/swhurl-v2",
-		"read or change Kubernetes through the API server; only SOPS encryption, explicit Helm pull/local template, read-only git and one pinned Copier render are approved; SIGTERM is the console's job drain, not a process",
+	{"no-subprocess", "v2 code starts processes only in adapters/sops, adapters/helm and adapters/git, names no kubectl or flux command, and permits syscall only for console draining and template Git cancellation",
+		"read or change Kubernetes through the API server; only SOPS encryption, explicit Helm pull/local template, Git checkout reads and public pinned Git template acquisition are approved",
 		"kubernetes-the-api-server-not-kubectl"},
 	{"public-api", "the exported API of every library package matches archtest/api.txt",
 		"if the change is intended, run `go test ./archtest -run TestPublicAPI -update` and say why in the change",
@@ -89,8 +89,6 @@ var Layers = map[string]int{
 	"operations":                         0,
 	"adapters/appsource":                 1,
 	"adapters/appsource/appsourcetest":   1,
-	"adapters/copier":                    1,
-	"adapters/copier/copiertest":         1,
 	"adapters/clickstack":                1,
 	"adapters/clickstack/clickstacktest": 1,
 	"adapters/github":                    1,
@@ -252,8 +250,8 @@ type ApprovedModule struct {
 // Modules are the approved third-party modules (docs/iteration-2-plan.md#third-party-modules). Each was approved
 // with its slice; a new entry, a new importer or a new version is the operator's approval first.
 var Modules = []ApprovedModule{
-	// Chart values, app sources, the checkout's Kubernetes manifests and a stack template's copier.yml.
-	{"go.yaml.in/yaml/v3", "v3.0.6", []string{"adapters/helm", "adapters/appsource", "adapters/manifests", "adapters/copier"}, nil},
+	// Chart values, app sources, and the checkout's Kubernetes manifests.
+	{"go.yaml.in/yaml/v3", "v3.0.6", []string{"adapters/helm", "adapters/appsource", "adapters/manifests"}, nil},
 	// The flag store: the official client keeps the console's connection alive and reconnects it, and its tests run
 	// against an embedded server under the console's rendered permissions.
 	{"github.com/nats-io/nats.go", "v1.55.0", []string{"adapters/nats"}, []string{"adapters/nats"}},
@@ -279,17 +277,12 @@ var subprocessImports = []string{"os/exec"}
 var subprocessCalls = []string{"os.StartProcess"}
 var commandNames = []string{"kubectl", "flux"}
 
-// signalImports is syscall, which starts nothing: it names SIGTERM, the signal a pod's replacement sends. Only the
-// console's own command imports it, and only to drain the jobs it runs before the pod's grace period ends.
+// Signals are only for the console's drain and stopping the template Git process group on deadline.
 var signalImports = []string{"syscall"}
-var signalAllowed = []string{"cmd/swhurl-v2"}
+var signalAllowed = []string{"cmd/swhurl-v2/console.go", "adapters/git/template.go"}
 
-// subprocessAllowed is restricted to the four approved adapter directories, never their fakes or subpackages.
-// SOPS encrypts, and decrypts locally with a key file the operator's command names; Helm explicitly acquires a pinned chart or renders a local chart; Git reads one checkout; Copier
-// renders one pinned stack template. No exception permits subprocess cluster access or arbitrary commands.
-var subprocessAllowed = []string{"adapters/sops", "adapters/helm", "adapters/git", "adapters/copier"}
-
-// ---- Loading ----
+// subprocessAllowed is restricted to the approved adapters, never their fakes or subpackages.
+var subprocessAllowed = []string{"adapters/sops", "adapters/helm", "adapters/git"}
 
 // File is one parsed Go file; Path is relative to the module root, with '/' separators.
 type File struct {
@@ -783,13 +776,13 @@ func checkNoSubprocess(m *Module) []Violation {
 	for _, dir := range m.Dirs() {
 		for _, file := range m.Packages[dir].Source() {
 			allowed := slices.Contains(subprocessAllowed, dir)
-			signals := slices.Contains(signalAllowed, dir)
+			signals := slices.Contains(signalAllowed, file.Path)
 			for _, spec := range file.AST.Imports {
 				path := importPath(spec)
 				if !allowed && slices.Contains(subprocessImports, path) {
 					found = append(found, Violation{"no-subprocess", m.at(file, spec.Pos()), "imports " + path})
 				}
-				if !allowed && !signals && slices.Contains(signalImports, path) {
+				if !signals && slices.Contains(signalImports, path) {
 					found = append(found, Violation{"no-subprocess", m.at(file, spec.Pos()), "imports " + path})
 				}
 			}

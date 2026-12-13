@@ -636,7 +636,7 @@ Several structural v2 design rules are checked as code in [`v2/archtest`](../v2/
 | `approved-modules` | v2 imports only the standard library, its own packages and the [approved third-party modules](#third-party-modules), each only from the adapters (and, where listed, the tests) it was approved for; `go.mod` requires exactly those modules at their approved versions, with no `replace`, `exclude` or `tool` directive. Pure packages import standard packages alone (rule `pure`). |
 | `layers` | Every v2 package has a declared layer (0 pure model, 1 adapters, 2 use cases, 3 commands) and imports only v2 packages in lower layers, except that a fake may import the adapter it fakes and a pure package may import another pure package that `PureDependencies` lists for it, the owner of a type or verdict it reports ([why](#capability-map)). A workflow package may import another only through a named directional `WorkflowDependencies` entry; both endpoints must be declared layer-2 packages listed in `Orchestration`, and self edges and cycles are rejected even if not yet imported. This grants no other peer or upward imports, and pure-to-effect imports remain forbidden. A new package is given its layer in `Layers`. |
 | `pure` | Pure packages import only the allowlisted standard packages, print nothing and assign no package variable ([why](#the-pure-model)). Time, identifiers and snapshots are arguments: `time` is allowed for parsing and comparing a *supplied* timestamp, and its clock functions (`time.Now`, `time.Since`, `time.Until`, timers and ticks) are refused by call. `text/template` renders supplied strings in memory; app template file access is in the CLI. |
-| `no-subprocess` | v2 code (not its tests) starts processes only in the SOPS adapter `adapters/sops` (encryption, and local decryption with a key file the operator's command names, [§27](#27-check-secrets-in-go-approved-13-november-2026)), the approved chart-rendering adapter `adapters/helm`, the read-only checkout adapter `adapters/git` and the template-rendering adapter `adapters/copier`, names no `kubectl` or `flux` command anywhere, and imports `syscall` only in `cmd/swhurl-v2`, where it names the SIGTERM a pod is replaced with ([why](#kubernetes-the-api-server-not-kubectl)). SOPS avoids a second implementation of age and its envelope; Helm avoids a second chart engine; Git avoids a second reader of its index and object store; Copier avoids a second template renderer. The Git exception, approved 5 November 2026, is [four fixed reads of one checkout](#the-workstream-check-in-go-approved-5-november-2026), with no write, fetch or general command runner. The Helm exception, approved 4 November 2026, is `helm template` for app-policy checks and, approved 5 November 2026, explicit profile-pinned `helm pull` for the check cache ([contract](#chart-acquisition-approved-5-november-2026)): no cluster reads, install, upgrade, implicit dependency fetching or arbitrary command runner. The Copier exception, approved 9 November 2026, is [one pinned render of a public stack template](#23-the-console-server-in-go-the-pages-the-jobs-and-the-consoles-last-python-proposed-9-november-2026), with no credential in its environment or arguments. The checked allowlist admits exactly the four adapter directories, not their fakes or subpackages; boundary tests exercise the fixed Helm and Copier invocations. The signal exception starts nothing: a pod's replacement sends SIGTERM, and the console takes no new job and waits up to 840 seconds for the ones it runs, inside the pod's 900. |
+| `no-subprocess` | Only `adapters/sops`, `adapters/helm` and `adapters/git` start processes; not their fakes or subpackages. No `kubectl` or `flux` command is named. SOPS encrypts and decrypts locally with the explicitly named key ([§27](#27-check-secrets-in-go-approved-13-november-2026)); Helm renders locally or explicitly acquires a profile-pinned chart ([contract](#chart-acquisition-approved-5-november-2026)); Git reads a checkout or acquires an exact public app template in private scratch ([contract](#verified-go-app-repository-creator)). No general command runner. The only `syscall` imports are the console's SIGTERM drain and Git's cancellation of the template acquisition process group ([why](#kubernetes-the-api-server-not-kubectl)). |
 | `public-api` | The exported API of every library package matches `archtest/api.txt`, so an interface change is a deliberate, reviewed diff. |
 | `budgets` | No function exceeds complexity 10 or 60 lines unless `archtest/budgets.json` lists it with a reason; a listed function may shrink but not grow, and its entry goes once it fits. |
 | `places` | A package's place matches its layer: layer 0 is listed in `Pure`, layer 1 is under `adapters/`, layer 2 is listed in `Orchestration` (`orchestration` and each capability's use-case package), layer 3 is a `main` package under `cmd/` ([why](#extension-recipes)). |
@@ -671,7 +671,7 @@ with no importer, so `go.mod` holds nothing unreviewed. A version bump edits `go
 
 | Module | Imported by | Approved | Why |
 | --- | --- | --- | --- |
-| `go.yaml.in/yaml/v3` | `adapters/helm`, `adapters/appsource`, `adapters/manifests`, `adapters/copier` | 4 November 2026 (`appsource` 5 November, [`manifests` 8 November](#17-check-repo-in-go-the-decisions-not-the-subprocesses-approved-8-november-2026), [`copier` 9 November](#23-the-console-server-in-go-the-pages-the-jobs-and-the-consoles-last-python-proposed-9-november-2026)) | Chart values, app sources, the checkout's manifests and a template's `copier.yml`; not kubeconfigs |
+| `go.yaml.in/yaml/v3` | `adapters/helm`, `adapters/appsource`, `adapters/manifests` | 4 November 2026 (`appsource` 5 November, [`manifests` 8 November](#17-check-repo-in-go-the-decisions-not-the-subprocesses-approved-8-november-2026)) | Chart values, app sources and the checkout's manifests; not kubeconfigs |
 | `github.com/nats-io/nats.go`, `github.com/nats-io/nkeys` | `adapters/nats` | 16 November 2026 | The flag store's client: keep-alive and reconnect, so the console's long-lived connection survives the server dropping it |
 | `github.com/aws/aws-sdk-go-v2` (its `aws/signer/v4` package only) | `adapters/s3` | 16 November 2026 | S3 request and presigned-URL signing, which `adapters/s3` wrote by hand; listing, reads and region discovery stay its own |
 | `github.com/coder/websocket` | `adapters/kube` | 16 November 2026 | The exec WebSocket (handshake, framing, pings, closes), which `adapters/kube` wrote by hand; the Kubernetes v5 channels stay its own |
@@ -3365,8 +3365,10 @@ source directory (the repository's `template/`, not its checkout root); the comm
 nor identifies the revision of that directory. It does not run Git, Copier, or a build, read
 credentials, contact a service, or create a repository.
 
-The source tree contains regular files only, including dotfiles. Symlinks and special files are
-refused and empty directories are not emitted. A `.tmpl` suffix marks the **body** for evaluation
+The trusted local source tree must stay unchanged for the duration of the command. The directory
+listing rejects symlinks and special files; the subsequent opens are confined to the source root,
+not hardened against a concurrently swapped symlink or FIFO. Regular files include dotfiles;
+empty directories are not emitted. A `.tmpl` suffix marks the **body** for evaluation
 with Go `text/template` using `[[` and `]]`; the suffix is removed from the output name. For example,
 `README.md.tmpl` containing `# [[ .AppName ]]` becomes `README.md` with the chosen name in its
 heading. All unmarked bodies are copied byte for byte, including binary files. Executable files
@@ -3398,7 +3400,10 @@ Descriptions are one line of at most 200 characters with single spaces; a blank 
 to `A swhurl app`. Omitted `frontend` means `none`. The standard Go template functions are available,
 plus `json STRING` to quote a string for JSON or YAML and `replace STRING OLD NEW` for literal
 replacement (for example, escaping `$` inside a quoted Kotlin string). There is no Copier answers
-file, prompt, Jinja interpretation, task hook, or update-in-place mode.
+file, prompt, Jinja interpretation, task hook, or update-in-place mode. The output byte cap is
+checked when the template writes bytes. Go template evaluation can allocate larger intermediate
+values (for example, in `printf` or `replace`); this is not a heap or process memory limit. Render
+only trusted templates, including trusted catalogue pins for repository creation.
 
 From the platform repository root, with `TEMPLATE_DIR` set to an absolute path to a migrated
 TypeScript `template/` directory:
@@ -3419,6 +3424,40 @@ Each output file is created exclusively. If the filesystem resolves its name to 
 (for example, two spellings that differ only by case on a case-insensitive volume), the command
 fails without overwriting that entry. A write failure can leave a partial new directory. The render
 command is quiet on success. The example shows the offline declaration checks, not a build
-or deploy. Render TypeScript's `web-app`, `api` and `worker`, and Kotlin's `api` and `worker`, before
-switching the production path. Until then the console, `app-repo` and `make check-templates` still
-use Copier; removal from the console image follows the production cutover, not the local renderer.
+or deploy. The local render has the same catalogue selection and file rules as the creator,
+without acquisition or provenance.
+
+### Verified Go app repository creator
+
+The apps capability supplies one validated selection to both entry points. It owns the catalogue's
+stack/type/default answers, app identity and the deterministic Go render. The CLI and console New app
+job share the same creator. New creation checks that the name is free, then:
+
+1. Fetches only the requested full SHA from the selected public GitHub repository into a private,
+   shallow bare Git repository. Git inherits no credentials, credential helpers, config overrides or
+   remote redirects. A single one-minute deadline covers the acquisition commands and their helpers;
+   cancellation stops the Git process group. Raw network transfer and Git scratch disk have **no
+   byte cap** and can grow until the deadline.
+2. Verifies the actual fetched commit equals the full pin before listing `template/`. It checks the
+   whole listing for unsafe paths, symlinks and non-regular entries (including submodules) before
+   reading any blobs. There is no checkout, attribute substitution, or hook; this path reads Git
+   objects, not a reopened local template tree. Both source readers
+   allow up to 1,024 entries and 8 MiB of file bodies; paths are at most 1,024 bytes. Rendering limits
+   accumulated output to 8 MiB, including provenance where present, before any GitHub write.
+3. Renders the tree and stages it in fresh scratch, exclusively creating each file, including
+   `.copier-answers.yml`. That root name is reserved (case and directory aliases too); only the
+   creator emits it. It contains the verified full SHA as `_commit` and the same validated `kind`,
+   `database`, `api` and `frontend` values as bare lines for the
+   [released seed readers](current-state.md#both-go-template-workflows-and-caller-pins-verified-12-december-2026).
+   Before creating the repository, the creator checks the staged file list with the same validator
+   as the GitHub first-commit writer. For example, that writer refuses a path containing `..` even
+   within a filename such as `a..b`. The first commit uses exactly the staged bytes and executable
+   flags. No preparation failure creates a repository, pushes a commit, adds a webhook or opens a
+   pull request.
+4. Creates the public repository, pushes its first commit, adds the image webhook, waits for the app's
+   own first image, and opens the ordinary staging pull request. Duplicate names refuse before fetching;
+   dry run and resume do not fetch or render. Resume waits on the existing repository instead of writing to it.
+
+The creator and stack source pins are one cutover: the creator-only tree still carries the old Copier
+pins and `make check-templates`, so **do not push or deploy it**. Switch the source pins and template
+checks in the next approved slice; retire Copier from the image only after the combined cutover.

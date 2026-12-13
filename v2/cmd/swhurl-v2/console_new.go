@@ -137,7 +137,7 @@ func (s *consoleServer) openNewApp(ctx context.Context, job console.NewAppReques
 		stack: job.Choices.Stack, resume: job.Finishing, hookHost: job.HookHost,
 		spec: &changeSpec{app: job.Choices.Name, team: job.Choices.Team, description: job.Choices.Description,
 			requestedBy: job.Identity, repository: s.repository}}
-	found, repository, status := c.createAppRepo(one)
+	found, repository, status := c.createAppRepo(ctx, one)
 	if status != 0 {
 		return "", errors.New(strings.TrimSpace(refusal.String()))
 	}

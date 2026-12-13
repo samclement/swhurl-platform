@@ -3,11 +3,11 @@
   "application": "demo-notifier",
   "source": {
     "repository": "samclement/demo-notifier",
-    "commit": "e0ecaae1adbc4f9156981eda7089efbd97022244"
+    "commit": "4e1e586b3b16e3f59d913e9786b0ae312b0ba255"
   },
   "artifact": {
     "image": "ghcr.io/samclement/demo-notifier",
-    "digest": "sha256:f888f412ec2a9d928769e033f0d62cb4fb9b89ef5806b200cd7b45670f71c8bc",
+    "digest": "sha256:299f6242f05c9e0d02e5f3400bedd6a26d9c514bad24930768dfc2e7dfa3b458",
     "mediaType": "application/vnd.oci.image.manifest.v1+json",
     "platform": "linux/amd64"
   },
@@ -22,5 +22,5 @@
   "documents": [
     "events"
   ],
-  "releaseId": "rel-sha256:7370206e1533e1e1a28db3753ab665125178f0a4db3b59fb74248990b6b9a07a"
+  "releaseId": "rel-sha256:bfd655a20b3e221b2036ce7a274b52fe3596df515d2e76d28d626d161c8d3fa6"
 }

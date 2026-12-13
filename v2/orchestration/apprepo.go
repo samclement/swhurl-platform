@@ -4,18 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
-	"regexp"
-	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/samclement/swhurl-platform/v2/adapters/copier"
-	"github.com/samclement/swhurl-platform/v2/adapters/files"
+	"github.com/samclement/swhurl-platform/v2/adapters/git"
 	"github.com/samclement/swhurl-platform/v2/adapters/github"
 	"github.com/samclement/swhurl-platform/v2/adapters/registry"
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 	"github.com/samclement/swhurl-platform/v2/kernel"
 )
 
@@ -23,8 +19,8 @@ import (
 // rendered tree as its first commit, add the image webhook, and wait for the first image the repository publishes.
 // The publication that adds the app to staging is the ordinary `change` after this, which the command composes.
 //
-// The stack catalogue and each template's own copier.yml decide what a type renders; this use case decides only that
-// the answers are the template's, that the name is free (or, resuming, that it is taken) and which image is first.
+// Apps rules select and render the template. This use case prepares its first commit before creating anything,
+// checks that the name is free (or, resuming, taken), and finds the app's first image.
 
 const (
 	// appImageHost is where an app repository's workflow publishes: GHCR, as the cluster pulls anonymously.
@@ -35,135 +31,60 @@ const (
 	// headAttempts and headPoll bound the wait for the initial commit GitHub makes for a new repository.
 	headAttempts = 10
 	headPoll     = time.Second
-	// reservedAppNames may not be an app: the notification service owns the name.
-	reservedAppNames = "notify"
 )
-
-var appNamePattern = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
-
-// Stack is one entry of v2/contract/stacks.json: its template and the commit that template is pinned at.
-type Stack struct{ Name, Repository, Revision, Description string }
-
-// Named is one answer a type sets.
-type Named struct{ Name, Value string }
-
-// AppType is one type of app: the stacks it builds and every template answer it sets.
-type AppType struct {
-	Key      string
-	Stacks   []string
-	Answers  []Named
-	Exposure string
-}
-
-// StackContract is v2/contract/stacks.json as a new app needs it.
-type StackContract struct {
-	Copier string
-	Stacks []Stack
-	Types  []AppType
-}
-
-// ReadStackContract reads the stack catalogue, keeping the file's order: a type's first stack is its default.
-func ReadStackContract(data []byte) (StackContract, error) {
-	document, err := DecodeOrdered(data)
-	if err != nil {
-		return StackContract{}, &Refusal{"app-repo", "the stack catalogue cannot be read: " + err.Error()}
-	}
-	found := StackContract{Copier: document.Member("copier").Text()}
-	for _, field := range document.Member("stacks").Fields {
-		found.Stacks = append(found.Stacks, Stack{Name: field.Name,
-			Repository:  field.Value.Member("repository").Text(),
-			Revision:    field.Value.Member("revision").Text(),
-			Description: field.Value.Member("description").Text()})
-	}
-	for _, field := range document.Member("types").Fields {
-		appType := AppType{Key: field.Name, Exposure: field.Value.Member("exposure").Text()}
-		for _, stack := range field.Value.Member("stacks").Items {
-			appType.Stacks = append(appType.Stacks, stack.Text())
-		}
-		for _, answer := range field.Value.Member("answers").Fields {
-			appType.Answers = append(appType.Answers, Named{answer.Name, answer.Value.Text()})
-		}
-		found.Types = append(found.Types, appType)
-	}
-	return found, nil
-}
-
-// Stack reads one stack by name.
-func (c StackContract) Stack(name string) (Stack, bool) {
-	for _, stack := range c.Stacks {
-		if stack.Name == name {
-			return stack, stack.Repository != "" && stack.Revision != ""
-		}
-	}
-	return Stack{}, false
-}
-
-// Type reads one app type by name.
-func (c StackContract) Type(key string) (AppType, bool) {
-	for _, appType := range c.Types {
-		if appType.Key == key {
-			return appType, len(appType.Stacks) > 0
-		}
-	}
-	return AppType{}, false
-}
 
 // AppRepoInputs is one new app repository: what to make, where, with which credentials, and the effects it uses.
 // Team is the one setting creating the repository needs; the rest of the app's settings are the change that follows.
 // Work is a scratch directory the command creates and removes; nothing outside it is written.
 type AppRepoInputs struct {
-	Name, Type, Stack, Description, Team   string
-	Owner, Identity, PlatformRepository    string
-	Resume, DryRun                         bool
-	Contract                               []byte
-	Work                                   string
-	Token, ReposToken, HookToken, HookHost string
-	Source                                 github.Console
-	Renderer                               copier.Renderer
-	Repos                                  github.RepositoryWriter
-	Images                                 func(image string) (registry.Reader, error)
-	Now                                    func() time.Time
-	Sleep                                  func(time.Duration)
-	Note                                   func(string)
+	Name, Type, Stack, Description, Team string
+	Owner, Identity                      string
+	Resume, DryRun                       bool
+	Contract                             []byte
+	Work                                 string
+	ReposToken, HookToken, HookHost      string
+	Templates                            git.TemplateSource
+	Repos                                github.RepositoryWriter
+	Images                               func(image string) (registry.Reader, error)
+	Now                                  func() time.Time
+	Sleep                                func(time.Duration)
+	Note                                 func(string)
 }
 
 // AppRepository is what a new app's repository published: the image the publication starts from, and the repository
 // it came from.
 type AppRepository struct {
-	Image, Digest, Repository, Commit, URL string
-	Stack, Template                        string // the stack it was rendered from
-	Created                                bool
+	Name, Image, Digest, Repository, Commit, URL string
+	Stack, Template                              string // the stack it was rendered from
+	Created                                      bool
 }
 
 // AppRepo renders and creates one app repository, or (--resume) finds the one an earlier job created, and returns
 // the image its first run published. A dry run decides and reports, and writes nothing to GitHub.
 func AppRepo(ctx context.Context, inputs AppRepoInputs) (AppRepository, error) {
-	name, appType, stack, err := appTarget(inputs)
+	selected, err := appsrules.SelectTemplate(inputs.Contract, inputs.Type, inputs.Stack, inputs.Name, inputs.Description)
 	if err != nil {
 		return AppRepository{}, err
 	}
-	answers, questions, err := appAnswers(ctx, inputs, appType, stack)
-	if err != nil {
-		return AppRepository{}, err
+	if strings.TrimSpace(inputs.Team) == "" {
+		return AppRepository{}, &Refusal{"app-repo", "a new app needs its team: --team <team>"}
 	}
-	if err := offeredAnswers(appType, questions, stack.Name); err != nil {
-		return AppRepository{}, err
-	}
+	inputs.Name = selected.AppName()
 	repository := inputs.Owner + "/" + inputs.Name
 	created, err := repositoryState(ctx, inputs, repository)
 	if err != nil {
 		return AppRepository{}, err
 	}
-	found := AppRepository{Repository: repository, Image: appImage(inputs.Owner, name), URL: "https://github.com/" + repository,
-		Stack: stack.Name, Template: stack.Repository, Created: created}
+	found := AppRepository{Name: inputs.Name, Repository: repository, Image: appImage(inputs.Owner, inputs.Name), URL: "https://github.com/" + repository,
+		Stack: selected.Stack, Template: selected.Repository, Created: created}
 	if inputs.DryRun {
 		inputs.Note("Plan (app-repo " + repository + "):")
-		inputs.Note("  - render " + stack.Repository + " (" + stack.Name + ") with " + answersLine(answers))
+		inputs.Note("  - render " + selected.Repository + " (" + selected.Stack + ") with " + selected.AnswersLine())
 		inputs.Note("  - create the public repository " + repository + " with the rendered tree as its first commit")
 		inputs.Note("  - add the image webhook, wait for its first image, then open the staging pull request")
 		return found, nil
 	}
-	if found.Commit, err = publishRepository(ctx, inputs, stack, answers, created); err != nil {
+	if found.Commit, err = publishRepository(ctx, inputs, selected, created); err != nil {
 		return AppRepository{}, err
 	}
 	tag, digest, err := waitForImage(ctx, inputs, found.Image, found.Commit)
@@ -172,84 +93,6 @@ func AppRepo(ctx context.Context, inputs AppRepoInputs) (AppRepository, error) {
 	}
 	found.Image, found.Digest = found.Image+":"+tag, digest
 	return found, nil
-}
-
-// appTarget checks the name and reads the type and stack the contract states, so a refused name creates nothing.
-func appTarget(inputs AppRepoInputs) (string, AppType, Stack, error) {
-	contract, err := ReadStackContract(inputs.Contract)
-	if err != nil {
-		return "", AppType{}, Stack{}, err
-	}
-	name := strings.TrimSpace(inputs.Name)
-	if !appNamePattern.MatchString(name) {
-		return "", AppType{}, Stack{}, &Refusal{"app-repo", "name must be a DNS label: lowercase letters, digits and hyphens, at most 40 characters"}
-	}
-	if name == reservedAppNames {
-		return "", AppType{}, Stack{}, &Refusal{"app-repo", name + " is reserved for the platform notification service"}
-	}
-	appType, known := contract.Type(inputs.Type)
-	if !known {
-		return "", AppType{}, Stack{}, &Refusal{"app-repo", "type must be one of " + contract.typeNames()}
-	}
-	stackName := strings.TrimSpace(inputs.Stack)
-	if stackName == "" {
-		stackName = appType.Stacks[0]
-	}
-	stack, known := contract.Stack(stackName)
-	if !known || !slices.Contains(appType.Stacks, stackName) {
-		return "", AppType{}, Stack{}, &Refusal{"app-repo", "stack must be one of " + strings.Join(appType.Stacks, ", ") + " for " + inputs.Type}
-	}
-	return name, appType, stack, nil
-}
-
-// typeNames is the contract's type names, for a refusal.
-func (c StackContract) typeNames() string {
-	keys := make([]string, 0, len(c.Types))
-	for _, appType := range c.Types {
-		keys = append(keys, appType.Key)
-	}
-	return strings.Join(keys, ", ")
-}
-
-// appAnswers is the render's answers and the questions the template asks: the type sets every answer, the template
-// says which it still offers.
-func appAnswers(ctx context.Context, inputs AppRepoInputs, appType AppType, stack Stack) (map[string]string, []copier.Question, error) {
-	if strings.TrimSpace(inputs.Team) == "" {
-		return nil, nil, &Refusal{"app-repo", "a new app needs its team: --team <team>"}
-	}
-	answers := map[string]string{"app_name": strings.TrimSpace(inputs.Name)}
-	if description := strings.TrimSpace(inputs.Description); description != "" {
-		answers["description"] = description
-	}
-	for _, answer := range appType.Answers {
-		answers[answer.Name] = answer.Value
-	}
-	document, found, err := inputs.Source.PublicFile(ctx, stack.Repository, stack.Revision, "copier.yml")
-	if err != nil {
-		return nil, nil, &Refusal{"app-repo", "could not read the " + stack.Name + " template's questions (" +
-			stack.Repository + "/copier.yml): " + err.Error()}
-	}
-	if !found {
-		return nil, nil, &Refusal{"app-repo", "the " + stack.Name + " template has no copier.yml at " + stack.Revision}
-	}
-	questions, err := copier.Questions(document)
-	if err != nil {
-		return nil, nil, &Refusal{"app-repo", "could not read the " + stack.Name + " template's questions: " + err.Error()}
-	}
-	return answers, questions, nil
-}
-
-// offeredAnswers refuses a type answer the template no longer offers, before a repository exists for it.
-func offeredAnswers(appType AppType, questions []copier.Question, stack string) error {
-	for _, answer := range appType.Answers {
-		for _, question := range questions {
-			if question.Name == answer.Name && !slices.Contains(question.Choices, answer.Value) {
-				return &Refusal{"app-repo", "the " + stack + " template no longer offers " + answer.Name + "=" +
-					answer.Value + " (it offers " + strings.Join(question.Choices, ", ") + "): the " + appType.Key + " type needs updating"}
-			}
-		}
-	}
-	return nil
 }
 
 // repositoryState refuses a taken name, or (resuming) a repository an earlier job never created.
@@ -270,8 +113,7 @@ func repositoryState(ctx context.Context, inputs AppRepoInputs, repository strin
 }
 
 // publishRepository renders, creates and pushes the first commit, and adds the image webhook.
-func publishRepository(ctx context.Context, inputs AppRepoInputs, stack Stack, answers map[string]string,
-	existing bool) (string, error) {
+func publishRepository(ctx context.Context, inputs AppRepoInputs, selected appsrules.TemplateSelection, existing bool) (string, error) {
 	if existing {
 		commit, err := waitForHead(ctx, inputs, inputs.Owner+"/"+inputs.Name)
 		if err != nil {
@@ -281,20 +123,14 @@ func publishRepository(ctx context.Context, inputs AppRepoInputs, stack Stack, a
 			". Waiting for its first image")
 		return commit, nil
 	}
-	dest := filepath.Join(inputs.Work, inputs.Name)
-	inputs.Note("Rendering " + stack.Repository + " (" + stack.Name + ") for " + inputs.Name + " with " + answersLine(answers))
-	if err := inputs.Renderer.Render(ctx, copier.Request{Template: "https://github.com/" + stack.Repository + ".git",
-		Revision: stack.Revision, Answers: answers, Dest: dest}); err != nil {
-		return "", err
-	}
-	tree, err := files.Snapshot(dest)
+	tree, err := prepareAppTemplate(ctx, inputs, selected)
 	if err != nil {
 		return "", err
 	}
-	for _, file := range tree {
-		inputs.Note("A " + file.Path)
+	if err := github.ValidateFirstCommitFiles(tree); err != nil {
+		return "", err
 	}
-	url, err := inputs.Repos.Create(ctx, inputs.ReposToken, inputs.Owner, inputs.Name, appDescription(inputs.Description, stack))
+	url, err := inputs.Repos.Create(ctx, inputs.ReposToken, inputs.Owner, inputs.Name, appDescription(inputs.Description, selected.Stack))
 	if err != nil {
 		return "", err
 	}
@@ -304,7 +140,7 @@ func publishRepository(ctx context.Context, inputs AppRepoInputs, stack Stack, a
 	if err != nil {
 		return "", err
 	}
-	commit, err := inputs.Repos.FirstCommit(ctx, repository, inputs.ReposToken, head, appCommitMessage(inputs, stack), newFiles(tree))
+	commit, err := inputs.Repos.FirstCommit(ctx, repository, inputs.ReposToken, head, appCommitMessage(inputs, selected.Repository), tree)
 	if err != nil {
 		return "", err
 	}
@@ -314,39 +150,16 @@ func publishRepository(ctx context.Context, inputs AppRepoInputs, stack Stack, a
 }
 
 // appDescription is a repository's description: the form's, or one from the stack.
-func appDescription(description string, stack Stack) string {
+func appDescription(description, stack string) string {
 	if found := strings.TrimSpace(description); found != "" {
 		return found
 	}
-	return "A swhurl app (" + stack.Name + ")"
+	return "A swhurl app (" + stack + ")"
 }
 
 // appCommitMessage is the first commit's message: what was rendered and who asked for it.
-func appCommitMessage(inputs AppRepoInputs, stack Stack) string {
-	return "Start " + inputs.Name + " from " + stack.Repository + "\n\nRequested-by: " + inputs.Identity + "\n"
-}
-
-// newFiles is a rendered tree as the first commit's files.
-func newFiles(tree []files.TreeFile) []github.NewFile {
-	found := make([]github.NewFile, 0, len(tree))
-	for _, file := range tree {
-		found = append(found, github.NewFile{Path: file.Path, Executable: file.Executable, Body: file.Body})
-	}
-	return found
-}
-
-// answersLine is the render's answers as one line, so a job's log says what was chosen.
-func answersLine(answers map[string]string) string {
-	names := make([]string, 0, len(answers))
-	for name := range answers {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	chosen := make([]string, 0, len(names))
-	for _, name := range names {
-		chosen = append(chosen, name+"="+answers[name])
-	}
-	return strings.Join(chosen, " ")
+func appCommitMessage(inputs AppRepoInputs, repository string) string {
+	return "Start " + inputs.Name + " from " + repository + "\n\nRequested-by: " + inputs.Identity + "\n"
 }
 
 // waitForHead waits for the initial commit GitHub makes when it creates a repository.

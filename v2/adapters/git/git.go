@@ -1,9 +1,5 @@
-// Package git reads what Git knows about one checkout: its tracked files, the files its working tree holds, the paths
-// with uncommitted changes and the commits its refs reach. It is the third approved subprocess adapter (see the
-// `no-subprocess` rule and docs/iteration-2-plan.md#guardrails), and it only reads: four fixed commands, each with
-// `--no-optional-locks` so not even `git status` refreshes the index, and no argument a caller can choose except the
-// checkout's root. No GIT_* variable from the environment reaches them, so the root alone names the repository. Each
-// command is bounded in time and output. There is no commit, fetch, push or general command runner here.
+// Package git reads checkout metadata and snapshots, and acquires an exact public template pin in private scratch.
+// Its commands have time and output budgets; it cannot publish or change a user's checkout.
 package git
 
 import (

@@ -350,6 +350,8 @@ requests into it. The generated tables above publish the current command classif
 16 review declarations. [Apps](apps.md) owns runnable recipes, [console](console.md) the browser
 and its live acceptance procedure, and [commands](commands.md) the `make` reference.
 
+The `app-repo` command and the console's **Start a new app** action share the [verified Go app repository creator](iteration-2-plan.md#verified-go-app-repository-creator).
+
 **Definition.** The platform's top-level API is the set of named operations that read or change platform state, each declared once, in the capability that owns its meaning, as a typed request, a typed result and a set of named refusals. The CLI and the console's HTTP surface are its only adapters; no adapter may call a capability that no declaration names.
 
 **One declaration carries:** `id` (one stable name, used by the CLI spelling, the console route and the reference), `request` (typed fields, allowed values, which are required, which are alternatives), `scope` (app or team, which environments, whether both), `preconditions` (what the caller must supply to be trusted), `refusals` (named codes with the sentence each produces), `result` (identities, files written, what a human must confirm), `effects` (the classes below it offers), and `surfaces`.

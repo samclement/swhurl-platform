@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/samclement/swhurl-platform/v2/adapters/appsource"
-	"github.com/samclement/swhurl-platform/v2/adapters/copier"
 	"github.com/samclement/swhurl-platform/v2/adapters/files"
 	"github.com/samclement/swhurl-platform/v2/adapters/git"
 	"github.com/samclement/swhurl-platform/v2/adapters/github"
@@ -357,9 +356,9 @@ ever on the command line; every line of progress goes to standard output and the
 the console records the job's log and takes its link from that line. --dry-run applies and reports the change and
 writes nothing to GitHub.
 
-app-repo creates a new app's public GitHub repository: it reads the stack's copier.yml for the questions its type
-answers, renders the pinned template with one Copier run into a folder of its own, creates the repository with the
-rendered tree as its first commit, adds the image webhook, waits for the app's own first image (run 1 or later; the
+app-repo creates a new app's public GitHub repository: it verifies the public template's pinned Git commit, renders
+its template/ tree in Go with the app type's answers, creates the repository with the rendered tree and source
+provenance as its first commit, adds the image webhook, waits for the app's own first image (run 1 or later; the
 template's seed, 0-<commit>, is a copied build, so it is not a release v2 creates from) and then opens the ordinary
 'new' pull request that creates its staging instance. --resume finds the repository an earlier job created instead of
 creating one. The tokens are the environment's: CONSOLE_TOKEN for the pull request, APP_REPOS_TOKEN for the
@@ -1536,10 +1535,9 @@ type cli struct {
 	// a test supplies fakes so an opened pull request needs no network.
 	consoleSource github.Console
 	publisher     github.Publisher
-	// repositoryWriter and renderer are the two effects a new app repository needs; nil is the real GitHub write
-	// port and Copier, and a test supplies fakes so no repository is created.
+	// A test supplies these ports to create an app repository without GitHub or a template fetch.
 	repositoryWriter github.RepositoryWriter
-	renderer         copier.Renderer
+	templateSource   git.TemplateSource
 	// sleep is the wait between polls; nil is time.Sleep.
 	sleep func(time.Duration)
 	// unitClusterOf is the cluster a unit action changes; nil is the API server the credential names, and a test

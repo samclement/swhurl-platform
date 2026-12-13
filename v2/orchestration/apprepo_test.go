@@ -2,16 +2,20 @@ package orchestration_test
 
 import (
 	"context"
+	"errors"
 	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/samclement/swhurl-platform/v2/adapters/copier"
-	"github.com/samclement/swhurl-platform/v2/adapters/copier/copiertest"
+	"github.com/samclement/swhurl-platform/v2/adapters/git/gittest"
+	"github.com/samclement/swhurl-platform/v2/adapters/github"
 	"github.com/samclement/swhurl-platform/v2/adapters/github/githubtest"
 	"github.com/samclement/swhurl-platform/v2/adapters/registry"
 	"github.com/samclement/swhurl-platform/v2/adapters/registry/registrytest"
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
 )
 
@@ -31,57 +35,34 @@ const appContract = `{"kind":"platform-stacks","version":1,"copier":"copier@9.18
   "worker":{"title":"Worker","text":"No web address.","stacks":["typescript"],
    "answers":{"kind":"worker","database":"none","api":"none"},"exposure":"private"}}}`
 
-const appQuestions = `app_name:
-  type: str
-description:
-  type: str
-kind:
-  type: str
-  choices: {web: web, worker: worker}
-  default: web
-database:
-  type: str
-  choices: [none, sqlite]
-  default: none
-api:
-  type: str
-  choices: [none, openapi]
-  default: none
-frontend:
-  type: str
-  choices: [none, vite]
-  default: none
-`
-
-// appFixture is one new app repository's use case with every effect a fake: no network, no Copier, no clock.
+// appFixture fakes remote effects but uses the real selection, renderer and scratch output.
 type appFixture struct {
-	inputs   orchestration.AppRepoInputs
-	renderer *copiertest.Fake
-	repos    *githubtest.RepositoryFake
-	source   *githubtest.ConsoleFake
-	images   *registrytest.Fake
-	now      time.Time
-	notes    []string
+	inputs orchestration.AppRepoInputs
+	source *gittest.TemplateFake
+	repos  *githubtest.RepositoryFake
+	images *registrytest.Fake
+	now    time.Time
+	notes  []string
 }
 
 func newAppFixture(t *testing.T) *appFixture {
 	t.Helper()
-	f := &appFixture{now: time.Unix(0, 0), renderer: copiertest.New(),
+	f := &appFixture{now: time.Unix(0, 0), source: &gittest.TemplateFake{Commit: appRevision, Source: []appsrules.TemplateFile{
+		{Path: "README.md.tmpl", Data: []byte("# [[ .AppName ]]\n[[ .Description ]]\n[[ .Kind ]] [[ .Database ]] [[ .API ]] [[ .Frontend ]]\n")},
+		{Path: "bin/start", Data: []byte("#!/bin/sh\n"), Executable: true},
+		{Path: "data.bin", Data: []byte{0, 1, 0xff}},
+	}},
 		repos: githubtest.NewRepository(githubtest.RepositoryFixture{Repository: "samclement/notes",
 			Missing: "samclement/taken", CreatedURL: "https://github.com/samclement/notes",
 			Head: appHead, Commit: appCommit}),
 		images: registrytest.New(publishedScenario("1-"+appShort, appDigest))}
 	f.repos.Existing = nil
-	f.source = githubtest.NewConsole(githubtest.Scenario())
-	f.source.Commit = appRevision
-	f.source.Public = map[string]string{"samclement/swhurl-app-template-typescript@" + appRevision +
-		"/copier.yml": appQuestions}
 	f.inputs = orchestration.AppRepoInputs{
 		Name: "notes", Type: "web-app", Description: "Notes", Owner: "samclement",
-		Identity: "sam@swhurl.com", PlatformRepository: "samclement/swhurl-platform",
-		Team: "platform", Contract: []byte(appContract),
+		Identity: "sam@swhurl.com",
+		Team:     "platform", Contract: []byte(appContract),
 		Work: t.TempDir(), ReposToken: "repos-token", HookToken: "hook-token", HookHost: "flux-webhook.example.test",
-		Source: f.source, Renderer: f.renderer, Repos: f.repos,
+		Templates: f.source, Repos: f.repos,
 		Images: func(string) (registry.Reader, error) { return f.images, nil },
 		Now:    func() time.Time { return f.now },
 		Sleep:  func(d time.Duration) { f.now = f.now.Add(d) },
@@ -124,15 +105,27 @@ func TestAppRepoRendersCreatesPushesAndWaitsForTheAppsOwnImage(t *testing.T) {
 		f.repos.Created[0].Description != "Notes" {
 		t.Fatalf("created = %#v", f.repos.Created)
 	}
-	render := f.renderer.Requests[0]
-	if render.Template != "https://github.com/samclement/swhurl-app-template-typescript.git" ||
-		render.Revision != appRevision || render.Answers["kind"] != "web" ||
-		render.Answers["frontend"] != "vite" || render.Answers["app_name"] != "notes" {
-		t.Fatalf("render = %#v", render)
+	if len(f.source.Pins) != 1 || f.source.Pins[0] != "samclement/swhurl-app-template-typescript@"+appRevision {
+		t.Fatalf("acquired %+v", f.source)
 	}
-	if len(f.repos.Firsts) != 1 || len(f.repos.Firsts[0].Files) != 1 ||
-		f.repos.Firsts[0].Files[0].Path != "rendered.txt" || f.repos.Firsts[0].Parent != appHead {
-		t.Fatalf("first commit = %#v", f.repos.Firsts)
+	want := []github.NewFile{
+		{Path: ".copier-answers.yml", Body: []byte("_commit: " + appRevision + "\nkind: web\ndatabase: sqlite\napi: openapi\nfrontend: vite\n")},
+		{Path: "README.md", Body: []byte("# notes\nNotes\nweb sqlite openapi vite\n")},
+		{Path: "bin/start", Body: []byte("#!/bin/sh\n"), Executable: true},
+		{Path: "data.bin", Body: []byte{0, 1, 0xff}},
+	}
+	if len(f.repos.Firsts) != 1 || !reflect.DeepEqual(f.repos.Firsts[0].Files, want) || f.repos.Firsts[0].Parent != appHead {
+		t.Fatalf("first commit = %#v, want %+v", f.repos.Firsts, want)
+	}
+	for _, file := range want {
+		path := filepath.Join(f.inputs.Work, "rendered", file.Path)
+		info, err := os.Stat(path)
+		if err != nil || (info.Mode()&0o100 != 0) != file.Executable {
+			t.Fatalf("staged mode for %q: %v, %v", file.Path, info, err)
+		}
+		if body, err := os.ReadFile(path); err != nil || !reflect.DeepEqual(body, file.Body) {
+			t.Fatalf("staged bytes for %q: %q, %v", file.Path, body, err)
+		}
 	}
 	if hook := f.repos.NewHooks[0]; hook.Secret != "hook-token" || !strings.HasPrefix(hook.URL, "https://flux-webhook.example.test/hook/") ||
 		strings.Join(hook.Events, ",") != "package,registry_package" {
@@ -181,8 +174,8 @@ func TestAppRepoRefusesATakenNameBeforeAnythingIsRendered(t *testing.T) {
 	f := newAppFixture(t)
 	f.repos.Existing = []string{"samclement/notes"}
 	f.refused(t, "already exists on GitHub")
-	if len(f.renderer.Requests) != 0 || len(f.repos.Created) != 0 {
-		t.Fatalf("a taken name rendered %#v and created %#v", f.renderer.Requests, f.repos.Created)
+	if len(f.source.Pins) != 0 || len(f.repos.Created) != 0 {
+		t.Fatalf("a taken name rendered %#v and created %#v", len(f.source.Pins), f.repos.Created)
 	}
 }
 
@@ -192,11 +185,15 @@ func TestAppRepoResumeFindsTheRepositoryAndWritesNothingToIt(t *testing.T) {
 	f.images = registrytest.New(publishedScenario("1-aaaaaaa", appDigest))
 	f.inputs.Images = func(string) (registry.Reader, error) { return f.images, nil }
 	f.inputs.Resume = true
+	f.source.Err = errors.New("the original template cannot be read")
 	if found := f.run(t); found.Image == "" {
 		t.Fatal("no image")
 	}
-	if len(f.renderer.Requests) != 0 || len(f.repos.Created) != 0 || len(f.repos.Firsts) != 0 || len(f.repos.NewHooks) != 0 {
+	if len(f.source.Pins) != 0 || len(f.repos.Created) != 0 || len(f.repos.Firsts) != 0 || len(f.repos.NewHooks) != 0 {
 		t.Fatalf("a resume wrote: %#v %#v", f.repos.Created, f.repos.Firsts)
+	}
+	if _, err := os.Stat(filepath.Join(f.inputs.Work, "rendered")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("resume prepared scratch output: %v", err)
 	}
 	if !containsLine(f.notes, "exists; its newest commit is "+"aaaaaaa") {
 		t.Fatalf("notes = %q", f.notes)
@@ -209,13 +206,72 @@ func TestAppRepoResumeRefusesARepositoryAnEarlierJobNeverCreated(t *testing.T) {
 	f.refused(t, "does not exist on GitHub")
 }
 
-func TestAppRepoRefusesAnAnswerTheTemplateNoLongerOffers(t *testing.T) {
+func TestAppRepoPreparationFailuresMakeNoGitHubWrites(t *testing.T) {
+	for _, test := range []struct {
+		name, want string
+		arrange    func(*testing.T, *appFixture)
+	}{
+		{"acquire failed", "fetch unavailable", func(_ *testing.T, f *appFixture) { f.source.Err = errors.New("fetch unavailable") }},
+		{"wrong pin", "does not match", func(_ *testing.T, f *appFixture) {
+			f.source.Commit = appHead
+			f.source.Source = []appsrules.TemplateFile{{Path: "bad.tmpl", Data: []byte("[[ broken")}}
+		}},
+		{"invalid answer", "unsupported type answer", func(_ *testing.T, f *appFixture) {
+			f.inputs.Contract = []byte(strings.Replace(appContract, `"vite"`, `"legacy"`, 1))
+		}},
+		{"broken render", "can't evaluate field", func(_ *testing.T, f *appFixture) {
+			f.source.Source[0].Data = []byte("[[ .NotAnAnswer ]]")
+		}},
+		{"source limit", "source exceeds byte limit", func(_ *testing.T, f *appFixture) {
+			f.source.Source[0].Data = make([]byte, appsrules.MaxTemplateBytes+1)
+		}},
+		{"render limit", "rendered output exceeds byte limit", func(_ *testing.T, f *appFixture) {
+			f.source.Source[0].Data = []byte(strings.Repeat("[[ .Description ]]", 50000))
+			f.inputs.Description = strings.Repeat("d", 200)
+		}},
+		{"provenance exceeds combined limit", "rendered tree with provenance exceeds byte limit", func(_ *testing.T, f *appFixture) {
+			f.source.Source = []appsrules.TemplateFile{{Path: "data.bin", Data: make([]byte, appsrules.MaxTemplateBytes)}}
+		}},
+		{"scratch failure", "could not stage template output", func(t *testing.T, f *appFixture) {
+			if err := os.Mkdir(filepath.Join(f.inputs.Work, "rendered"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			f := newAppFixture(t)
+			test.arrange(t, f)
+			f.refused(t, test.want)
+			f.noWrites(t)
+		})
+	}
+}
+
+func TestAppRepoPreflightsFirstCommitPathsBeforeWriting(t *testing.T) {
 	f := newAppFixture(t)
-	f.source.Public["samclement/swhurl-app-template-typescript@"+appRevision+"/copier.yml"] =
-		strings.Replace(appQuestions, "choices: [none, vite]", "choices: [none]", 1)
-	f.refused(t, "no longer offers frontend=vite")
-	if len(f.renderer.Requests) != 0 || len(f.repos.Created) != 0 {
-		t.Fatal("a refused answer rendered or created anything")
+	f.source.Source = append(f.source.Source, appsrules.TemplateFile{Path: "a..b.tmpl"})
+	_, err := orchestration.AppRepo(t.Context(), f.inputs)
+	f.noWrites(t)
+	if err == nil || !strings.Contains(err.Error(), `invalid commit: unsafe file path "a..b"`) {
+		t.Fatalf("expected a first-commit path refusal for the rendered path, got %v", err)
+	}
+}
+
+func TestAppRepoRefusesTemplateOwnedProvenance(t *testing.T) {
+	for _, path := range []string{".copier-answers.yml", ".copier-answers.yml.tmpl", ".Copier-Answers.YML", ".COPIER-ANSWERS.YML/nested"} {
+		t.Run(path, func(t *testing.T) {
+			f := newAppFixture(t)
+			f.source.Source = append(f.source.Source, appsrules.TemplateFile{Path: path})
+			f.refused(t, "reserved for source provenance")
+			f.noWrites(t)
+		})
+	}
+}
+
+func (f *appFixture) noWrites(t *testing.T) {
+	t.Helper()
+	if len(f.repos.Created)+len(f.repos.Firsts)+len(f.repos.NewHooks)+len(f.repos.Updated) != 0 {
+		t.Fatalf("unexpected writes: %+v", f.repos)
 	}
 }
 
@@ -251,7 +307,7 @@ func TestAppRepoDryRunWritesNothingToGitHub(t *testing.T) {
 	if found := f.run(t); found.Repository != "samclement/notes" {
 		t.Fatalf("found = %#v", found)
 	}
-	if len(f.renderer.Requests) != 0 || len(f.repos.Created) != 0 || len(f.repos.Firsts) != 0 || len(f.repos.NewHooks) != 0 {
+	if len(f.source.Pins) != 0 || len(f.repos.Created) != 0 || len(f.repos.Firsts) != 0 || len(f.repos.NewHooks) != 0 {
 		t.Fatal("a dry run wrote to GitHub")
 	}
 	if !containsLine(f.notes, "Plan (app-repo samclement/notes)") {
@@ -272,8 +328,7 @@ func TestAppRepoRefusesWhenNoImageAppears(t *testing.T) {
 	f := newAppFixture(t)
 	f.images = registrytest.New(registrytest.Scenario{Missing: "none"})
 	f.inputs.Images = func(string) (registry.Reader, error) { return f.images, nil }
-	f.refused(t, "no image after 10 minutes")
-	f.refused(t, "github.com/samclement/notes/actions")
+	f.refused(t, "no image after 10 minutes: see https://github.com/samclement/notes/actions")
 }
 
 func TestAppRepoAClosedWebhookIsAWarningNotAFailure(t *testing.T) {
@@ -286,27 +341,3 @@ func TestAppRepoAClosedWebhookIsAWarningNotAFailure(t *testing.T) {
 		t.Fatalf("notes = %q", f.notes)
 	}
 }
-
-func TestReadStackContractReadsTheRealCatalogue(t *testing.T) {
-	document, err := os.ReadFile("../contract/stacks.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contract, err := orchestration.ReadStackContract(document)
-	if err != nil {
-		t.Fatalf("contract: %v", err)
-	}
-	if contract.Copier != "copier@9.18.2" {
-		t.Fatalf("copier = %q", contract.Copier)
-	}
-	stack, found := contract.Stack("typescript")
-	if !found || len(stack.Revision) != 40 || stack.Repository == "" {
-		t.Fatalf("typescript = %#v", stack)
-	}
-	worker, found := contract.Type("worker")
-	if !found || len(worker.Stacks) != 2 || worker.Exposure != "private" {
-		t.Fatalf("worker = %#v", worker)
-	}
-}
-
-var _ = copier.Question{}

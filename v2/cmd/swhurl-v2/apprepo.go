@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/samclement/swhurl-platform/v2/adapters/copier"
+	"github.com/samclement/swhurl-platform/v2/adapters/git"
 	"github.com/samclement/swhurl-platform/v2/adapters/github"
 	"github.com/samclement/swhurl-platform/v2/adapters/registry"
 	"github.com/samclement/swhurl-platform/v2/orchestration"
@@ -36,7 +36,7 @@ func (c cli) appRepo(r request) int {
 
 // openAppRepo is appRepo, answering the staging pull request's address: empty for a dry run, which opens none.
 func (c cli) openAppRepo(r request) (string, int) {
-	found, repository, status := c.createAppRepo(r)
+	found, repository, status := c.createAppRepo(context.Background(), r)
 	if status != 0 {
 		return "", status
 	}
@@ -45,7 +45,7 @@ func (c cli) openAppRepo(r request) (string, int) {
 			found.Repository)
 		return "", 0
 	}
-	return c.openChange(&changeSpec{kind: "new", app: r.spec.app, env: "staging", team: r.spec.team,
+	return c.openChange(&changeSpec{kind: "new", app: found.Name, env: "staging", team: r.spec.team,
 		replicas: r.spec.replicas, limit: r.spec.limit, exposure: r.spec.exposure, grants: r.spec.grants,
 		calls: r.spec.calls, subscriptions: r.spec.subscriptions, allows: r.spec.allows,
 		image: found.Image, preface: appPreface(found), requestedBy: r.spec.requestedBy, repository: repository})
@@ -53,7 +53,7 @@ func (c cli) openAppRepo(r request) (string, int) {
 
 // createAppRepo renders and creates the repository, or finds the one an earlier job created, and waits for its first
 // image. It publishes no pull request: each surface runs the staging change the image starts from.
-func (c cli) createAppRepo(r request) (orchestration.AppRepository, string, int) {
+func (c cli) createAppRepo(ctx context.Context, r request) (orchestration.AppRepository, string, int) {
 	spec := r.spec
 	if spec == nil || spec.app == "" || r.appType == "" || spec.requestedBy == "" {
 		return orchestration.AppRepository{}, "", fail(c.diagnostic,
@@ -71,10 +71,9 @@ func (c cli) createAppRepo(r request) (orchestration.AppRepository, string, int)
 	if status != 0 {
 		return orchestration.AppRepository{}, "", status
 	}
-	// Copier renders into this folder, and the rendered tree is read from it before the first commit is written, so
-	// it lives exactly as long as this command.
+	// The fetched source and staged output belong to this command alone.
 	defer os.RemoveAll(inputs.Work)
-	found, err := orchestration.AppRepo(context.Background(), inputs)
+	found, err := orchestration.AppRepo(ctx, inputs)
 	if err != nil {
 		return orchestration.AppRepository{}, "", fail(c.diagnostic, err)
 	}
@@ -103,34 +102,21 @@ func (c cli) appRepoInputs(r request, contract []byte, repository, team string) 
 	}
 	inputs := orchestration.AppRepoInputs{
 		Name: r.spec.app, Type: r.appType, Stack: r.stack, Description: r.spec.description, Team: team,
-		Owner: owner, Identity: r.spec.requestedBy, PlatformRepository: repository,
+		Owner: owner, Identity: r.spec.requestedBy,
 		Resume: r.resume, DryRun: r.spec.dryRun, Contract: contract, Work: work,
 		ReposToken: reposToken, HookToken: c.environment(appWebhookTokenEnv), HookHost: r.hookHost,
-		Source: c.appRepoSource(), Renderer: c.appRepoRenderer(contract), Repos: c.appRepoWriter(),
+		Templates: c.appRepoTemplates(), Repos: c.appRepoWriter(),
 		Images: c.appRepoImages(), Now: c.appRepoNow(), Sleep: c.sleeper(),
 		Note: func(line string) { fmt.Fprintln(c.out, line) },
 	}
 	return inputs, 0
 }
 
-// appRepoSource is the GitHub reader a template's copier.yml is read through.
-func (c cli) appRepoSource() github.Console {
-	if c.consoleSource != nil {
-		return c.consoleSource
+func (c cli) appRepoTemplates() git.TemplateSource {
+	if c.templateSource != nil {
+		return c.templateSource
 	}
-	return github.NewConsole(nil)
-}
-
-// appRepoRenderer is Copier, pinned by the stack catalogue's own version.
-func (c cli) appRepoRenderer(contract []byte) copier.Renderer {
-	if c.renderer != nil {
-		return c.renderer
-	}
-	specifier := ""
-	if found, err := orchestration.ReadStackContract(contract); err == nil {
-		specifier = found.Copier
-	}
-	return copier.New(specifier)
+	return git.New()
 }
 
 // appRepoWriter is the GitHub repository write port.

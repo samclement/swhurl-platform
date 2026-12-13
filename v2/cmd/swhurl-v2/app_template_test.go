@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 )
 
 const renderTemplateContract = "../../contract/stacks.json"
@@ -73,6 +71,7 @@ func TestAppTemplateRenderRefusesBeforeWriting(t *testing.T) {
 		{"unsupported legacy job", "typescript", "scheduled-job", "README", "app", "not offered", 2},
 		{"broken body", "kotlin", "api", "bad.tmpl", "[[ .Unknown ]]", "can't evaluate field Unknown", 2},
 		{"path expression", "kotlin", "api", "[[ .AppName ]]", "app", "template expression in path", 2},
+		{"provenance", "kotlin", "api", ".COPIER-ANSWERS.YML.tmpl", "app", "reserved for source provenance", 2},
 		{"missing manifest source", "kotlin", "api", "template-manifest.json",
 			`[{"path":"missing","answer":"frontend","equals":"vite"}]`, "is not a source file", 2},
 		{"symlink", "kotlin", "api", "link", "", "not a regular file", 1},
@@ -92,20 +91,6 @@ func TestAppTemplateRenderRefusesBeforeWriting(t *testing.T) {
 				t.Fatalf("destination must be absent: %v", err)
 			}
 		})
-	}
-}
-
-func TestWriteAppTemplateDoesNotOverwriteAlias(t *testing.T) {
-	dir := t.TempDir()
-	writeTemplateFixture(t, dir, "README", "original", 0o644)
-	// A hard link gives the writer a real filesystem alias even on case-sensitive hosts.
-	if err := os.Link(filepath.Join(dir, "README"), filepath.Join(dir, "alias")); err != nil {
-		t.Fatal(err)
-	}
-	writeErr := writeAppTemplate(dir, []appsrules.TemplateFile{{Path: "alias", Data: []byte("replacement")}})
-	data, err := os.ReadFile(filepath.Join(dir, "README"))
-	if !errors.Is(writeErr, fs.ErrExist) || err != nil || string(data) != "original" {
-		t.Fatalf("write error %v; original file contents %q, read error %v", writeErr, data, err)
 	}
 }
 

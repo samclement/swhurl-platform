@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -221,6 +222,9 @@ func (a *repositoryAPI) FirstCommit(ctx context.Context, repository, token, pare
 	if !commitID(parent) || strings.TrimSpace(message) == "" {
 		return "", &Error{"invalid commit: it names a parent and a message"}
 	}
+	if err := ValidateFirstCommitFiles(files); err != nil {
+		return "", err
+	}
 	entries, err := a.fileEntries(ctx, repository, token, files)
 	if err != nil {
 		return "", err
@@ -243,16 +247,23 @@ func (a *repositoryAPI) FirstCommit(ctx context.Context, repository, token, pare
 	return commit, nil
 }
 
-// fileEntries stores every file's bytes and returns the tree's entries, in path order.
-func (a *repositoryAPI) fileEntries(ctx context.Context, repository, token string, files []NewFile) ([]TreeEntry, error) {
+// ValidateFirstCommitFiles checks the GitHub writer's file-list contract without making requests.
+func ValidateFirstCommitFiles(files []NewFile) error {
 	if len(files) == 0 || len(files) > maxTreeEntries {
-		return nil, &Error{"invalid commit: it states no file or too many"}
+		return &Error{"invalid commit: it states no file or too many"}
 	}
-	entries := make([]TreeEntry, 0, len(files))
 	for _, file := range files {
 		if !plainPath(file.Path) {
-			return nil, &Error{"invalid commit: every file names a path"}
+			return &Error{fmt.Sprintf("invalid commit: unsafe file path %q", file.Path)}
 		}
+	}
+	return nil
+}
+
+// fileEntries stores every validated file's bytes and returns the tree's entries, in path order.
+func (a *repositoryAPI) fileEntries(ctx context.Context, repository, token string, files []NewFile) ([]TreeEntry, error) {
+	entries := make([]TreeEntry, 0, len(files))
+	for _, file := range files {
 		blob, err := a.blob(ctx, repository, token, file.Body)
 		if err != nil {
 			return nil, err

@@ -6,6 +6,7 @@ import (
 
 	"github.com/samclement/swhurl-platform/v2/adapters/git"
 	"github.com/samclement/swhurl-platform/v2/adapters/git/gittest"
+	appsrules "github.com/samclement/swhurl-platform/v2/apps/rules"
 )
 
 func TestContract(t *testing.T) {
@@ -42,4 +43,13 @@ func TestFakeRecordsTheReadAndCanFail(t *testing.T) {
 	if len(f.Reads) != 2 || f.Reads[0] != "/repo" {
 		t.Fatalf("the reads: %q", f.Reads)
 	}
+}
+
+func TestTemplateFake(t *testing.T) {
+	const pin = "0123456789abcdef0123456789abcdef01234567"
+	fake := &gittest.TemplateFake{Commit: pin, Source: []appsrules.TemplateFile{
+		{Path: ".hidden", Data: []byte("literal $Format:%H$\n")},
+		{Path: "run", Data: []byte{0, 1, 255}, Executable: true},
+	}}
+	gittest.TemplateContract(t, fake, pin)
 }

@@ -49,23 +49,6 @@ adapters/clickstack: type Opener interface {Open(ctx context.Context, uri, email
 adapters/clickstack: type Runner func(ctx context.Context, program []byte) ([]byte, error)
 adapters/clickstack: type TeamKey struct {Teams int Matches bool}
 adapters/clickstack: var ErrNoAccessKey = errors.New("the ClickStack admin account has no access key; sign in once, or run make clickstack-bootstrap")
-adapters/copier/copiertest: func (*Fake) Render(_ context.Context, request copier.Request) error
-adapters/copier/copiertest: func Contract(t *testing.T, open func(*testing.T, copier.Request) copier.Renderer, template copier.Request)
-adapters/copier/copiertest: func New() *Fake
-adapters/copier/copiertest: func Scenario() copier.Request
-adapters/copier/copiertest: type Fake struct {Requests []copier.Request Fail error}
-adapters/copier: const MaxOutput = 64 << 10
-adapters/copier: const RefusedRender = "refused_render"
-adapters/copier: const RenderTimeout = 5 * time.Minute
-adapters/copier: func (*Command) Render(ctx context.Context, request Request) error
-adapters/copier: func (*Error) Error() string
-adapters/copier: func New(specifier string) *Command
-adapters/copier: func Questions(document []byte) ([]Question, error)
-adapters/copier: type Command struct {Binary string Uvx string Specifier string Timeout time.Duration}
-adapters/copier: type Error struct {Reason, Detail string}
-adapters/copier: type Question struct {Name string Help string Choices []string Default string}
-adapters/copier: type Renderer interface {Render(ctx context.Context, request Request) error}
-adapters/copier: type Request struct {Template string Revision string Answers map[string]string Dest string}
 adapters/files/filestest: func (*Fake) Prune(dir, folder string, rendered []string) ([]files.Outcome, error)
 adapters/files/filestest: func (*Fake) Remove(dir, path string) ([]files.Outcome, error)
 adapters/files/filestest: func (*Fake) Write(dir string, docs []kernel.File) ([]files.Outcome, error)
@@ -99,10 +82,12 @@ adapters/files: func Read(path, what string) ([]byte, error)
 adapters/files: func ReadArchive(content []byte, prefixed bool, keep func(file string) bool) ([]TreeFile, error)
 adapters/files: func ReadOffers(folder string) ([]kernel.File, error)
 adapters/files: func ReadRecords(dir string) ([]InstanceRecords, error)
+adapters/files: func ReadTemplate(dir string) ([]appsrules.TemplateFile, error)
 adapters/files: func Records(tree map[string][]byte, root string) ([]InstanceRecords, error)
 adapters/files: func Snapshot(dir string) ([]TreeFile, error)
 adapters/files: func Target(base, relative string) (string, error)
 adapters/files: func Unpack(dir string, tree []TreeFile) error
+adapters/files: func WriteTemplate(dir string, rendered []appsrules.TemplateFile) error
 adapters/files: type Checkout struct {Root, Records string Profile, Calls, Egress, Previous string}
 adapters/files: type Disk struct {}
 adapters/files: type Error struct {Code string Path string Reason string}
@@ -111,22 +96,27 @@ adapters/files: type InstanceRecords struct {Application, Environment string App
 adapters/files: type Outcome struct {Path string `json:"path"` State string `json:"state"`}
 adapters/files: type TreeFile struct {Path string Executable bool Body []byte}
 adapters/files: type Writer interface {Write(dir string, files []kernel.File) ([]Outcome, error) Prune(dir, folder string, rendered []string) ([]Outcome, error) Remove(dir, path string) ([]Outcome, error)}
+adapters/files: var ErrTemplateDestinationExists = errors.New("template destination already exists")
 adapters/git/gittest: func (*Fake) Archive(root, revision string) ([]byte, error)
 adapters/git/gittest: func (*Fake) Head(root string) (string, error)
 adapters/git/gittest: func (*Fake) Read(root string) (git.Checkout, error)
+adapters/git/gittest: func (*TemplateFake) FetchTemplate(_ context.Context, _, repository, revision string) (string, []appsrules.TemplateFile, error)
 adapters/git/gittest: func Contract(t *testing.T, open func(*testing.T) (git.Reader, string))
 adapters/git/gittest: func New(root string, checkout git.Checkout) *Fake
 adapters/git/gittest: func Scenario() git.Checkout
 adapters/git/gittest: func Snapshot() git.Checkout
 adapters/git/gittest: func SnapshotContract(t *testing.T, open func(*testing.T) (git.Snapshots, string))
+adapters/git/gittest: func TemplateContract(t *testing.T, source git.TemplateSource, revision string)
 adapters/git/gittest: func Tree(text string) []byte
 adapters/git/gittest: type Fake struct {Checkouts map[string]git.Checkout Err error Reads []string Revision string Tree []byte Heads []string}
+adapters/git/gittest: type TemplateFake struct {Commit string Source []appsrules.TemplateFile Err error Pins []string}
 adapters/git: const MaxOutput = 64 << 20
 adapters/git: const NotARepository = "not_a_repository"
 adapters/git: const NotTheTopLevel = "not_the_top_level"
 adapters/git: const ReadTimeout = time.Minute
 adapters/git: const RefusedRead = "refused_read"
 adapters/git: func (*Command) Archive(root, revision string) ([]byte, error)
+adapters/git: func (*Command) FetchTemplate(ctx context.Context, work, repository, revision string) (string, []appsrules.TemplateFile, error)
 adapters/git: func (*Command) Head(root string) (string, error)
 adapters/git: func (*Command) Read(root string) (Checkout, error)
 adapters/git: func (*Error) Error() string
@@ -136,12 +126,12 @@ adapters/git: type Command struct {Binary string}
 adapters/git: type Error struct {Reason, Detail string}
 adapters/git: type Reader interface {Read(root string) (Checkout, error)}
 adapters/git: type Snapshots interface {// Head is the full commit id of the checkout's current commit. Head(root string) (string, error) // Archive is that commit's tree as a tar archive, the shape GitHub's tarball has before its leading folder. Archive(root, revision string) ([]byte, error)}
+adapters/git: type TemplateSource interface {FetchTemplate(ctx context.Context, work, repository, revision string) (string, []appsrules.TemplateFile, error)}
 adapters/github/githubtest: func (*ConsoleFake) AppFile(_ context.Context, repository, token, path string) ([]byte, bool, error)
 adapters/github/githubtest: func (*ConsoleFake) CommitFiles(_ context.Context, repository, token, revision string, paths []string) (map[string][]byte, error)
 adapters/github/githubtest: func (*ConsoleFake) Compare(_ context.Context, repository, token, from, to string) ([]string, bool, error)
 adapters/github/githubtest: func (*ConsoleFake) Contents(_ context.Context, repository, token, revision, path string) ([]byte, bool, error)
 adapters/github/githubtest: func (*ConsoleFake) OpenPulls(_ context.Context, repository, token string) ([]github.Pull, error)
-adapters/github/githubtest: func (*ConsoleFake) PublicFile(_ context.Context, repository, revision, path string) ([]byte, bool, error)
 adapters/github/githubtest: func (*ConsoleFake) Pull(_ context.Context, repository, token string, number int) (github.Pull, error)
 adapters/github/githubtest: func (*ConsoleFake) Revision(_ context.Context, repository, token string) (string, error)
 adapters/github/githubtest: func (*ConsoleFake) Tarball(_ context.Context, repository, token, revision string) ([]byte, error)
@@ -173,8 +163,8 @@ adapters/github/githubtest: func RepositoryScenario() RepositoryFixture
 adapters/github/githubtest: func Scenario() ConsoleFixture
 adapters/github/githubtest: type BranchWrite struct {Name, Commit string}
 adapters/github/githubtest: type Call struct {Operation, Repository, Token string}
-adapters/github/githubtest: type ConsoleFake struct {Commit string Files map[string]string History map[string]map[string]string AppFiles map[string]string Public map[string]string Archive []byte Changed []string Contains bool Pulls []github.Pull ByNumber map[int]github.Pull Err error Reads []string}
-adapters/github/githubtest: type ConsoleFixture struct {Revision string File string Body string AppFile string AppBody string Changed []string Pulls []github.Pull Merged github.Pull Template string TemplateBody string}
+adapters/github/githubtest: type ConsoleFake struct {Commit string Files map[string]string History map[string]map[string]string AppFiles map[string]string Archive []byte Changed []string Contains bool Pulls []github.Pull ByNumber map[int]github.Pull Err error Reads []string}
+adapters/github/githubtest: type ConsoleFixture struct {Revision string File string Body string AppFile string AppBody string Changed []string Pulls []github.Pull Merged github.Pull}
 adapters/github/githubtest: type CreatedRepository struct {Owner, Name, Description string}
 adapters/github/githubtest: type Fake struct {Repositories map[string][]healthrules.Hook Tokens map[string]github.Acceptance Denied map[string]bool Fail error Calls []Call}
 adapters/github/githubtest: type FirstWrite struct {Repository, Parent, Message string Files []github.NewFile}
@@ -190,7 +180,6 @@ adapters/github: func (*API) Compare(ctx context.Context, repository, token, fro
 adapters/github: func (*API) Contents(ctx context.Context, repository, token, revision, path string) ([]byte, bool, error)
 adapters/github: func (*API) Hooks(ctx context.Context, repository, token string) ([]healthrules.Hook, error)
 adapters/github: func (*API) OpenPulls(ctx context.Context, repository, token string) ([]Pull, error)
-adapters/github: func (*API) PublicFile(ctx context.Context, repository, revision, file string) ([]byte, bool, error)
 adapters/github: func (*API) Pull(ctx context.Context, repository, token string, number int) (Pull, error)
 adapters/github: func (*API) Revision(ctx context.Context, repository, token string) (string, error)
 adapters/github: func (*API) Tarball(ctx context.Context, repository, token, revision string) ([]byte, error)
@@ -201,9 +190,10 @@ adapters/github: func NewConsole(client *http.Client) Console
 adapters/github: func NewPublisher(client *http.Client) Publisher
 adapters/github: func NewRepositoryWriter(client *http.Client) RepositoryWriter
 adapters/github: func SafeProblem(err error) string
+adapters/github: func ValidateFirstCommitFiles(files []NewFile) error
 adapters/github: type API struct {}
 adapters/github: type Acceptance struct {Status int Expiry string}
-adapters/github: type Console interface {// Revision is the full commit id of the repository's main branch. Revision(ctx context.Context, repository, token string) (string, error) // Contents is one file at one commit; found is false when the commit has no such file. Contents(ctx context.Context, repository, token, revision, path string) (body []byte, found bool, err error) // Tarball is the repository at one commit, as GitHub serves it: a tar archive inside a leading folder. Tarball(ctx context.Context, repository, token, revision string) ([]byte, error) // CommitFiles is the regular files among paths at one commit, read from the commit's complete tree listing and then // each blob once, at most four at a time. A path the complete tree does not hold as a regular file (none, a link // or a submodule) is absent from the answer; a truncated or malformed listing and any failed read is an error, // never absence, and no file is answered then. CommitFiles(ctx context.Context, repository, token, revision string, paths []string) (map[string][]byte, error) // AppFile is one file at another repository's default branch: an app's swhurl.yaml, which the console reads // without a token because app repositories are public. found is false when the repository has no such file. AppFile(ctx context.Context, repository, token, path string) ([]byte, bool, error) // PublicFile is one file at one commit of a public repository, read without a token: a stack template's // copier.yml at the revision the contract pins. found is false when the commit has no such file. PublicFile(ctx context.Context, repository, revision, path string) ([]byte, bool, error) // Compare reports whether to contains from and, when it does, the paths changed between them. A comparison // GitHub truncated is contained but has no path list. Compare(ctx context.Context, repository, token, from, to string) (paths []string, contained bool, err error) // OpenPulls lists the open console pull requests, newest first, each with how its Validate workflow went. OpenPulls(ctx context.Context, repository, token string) ([]Pull, error) // Pull is one pull request, however it ended. Pull(ctx context.Context, repository, token string, number int) (Pull, error)}
+adapters/github: type Console interface {// Revision is the full commit id of the repository's main branch. Revision(ctx context.Context, repository, token string) (string, error) // Contents is one file at one commit; found is false when the commit has no such file. Contents(ctx context.Context, repository, token, revision, path string) (body []byte, found bool, err error) // Tarball is the repository at one commit, as GitHub serves it: a tar archive inside a leading folder. Tarball(ctx context.Context, repository, token, revision string) ([]byte, error) // CommitFiles is the regular files among paths at one commit, read from the commit's complete tree listing and then // each blob once, at most four at a time. A path the complete tree does not hold as a regular file (none, a link // or a submodule) is absent from the answer; a truncated or malformed listing and any failed read is an error, // never absence, and no file is answered then. CommitFiles(ctx context.Context, repository, token, revision string, paths []string) (map[string][]byte, error) // AppFile is one file at another repository's default branch: an app's swhurl.yaml, which the console reads // without a token because app repositories are public. found is false when the repository has no such file. AppFile(ctx context.Context, repository, token, path string) ([]byte, bool, error) // Compare reports whether to contains from and, when it does, the paths changed between them. A comparison // GitHub truncated is contained but has no path list. Compare(ctx context.Context, repository, token, from, to string) (paths []string, contained bool, err error) // OpenPulls lists the open console pull requests, newest first, each with how its Validate workflow went. OpenPulls(ctx context.Context, repository, token string) ([]Pull, error) // Pull is one pull request, however it ended. Pull(ctx context.Context, repository, token string, number int) (Pull, error)}
 adapters/github: type Error struct {Reason string}
 adapters/github: type Hook struct {ID int Active bool Events []string URL string}
 adapters/github: type NewCommit struct {Message string Tree string Parent string Author Signature}
@@ -497,13 +487,25 @@ adapters/sops: type DecryptError struct {Reason string}
 adapters/sops: type Decrypter interface {Decrypt(path, keyFile string) ([]byte, error)}
 adapters/sops: type Encrypter interface {Encrypt(document []byte, recipient string) ([]byte, error)}
 adapters/sops: type Error struct {Reason string}
+apps/rules: const MaxTemplateBytes = 8 << 20
+apps/rules: const MaxTemplateEntries = 1024
+apps/rules: func (*UnsafeTemplatePath) Error() string
+apps/rules: func (TemplateSelection) AnswersLine() string
+apps/rules: func (TemplateSelection) AppName() string
+apps/rules: func (TemplateSelection) ProvenanceFile(verifiedRevision string) (TemplateFile, error)
+apps/rules: func (TemplateSelection) Render(source []TemplateFile) ([]TemplateFile, error)
+apps/rules: func CheckTemplateSize(source []TemplateFile) error
 apps/rules: func ExposeDeclaration() operations.Declaration
 apps/rules: func NewDeclaration() operations.Declaration
 apps/rules: func RemoveDeclaration() operations.Declaration
-apps/rules: func RenderTemplate(source []TemplateFile, app, description string, answers map[string]string) ([]TemplateFile, error)
 apps/rules: func ScaleDeclaration() operations.Declaration
+apps/rules: func SelectTemplate(document []byte, kind, stack, app, description string) (TemplateSelection, error)
 apps/rules: func TeamDeclaration() operations.Declaration
+apps/rules: func ValidTemplatePin(repository, revision string) bool
+apps/rules: func ValidateTemplatePath(path string) error
 apps/rules: type TemplateFile struct {Path string Data []byte Executable bool}
+apps/rules: type TemplateSelection struct {Stack, Repository, Revision string}
+apps/rules: type UnsafeTemplatePath struct {Reason string}
 apps: func (*Refusal) Error() string
 apps: func (Created) Summary() string
 apps: func (Edition) Summary() string
@@ -1684,8 +1686,6 @@ orchestration: func (*Refusal) Error() string
 orchestration: func (OrderedValue) Member(name string) OrderedValue
 orchestration: func (OrderedValue) Text() string
 orchestration: func (RegistryOutcome) Summary() string
-orchestration: func (StackContract) Stack(name string) (Stack, bool)
-orchestration: func (StackContract) Type(key string) (AppType, bool)
 orchestration: func AcquireChart(profile kernel.PlatformProfile, repositories []byte, cache string, acquirer helm.Acquirer) (string, error)
 orchestration: func AppHooks(ctx context.Context, inputs AppHooksInputs) ([]AppHookOutcome, error)
 orchestration: func AppRepo(ctx context.Context, inputs AppRepoInputs) (AppRepository, error)
@@ -1710,7 +1710,6 @@ orchestration: func Flux(ctx context.Context, inputs FluxInputs) error
 orchestration: func ImageDeclaration(reader appsource.Reader, root string) (string, error)
 orchestration: func LifecycleTest(ctx context.Context, inputs LifecycleTestInputs) ([]lifecycletest.Line, error)
 orchestration: func Mint(inputs MintInputs, destination string, writer files.Writer, encrypter sops.Encrypter) (MintOutcome, error)
-orchestration: func ReadStackContract(data []byte) (StackContract, error)
 orchestration: func RenderPath(root string, reader git.Reader, decoder manifests.Decoder, read func(path string) ([]byte, error), path string, rendered []byte) (string, error)
 orchestration: func ScalarText(value any) string
 orchestration: func SetCertIssuer(inputs CertIssuerInputs, issuer string, dryRun bool, root string, decoder manifests.Decoder, writer files.Writer) (certissuer.Outcome, error)
@@ -1723,10 +1722,9 @@ orchestration: func TeamScenario(ctx context.Context, inputs TeamScenarioInputs)
 orchestration: func UnreachableFlags(environment string, flags []producer.Flag, declarationProblem string, reason error, now time.Time) FlagCard
 orchestration: type AppHookOutcome struct {Application, Repository string State kernel.ImageHookState Problem string}
 orchestration: type AppHooksInputs struct {Staging map[string][]byte Owner, HookHost string GitHubToken, HookToken string DryRun bool Repos github.RepositoryWriter}
-orchestration: type AppRepoInputs struct {Name, Type, Stack, Description, Team string Owner, Identity, PlatformRepository string Resume, DryRun bool Contract []byte Work string Token, ReposToken, HookToken, HookHost string Source github.Console Renderer copier.Renderer Repos github.RepositoryWriter Images func(image string) (registry.Reader, error) Now func() time.Time Sleep func(time.Duration) Note func(string)}
-orchestration: type AppRepository struct {Image, Digest, Repository, Commit, URL string Stack, Template string Created bool}
+orchestration: type AppRepoInputs struct {Name, Type, Stack, Description, Team string Owner, Identity string Resume, DryRun bool Contract []byte Work string ReposToken, HookToken, HookHost string Templates git.TemplateSource Repos github.RepositoryWriter Images func(image string) (registry.Reader, error) Now func() time.Time Sleep func(time.Duration) Note func(string)}
+orchestration: type AppRepository struct {Name, Image, Digest, Repository, Commit, URL string Stack, Template string Created bool}
 orchestration: type AppTemplateTestInputs struct {Cluster Cluster Route route.Prober Rendered apptemplatetest.Rendered Now func() time.Time Sleep func(time.Duration) Say func(apptemplatetest.Line)}
-orchestration: type AppType struct {Key string Stacks []string Answers []Named Exposure string}
 orchestration: type BootstrapLevel string
 orchestration: type BootstrapLine struct {Level BootstrapLevel Text string}
 orchestration: type BootstrapOptions struct {DryRun bool Wait, Interval time.Duration}
@@ -1749,7 +1747,6 @@ orchestration: type FluxRelease struct {Namespace string Name string}
 orchestration: type LifecycleTestInputs struct {Cluster Cluster Secrets kube.SecretNamer Executor kube.Executor Now func() time.Time Sleep func(time.Duration) Say func(lifecycletest.Line)}
 orchestration: type MintInputs struct {Instance, Profile []byte Seed [32]byte Rotate bool}
 orchestration: type MintOutcome struct {Application, Environment string Public, Previous string Written []files.Outcome}
-orchestration: type Named struct {Name, Value string}
 orchestration: type OrderedField struct {Name string Value OrderedValue}
 orchestration: type OrderedValue struct {Kind byte Fields []OrderedField Items []OrderedValue Scalar any}
 orchestration: type PolicyResult struct {Application string `json:"application"` Environment string `json:"environment"` RenderFailure string `json:"renderFailure,omitempty"` Findings []policy.Finding `json:"findings"`}
@@ -1757,8 +1754,6 @@ orchestration: type RecordedInstance struct {Application, Environment string Rel
 orchestration: type Refusal struct {Subject, Reason string}
 orchestration: type RegistryInputs struct {Registry []byte RegistryPath string Apps, Instances [][]byte Profile []byte Change kernel.TeamChange Address string}
 orchestration: type RegistryOutcome struct {Team string Action kernel.TeamAction Channel string Written []files.Outcome}
-orchestration: type Stack struct {Name, Repository, Revision, Description string}
-orchestration: type StackContract struct {Copier string Stacks []Stack Types []AppType}
 orchestration: type TeamScenarioInputs struct {Instances []provisioningrules.Inputs Environment string Executor kube.Executor}
 pages: const ConsoleAppsRoot = "v2-apps/instances"
 pages: const ConsoleCallsFile = ConsoleRecordsRoot + "/calls.json"

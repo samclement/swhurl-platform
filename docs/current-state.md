@@ -3,6 +3,24 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Go creator and Python-free console rolled out live (13 December 2026)
+
+- **Console capability:** hosted [Validate run 49097311513](https://github.com/samclement/swhurl-platform/actions/runs/49097311513)
+  for `main` `d743643a1b2bd4d2f365def1c92e034b4f9a49c6` passed. Its `Deploy the console` job pushed bot commit
+  `1fc7f90079538658d160f002509e9ca5db27c926`, pinning console and notify to
+  `ghcr.io/samclement/swhurl-console:src-85cf3eb00fb195e9@sha256:a9d709109bf43d616025fd27e1b3e56eb665753cfdad85ede484eceac54f260b`.
+- **Live:** `make flux-reconcile` exited 0 and every Flux unit reported `main@sha1:1fc7f900…`. The console and notify pods
+  were Ready with zero restarts on the pinned digest, and the `console-dashboards` and `console-notifications` CronJobs
+  ran the same image with their recent runs Completed.
+- **Platform health:** `make verify-platform` exited 0 (`Validation passed.`): the console image matched the current
+  tooling, notify ran the console's tag, and dashboard/alert sync and the notification checker had both succeeded in
+  the last five minutes.
+- **Instances:** `make app-status` for `demo-orders/prod` and `demo-shop/prod` exited 0 (release settled, image running,
+  ready, replicas as intended, TLS ready, backup current). Both reported `unit.revision different` only because the
+  records were read at `d743643a` while Flux applied the one-commit-newer bot pin, which touched only the console and
+  notify pins, not those instances.
+- **Boundary:** no browser sign-in, live app creation, seed-image copy or first app image ran.
+
 ## Python-free console image verified locally (13 December 2026)
 
 - **Console and apps capabilities:** the local [console image](console.md#deploy-a-new-console) built with Podman
@@ -13,8 +31,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   pairs as UID/GID 65532 with a read-only root and writable `/tmp`. The image validated names and declarations;
   exact provenance matched the catalogue, and the released seed readers returned all five expected keys (only the
   commit API read was stubbed for the seed-reader check, not the template fetch).
-- **Boundary:** no image publication or deployment, GitHub writes, live New app creation, seed-image copy or first app
-  image. The deployed console is unchanged. The [Go progress page](v2-status.md#remaining-python) records the next gate.
+- **Boundary:** this local verification did not publish or deploy, and made no GitHub writes, live New app creation,
+  seed-image copy or first app image. The image was later published and [rolled out live](#go-creator-and-python-free-console-rolled-out-live-13-december-2026).
 
 ## Go creator and pinned template gate verified locally (13 December 2026)
 

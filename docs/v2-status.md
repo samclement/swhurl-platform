@@ -44,7 +44,7 @@ This page is the one place v2's progress, remaining work and deferred features l
 | The last of `tools/swhurl` (`charts.py`, `run.py`, `platform.py`, `yamlio.py`) and Validate's classifier (`.github/records-only.sh`, the dead app-only path dropped) | done | [contract](iteration-2-plan.md#35-the-last-of-tools-the-clickstack-render-test-pulls-its-own-chart-and-validates-classifier-is-bash-approved-13-november-2026), [record](current-state.md#the-last-of-tools-leaves-13-november-2026) |
 | Top-level Python regression suite and host probe dropped | done | [delivered console image and host removal verified](current-state.md#python-tests-and-the-host-probe-retired-offline-13-november-2026) |
 | Live log coverage as a saved SQL diagnostic, Python command retired | done | [record](current-state.md#log-coverage-is-a-saved-query-11-november-2026) |
-| Verified Go creator, source pins, template gate and Python-free console image (local cutover; not deployed) | done | [creator and gate](current-state.md#go-creator-and-pinned-template-gate-verified-locally-13-december-2026), [local image](current-state.md#python-free-console-image-verified-locally-13-december-2026) |
+| Verified Go creator, source pins, template gate and Python-free console image, rolled out live | done | [creator and gate](current-state.md#go-creator-and-pinned-template-gate-verified-locally-13-december-2026), [local image](current-state.md#python-free-console-image-verified-locally-13-december-2026), [live rollout](current-state.md#go-creator-and-python-free-console-rolled-out-live-13-december-2026) |
 | Offers and documents | done | [record](current-state.md#every-image-states-its-documents-and-the-productions-follow-1-november-2026) |
 | Bulk status and revision evidence | done | [record](current-state.md#bulk-status-and-revision-evidence-in-go-3-november-2026) |
 | Status with the pod's ServiceAccount | done | [record](current-state.md#status-with-the-pods-serviceaccount-3-november-2026) |
@@ -88,8 +88,9 @@ Codegraph (`devtools/codegraph/`) remains a read-only, standard-library developm
 platform and console image. `check-codegraph` and Ruff stay in `make check` and CI.
 
 The [Go creator and Python-free image](current-state.md#python-free-console-image-verified-locally-13-december-2026)
-are verified locally; the deployed image is unchanged. Next: independent review and local landing, then
-separate approval for publication. Signed-in creation, seed-image copy and the first app image are not yet verified.
+are verified locally and [rolled out live](current-state.md#go-creator-and-python-free-console-rolled-out-live-13-december-2026):
+console and notify now run `src-85cf3eb00fb195e9` and `make verify-platform` passes. Signed-in creation, seed-image
+copy and the first app image are not yet verified; those remain separate approvals.
 
 ## Remaining work
 

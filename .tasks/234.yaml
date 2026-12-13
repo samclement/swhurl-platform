@@ -1,0 +1,76 @@
+id: 234
+title: Pin verified Go templates and replace the real template validation gate
+state: done
+scope:
+  - v2/contract/stacks.json
+  - v2/check-templates.sh
+  - v2/orchestration/apprepo*.go
+  - v2/orchestration/*template*.go
+  - v2/cmd/swhurl-v2/app_template*.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/allocation*.go
+  - v2/cmd/swhurl-v2/api*.go
+  - v2/archtest/**
+  - .github/workflows/validate.yml
+  - Makefile
+  - AGENTS.md
+  - docs/api.md
+  - docs/apps.md
+  - docs/commands.md
+  - docs/contributing.md
+  - docs/iteration-2-plan.md
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check-templates
+  - make check-v2
+  - make check
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - bash -n v2/check-templates.sh
+  - git diff --check
+after:
+  - 233
+reason: null
+notes:
+  - at: 2026-12-13T08:22:08.753Z
+    commit: dbadc02dfc84
+    text: Operator approved task2 of final3, after233 reviewed/local-landed. Same preparation path as creator, no separate validator implementation. Pin SOURCE TS7a652e851d6c3441d2b7b616160d49102626bb8d KT2cd3766363da05cd8301563d9e6ad1341087d4a5, not workflow releases. Replace Copier gate with read-only verified acquisition/preparation all5 catalogue types, provenance/seed keys +names/image-declaration/declaration, missing combos refused. Remove catalogue copier and templatesjob uv setup only. If new read-only pinned prep command needed include allocation/API/registration/tests/docs; local render remains offline/provenance-free. Tests and all gates on combined tree, no pushes until233+234+235 reviewed and separate publication approval. No public apps/live/creds/newdeps/fallback. Preserve unrelated task metadata.
+  - at: 2026-12-13T08:57:10.346Z
+    commit: dbadc02dfc84
+    text: "Additional conductor gate: task233 held for security/trust-boundary findings; task236 corrects in same worktree and must be done, independently approved and landed once before234 may run, even though tk after currently lists done233. Do not run until corrected implementation merged locally; never publish old pins intermediate."
+  - at: 2026-12-13T09:08:45.964Z
+    commit: 180b0edce3ec
+    text: "Conductor extra gate cleared: reviewed233+236 combined creator implementation locally landed once under236 merge180b0edce3ec95c4718289a5e8a4ac1f6f6ef670;233done covered. Start from currentmain180b0edc. No intermediate push. Read new actual creator preparation API before selecting same-path read-only CLI/gate implementation. Hard caps decoded/output not heap; no rawGit cap; stabletrusted local source; no extra hardening framework. Real publicHTTPS preparation all5finalsources now required in task234, zeroGitHub write/publicrepo not optional. Update API/registration/docs if new prepverb with explicit semantics; provenance-free localrender contract unchanged. Any scope gap reviewer via parent; do not invent compatibility fallback/second preparation path."
+  - at: 2026-12-13T09:16:53.847Z
+    commit: 180b0edce3ec
+    text: "Checkpoint: implementation and docs are in the uncommitted task worktree at 180b0edce3ec. Targeted CLI red before registration exited 1 (/tmp/task234-red.log cbae01c7); after updating API/allocation fixtures, focused Go tests and real make check-templates passed (/tmp/task234-focused-green.log 1139eeec0b4fe49feee2992acba701d52de25107d89275978c5c5e11e48ccc5b). Leased /tmp/task234-gate-evidence.sh passed: all five real prepared trees emitted exact keys via released readers with gh commit read stubbed; empty/incomplete/unknown-stack catalogue refusals and a failing prepare stopped the shell (/tmp/task234-gate-evidence.log 76a83b4a9fc04a16468e08335f42bead6fd1a577972d2e0d5571b4ad1e026f0a). Await request task234-complete-checks-v1 under machine lease; do not rerun while active. Parent reviews and locally lands; task 235 then separate publication approval. No push or live work."
+  - at: 2026-12-13T09:16:58.314Z
+    commit: 180b0edce3ec
+    text: Durable acceptance task234-complete-checks-v1 started as 01M9QB1Q6GEBDCJR6F64EGVDT9 (spec 0d4e58e0b182015ff69c036eec6f0c67808a0cf7efbb8e29f8d784f666de1002). Wait for wake, no polling or duplicate command.
+  - at: 2026-12-13T09:19:45.430Z
+    commit: 180b0edce3ec
+    text: "Acceptance v1 (01M9QB1Q6GEBDCJR6F64EGVDT9) exited 1 solely on TestBudgets: PrepareAppTemplate complexity 13 vs 10, /tmp/task234-accept-v1-check-v2.log SHA-256 58e1e9facfa1b44d9b209c04242ecf1f4c0ed4145e3f6c0ad99fd444d85b2c25. All other checks passed. Split final-tree validation and staging into stageAppTemplate; preparation still has one path and no guardrail baseline changed. Leased go test -C v2 ./archtest -run ^TestBudgets$ -count=1 and git diff --check passed. Wait for task234-complete-checks-v2; do not rerun while active."
+  - at: 2026-12-13T09:19:49.774Z
+    commit: 180b0edce3ec
+    text: Durable acceptance task234-complete-checks-v2 started as 01M9QB6YKXTVYFA5HN6D0WFEZ2 (spec cab516e1f5cce3795719b96ab57eee381cdf35442ba6b6ed77e883f866614623). Wait for wake; the v1 failure notification is superseded, no polling or duplicate checks.
+  - at: 2026-12-13T09:19:46.164Z
+    commit: 180b0edce3ec
+    text: "done: Pinned verified TypeScript and Kotlin source commits and replaced Copier CI with the shared Go creator preparation. The new app-template prepare is local-output only; offline render is unchanged. Real HTTPS gate passed five pairs. No GitHub writes, image builds/copies, live creation, deployment or push."
+  - at: 2026-12-13T09:19:46.164Z
+    commit: 180b0edce3ec
+    text: "followup: report: The leased acceptance ran make check-templates, make check-v2, make check, bash -n for host/*.sh and tests/fixtures/*.sh, bash -n v2/check-templates.sh and git diff --check. See the prior checkpoints for focused Go, actual seed reader, and failure-path evidence. Updated the apps capability row and dated evidence with the local cutover, not a hosted run."
+  - at: 2026-12-13T09:19:46.164Z
+    commit: 180b0edce3ec
+    text: "followup: report: Removed the catalogue Copier field and test data, Copier shell rendering and the Validate templates job uv setup only. Console-image tooling and broader Python assertions are untouched. Accepted limits remain: Git deadline, no raw transfer/scratch cap, decoded/final output caps rather than intermediate allocations."
+  - at: 2026-12-13T09:19:46.164Z
+    commit: 180b0edce3ec
+    text: "followup: report: Test it yourself (run with !): make check-templates. It prepares five app trees in temporary storage using verified public pins, without creating repositories. Parent review and local landing precede task 235; publication needs separate approval."
+  - at: 2026-12-13T09:21:57.119Z
+    commit: 180b0edce3ec
+    text: "Final acceptance: machine-leased task234-complete-checks-v2 (01M9QB6YKXTVYFA5HN6D0WFEZ2) exited 0 in 111.295 s; tk 234 active -> done. All six checks passed. Logs ../../../.tasks/logs/234-{1,2,3,4,5,6}.log SHA-256 in order: templates 63070be882aa655a1461dbc2104db099ffbffe22f36d3ad7512a41d48db21b8d; v2 afefd8528c7c8633c821a252cf9045d2cb9989f493cf7533ecb5edf55d6ec0e1; aggregate e4836947f88c907a4f2f4250dc00003ba55f9de3beaa760172cefaf972030a94; both shell syntax checks and git diff --check empty e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855. Changes uncommitted at 180b0edc; next is parent independent review/local landing, then 235 and separate publication approval."
+  - at: 2026-12-13T09:24:58.994Z
+    commit: 180b0edce3ec
+    text: "Reviewer APPROVE local landing only: finalSOURCE pins correct, prepare same creator preflight/noGitHub writepath, offline render unchanged. All6acceptance loghashes and publicHTTPS5pairs/refusals/seedreader/failstop verified; syntax/diff rerun green. Task235 must correct stale docs/console.md354 localCopier installation instruction (already scoped). Image prep/smoke, hosted/live creation/seedcopy/firstimage unverified. No publication."
+  - at: 2026-12-13T09:24:59.393Z
+    commit: 180b0edce3ec
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9QAK8KP8J36QZ0AX97VN65A/task-234","branch":"dsa/01M9QAK8KP8J36QZ0AX97VN65A/task-234","base":"main","onto":"180b0edce3ec95c4718289a5e8a4ac1f6f6ef670","start":"180b0edce3ec95c4718289a5e8a4ac1f6f6ef670","tree":"f55e066cba961c8ee8f8c5f9c4de51119b838952"}'

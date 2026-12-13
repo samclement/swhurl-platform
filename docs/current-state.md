@@ -3,6 +3,19 @@
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
 
+## Python-free console image verified locally (13 December 2026)
+
+- **Console and apps capabilities:** the local [console image](console.md#deploy-a-new-console) built with Podman
+  from the backup image's pinned Debian slim base (local manifest digest
+  `sha256:196fd2a413f247f9b304cd3a101c65006ade5d8306851e01613590d3551203e9`). With networking disabled,
+  it ran as UID 65532, found `swhurl-v2`, Git, Helm and SOPS on `PATH`, and had no Python, Copier or uv executables.
+- **Pinned HTTPS inside the image:** `swhurl-v2 app-template prepare` acquired and rendered all five offered stack/type
+  pairs as UID/GID 65532 with a read-only root and writable `/tmp`. The image validated names and declarations;
+  exact provenance matched the catalogue, and the released seed readers returned all five expected keys (only the
+  commit API read was stubbed for the seed-reader check, not the template fetch).
+- **Boundary:** no image publication or deployment, GitHub writes, live New app creation, seed-image copy or first app
+  image. The deployed console is unchanged. The [Go progress page](v2-status.md#remaining-python) records the next gate.
+
 ## Go creator and pinned template gate verified locally (13 December 2026)
 
 - **Apps capability:** `make check-templates` ran [the creator's verified preparation](iteration-2-plan.md#verified-go-app-repository-creator)
@@ -14,8 +27,8 @@ What has been verified on the live cluster, and when: current facts first, then 
   image keys from the actual new provenance files. CLI tests refused wrong or unavailable commits,
   template-owned provenance, first-commit-invalid paths and existing destinations without replacing
   files. The shell gate failed on empty or incomplete catalogues and on an injected prepare failure.
-- **Boundary:** no GitHub write, image build or copy, live app, push or cluster action. Independent
-  review and local landing are next, then console image cleanup (task 235). Publication is separate.
+- **Boundary:** this gate did not build an image or exercise GitHub writes, seed-image copy, live app creation
+  or cluster actions. See the [separate local image verification](#python-free-console-image-verified-locally-13-december-2026).
 
 ## Shared Go app creator verified offline (13 December 2026)
 

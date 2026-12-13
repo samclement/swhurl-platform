@@ -1,6 +1,6 @@
 # Go replacement (v2): progress, deferred work and the next gate
 
-**The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; Copier and the separate codegraph development aid are retained exceptions. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
+**The goal is one Go platform implementation.** v2 becomes the platform's only implementation — kernel, compiler, CLI, console, checks and recovery, built from this repository — and `tools/swhurl` (Python) is retired. Bash stays for host glue. v2 already owns every instance and the live loop; The separate codegraph development aid is retained. Each retirement is its own approved slice; the console left by the [approved strangling](iteration-2-plan.md#11-the-console-port-strangled-from-inside-approved-3-november-2026).
 
 This page is the one place v2's progress, remaining work and deferred features live. Contracts are in [iteration 2](iteration-2-plan.md); dated evidence in [current state](current-state.md); the registry in [workstreams](workstreams.md). Rows are overwritten in place; history is Git and current-state.
 
@@ -42,9 +42,9 @@ This page is the one place v2's progress, remaining work and deferred features l
 | Host suspend and resume through Go for units and HelmReleases | done | [contract](iteration-2-plan.md#32-make-suspend-and-make-resume-use-go-approved-13-november-2026), [record](current-state.md#host-suspend-and-resume-use-go-13-november-2026) |
 | The command catalogue without Python: each target one `##` line in the Makefile, `make help` an `awk` over them, `commands.py` and its dispatch deleted | done | [contract](iteration-2-plan.md#34-the-command-catalogue-leaves-python-make-help-over-the-makefiles-own-lines-approved-13-november-2026), [record](current-state.md#the-command-catalogue-leaves-python-13-november-2026) |
 | The last of `tools/swhurl` (`charts.py`, `run.py`, `platform.py`, `yamlio.py`) and Validate's classifier (`.github/records-only.sh`, the dead app-only path dropped) | done | [contract](iteration-2-plan.md#35-the-last-of-tools-the-clickstack-render-test-pulls-its-own-chart-and-validates-classifier-is-bash-approved-13-november-2026), [record](current-state.md#the-last-of-tools-leaves-13-november-2026) |
-| Top-level Python regression suite and host probe dropped; Copier-only runtime dependencies | done | [delivered console image and host removal verified](current-state.md#python-tests-and-the-host-probe-retired-offline-13-november-2026) |
+| Top-level Python regression suite and host probe dropped | done | [delivered console image and host removal verified](current-state.md#python-tests-and-the-host-probe-retired-offline-13-november-2026) |
 | Live log coverage as a saved SQL diagnostic, Python command retired | done | [record](current-state.md#log-coverage-is-a-saved-query-11-november-2026) |
-| Verified Go creator, source pins and template gate (local cutover) | done | [record](current-state.md#go-creator-and-pinned-template-gate-verified-locally-13-december-2026) |
+| Verified Go creator, source pins, template gate and Python-free console image (local cutover; not deployed) | done | [creator and gate](current-state.md#go-creator-and-pinned-template-gate-verified-locally-13-december-2026), [local image](current-state.md#python-free-console-image-verified-locally-13-december-2026) |
 | Offers and documents | done | [record](current-state.md#every-image-states-its-documents-and-the-productions-follow-1-november-2026) |
 | Bulk status and revision evidence | done | [record](current-state.md#bulk-status-and-revision-evidence-in-go-3-november-2026) |
 | Status with the pod's ServiceAccount | done | [record](current-state.md#status-with-the-pods-serviceaccount-3-november-2026) |
@@ -84,12 +84,12 @@ including the ClickStack chart-secret render check and automatic plan-only dry r
 stays for Go, collector and live checks; Go, backup and codegraph tests stay intact. One bash host test was
 added: `tests/host/dns-updater.sh` runs the DNS updater against a fake `curl` and `aws` ([record](current-state.md#the-dns-updater-stops-on-a-failed-address-lookup-offline-27-november-2026)).
 
-| Python surface | What replaces it | State |
-| --- | --- | --- |
-| Copier in the console image | Remove the unused runtime tooling | The [shared Go creator and template gate](current-state.md#go-creator-and-pinned-template-gate-verified-locally-13-december-2026) use the released source pins locally. Next: independently review and land the combined cutover locally, then remove Copier from the image (task 235). No push or deploy until the separate publication gate is approved. |
-| Codegraph and its own tests (`devtools/codegraph/`) | Kept read-only, standard-library development aid | Separate from the platform and console image; `check-codegraph` and Ruff remain in `make check` and CI |
-| Capability layout ([§36](iteration-2-plan.md#36-capabilities-as-the-main-navigation-approved-22-november-2026)): recovery, delivery, notifications and health moved in slices 1–4. Slice 5 and its ownership follow-ups are complete offline: provisioning owns compilation, document validation, writing and encrypted seed construction; delivery/rules owns image acceptance; connectivity, pure throughout in `connectivity/rules`, owns calls/events rules, document readers and declaration merging; apps owns creation, editing, SetTeam, removal and single/bulk status, composing delivery’s deployment-health and revision-currentness verdicts into one state; recovery owns restore sequencing, taking status as a port. Slice 6, the console (approved 26 November 2026), has moved offline: `v2/console` holds the one change-kind table (each kind's branch, title, flags and planned operations, turning a request into typed steps; all 14 kinds read their name, flags and scope from their owners' declarations in `v2/operations`' one shape — apps, connectivity, delivery and orchestration's team registry; Top-level API T2 delivered, final review approved at `e1b40ee4`, with `v2/cmd/swhurl-v2/allocation.go` allocating every verb and route; T3 deployed and T4's baseline captured, [30 November 2026](current-state.md#the-derivation-commands-run-live-and-t4s-edit-baseline-is-pinned-30-november-2026); T4's typed edit bindings landed offline (task 123, [evidence](current-state.md#typed-edit-bindings-land-behind-the-unchanged-parser-offline-30-november-2026)) and connectivity's typed declaration plans now reach the console's typed steps without re-parsing text (task 124, [evidence](current-state.md#connectivity-plans-typed-declaration-changes-offline-30-november-2026)), and a scale's, an access form's and an app team's values are typed from the form to the step without an executable `name=value` between them (task 125, [evidence](current-state.md#scalar-and-team-console-plans-are-typed-offline-30-november-2026)), and the New app choices are typed values kept as a versioned job record, with no flag text between the form and a step (task 126, [evidence](current-state.md#new-app-choices-are-typed-and-versioned-offline-30-november-2026)), and the public `app …` cutover makes them the operations the console quotes (task 127, [evidence](current-state.md#the-app-operations-replace-edit-offline-30-november-2026))), the composition root, every page's reads, Activity, the change and new-app jobs, publishing, merge evidence, the pinned tree's `Bundle` and `Source`, the flag store with its audit line, the job registry (`Jobs`, `ConsoleJobs`) and the jobs' redactor; `orchestration` holds no console file, and `adapters/files` is the one records reader over kernel’s record paths and `kernel.RecordsRoot`. Console still calls `orchestration` for unit actions, the flag operations, the ordered decoder (`DecodeOrdered`) and the registry's default transport; the team registry change stays there, called by the command. `connectivity/rules` owns Offers, and only `console` and the command import `pages`, which rule `layers` checks; Activity now stores merge targets and reached times in the job registry, with no in-memory outcome history | partial | [stored outcomes, offline 28 November 2026](current-state.md#activity-keeps-merged-targets-and-outcomes-in-job-records-offline-28-november-2026), [console moved](current-state.md#the-consoles-code-leaves-orchestration-offline-27-november-2026) |
-| Host connectivity probe | Dropped, no replacement | Source, systemd templates, make targets and installer support removed; installed units removed and no timer scheduled ([record](current-state.md#python-tests-and-the-host-probe-retired-offline-13-november-2026)) |
+Codegraph (`devtools/codegraph/`) remains a read-only, standard-library development aid, separate from the
+platform and console image. `check-codegraph` and Ruff stay in `make check` and CI.
+
+The [Go creator and Python-free image](current-state.md#python-free-console-image-verified-locally-13-december-2026)
+are verified locally; the deployed image is unchanged. Next: independent review and local landing, then
+separate approval for publication. Signed-in creation, seed-image copy and the first app image are not yet verified.
 
 ## Remaining work
 
@@ -125,10 +125,9 @@ shrunk, retired or ported (the rule is under [durable decisions](#durable-decisi
    v2's coexistence guard no longer expects `tools` among the console image's inputs
    ([§35](iteration-2-plan.md#35-the-last-of-tools-the-clickstack-render-test-pulls-its-own-chart-and-validates-classifier-is-bash-approved-13-november-2026)).
 4. **Approved cleanup delivered** (13 November 2026). Top-level `tests/*.py`, `make test`, the host
-   probe and its installation support are dropped, not ported. Copier is the only runtime Python
-   dependency group. CI passed and the
-   deployed console/notify image contains Copier and none of the retired packages; all 11 instances
-   are healthy. The operator removed the installed probe units; both are not found and no timer is
+   probe and its installation support were dropped, not ported. CI passed and the console/notify
+   image deployed then contained only Copier and its dependencies from the Python runtime groups; all
+   11 instances were healthy. The operator removed the installed probe units; both are not found and no timer is
    scheduled. Cleanup is complete. Genuine signed-in New app creation on this image remains unexercised ([record](current-state.md#python-tests-and-the-host-probe-retired-offline-13-november-2026)).
 
 **C. Libraries over hand-written protocols** ([modules](iteration-2-plan.md#third-party-modules)). NATS, `adapters/kube`'s exec
@@ -190,10 +189,9 @@ Rules that constrain the next change, one line each. The reasoning stays in Git 
   (1 November 2026).
 - Each backup location is stated once, where its job reads it (MongoDB's in `platform/backup/mongodb.yaml`,
   the apps' in the profile), and no environment variable overrides it (3 November 2026).
-- The console port is complete; production retains Copier until the [shared creator cutover](#remaining-python).
-- The console's server keeps the markup, the URLs and its two auth rules, computes every page's facts in Go and
-  carries no trusted HTML in page data; Copier stays as one pinned subprocess for a new app's repository, the fourth
-  after SOPS, Helm and Git (9 November 2026).
+- The console computes every page's facts in Go and carries no trusted HTML in page data. Its
+  [shared Go creator](iteration-2-plan.md#verified-go-app-repository-creator) uses Git for verified
+  public template acquisition; rendering is in-process.
 - The binary is built, never committed: make targets build it into a throwaway folder, and a local build in
   `v2/` is ignored — so the change report reads the working tree as Git carries it, not as the disk holds it,
   and an artifact left there is not a change to v2 (3 November 2026; 8 November 2026).
@@ -213,7 +211,7 @@ Rules that constrain the next change, one line each. The reasoning stays in Git 
 - A test earns a Go port only if it keeps catching regressions in code this repository owns. A one-time proof of
   k3s or a third-party component is retired, and its evidence stays in current-state (11 November 2026).
 - The v1 Python model and the top-level Python regression suite are deleted, not ported. Go keeps tests of
-  its own decisions; Copier and the read-only codegraph aid remain Python exceptions.
+  its own decisions.
 
 ## How this page is kept
 

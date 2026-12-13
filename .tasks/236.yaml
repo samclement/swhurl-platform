@@ -1,0 +1,68 @@
+id: 236
+title: Fix reviewed creator trust-boundary and template allocation failures
+state: done
+scope:
+  - v2/apps/rules/**
+  - v2/orchestration/apprepo.go
+  - v2/orchestration/apprepo_test.go
+  - v2/orchestration/*template*.go
+  - v2/cmd/swhurl-v2/apprepo*.go
+  - v2/cmd/swhurl-v2/app_template*.go
+  - v2/cmd/swhurl-v2/main.go
+  - v2/cmd/swhurl-v2/console_new*.go
+  - v2/cmd/swhurl-v2/console_change.go
+  - v2/cmd/swhurl-v2/telemetry_reads.go
+  - v2/adapters/git/**
+  - v2/adapters/files/**
+  - v2/adapters/copier/**
+  - v2/adapters/github/**
+  - v2/archtest/**
+  - docs/iteration-2-plan.md
+  - docs/v2-status.md
+  - docs/current-state.md
+  - docs/architecture-review.md
+  - docs/api.md
+checks:
+  - (cd v2 && go test ./orchestration ./cmd/swhurl-v2 ./adapters/git/... ./adapters/files/... ./adapters/github/... ./archtest)
+  - make check-v2
+  - make check
+  - git diff --check
+after: []
+reason: null
+notes:
+  - at: 2026-12-13T08:57:10.115Z
+    commit: dbadc02dfc84
+    text: "Reviewer-requested bounded correction for held233 in existing worktree /home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9Q7XW1S2MY5QE14CQDE7PHM/task-233, original branchdsa/01M9Q7XW1S2MY5QE14CQDE7PHM/task-233 base maindbadc02d. Inherited changes intentional. Fix3review findings with red/green regressions: exact writer path preflight rejects a..b and any other writer contract failures BEFORE ANY GitHub mutation; enforce hard template intermediate expansion bounds before replace/printf alloc (not just finalwriter cap); file opens nofollow+nonblocking and opened-type verification avoiding symlink/FIFO race. Reuse shared rules/std primitives, no new deps/fallback or custom generic protocol. Do not silently restrict agreed template language/helpers or break real5templates to obtain bound: if needs contract change ask parent/operator, not unilateral. Preserve accepted network/scratch deadline limit, provenance/source/zero-write guards. Run all checks, no234pins/235image/push/live/source changes outside task. Update canonical docs/evidence only for real corrected contracts and checks, generated API block intact. Task233 remains done held, parent reviewer clears and chooses one lifecycle-valid landing under236 with original worktree/branch/base; task234 after233 must also wait gate236 in conductor notes until corrected branch merged. No manual task edits or second landing, preserve both records."
+  - at: 2026-12-13T08:59:08.906Z
+    commit: dbadc02dfc84
+    text: "Conductor answers language question with option2: RETAIN existing documented Go template language, no bounded subset/interpreter or rejecting standard functions just for allocation hardening. This follows original approved contract and operator feedback on disproportionate edge-case work. Original hard cap is decoded template/rendered output bytes, not Go heap/RSS/intermediate allocations; document honestly that trusted pinned templates can allocate intermediates beyond output cap. Keep small shared writer-path preflight and tests (zero writes before writer refusal); transparent cheap helper safeguards okay only without contract restriction. Do not build platform-specific race-hardening framework for private scratch files absent demonstrated exposure; report actual trust boundary/remaining limitation. This supersedes task236 note demanding blanket intermediate-allocation bound; no existing regression or test may be weakened to claim it. Required checks remain. Reviewer must judge practical pinned-template threat model, not demand unsupported stronger language/resource contract."
+  - at: 2026-12-13T09:02:06.683Z
+    commit: dbadc02dfc84
+    text: "Checkpoint before durable acceptance task236-complete-checks: shared GitHub file-list preflight is used before Create and before the adapter uploads any blob. Targeted writer regressions red exited 1 (creator fixture wrote; HTTP writer sent 1 request), /tmp/task236-red.rMELXZ SHA-256 c5998b0153c4385371149a68dbad2d4b3af9f24c19103331db5241dbe9ab93e5; green plus API inventory update exited 0, /tmp/task236-green.SLx3B5 SHA-256 917d9bafe1da04c6e7b24f2a10ae03ca0b190b1d0598effd8ae7633ed2c13587. All five released-source local render/names/declaration variants passed (no checkout or pin change), /tmp/task236-released-renders.hbxxjS SHA-256 9c883911e099bc7e8e729a38db8e4297cfbe046f4ec5acdc083bffac148532f4. git diff --check and generated API block cmp against HEAD exited 0. Per conductor decision, no Go language change or intermediate memory bound; local reopen hardening deferred (stable trusted source required, remote uses Git objects). Wait for the machine-leased tk done, do not repeat checks. No commit or live action."
+  - at: 2026-12-13T09:02:24.418Z
+    commit: dbadc02dfc84
+    text: "done: The shared Go creator preflights GitHub first-commit files before creating the repository; the writer checks all files before uploading any blob. Both regressions went red to green and all five released variants rendered offline. Go template semantics are unchanged. Parent review and one local landing are next; nothing was published or changed live."
+  - at: 2026-12-13T09:02:24.418Z
+    commit: dbadc02dfc84
+    text: "followup: report: Apps capability. Task 236 includes the held task 233 shared CLI/console creator, immutable Git fetch and staging/provenance guardrails, Copier adapter and GitHub question-read deletion. Its correction centralizes the existing writer file count/path checks in ValidateFirstCommitFiles, reuses them in the creator and fake, and updates the Go API inventory, not the generated docs API block. No architecture exceptions or new dependencies."
+  - at: 2026-12-13T09:02:24.418Z
+    commit: dbadc02dfc84
+    text: "followup: report: Under machine lease the targeted Go regressions exited 1 before the fix (unexpected creator writes; one HTTP blob request) and 0 after it; go test ./archtest -run ^TestPublicAPI$ -args -update passed. Actual commands, log hashes and paths are in the pre-acceptance checkpoint. All five immutable released stacks/types passed local app-template render, names, image-declaration and declaration with the unmodified catalogue; no pin changes. Generated API region cmp against HEAD and git diff --check passed."
+  - at: 2026-12-13T09:02:24.418Z
+    commit: dbadc02dfc84
+    text: "followup: report: This machine-leased tk done ran (cd v2 && go test ./orchestration ./cmd/swhurl-v2 ./adapters/git/... ./adapters/files/... ./adapters/github/... ./archtest), make check-v2, make check and git diff --check; task completion requires all four to pass."
+  - at: 2026-12-13T09:02:24.418Z
+    commit: dbadc02dfc84
+    text: "followup: report: Documented limits are 1 minute Git acquisition, 1,024 entries, 1,024-byte paths, 8 MiB decoded source and 8 MiB output including provenance; not a cap on Git transfer, scratch disk, or text/template intermediate heap allocations. Per conductor decision, retain standard functions and helpers without restriction. Swapped symlink/FIFO hardening deferred for the trusted, stable local source tree; remote creation reads immutable Git objects, not a local source checkout."
+  - at: 2026-12-13T09:02:24.418Z
+    commit: dbadc02dfc84
+    text: "followup: report: Canonical contract docs/iteration-2-plan.md#verified-go-app-repository-creator and dated evidence docs/current-state.md#shared-go-app-creator-verified-offline-13-december-2026. No real HTTPS fetch, repository creation, first image, seed copy, browser, push, deploy, or cluster check. Leave original worktree uncommitted for parent independent review and one local landing; task 234 pins/checker cutover remains the next publication gate."
+  - at: 2026-12-13T09:04:54.944Z
+    commit: dbadc02dfc84
+    text: "Final acceptance evidence: machine-leased task236-complete-checks (01M9QA755SJWJJWFNHWXG9FBTW) exited 0 in 128.115s; tk 236 active -> done. Logs ../../../.tasks/logs/236-{1,2,3,4}.log SHA-256 in order: target Go 9f0d74d528a38165562a9ccd9f44e03b942c0da03cabe94ffbe7bcd775bf9a39; make check-v2 222bdd7da3cd1ffdc27296ffde11f9d505cedac85b225d889b3207a91fad650e; make check 098cea088b62cd5d44d8f40949641b108f2f8541a59e1b83c78702e024182fd6; git diff --check empty e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855. Original worktree still uncommitted at dbadc02d; next is parent independent review and a single local landing."
+  - at: 2026-12-13T09:08:37.388Z
+    commit: dbadc02dfc84
+    text: Reviewer APPROVE one local tk land236 with original task233 worktree/branch basemain dbadc02d. Scope covers whole inherited diff; task233 stays done-notlanded, preserve metadata. Red/green and final suite evidence verified; accepted template-memory/local stable-source limitations not blockers. RealHTTPS/combined5prep/image/live remain unverified; no push.
+  - at: 2026-12-13T09:08:37.560Z
+    commit: dbadc02dfc84
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9Q7XW1S2MY5QE14CQDE7PHM/task-233","branch":"dsa/01M9Q7XW1S2MY5QE14CQDE7PHM/task-233","base":"main","onto":"dbadc02dfc8421f0edbe1a557d8038abf1454fba","start":"dbadc02dfc8421f0edbe1a557d8038abf1454fba","tree":"fabc75efabe837e7eaf51a34792acfacb3f79e26"}'

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "application": "demo-notifier",
   "environment": "staging",
-  "release": "rel-sha256:ce54a15ec674fbf9533ac9f12d2b78445fa651b710fd5de353567a2713a1d5fa",
+  "release": "rel-sha256:211da3273506b0ca3ea2702747ef68902f96ba00daf2d837e2584c410593b87b",
   "configuration": {
     "replicas": 1,
     "memoryMiB": 384

@@ -1,0 +1,74 @@
+id: 235
+title: Remove Python Copier and uv from the console runtime image
+state: done
+scope:
+  - images/console/**
+  - images/content-tag.sh
+  - .dockerignore
+  - pyproject.toml
+  - uv.lock
+  - .github/workflows/validate.yml
+  - AGENTS.md
+  - docs/console.md
+  - docs/contributing.md
+  - docs/iteration-2-plan.md
+  - docs/v2-status.md
+  - docs/current-state.md
+checks:
+  - make check
+  - make check-v2
+  - make check-templates
+  - for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit; done
+  - bash -n images/content-tag.sh
+  - podman build -f images/console/Dockerfile -t localhost/swhurl-console:go-smoke .
+  - podman run --rm --network none --entrypoint /bin/sh localhost/swhurl-console:go-smoke -ec 'test "$(id -u)" = 65532; swhurl-v2 --help >/dev/null; git --version; helm version --short; sops --version; for tool in copier python python3 uv uvx; do ! command -v "$tool" || exit 1; done'
+  - git diff --check
+after:
+  - 234
+reason: null
+notes:
+  - at: 2026-12-13T08:22:08.928Z
+    commit: dbadc02dfc84
+    text: Approved task3 of final3, after234 combined Go creator/pins reviewed and all5template gate green. Reuse pinned non-Python Debian tools base already used backup Dockerfile; replace Python tools-download stage and finalbase, retain git/CA/helm/sops65532nonroot/runtime scratch settings. Delete Copier-only lock and stale console content-tag inputs, preserve Ruff and unrelated Python/uv devtools assertions/checks. Build and no-network toolabsence smoke mandatory; also real public pinned preparation INSIDE IMAGE with all5type scenarios from234, no GitHub writes/public app/cluster changes. Record actual image digest/tool absence/acquisition proof, no claim live creator/seed copy. No new deps, push/deploy/tag or adjacent fixes. Documentation current canonical row/evidence, no stale compatibility paths. Parent independent combined review then separate publication approval.
+  - at: 2026-12-13T09:25:00.425Z
+    commit: e862047a08a7
+    text: Task234 reviewed creator+pinprep cutover locally landed; start currentmain after merge, no push authorised. Reviewer confirmed all5actualpublicHTTPS preparations and noGitHubwrite path. Correct stale docs/console.md354 Copier install instruction as part runtime docs update. Must build image actual public pinnedprepare INSIDE finalimage all5pairs, plus nonroot/toolabsence/retainedtools smoke; publicreads only no app creation. Contenttag input removal lock/deletion must preserve unrelated Python/Ruff/devtools groups. Canonical docs/evidence currently says localcutover notlive; update truthful implementation/localimage gates not deployment. Preserve accepted Git/output/trusted-source limits, no added hardening project.
+  - at: 2026-12-13T09:28:11.092Z
+    commit: e862047a08a7
+    text: "Image-proof checkpoint at e862047a08a7: uncommitted Debian runtime/tool stages, Copier-only lock/config/context/tag cleanup; scope excludes the stale Makefile:74 comment (recipes and hash dispatch are unaffected). Leased harness /tmp/task235-proof.ENnEnO/image.sh SHA-256 e2383a121e380c2b29c44ceb0b2d1fbd87565db9ba8838ac12ed06ae8b272898: untagged podman build -f images/console/Dockerfile --iidfile /tmp/task235-proof.ENnEnO/iid ., inspect and exact no-network smoke against the image ID, then real HTTPS prepare/names/image-declaration/declaration inside the read-only image with non-root scratch for all five pairs. Compare exact provenance and run the released seed readers with only commit API read stubbed. Commands and eventual results/digest are logged to image.log and image.inspect; no extra tagging or GitHub writes."
+  - at: 2026-12-13T09:29:13.337Z
+    commit: e862047a08a7
+    text: Durable image proof task235-image-proof started as 01M9QBPCGDYMCEM7P7KGPNBA0G via pi-durable-subagents hold machine -- bash /tmp/task235-proof.ENnEnO/image.sh. Wait for wake; do not poll or start duplicate image checks. After success capture image ID/digest and log SHA, add dated evidence and run tk done under a new single machine lease. Direct hash preflight showed both modes compute from HEAD, and --committed rejects dirty inputs for both console and backup (shared .dockerignore). No image digest/result recorded yet.
+  - at: 2026-12-13T09:31:42.735Z
+    commit: e862047a08a7
+    text: "Image proof v1 (01M9QBPCGDYMCEM7P7KGPNBA0G) built image ID sha256:658788a6ea26a47a31df4d37a113adf383747630e6a9195bc00a54caa3b2883e, local manifest digest sha256:196fd2a413f247f9b304cd3a101c65006ade5d8306851e01613590d3551203e9. Exact --network none smoke passed (UID 65532, v2 help on PATH, Git 2.39.5, Helm v3.19.0, SOPS 3.12.1 and absence of Python/Python3/Copier/uv/uvx). First Kotlin HTTPS prepare/names/image-declaration ran, but off-tree harness wrongly passed declaration label contents, not its file path. Run only the corrected preparation harness on the same image (no rebuild or smoke retry): /tmp/task235-proof.ENnEnO/prepare.sh SHA-256 99f7c9b24e4fcdde71a5e2b2846c3d63f5c547fd94aa5f82c68043ae7ff9b2a4. Original image.log SHA-256 56190b07dc40f1ecc98583dd1b29897d913a2be5f8519acd2759cccb17701a9c; image.inspect ff6027ce5065e699b47d1f30939ff2a39b17b73328aa4c610bc71f8324558902. No source/check changes needed."
+  - at: 2026-12-13T09:31:57.373Z
+    commit: e862047a08a7
+    text: "Corrected full prepare matrix task235-prepare-proof started as 01M9QBWV7W0EPY3RE1K95VXNA9 under one machine lease. Wait for wake; do not poll. After success record prepare.log SHA-256, all five seed keys and actual local manifest digest in tk evidence; add dated docs/current-state.md evidence before leased tk done. v2 guardrail report compares against origin/main and describes inherited creator changes: git diff HEAD -- v2 is empty for 235."
+  - at: 2026-12-13T09:33:09.299Z
+    commit: e862047a08a7
+    text: "Full HTTPS prepare proof passed exit 0 (4.134 s) under the machine lease on image ID sha256:658788a6ea26a47a31df4d37a113adf383747630e6a9195bc00a54caa3b2883e (run 01M9QBWV7W0EPY3RE1K95VXNA9, /tmp/task235-proof.ENnEnO/prepare.log SHA-256 e8fd1af49d23170e41237999ce1f6ee2b8c56a34b74d9ad257adc8152da5b9bd). In-image nonroot, CA, timeout, scratch, real prepare, names, image declaration and instance definition passed. Exact provenance plus released seed-reader keys: Kotlin pin 2cd3766363da05cd8301563d9e6ad1341087d4a5 api web-sqlite-openapi, worker worker-none-none; TypeScript pin 7a652e851d6c3441d2b7b616160d49102626bb8d web-app web-sqlite-openapi-vite, api web-sqlite-openapi-none, worker worker-none-none-none. No GitHub writes or registry writes. Dated evidence and status now reference the local image proof only."
+  - at: 2026-12-13T09:33:20.399Z
+    commit: e862047a08a7
+    text: "done: Removed Copier, Python and uv from the console image; Debian uses the backup base pin and retains Git, CA, Helm, SOPS and nonroot scratch. No new dependencies or Go/API/pin changes. All five public HTTPS template preparations succeeded inside the final image. No GitHub writes, push, deploy, live creation, seed copy or first image."
+  - at: 2026-12-13T09:33:20.399Z
+    commit: e862047a08a7
+    text: "followup: report: Deleted the uv/deps stages, runtime virtualenv, Copier group and lock, and Python-only context/content-hash inputs. Ruff config, codegraph tests, CI Python/lint and template image assertions are unchanged. Console inputs are images/console, .dockerignore and v2; HEAD-only hash and dirty-input refusal retained. Shared .dockerignore will change the backup content hash on landing. Makefile:74 stale comment is out of scope; no recipe or hash logic is stale."
+  - at: 2026-12-13T09:33:20.399Z
+    commit: e862047a08a7
+    text: "followup: report: The required commands are the eight checks recorded above. Additional image proof used Podman build with --iidfile, then the unchanged no-network UID/PATH/tool smoke by image ID and a read-only nonroot Podman run per pair with real public HTTPS fetch. Exact provenance and released seed keys matched; only the seed reader commit API response was stubbed. See image and prepare checkpoints for commands, digest and log hashes."
+  - at: 2026-12-13T09:33:20.399Z
+    commit: e862047a08a7
+    text: "followup: report: The console/apps row in docs/v2-status.md and dated current-state evidence describe a local image, not rollout. Test it yourself (run with !): make check-templates performs five public reads and local renders; no app or repository is created. Parent independent review and local landing are next; publication needs separate approval."
+  - at: 2026-12-13T09:35:15.084Z
+    commit: e862047a08a7
+    text: "Final proof: machine-leased task235-complete-checks (01M9QBZSRGX5VWHYE9QWTQEWMD) exited 0 in 91.608 s; all eight checks passed, tk 235 active -> done. Required local smoke label resolved to the exact previously tested image ID sha256:658788a6ea26a47a31df4d37a113adf383747630e6a9195bc00a54caa3b2883e and manifest digest sha256:196fd2a413f247f9b304cd3a101c65006ade5d8306851e01613590d3551203e9. Logs ../../../.tasks/logs/235-{1..8}.log; nonempty SHA-256: 1 make check 632fc602c56f43d639c23a5440cc1d089f42fc3ae44e816c07d3fddfe611ea1a; 2 check-v2 32c61487cde6772183ccfc7373ff19f9807305b415941150e0c0dacda5be1e47; 3 check-templates 63070be882aa655a1461dbc2104db099bffe22f36d3ad7512a41d48db21b8d (see log hash directly); 6 build 22a2e59329a25ae6533f2192a238aea26e726dc11d27f28e3effe034b4273a26; 7 no-network smoke 33d65f7cf26d272569fa0a597ed3dcbcb7b99ea4ec230f4bdd7c9bb6d2256ad3. SOPS printed its version with a non-fatal latest-release lookup warning under network none. No missing runtime dependencies, no PATH check change. Edits uncommitted at e862047a; review/local landing next. No publication, deploy, live creator, seed copy or first image."
+  - at: 2026-12-13T09:35:23.845Z
+    commit: e862047a08a7
+    text: "Correction to final proof transcription: log 235-3 SHA-256 is 63070be882aa655a1461dbc2104db099ffbffe22f36d3ad7512a41d48db21b8d (make check-templates). Results unchanged."
+  - at: 2026-12-13T09:38:36.142Z
+    commit: e862047a08a7
+    text: "Reviewer APPROVE local landing only finalimplementation: Debian backupbase/retainedtools65532/CA/scratch and absenceCopierPythonuv confirmed; noGo/pin/API235changes. All8logs/build/nonsmoke/all5realHTTPS sameimageID evidence verified, no weakened test; Ruff/codegraph/CIassertions/hashdirty semantics intact. Shareddockerignore affects bothimage tags. StaleMakefile74 comment followup only, not release blocker. HostedCI/deploy/livecreator/seedcopy/firstimage unverified; no push."
+  - at: 2026-12-13T09:38:36.302Z
+    commit: e862047a08a7
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-platform/.dsa/01M9QBH0K01NK98830XCSQ9X1W/task-235","branch":"dsa/01M9QBH0K01NK98830XCSQ9X1W/task-235","base":"main","onto":"e862047a08a736f6355e774049e6070b3995db16","start":"e862047a08a736f6355e774049e6070b3995db16","tree":"78a5134adf95857b9acc9c6fae0f10bc119a58aa"}'

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "application": "swhurl-try-10",
   "environment": "staging",
-  "release": "rel-sha256:cb5e44d7a9ba68c3881de806507ee7d9bbb041a9f14981c12f63a76b542fc0ed",
+  "release": "rel-sha256:81daf619bf3a4adce9bdb28de5c4c667480a4160e4444f8ed9b7a96a798cc58d",
   "configuration": {
     "replicas": 1,
     "memoryMiB": 128

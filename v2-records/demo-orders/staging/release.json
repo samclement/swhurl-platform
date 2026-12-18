@@ -3,11 +3,11 @@
   "application": "demo-orders",
   "source": {
     "repository": "samclement/demo-orders",
-    "commit": "b9ad6add2b594dfb70bdb2e5e6f92cf4cbabd59f"
+    "commit": "2c3cc4adeda15ec7d820284fd642b16f3c94f719"
   },
   "artifact": {
     "image": "ghcr.io/samclement/demo-orders",
-    "digest": "sha256:da770284af2c5b172017897822c7ce26387ad5f8163ec2ed8e7cbe502e945cb5",
+    "digest": "sha256:e2f6e2be4ab6f9ca2e250aeb13ac353d4c19dd00a656327ad274e1c7bb35c44c",
     "mediaType": "application/vnd.oci.image.manifest.v1+json",
     "platform": "linux/amd64"
   },
@@ -28,5 +28,5 @@
     "api",
     "events"
   ],
-  "releaseId": "rel-sha256:e31ee003fc10041555173bfc004a8b8081b5f4c3fd3f865a0e67a23395173e6b"
+  "releaseId": "rel-sha256:5ce3c4154bb703ff1a4130fe1af93fa490fe58dff9ad2c4422316a2e2f8343d8"
 }

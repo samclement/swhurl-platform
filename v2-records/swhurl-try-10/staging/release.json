@@ -3,11 +3,11 @@
   "application": "swhurl-try-10",
   "source": {
     "repository": "samclement/swhurl-try-10",
-    "commit": "93c5b9c494fd641af732a8273e13baad43d7fa60"
+    "commit": "b7304066e3590290cdf02c8fcf3d1aca1dd3e029"
   },
   "artifact": {
     "image": "ghcr.io/samclement/swhurl-try-10",
-    "digest": "sha256:7fbd9341ccdc6471b0e594d1d11c47b5bffd8a721cbe0f0a00745105fe5819c2",
+    "digest": "sha256:42c8be378ac77942d0ddd718555765726e5096bab7317cf538f83363d0225feb",
     "mediaType": "application/vnd.oci.image.manifest.v1+json",
     "platform": "linux/amd64"
   },
@@ -29,5 +29,5 @@
     "events",
     "flags"
   ],
-  "releaseId": "rel-sha256:d60b0bac8f91690d2b6c9cf6b982c334e15820f7596ffead9711a70831235e15"
+  "releaseId": "rel-sha256:41bd36403d134fa114f462d4c14a7be7d5d7323c03a7debaae0247c05bc042ad"
 }

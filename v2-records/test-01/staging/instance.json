@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "application": "test-01",
   "environment": "staging",
-  "release": "rel-sha256:ee8e8be2301348ade35f3a845f3c94dfb11bd1d5bc4e48e240b48007dfb5ee51",
+  "release": "rel-sha256:2f576f1583c3e1478df1f9748a1161ef03f17fd5406ebcd3ed4d41d1f907c96e",
   "configuration": {
     "replicas": 1,
     "memoryMiB": 128

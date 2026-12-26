@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "application": "demo-shopper",
   "environment": "staging",
-  "release": "rel-sha256:f4ee175672fc5456e492b015f9a8d0e82331045cc47f3077558a2eabe2548f53",
+  "release": "rel-sha256:203e65ec77c0f103c37514e57c8aae238b613b4c0c6e8f5aedef25eff9141a60",
   "configuration": {
     "replicas": 1,
     "memoryMiB": 128

@@ -1,0 +1,446 @@
+{
+  "apiVersion": "astronaut/v2",
+  "id": "swhurl",
+  "title": "Swhurl platform",
+  "revision": "9355ad99",
+  "scope": "Delivery, its actors and adjacent services. Internal cluster resources and other app capabilities are grouped or omitted.",
+  "components": [
+    {
+      "id": "console",
+      "name": "Console",
+      "boundary": "Platform"
+    },
+    {
+      "id": "planner",
+      "name": "Planner",
+      "boundary": "Platform"
+    },
+    {
+      "id": "job",
+      "name": "Held PR",
+      "boundary": "Platform"
+    },
+    {
+      "id": "reviewer",
+      "name": "PR reviewer",
+      "boundary": "Human approval"
+    },
+    {
+      "id": "flux",
+      "name": "Flux",
+      "boundary": "Cluster"
+    },
+    {
+      "id": "operator",
+      "name": "Operator",
+      "boundary": "Human"
+    },
+    {
+      "id": "staging",
+      "name": "Staging",
+      "boundary": "Cluster"
+    },
+    {
+      "id": "checks",
+      "name": "PR checks",
+      "boundary": "GitHub"
+    },
+    {
+      "id": "main",
+      "name": "Platform main",
+      "boundary": "GitHub"
+    },
+    {
+      "id": "prod",
+      "name": "Production",
+      "boundary": "Cluster"
+    },
+    {
+      "id": "dev",
+      "name": "Developer",
+      "boundary": "Human"
+    },
+    {
+      "id": "build",
+      "name": "App CI",
+      "boundary": "GitHub"
+    },
+    {
+      "id": "policy",
+      "name": "Image policy",
+      "boundary": "Flux"
+    },
+    {
+      "id": "deploy",
+      "name": "Deploy job",
+      "boundary": "GitHub"
+    },
+    {
+      "id": "tls",
+      "name": "Certificates",
+      "boundary": "Cluster"
+    },
+    {
+      "id": "services",
+      "name": "Shared services",
+      "boundary": "Cluster"
+    },
+    {
+      "id": "phone",
+      "name": "Notifications",
+      "boundary": "External"
+    },
+    {
+      "id": "pin",
+      "name": "stalePromotion",
+      "boundary": "Function",
+      "parent": "planner",
+      "evidence": [
+        {"kind":"source", "path":"v2/console/steps.go", "anchor":"func stalePromotion("}
+      ]
+    },
+    {
+      "id": "target",
+      "name": "staleTarget",
+      "boundary": "Function",
+      "parent": "planner",
+      "evidence": [
+        {"kind":"source", "path":"v2/console/steps.go", "anchor":"func staleTarget("}
+      ]
+    },
+    {
+      "id": "command",
+      "name": "cli.deploy",
+      "boundary": "Function",
+      "parent": "deploy",
+      "evidence": [
+        {"kind":"source", "path":"v2/cmd/swhurl-v2/deploy.go", "anchor":"func (c cli) deploy("}
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "review",
+      "from": "operator",
+      "to": "console",
+      "label": "Review promotion",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Operator->>Console: Review promotion"}
+      ]
+    },
+    {
+      "id": "submit",
+      "from": "console",
+      "to": "planner",
+      "label": "Submit reviewed inputs",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"job planning checks the same pins"}
+      ]
+    },
+    {
+      "id": "health",
+      "from": "planner",
+      "to": "staging",
+      "label": "Require staging readiness",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Console->>Cluster: Go readiness"}
+      ]
+    },
+    {
+      "id": "propose",
+      "from": "planner",
+      "to": "job",
+      "label": "Plan and open a held PR",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Scratch promote (expect revision"}
+      ]
+    },
+    {
+      "id": "validate",
+      "from": "job",
+      "to": "checks",
+      "label": "Trigger Validate",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"PR event runs Validate"}
+      ]
+    },
+    {
+      "id": "pass",
+      "from": "checks",
+      "to": "reviewer",
+      "label": "Report checks",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Validate-->>Platform: Checks pass"}
+      ]
+    },
+    {
+      "id": "merge",
+      "from": "reviewer",
+      "to": "main",
+      "label": "Merge approved PR",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Merge the PR on GitHub"}
+      ]
+    },
+    {
+      "id": "notify-flux",
+      "from": "main",
+      "to": "flux",
+      "label": "Notify or poll",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Merge push to main invokes Receiver"}
+      ]
+    },
+    {
+      "id": "production",
+      "from": "flux",
+      "to": "prod",
+      "label": "Reconcile production",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Flux->>Prod: Create or update"}
+      ]
+    },
+    {
+      "id": "push",
+      "from": "dev",
+      "to": "build",
+      "label": "Push to app main",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"push[\"push to app main\""}
+      ]
+    },
+    {
+      "id": "image",
+      "from": "build",
+      "to": "policy",
+      "label": "Publish image and notify",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"build -- \"image webhook\""}
+      ]
+    },
+    {
+      "id": "dispatch",
+      "from": "policy",
+      "to": "deploy",
+      "label": "Dispatch Deploy",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"policy -- \"image-dispatch Alert\""}
+      ]
+    },
+    {
+      "id": "commit",
+      "from": "deploy",
+      "to": "main",
+      "label": "Commit staging release",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"deploy -- \"one bot commit:"}
+      ]
+    },
+    {
+      "id": "staging",
+      "from": "flux",
+      "to": "staging",
+      "label": "Reconcile staging",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"flux[Flux applies staging]"}
+      ]
+    },
+    {
+      "id": "services",
+      "from": "flux",
+      "to": "services",
+      "label": "Reconcile services",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"flux --> cluster["}
+      ]
+    },
+    {
+      "id": "certificate",
+      "from": "prod",
+      "to": "tls",
+      "label": "Request TLS if routed",
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Prod->>CM: New Ingress"}
+      ]
+    },
+    {
+      "id": "alerts",
+      "from": "services",
+      "to": "phone",
+      "label": "Send notices",
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"cluster -- \"notices\""}
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "id": "promotion",
+      "title": "Promote a release",
+      "intent": "Move a reviewed staging release into existing production. Where does the guarantee of staging health end?",
+      "steps": [
+        {
+          "id": "review",
+          "stage": "Review",
+          "component": "console",
+          "action": "Inspect the release",
+          "detail": "Compare staging with production. Review the rendered changes, not just the image: the same digest can accompany a different API path.",
+          "stop": "An empty production plan needs no promotion.",
+          "question": "What can change without changing the image digest?",
+          "evidence": [
+            {"kind":"source", "path":"v2/cmd/swhurl-v2/console_app.go", "anchor":"review, problem := console.PromotionReview"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Only an empty production-output plan"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Operator->>Console: Review promotion"}
+          ],
+          "links": [
+            "review"
+          ]
+        },
+        {
+          "id": "validate",
+          "stage": "Submit",
+          "component": "planner",
+          "action": "Recheck the review",
+          "detail": "At submission, check staging health and the running digest against the review. Compare release identity, offer contents and the production target. Planning checks the pins again in a scratch checkout.",
+          "stop": "stale_review means the reviewed inputs moved. Review again. Missing readiness evidence also blocks submission.",
+          "question": "Which checks must stay at submission if we move planning into a worker?",
+          "evidence": [
+            {"kind":"source", "path":"v2/console/steps.go", "anchor":"func stalePromotion("},
+            {"kind":"source", "path":"v2/console/steps.go", "anchor":"func staleTarget("},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"job planning checks the same pins"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Console->>Cluster: Go readiness"}
+          ],
+          "retry": {
+            "to": "review",
+            "label": "Stale review"
+          },
+          "links": [
+            "submit",
+            "health"
+          ]
+        },
+        {
+          "id": "propose",
+          "stage": "Propose",
+          "component": "job",
+          "action": "Open a held PR",
+          "detail": "Prepare the production records and rendered files in a scratch copy. The job opens a held pull request, triggering Validate on GitHub. Production has not changed.",
+          "stop": "The pull request can remain open while staging changes.",
+          "question": "What should the console tell a reviewer while this PR is waiting?",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Scratch promote (expect revision"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"PR event runs Validate"}
+          ],
+          "links": [
+            "propose",
+            "validate"
+          ]
+        },
+        {
+          "id": "merge",
+          "stage": "Approve",
+          "component": "reviewer",
+          "action": "Merge into main",
+          "detail": "A person reviews the diff and checks, then merges on GitHub. This changes the desired state. The submission-time health check says nothing about staging health now.",
+          "stop": "No merge, no deployment. Manual merge does not repeat the staging readiness check.",
+          "question": "Should staging health be checked again at merge? Compare the risks and failure modes.",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"readiness is not rechecked at manual merge"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Merge the PR on GitHub"}
+          ],
+          "links": [
+            "pass",
+            "merge"
+          ]
+        },
+        {
+          "id": "apply",
+          "stage": "Reconcile",
+          "component": "flux",
+          "action": "Apply the revision",
+          "detail": "Flux learns about main from the receiver or a poll and updates production. Reconciliation and workload health are separate from the GitHub checks.",
+          "stop": "A merged change alone does not prove the new release is serving. Check the production instance.",
+          "question": "What evidence would distinguish merged, applied and serving?",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Merge push to main invokes Receiver"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Flux->>Prod: Create or update"}
+          ],
+          "links": [
+            "notify-flux",
+            "production"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staging",
+      "title": "Ship to staging",
+      "intent": "Follow a push from the app repository to a running staging release. Where can a new image be held?",
+      "steps": [
+        {
+          "id": "build",
+          "stage": "Build",
+          "component": "build",
+          "action": "Publish an image",
+          "detail": "App CI publishes an image tagged with the run and commit, including its declaration.",
+          "stop": "Publishing is not deployment.",
+          "question": "What makes the image traceable?",
+          "links": [
+            "push",
+            "image"
+          ],
+          "evidence": [
+            {"kind":"docs", "path":"docs/journeys.md", "anchor":"CI publishes ghcr.io"}
+          ]
+        },
+        {
+          "id": "pick",
+          "stage": "Select",
+          "component": "policy",
+          "action": "Choose a candidate",
+          "detail": "ImagePolicy picks the newest run and dispatches Deploy.",
+          "stop": "Dispatch is not a change to the platform repository.",
+          "question": "Which part selects the release?",
+          "links": [
+            "dispatch"
+          ],
+          "evidence": [
+            {"kind":"docs", "path":"docs/journeys.md", "anchor":"picks the newest RUN"}
+          ]
+        },
+        {
+          "id": "commit",
+          "stage": "Commit",
+          "component": "deploy",
+          "action": "Update the staging pin",
+          "detail": "Deploy runs the app deploy command and writes release, offers and rendered files in one bot commit.",
+          "stop": "An incompatible image can be refused. The existing pin stays in place.",
+          "question": "How does this differ from promotion?",
+          "links": [
+            "commit"
+          ],
+          "evidence": [
+            {"kind":"source", "path":"v2/cmd/swhurl-v2/deploy.go", "anchor":"func (c cli) deploy("},
+            {"kind":"docs", "path":"docs/journeys.md", "anchor":"Get told why an image was held"}
+          ]
+        },
+        {
+          "id": "apply",
+          "stage": "Reconcile",
+          "component": "flux",
+          "action": "Apply staging",
+          "detail": "Flux takes the new desired state from platform main and reconciles staging.",
+          "stop": "A commit is not proof of a healthy workload.",
+          "question": "What changes if both releases use the same revision?",
+          "links": [
+            "notify-flux",
+            "staging"
+          ],
+          "evidence": [
+            {"kind":"docs", "path":"docs/journeys.md", "anchor":"flux[Flux applies staging]"}
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,32 +12,37 @@ small,header,b,code{font:12px/1.45 ui-monospace,monospace}small,b,header{letter-
 h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.045em;line-height:1.15;margin:20px 0 6px}h2{letter-spacing:-.025em;line-height:1.2}#intent{max-width:70ch;color:var(--quiet);font-size:16px}
 main{margin-top:22px;display:grid;grid-template-columns:minmax(375px,6fr) minmax(0,5fr);gap:22px;align-items:start}
 button,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);padding:9px 12px;border-radius:6px}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{border-color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-nav{display:grid;grid-template-columns:28px minmax(0,1.2fr) minmax(56px,.7fr) minmax(0,1fr);row-gap:26px;align-items:stretch;position:relative;padding:12px 0;background:radial-gradient(var(--line) .7px,transparent .9px) 0 0/14px 14px}
-nav button{padding:8px 5px;position:relative;line-height:1.25;min-width:0}
-nav small{display:block;font-size:10px;letter-spacing:.045em;margin-bottom:3px}
-.stage{grid-column:2;min-height:68px;border-color:var(--quiet)}
-.stage:not(.first):before{content:'';position:absolute;bottom:calc(100% + 2px);height:25px;left:50%;border-left:2px solid var(--quiet)}
-.stage:not(.first):after{content:'';position:absolute;bottom:calc(100% + 1px);left:calc(50% - 4px);border:5px solid transparent;border-top:7px solid var(--quiet);border-bottom:0}
-.stage strong{font-size:16px;display:block}.stage span{font-size:12px;font-weight:400}
-.neighbour{grid-column:4;align-self:center;border-radius:14px;font-size:13px;min-height:54px}
-.edge{grid-column:3;position:relative;align-self:center;text-align:center;padding:0 3px 6px;font:11px/1.15 system-ui;color:var(--quiet);border-bottom:1.5px dashed currentColor}
-.edge:after,.return:after{content:'';position:absolute;right:0;bottom:-5px;border:4px solid transparent;border-left:6px solid currentColor;border-right:0}
-.edge.in:after{left:0;right:auto;transform:rotate(180deg)}
-.return{grid-column:1;align-self:stretch;position:relative;margin:34px 0 34px 11px;color:var(--warning);border:1.5px solid;border-right:0;border-radius:8px 0 0 8px}
-.return:after{top:-5px;bottom:auto}.return span{position:absolute;left:-10px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;background:var(--paper);padding:3px 0;font:11px/18px system-ui;white-space:nowrap}
-[aria-current=step],#ask{color:var(--panel);background:var(--accent);border-color:var(--accent)}[aria-current=step] small{color:inherit}
-.neighbour.active{border:2px solid var(--accent);background:var(--wash)}.edge.active{color:var(--accent);font-weight:700}
-article{display:grid;gap:13px;padding:clamp(15px,2.5vw,27px);background:var(--panel);border:1px solid var(--line);border-radius:10px}#stop{color:var(--warning)}section{display:grid;gap:7px;border-top:1px solid var(--line);padding-top:13px}code{display:block;user-select:all}textarea{width:100%;resize:vertical;background:var(--paper);font-size:16px}footer{margin-top:14px;color:var(--quiet);font-size:13px}#status{color:var(--accent);font-size:14px}
-@media(max-width:780px){main{grid-template-columns:100%;gap:12px;margin-top:10px}nav{row-gap:20px}.stage:not(.first):before{height:19px}h1{margin-top:12px}#intent{font-size:14px}}
-@media(min-width:781px){nav{position:sticky;top:10px}}
+.controls{margin:10px 0}select{font:600 15px system-ui;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:6px;padding:9px;max-width:100%}
+button[aria-pressed=true],#ask{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+main{margin-top:12px;grid-template-columns:minmax(385px,1.3fr) minmax(0,1fr);gap:16px}
+#map{min-width:0}#canvas{position:relative;display:grid;gap:22px 25px;padding:5px 18px 5px 0;background:radial-gradient(var(--line) .7px,transparent .9px) 0 0/14px 14px}
+svg{position:absolute;width:100%;height:100%;pointer-events:none;overflow:visible}
+.unit{position:relative;min-height:48px;font-size:13px;line-height:1.18;padding:5px 2px;color:var(--quiet);min-width:0}
+.unit small{display:block;font-size:10px;letter-spacing:.025em;color:inherit}.unit.active{color:var(--accent);background:var(--wash);border-color:currentColor}
+.unit[aria-current=true]{color:var(--panel);background:var(--accent);border-color:var(--accent)}.unit:hover{box-shadow:0 0 0 2px var(--accent)}
+#path{display:grid;gap:20px;padding:5px 0}#path button{position:relative;text-align:left}#path button+button:before{content:'↓';color:var(--quiet);position:absolute;top:-22px;left:50%}
+#path span{display:block;font-weight:400;font-size:13px;margin-top:4px}#path em{display:block;color:var(--warning);font-style:normal}
+#path button[aria-current=true]{background:var(--wash);border-color:var(--accent)}
+[hidden]{display:none!important}article{display:grid;gap:12px;padding:clamp(14px,2vw,22px);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+#stop{color:var(--warning)}section{display:grid;gap:7px;border-top:1px solid var(--line);padding-top:13px}code{display:block;user-select:all}textarea{width:100%;resize:vertical;background:var(--paper);font-size:16px}footer,#legend{margin-top:12px;color:var(--quiet);font-size:13px}#status{color:var(--accent);font-size:14px}
+#related{display:flex;flex-wrap:wrap;gap:5px}#related button{font-size:12px;padding:5px 8px;text-align:left}#related:empty{display:none}summary{cursor:pointer;font-size:13px;color:var(--quiet)}
+@media(max-width:790px){main{grid-template-columns:100%}h1{font-size:24px;margin-top:10px}#intent{font-size:14px}.controls{gap:5px}#canvas{gap:19px 21px}.unit{font-size:12px}select,.controls button{font-size:13px;padding:8px 6px}}
+@media(min-width:791px){#map{position:sticky;top:10px;max-height:95vh;overflow:auto}}
 </style></head><body>
-<header><b>◉ Astronaut / Journey</b><span id="rev"></span></header>
-<h1 id="title"></h1><p id="intent"></p>
-<footer id="shared" hidden style="display:none"><button id="jump"></button></footer>
-<main><nav aria-label="Journey down the middle, interactions to the right. Select either end for details."></nav>
+<header><b>◉ Astronaut / System</b><span id="rev"></span></header>
+<h1 id="title"></h1>
+<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="system">System</button><button id="trace">Journey</button></div>
+<p id="intent"></p><button id="jump" hidden></button>
+<main><div id="map">
+<nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav>
+<nav id="path" aria-label="Ordered journey steps" hidden></nav>
+<p id="legend">Blue: journey · Solid node: focus · Grey: wider context</p>
+<details><summary>Map scope</summary><p id="scope"></p></details>
+</div>
 <article><b id="owner"></b><h2 id="action" aria-live="polite"></h2><p id="detail"></p><p id="stop"></p>
+<div id="related"></div>
 <section><small>Evidence · repository snapshot</small><div id="sources"></div></section>
-<section><label for="question"><b>Discuss this step</b></label><textarea rows="3" id="question"></textarea>
+<section><label for="question"><b>Discuss this selection</b></label><textarea rows="3" id="question"></textarea>
 <div class="controls"><button id="ask">Prepare question</button><button id="share" hidden>Share focus</button></div>
 <textarea id="copy" aria-label="Question with context to copy" readonly hidden rows="5"></textarea>
 <div role="status" id="status"></div></section></article></main>
@@ -45,83 +50,133 @@ article{display:grid;gap:13px;padding:clamp(15px,2.5vw,27px);background:var(--pa
 <script>
 const model = /*MODEL*/;
 const $ = id => document.getElementById(id);
-const roam = window.pi;
-const key = `focus:${model.id}:${model.revision}`;
-const component = step => model.components.find(c => c.id === step.component);
-const drafts = new Map();
-const buttons = new Map();
-let selected;
+const roam=window.pi, key=`focus:${model.id}:${model.revision}`;
+const index=items=>new Map(items.map(item=>[item.id,item]));
+const components=index(model.components), links=index(model.relationships), journeys=index(model.journeys);
+const get=id=>components.get(id), root=id=>get(id).root;
+const units=new Map(), drafts=new Map();
+let journey, selected, active, involved, draftKey, message, trace=false;
 function node(type,text){const el=document.createElement(type);el.textContent=text;return el}
-$('rev').textContent = model.revision.slice(0,8);
-$('title').textContent = document.title = model.title;
-$('intent').textContent = model.intent;
-function show(step){
-  if(selected) drafts.set(selected.id,$('question').value);
-  selected = step;
-  for(const [id,btn] of buttons) btn.setAttribute('aria-current',id===step.id?'step':'false');
-  for(const el of document.querySelectorAll('[data-related]')) el.classList.toggle('active',el.dataset.related===step.id);
-  const c = component(step);
-  $('owner').textContent = `${step.stage} / ${c.boundary} / ${c.name}`;
-  for(const id of ['action','detail','stop']) $(id).textContent=step[id];
-  $('sources').replaceChildren(...step.evidence.map(e=>node('code',`${e.kind} · ${e.location}`)));
-  $('question').value = drafts.get(step.id) ?? step.question;
-  $('copy').hidden = true;
-  $('status').textContent = '';
-}
-const graph=document.querySelector('nav');
-function place(element,row,style){
-  element.className=style;
-  element.style.gridRow=String(row);
-  graph.append(element);
-  return element;
-}
-for(const [index,step] of model.steps.entries()){
-  const row=index+1;
-  const owner=component(step);
-  const btn=place(node('button',''),row,index?'stage':'stage first');
-  btn.append(node('small',owner.boundary),node('strong',row+' · '+step.stage),node('span',owner.name));
-  btn.onclick=()=>show(step);
-  buttons.set(step.id,btn);
-  if(step.context){
-    const other=component(step.context);
-    const edge=place(node('span',step.context.label),row,'edge '+step.context.direction);
-    const end=place(node('button',''),row,'neighbour');
-    end.append(node('small',other.boundary),document.createTextNode(other.name));
-    end.setAttribute('aria-label',other.name+' — '+step.context.label+' ('+step.stage+')');
-    end.onclick=()=>show(step);
-    edge.dataset.related=end.dataset.related=step.id;
+$('rev').textContent=model.revision.slice(0,8);
+$('title').textContent=document.title=model.title;
+$('scope').textContent=model.scope;
+for(const j of model.journeys)$('journey').add(new Option(j.title,j.id));
+const canvas=$('canvas');
+canvas.style.gridTemplateColumns=`repeat(${model.rows.reduce((n,row)=>Math.max(n,row.length),1)},minmax(0,1fr))`;
+model.rows.forEach((row,i)=>row.forEach((id,k)=>{
+  if(!id)return;
+  const c=get(id), btn=node('button','');
+  btn.append(node('small',c.boundary),document.createTextNode(c.name));
+  btn.style.gridArea=`${i+1}/${k+1}`;btn.className='unit';btn.onclick=()=>inspect(id);
+  units.set(id,btn);canvas.append(btn);
+}));
+// Route long links in the gaps, not over intervening nodes. Layout never changes with focus.
+function draw(){
+  if(trace)return;
+  const svg=$('wires');svg.replaceChildren();
+  const box=id=>{const el=units.get(root(id));return {x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth/2,h:el.offsetHeight/2}};
+  for(const r of [...links.values()].sort((a,b)=>Number(active.has(a.id))-Number(active.has(b.id)))){
+    const a=box(r.from),b=box(r.to),dx=b.x-a.x,dy=b.y-a.y;
+    if(!dx&&!dy)continue;
+    const line=document.createElementNS(svg.namespaceURI,'path');
+    const color=active.has(r.id)?'var(--accent)':'var(--quiet)';
+    let x,y,angle,d;
+    const sx=Math.sign(dx),sy=Math.sign(dy);
+    if(dx && dy && Math.abs(dy)<=a.h+b.h+34){
+      x=b.x-sx*(b.w+1);y=b.y;angle=dx>0?0:Math.PI;
+      d=`M${a.x} ${a.y} V${y} H${x}`;
+    }else if(Math.abs(dy)>a.h+b.h+34){
+      const gap=b.x+b.w+10;
+      x=b.x+b.w+1;y=b.y;angle=Math.PI;
+      d=`M${a.x} ${a.y} V${a.y+sy*(a.h+9)} H${gap} V${y} H${x}`;
+    }else if(Math.abs(dx)>a.w+b.w+35){
+      x=b.x;y=b.y-b.h-1;angle=Math.PI/2;
+      d=`M${a.x} ${a.y} V${a.y-a.h-9} H${x} V${y}`;
+    }else{
+      x=b.x-Math.sign(dx)*(b.w+1);y=b.y-Math.sign(dy)*(b.h+1);angle=Math.atan2(dy,dx);
+      d=`M${a.x} ${a.y} L${x} ${y}`;
+    }
+    for(const t of [angle-.52,angle+.52])d+=` M${x} ${y} l${-6*Math.cos(t)} ${-6*Math.sin(t)}`;
+    line.setAttribute('d',d);line.setAttribute('stroke',color);line.setAttribute('fill','none');
+    line.setAttribute('stroke-width',active.has(r.id)?2:1.3);line.setAttribute('opacity',active.has(r.id)?1:.55);
+    svg.append(line);
   }
-  if(step.retry){
-    const loop=place(node('div',''),index+' / span 2','return');
-    loop.append(node('span',step.retry.label));
-  }
 }
-show(model.steps[0]);
+function members(s){return new Set([s.component,...s.links.flatMap(id=>{const r=links.get(id);return [r.from,r.to]})])}
+function describe(r){return `${get(r.from).name} → ${get(r.to).name}: ${r.label}`}
+function choose(id){
+  journey=journeys.get(id);$('journey').value=id;$('intent').textContent=journey.intent;
+  active=new Set(journey.steps.flatMap(s=>s.links));
+  involved=new Set(journey.steps.flatMap(s=>[...members(s)].map(root)));
+  $('path').replaceChildren();
+  journey.steps.forEach((s,i)=>{
+    const btn=node('button',`${i+1} · ${s.stage} — ${s.action}`);
+    btn.append(node('span',get(s.component).name));
+    for(const id of s.links)btn.append(node('span',describe(links.get(id))));
+    if(s.retry)btn.append(node('em',`↩ ${s.retry.label} → ${journey.steps.find(t=>t.id===s.retry.to).stage}`));
+    btn.onclick=()=>inspect(s.component,s.id);btn.dataset.step=s.id;$('path').append(btn);
+  });
+  draw();
+}
+function related(text,fn){const btn=node('button',text);btn.onclick=fn;$('related').append(btn)}
+function inspect(id,stepId){
+  if(draftKey)drafts.set(draftKey,$('question').value);
+  const c=get(id), occurrences=journey.steps.filter(s=>[...members(s)].some(member=>root(member)===c.root));
+  const step=occurrences.find(s=>s.id===stepId)??occurrences.find(s=>s.component===id)??occurrences[0];
+  selected={journey:journey.id,component:id,step:step?.id??null};draftKey=JSON.stringify(selected);
+  for(const [unit,btn] of units){btn.classList.toggle('active',involved.has(unit));btn.setAttribute('aria-current',String(unit===c.root))}
+  for(const btn of $('path').children)btn.setAttribute('aria-current',String(btn.dataset.step===step?.id));
+  $('owner').textContent=`${c.boundary} / ${c.name} · ${step?.stage??'System context'}`;
+  $('action').textContent=step?.action??c.name;
+  const incident=model.relationships.filter(r=>r.from===id||r.to===id);
+  $('detail').textContent=(c.parent?`Implementation of ${get(c.parent).name}. `:'')+(step?.detail??'Outside the selected journey. Follow a connection or switch journeys.');
+  $('stop').textContent=step?.stop??'';
+  $('related').replaceChildren();
+  for(const s of occurrences)if(s!==step)related('Also: '+s.stage,()=>inspect(id,s.id));
+  for(const r of incident)related(describe(r),()=>inspect(r.from===id?r.to:r.from));
+  if(!c.parent && step?.retry)related('↩ '+step.retry.label,()=>{
+    const target=journey.steps.find(s=>s.id===step.retry.to);inspect(target.component,target.id);
+  });
+  if(c.parent)related('↑ '+get(c.parent).name,()=>inspect(c.parent));
+  for(const child of model.components)if(child.parent===id)related('↳ '+child.name,()=>inspect(child.id));
+  const refs=[...c.evidence,...(step?.evidence??[]),...incident.flatMap(r=>r.evidence)];
+  const references=[...new Set(refs.map(e=>`${e.kind} · ${e.location}`))];
+  $('sources').replaceChildren(...references.map(ref=>node('code',ref)));
+  $('question').value=drafts.get(draftKey)??step?.question??`How does ${c.name} affect ${journey.title}?`;
+  $('copy').hidden=true;$('status').textContent='';
+  message={...selected,revision:model.revision,references};
+}
+function view(showTrace){
+  trace=showTrace;canvas.hidden=trace;$('path').hidden=!trace;$('legend').hidden=trace;
+  $('system').setAttribute('aria-pressed',String(!trace));$('trace').setAttribute('aria-pressed',String(trace));draw();
+}
+$('system').onclick=()=>view(false);$('trace').onclick=()=>view(true);
+$('journey').onchange=()=>{choose($('journey').value);inspect(involved.has(root(selected.component))?selected.component:journey.steps[0].component)};
+choose(model.journeys[0].id);inspect(journey.steps[0].component);view(false);
+new ResizeObserver(draw).observe(canvas);
 if(roam){
   $('ask').textContent='Ask agent';$('share').hidden=false;
   roam.state.watch(state=>{
-    const step=model.steps.find(s=>s.id===state[key]);
-    $('shared').style.display=step?'flex':'none';$('shared').hidden=!step;
-    if(!step)return;
-    $('jump').textContent=`Go to shared focus → ${step.action}`;
-    $('jump').onclick=()=>{show(step);buttons.get(step.id).focus()};
+    const focus=state[key];
+    $('jump').hidden=!journeys.has(focus?.journey)||!components.has(focus?.component);
+    if($('jump').hidden)return;
+    $('jump').textContent=`Shared → ${journeys.get(focus.journey).title} / ${get(focus.component).name}`;
+    $('jump').onclick=()=>{choose(focus.journey);view(false);inspect(focus.component,focus.step);units.get(root(focus.component)).focus()};
   });
   $('share').onclick=async()=>{
-    const id=selected.id;
-    try{await roam.state.change(d=>{d[key]=id})}
+    const focus=selected;
+    try{await roam.state.change(d=>{d[key]=focus})}
     catch{$('status').textContent='Could not share focus. Check editing permissions.'}
   };
 }
 $('ask').onclick=async()=>{
   const question=$('question').value.trim();
   if(!question){$('status').textContent='Enter a question first.';return}
-  const step=selected;
-  const message={journey:model.id,revision:model.revision,step:step.id,action:step.action,
-    references:step.evidence.map(e=>e.location),question};
+  const payload={...message,question};
   if(roam){
-    try{await roam.send(message);$('status').textContent=`Sent: ${step.action}`;return}
+    try{await roam.send(payload);$('status').textContent=`Sent: ${get(payload.component).name}`;return}
     catch{$('status').textContent='Could not send. Copy this into the conversation.'}
   }else $('status').textContent='Copy this into the conversation.';
-  $('copy').hidden=false;$('copy').value=JSON.stringify(message,null,2);$('copy').select();
+  $('copy').hidden=false;$('copy').value=JSON.stringify(payload,null,2);$('copy').select();
 };
 </script></body></html>

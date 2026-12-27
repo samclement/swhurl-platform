@@ -1,0 +1,9 @@
+[
+  ["dev", "operator", null],
+  ["build", "console", null],
+  ["policy", "planner", "staging"],
+  ["deploy", "job", "checks"],
+  [null, "main", "reviewer"],
+  [null, "flux", "prod"],
+  ["phone", "services", "tls"]
+]

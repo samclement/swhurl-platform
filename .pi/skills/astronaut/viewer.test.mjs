@@ -22,7 +22,14 @@ test('camera and implementation selection survive navigation and shared focus',{
   const checks=`<script>
     function verify(ok,label){if(!ok)throw Error(label)}
     try{
+      verify($("system").getAttribute("aria-pressed")==="true","system opens first");
+      verify(document.querySelectorAll(".frame").length===6,"technology group frames");
+      verify(document.querySelector(".frameTitle").textContent.includes("ntfy"),"group technology label");
+      verify($("trail").querySelectorAll("button").length===5,"journey steps beside the map");
+      verify($("trail").textContent.includes("Inspect the release"),"step action is visible");
+      let context=units.get("reviewer").textContent;verify(context.includes("Authorise merge"),"responsibility shown in context");
       $("lanes").click();
+      verify($("matrix").querySelectorAll("th.boundary").length===5,"coloured boundary headers keep text");
       const matrix=$("matrix");
       verify($("routes").querySelectorAll("[data-link]").length===9,"connected by default");
       $("routes").querySelector("[data-link=health]").dispatchEvent(new MouseEvent("click"));

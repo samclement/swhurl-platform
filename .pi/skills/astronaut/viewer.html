@@ -76,13 +76,43 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #contract{margin:0;display:grid;gap:4px}#contract dt{font-weight:600;font-size:13px;color:var(--quiet)}
 #contract dd{margin:0 0 6px}#contract .unknown{color:var(--quiet);font-style:italic;font-size:14px}
 #contract:not([hidden])~#detail{color:var(--quiet);font-size:13px}
+#intent{font:14px/1.35 Arial,sans-serif;max-width:84ch;color:var(--quiet)}
+#viewport{background:linear-gradient(90deg,#e9edf2 1px,transparent 1px) center/24px 24px,linear-gradient(#e9edf2 1px,transparent 1px) center/24px 24px,#f9fbfc}
+#canvas{gap:52px 36px;padding:49px 25px 18px}
+.frame{position:relative;align-self:stretch;margin:-37px -10px -10px;border:1.5px solid color-mix(in srgb,var(--tone) 58%,white);border-radius:10px;background:color-mix(in srgb,var(--tone) 6%,white);pointer-events:none}
+.frameTitle{display:flex;gap:5px;justify-content:space-between;align-items:center;color:var(--tone);padding:6px 8px;font:600 15px/1.1 Arial,sans-serif}
+.frameTitle span{font-size:13px;font-weight:400}.frame.narrow .frameTitle{flex-wrap:wrap;gap:2px;font-size:13px}.frame.narrow .frameTitle span{font-size:11px}
+.cell{background:white}.cell:has(.child){box-shadow:0 0 0 3px #dae0e8}
+#canvas .unit{min-height:56px;display:grid;grid-template-columns:22px 1fr;align-content:center;align-items:center;gap:2px 4px;font-size:15px;text-align:left;padding:6px;line-height:1.1;font-weight:600}
+#canvas .symbol{margin:0;align-self:center;justify-self:center;color:var(--tone);width:19px;height:19px}
+#canvas .unit[aria-current=true] .symbol{color:white}
+#canvas .unit small{grid-column:1/-1;font:12.5px/1.2 Arial,sans-serif;letter-spacing:0;text-transform:none;margin:2px 0 0;opacity:.94}
+#canvas .unit.active:not([aria-current=true]){color:var(--ink);border-color:var(--accent);background:white}
+#canvas .toggle{width:27px;font-size:19px}
+#canvas .child .unit{font-size:13px;min-height:42px}
+#trail{display:flex;gap:3px;overflow:auto;flex:none;padding:2px 0}
+#trail button{flex:1;white-space:nowrap;font-size:12px;line-height:1.2;padding:7px 4px;border:0;border-radius:3px;background:var(--paper);color:var(--quiet)}
+#trail button[aria-current=true]{color:var(--accent);background:var(--wash);box-shadow:inset 0 -2px var(--accent)}
+#trail button:hover{background:var(--wash)}#trail button span{font:11px monospace;margin-right:4px}
+#matrix th.boundary{color:var(--tone);font-weight:bold;background:color-mix(in srgb,var(--tone) 8%,white)}
+#matrix th.boundary[scope=row]{box-shadow:inset 3px 0 var(--tone)}#matrix th.boundary[scope=col]{box-shadow:inset 0 3px var(--tone)}
+#matrix th.boundary .symbol{height:17px;width:17px;margin:0 auto 3px}
+#matrix td{background:color-mix(in srgb,var(--tone) 3%,white)}#matrix td.stageFocus{background:color-mix(in srgb,var(--tone) 10%,white)}
+#matrix button:not([aria-current=true]) .symbol{color:var(--tone)}#matrix button.lead:not([aria-current=true]){border-color:var(--tone)}
+#matrix th.stage{font-weight:600;padding:4px;color:var(--ink)}#matrix th.stage span{display:block;font:11px monospace;color:var(--quiet);margin-bottom:3px}
+#matrix th.stage.guide{color:var(--accent);background:var(--wash)}
+#matrix th.stage.guide span{color:var(--accent)}
+@media(max-width:650px){#intent{font-size:13px}#trail button{font-size:11px}#matrix th.boundary{font-size:11px}#matrix th.stage{font-size:11px}body{gap:6px}}
+.frameTitle strong,.frameTitle span{position:relative;z-index:1;background:color-mix(in srgb,var(--tone) 6%,white);padding:1px 3px;border-radius:3px}
+#intent{max-width:100ch}#trail strong,#trail em{display:none}
+@media(max-width:969px){main{flex-direction:column}#map{min-height:0}#trail{min-height:34px}article{position:absolute;bottom:0;max-height:72%;width:100%;z-index:3;box-shadow:0 -6px 22px #18345a20}}
+@media(min-width:970px){#trail{flex-direction:column;width:210px;gap:8px}#trail button{flex:none;text-align:left;white-space:normal;color:var(--quiet);font-size:13px;padding:11px 12px;line-height:1.4;border-left:2px solid var(--line);border-radius:0}#trail button[aria-current=true]{border-color:var(--accent);box-shadow:none}#trail strong,#trail em{display:block;margin-top:4px}#trail strong{color:var(--ink);font-size:15px}#trail em{font-size:12px;font-weight:400;font-style:normal;color:var(--quiet)}#trail:before{content:'JOURNEY STEPS';font:11px monospace;color:var(--quiet);letter-spacing:.1em;padding:6px 10px}#inspector{width:clamp(315px,29%,390px)}#inspector h2{font-size:20px}}
 </style></head><body>
 <header><b id="brand">◉ Astronaut</b><span id="rev"></span></header>
 <div id="top"><h1 id="title"></h1>
 <div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="lanes">Lanes</button><button id="system">System</button><button id="trace">Journey</button></div></div>
-<button id="jump" hidden></button>
-<main><div id="map">
-<div id="viewport" tabindex="0" aria-label="Map. Drag to pan, wheel to zoom or use arrows, plus, minus and zero."><nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav></div>
+<p id="intent"></p><button id="jump" hidden></button>
+<main><nav id="trail" aria-label="Follow the journey"></nav><div id="map"><div id="viewport" tabindex="0" aria-label="Map. Drag to pan, wheel to zoom or use arrows, plus, minus and zero."><nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav></div>
 <nav id="path" aria-label="Ordered journey steps" hidden></nav>
 <div id="camera"><button id="minus" aria-label="Zoom out">−</button><small id="scale"></small><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><p id="legend">Blue: journey · Drag to pan</p></div>
 <div id="laneView" hidden>
@@ -102,7 +132,7 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 <section><label for="question"><b>Discuss this selection</b></label><textarea rows="3" id="question"></textarea>
 <div class="controls"><button id="ask">Prepare question</button><button id="share" hidden>Share focus</button></div>
 <textarea id="copy" aria-label="Question with context to copy" readonly hidden rows="5"></textarea>
-<div role="status" id="status"></div></section><details><summary>Journey intent & map scope</summary><p id="intent"></p><p id="scope"></p></details><footer>Source review · Not a live deployment check</footer></article></main>
+<div role="status" id="status"></div></section><details><summary>Map scope</summary><p id="scope"></p></details><footer>Source review · Not a live deployment check</footer></article></main>
 <script>
 const model = /*MODEL*/;
 const $ = id => document.getElementById(id);
@@ -119,6 +149,7 @@ $('scope').textContent=model.scope;
 for(const j of model.journeys)$('journey').add(new Option(j.title,j.id));
 // Participant kinds describe what a component is, independently of boundary or stage.
 const symbols=new Map(Object.entries({
+  group:['Boundary','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
   person:['Person','M15 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 20v-2a7 6 0 0 1 14 0v2'],
   reviewer:['Reviewer','M13 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M3 20v-2a7 6 0 0 1 11-5M13 18l3 3 6-7'],
   interface:['Interface','M3 4h18v16H3zM3 9h18M6 6.5h1M10 6.5h1'],
@@ -141,6 +172,27 @@ function labelParticipant(el,c){
   el.title=label+' · '+c.name;
   el.setAttribute('aria-label',(el.getAttribute('aria-label')||c.name)+', '+label);
 }
+// Colours identify categories, not status. Text remains the identifier on every axis.
+const tones=['#08786b','#a14834','#5f47a1','#956008','#335b91','#206f93','#986132','#864575','#376e31'];
+const boundaries=new Map();
+for(const c of model.components){
+  if(!boundaries.has(c.boundary))boundaries.set(c.boundary,{tone:tones[boundaries.size%tones.length],icons:new Set()});
+  if(c.kind)boundaries.get(c.boundary).icons.add(c.kind);
+}
+function axisHeader(item,scope){
+  const th=node('th',item.label);th.scope=scope;
+  if(item.step){
+    th.className='stage';th.textContent=item.step.stage;
+    th.prepend(node('span',String(item.number).padStart(2,'0')));
+  }else{
+    const {tone,icons}=boundaries.get(item.label);
+    th.className='boundary';th.style.setProperty('--tone',tone);
+    const kind=icons.size===1?[...icons][0]:icons.has('interface')?'interface':icons.has('branch')?'branch':icons.has('workload')?'workload':'group';
+    labelParticipant(th,{kind,name:item.label});
+    th.removeAttribute('aria-label');th.title=item.label;
+  }
+  return th;
+}
 const canvas=$('canvas'), viewport=$('viewport');
 const children=new Map(), expanded=new Set(), cells=new Map();
 for(const c of components.values()){
@@ -150,6 +202,20 @@ for(const c of components.values()){
 }
 const columns=model.rows.reduce((n,row)=>Math.max(n,row.length),1);
 canvas.style.gridTemplateColumns=`repeat(${columns},150px)`;
+for(const group of model.groups){
+  const box=node('div','');box.className='frame';
+  box.classList.toggle('narrow',group.left===group.right);
+  box.style.gridArea=[group.top+1,group.left+1,group.bottom+2,group.right+2].join('/');
+  const counts=new Map();
+  for(const member of group.members){
+    const boundary=get(member).boundary;
+    counts.set(boundary,(counts.get(boundary)??0)+1);
+  }
+  const [majority]=[...counts].sort((a,b)=>b[1]-a[1])[0];
+  box.style.setProperty('--tone',boundaries.get(majority).tone);
+  const title=node('div','');title.append(node('strong',group.title));title.className='frameTitle';
+  title.append(node('span',group.technology));box.append(title);canvas.insertBefore(box,$('wires'));
+}
 model.rows.forEach((row,i)=>row.forEach((id,k)=>{
   if(!id)return;
   const cell=node('div','');cell.className='cell';cell.dataset.lane=i;cell.style.gridArea=`${i+1}/${k+1}`;
@@ -165,7 +231,8 @@ function buildTree(){
       const [current,depth]=stack.pop(), c=get(current);
       const row=node('div','');row.className='row';
       const btn=node('button','');btn.className='unit';
-      btn.append(node('small',c.boundary),document.createTextNode(c.name));
+      btn.style.setProperty('--tone',boundaries.get(c.boundary).tone);
+      btn.append(node('span',c.name),node('small',c.responsibility||c.boundary));
       labelParticipant(btn,c);
       btn.onclick=()=>inspect(current);
       if(depth){row.classList.add('child');row.style.marginLeft=`${Math.min(depth*7,28)}px`}
@@ -269,19 +336,20 @@ function draw(){
     const color=active.has(r.id)?'var(--accent)':'var(--quiet)';
     let x,y,angle,d;
     const sx=Math.sign(dx),sy=Math.sign(dy);
+    const reverse=model.relationships.some(t=>t.from===r.to&&t.to===r.from);
     if(dx && dy && Math.abs(a.lane-b.lane)===1){
       x=b.x-sx*(b.w+1);y=b.y;angle=dx>0?0:Math.PI;
-      d=`M${a.x} ${a.y} V${y} H${x}`;
+      d=`M${a.x} ${a.y} H${x-sx*16} V${y} H${x}`;
     }else if(Math.abs(a.lane-b.lane)>1){
-      const gap=b.x+b.w+10;
+      const gap=b.x+b.w+17;
       x=b.x+b.w+1;y=b.y;angle=Math.PI;
-      d=`M${a.x} ${a.y} V${a.y+sy*(a.h+9)} H${gap} V${y} H${x}`;
-    }else if(Math.abs(dx)>a.w+b.w+35){
+      d=`M${a.x} ${a.y} V${a.y+sy*(a.h+13)} H${gap} V${y} H${x}`;
+    }else if(Math.abs(dx)>a.w+b.w+60){
       x=b.x;y=b.y-b.h-1;angle=Math.PI/2;
       d=`M${a.x} ${a.y} V${a.y-a.h-9} H${x} V${y}`;
     }else{
-      x=b.x-Math.sign(dx)*(b.w+1);y=b.y-Math.sign(dy)*(b.h+1);angle=Math.atan2(dy,dx);
-      d=`M${a.x} ${a.y} L${x} ${y}`;
+      x=b.x-Math.sign(dx)*(b.w+1);y=b.y-Math.sign(dy)*(b.h+1)+(reverse?7*sx:0);angle=Math.atan2(dy,dx);
+      d=`M${a.x} ${reverse?y:a.y} L${x} ${y}`;
     }
     for(const t of [angle-.52,angle+.52])d+=` M${x} ${y} l${-6*Math.cos(t)} ${-6*Math.sin(t)}`;
     line.setAttribute('d',d);line.setAttribute('stroke',color);line.setAttribute('fill','none');
@@ -302,7 +370,7 @@ function buildMatrix(){
       if(!groups.has(boundary))groups.set(boundary,[]);
       groups.get(boundary).push(id);
     }
-    return {step,label:`${i+1} · ${step.stage}`,groups};
+    return {step,number:i+1,label:`${i+1} · ${step.stage}`,groups};
   });
   const used=new Set(steps.flatMap(item=>[...item.groups.keys()]));
   const lanes=[...new Set(model.components.map(c=>c.boundary))].filter(label=>used.has(label)).map(label=>({label}));
@@ -312,14 +380,15 @@ function buildMatrix(){
   const head=matrix.createTHead().insertRow();
   head.append(node('th',across?'Boundary ↓':'Stage ↓'));
   for(const col of cols){
-    const th=node('th',col.label);th.scope='col';head.append(th);
+    head.append(axisHeader(col,'col'));
   }
   const body=matrix.createTBody();
   for(const row of rows){
-    const tr=body.insertRow(), th=node('th',row.label);th.scope='row';tr.append(th);
+    const tr=body.insertRow();tr.append(axisHeader(row,'row'));
     for(const col of cols){
       const [stage,boundary]=across?[col,row]:[row,col];
       const {step,groups}=stage, cell=tr.insertCell();
+      cell.style.setProperty('--tone',boundaries.get(boundary.label).tone);
       for(const id of groups.get(boundary.label)??[]){
         const primary=step.component===id;
         const btn=node('button',get(id).name);
@@ -424,8 +493,13 @@ function choose(id){
   journey=journeys.get(id);$('journey').value=id;$('intent').textContent=journey.intent;
   active=new Set(journey.steps.flatMap(s=>s.links));
   involved=new Set(journey.steps.flatMap(s=>[...members(s)].map(root)));
-  $('path').replaceChildren();
+  $('path').replaceChildren();$('trail').replaceChildren();
   journey.steps.forEach((s,i)=>{
+    const tab=node('button',s.stage);tab.dataset.step=s.id;tab.prepend(node('span',i+1));
+    tab.append(node('strong',s.action));
+    const captions=s.links.map(id=>links.get(id).label);
+    tab.append(node('em',captions.join(' · ')));
+    tab.onclick=()=>inspect(s.component,s.id);$('trail').append(tab);
     const btn=node('button',`${i+1} · ${s.stage} — ${s.action}`);
     const owner=node('span',get(s.component).name);labelParticipant(owner,get(s.component));btn.append(owner);
     for(const id of s.links)btn.append(node('span',describe(links.get(id))));
@@ -438,7 +512,7 @@ function choose(id){
 function related(text,fn){const btn=node('button',text);btn.onclick=fn;$('related').append(btn)}
 function drawer(open){
   $('inspector').hidden=!open;
-  if(open)$("inspector").scrollTop=0;
+  if(open)$('inspector').scrollTop=0;
   $('inspect').setAttribute('aria-expanded',String(open));
   $('inspect').textContent=open?'Hide details':'Inspect & discuss';
   if(open)$('close').focus({preventScroll:true});else $('inspect').focus({preventScroll:true});
@@ -475,7 +549,7 @@ function inspect(id,stepId,linkId){
   if(edge)selected.relationship=edge.id;
   draftKey=JSON.stringify(selected);
   for(const [unit,btn] of units){btn.classList.toggle('active',involved.has(root(unit)));btn.setAttribute('aria-current',String(unit===id))}
-  for(const btn of $('path').children)btn.setAttribute('aria-current',String(btn.dataset.step===step?.id));
+  for(const btn of document.querySelectorAll('#path button,#trail button'))btn.setAttribute('aria-current',String(btn.dataset.step===step?.id));
   $('name').textContent=[c.name,symbols.get(c.kind)?.[0],step?.stage].filter(Boolean).join(' · ');
   $('name').removeAttribute('aria-label');$('name').removeAttribute('title');
   if(!edge)labelParticipant($('name'),c);
@@ -514,7 +588,7 @@ function inspect(id,stepId,linkId){
 function view(mode){
   $("brand").textContent="Astronaut";
   mapHidden=mode!=='system';
-  $('viewport').hidden=mapHidden;$('camera').hidden=mapHidden;
+  $('trail').hidden=mapHidden;$('viewport').hidden=mapHidden;$('camera').hidden=mapHidden;
   $('path').hidden=mode!=='trace';$('laneView').hidden=mode!=='lanes';
   if(mode==='lanes'){buildMatrix();markMatrix()}
   if(!mapHidden){if(fitting)fit();reveal(units.get(selected.component))}
@@ -523,7 +597,10 @@ function view(mode){
 }
 for(const id of ['system','trace','lanes'])$(id).onclick=()=>view(id);
 $('journey').onchange=()=>{choose($('journey').value);inspect(involved.has(root(selected.component))?selected.component:journey.steps[0].component)};
-choose(model.journeys[0].id);inspect(journey.steps[0].component);view('lanes');
+choose(model.journeys[0].id);inspect(journey.steps[0].component);view('system');
+if(matchMedia('(min-width:1100px)').matches){
+  $('inspector').hidden=false;$('inspect').textContent='Hide details';$('inspect').setAttribute('aria-expanded','true');
+}
 const resize=new ResizeObserver(()=>{
   if(mapHidden)return;
   draw();if(fitting)fit();else paint();

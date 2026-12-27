@@ -49,7 +49,12 @@ test('reject silent loss of unsupported semantics or incomplete layouts',()=>{
 });
 test('bundled overview covers every top-level component',()=>{
   const layout=JSON.parse(readFileSync(new URL('overview.json',import.meta.url)));
-  assert.deepEqual(compile(example(),layout).rows,layout);
+  const data=compile(example(),layout);
+  assert.deepEqual(data.rows,layout.rows);
+  assert.equal(data.groups.length,6);
+  assert.throws(()=>compile(example(),{...layout,groups:[...layout.groups,layout.groups[0]]}));
+  layout.groups[1].members.push("missing");
+  assert.throws(()=>compile(example(),layout));
 });
 
 test('connection consent and request authentication are different handoffs',()=>{

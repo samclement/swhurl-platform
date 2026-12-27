@@ -63,6 +63,32 @@ function roots(components) {
   return resolved;
 }
 
+// A frame may span empty slots, but cannot silently enclose another group or component.
+function frames(rows, groups) {
+  const positions = new Map();
+  rows.forEach((row,y)=>row.forEach((id,x)=>positions.set(id,{x,y})));
+  const occupied = new Set();
+  return groups.map(group=>{
+    shape(group,'title technology members');
+    fields(group,'title technology');
+    const {members}=group;
+    assert(Array.isArray(members)&&members.length&&new Set(members).size===members.length,'Expected distinct frame members');
+    const ids = new Set(members);
+    let left=Infinity,top=Infinity,right=0,bottom=0;
+    for(const id of members){
+      assert(id && positions.has(id),`Unknown frame member ${id}`);
+      const {x,y}=positions.get(id);
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+      const key=`${x}:${y}`;
+      assert(!occupied.has(key) && (!rows[y][x]||ids.has(rows[y][x])),`Ambiguous frame ${group.title}`);
+      occupied.add(key);
+    }
+    return {...group,left,right,top,bottom};
+  });
+}
+
 export function compile(model, layout) {
   shape(model,"apiVersion id title revision scope components relationships journeys");
   assert.equal(model.apiVersion,'astronaut/v2');
@@ -75,10 +101,11 @@ export function compile(model, layout) {
   const nodes = ids(model.components);
   const root = roots(model.components);
   const components = model.components.map(c=>{
-    shape(c,"id name boundary parent evidence kind");
+    shape(c,"id name boundary parent evidence kind responsibility");
+    if(c.responsibility!==undefined)fields(c,"responsibility");
     if(c.kind!==undefined)fields(c,"kind");
     fields(c,'name boundary');
-    return {id:c.id,name:c.name,kind:c.kind,boundary:c.boundary,parent:c.parent,root:root.get(c.id),
+    return {id:c.id,name:c.name,kind:c.kind,responsibility:c.responsibility,boundary:c.boundary,parent:c.parent,root:root.get(c.id),
       evidence:c.evidence===undefined?[]:evidence(c.evidence)};
   });
   assert(Array.isArray(model.relationships));
@@ -117,10 +144,12 @@ export function compile(model, layout) {
     return {id:j.id,title:j.title,intent:j.intent,steps};
   });
   const top = components.filter(c=>!c.parent).map(c=>c.id);
-  const rows = layout ?? Array.from({length:Math.ceil(top.length/3)},(_,i)=>top.slice(i*3,i*3+3));
+  const grouped=layout!==undefined && !Array.isArray(layout);
+  if(grouped){shape(layout,'rows groups');assert(Array.isArray(layout.rows)&&Array.isArray(layout.groups))}
+  const rows = (grouped?layout.rows:layout) ?? Array.from({length:Math.ceil(top.length/3)},(_,i)=>top.slice(i*3,i*3+3));
   assert(Array.isArray(rows)&&rows.every(row=>Array.isArray(row)&&row.length));
   assert.deepEqual(rows.flat().filter(id=>id!==null).sort(),top.sort(),'Layout must show every root exactly once');
-  return {id:model.id,title:model.title,scope:model.scope,revision,components,relationships,journeys,rows};
+  return {id:model.id,title:model.title,scope:model.scope,revision,components,relationships,journeys,rows,groups:frames(rows,grouped?layout.groups:[])};
 }
 
 export function render(model, widget=false, layout) {

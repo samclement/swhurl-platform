@@ -7,102 +7,119 @@
   "components": [
     {
       "id": "console",
+      "responsibility": "Review release",
       "kind": "interface",
       "name": "Console",
       "boundary": "Platform"
     },
     {
       "id": "planner",
+      "responsibility": "Check readiness",
       "kind": "code",
       "name": "Planner",
       "boundary": "Platform"
     },
     {
       "id": "job",
+      "responsibility": "Hold for review",
       "kind": "change",
       "name": "Held PR",
       "boundary": "Platform"
     },
     {
       "id": "reviewer",
+      "responsibility": "Authorise merge",
       "kind": "reviewer",
       "name": "PR reviewer",
       "boundary": "Human approval"
     },
     {
       "id": "flux",
+      "responsibility": "Apply Git state",
       "kind": "automation",
       "name": "Flux",
       "boundary": "Cluster"
     },
     {
       "id": "operator",
+      "responsibility": "Request promotion",
       "kind": "person",
       "name": "Operator",
       "boundary": "Human"
     },
     {
       "id": "staging",
+      "responsibility": "Test the release",
       "kind": "workload",
       "name": "Staging",
       "boundary": "Cluster"
     },
     {
       "id": "checks",
+      "responsibility": "Validate changes",
       "kind": "automation",
       "name": "PR checks",
       "boundary": "GitHub"
     },
     {
       "id": "main",
+      "responsibility": "Desired state",
       "kind": "branch",
       "name": "Platform main",
       "boundary": "GitHub"
     },
     {
       "id": "prod",
+      "responsibility": "Serve release",
       "kind": "workload",
       "name": "Production",
       "boundary": "Cluster"
     },
     {
       "id": "dev",
+      "responsibility": "Push app code",
       "kind": "person",
       "name": "Developer",
       "boundary": "Human"
     },
     {
       "id": "build",
+      "responsibility": "Publish image",
       "kind": "automation",
       "name": "App CI",
       "boundary": "GitHub"
     },
     {
       "id": "policy",
+      "responsibility": "Pick newest run",
       "kind": "automation",
       "name": "Image policy",
       "boundary": "Flux"
     },
     {
       "id": "deploy",
+      "responsibility": "Pin staging",
       "kind": "automation",
       "name": "Deploy job",
       "boundary": "GitHub"
     },
     {
       "id": "tls",
+      "responsibility": "Issue route TLS",
       "kind": "service",
       "name": "Certificates",
       "boundary": "Cluster"
     },
     {
       "id": "services",
+      "responsibility": "Support apps",
       "kind": "service",
       "name": "Shared services",
       "boundary": "Cluster"
     },
     {
       "id": "phone",
+      "responsibility": "Receive alerts",
       "kind": "service",
       "name": "Notifications",
       "boundary": "External"
@@ -139,12 +156,14 @@
     },
     {
       "id": "shop",
+      "responsibility": "Call orders API",
       "kind": "workload",
       "name": "demo-shop",
       "boundary": "Caller"
     },
     {
       "id": "resolver",
+      "responsibility": "Match both sides",
       "kind": "code",
       "name": "Call rules",
       "boundary": "Platform",
@@ -155,6 +174,7 @@
     },
     {
       "id": "orders",
+      "responsibility": "Verify the caller",
       "kind": "workload",
       "name": "demo-orders",
       "boundary": "Callee"

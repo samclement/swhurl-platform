@@ -15,6 +15,10 @@ Open the [delivery map](system.json) using [the skill](SKILL.md). Select **Platf
 3. Refresh after a change, then try an unrelated repository. Measure stale claims and corrections before adding extractors. Use codegraph as optional evidence, not journey truth.
 4. Consider a native plugin only if widget versions, shared state or source navigation demonstrably block a repeated workflow. Keep standalone export working.
 
+## Visual context iteration
+
+Start on **System**: check whether the technology frames, captions and boundary colours make it clear who owns a capability and which technology executes it. At desktop width the journey trail and inspector flank the map; at narrow widths details are on demand. Compare with **Lanes**: boundary headings now carry colour, a symbol and a text label. Does a newcomer identify groups and distinguish participants faster than with the bare graph?
+
 ## Visual exploration backlog
 
 In **Lanes**, select the arrow between Planner and Staging. Check the evidence, hide arrows, then compare the two occurrences of Platform main (Approve and Reconcile). Swap axes. Can a reviewer still identify the selected handoff and who leads each stage? Keep this trial separate from System: spatial proximity on that map does not imply execution order.

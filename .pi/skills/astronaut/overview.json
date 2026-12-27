@@ -1,10 +1,19 @@
-[
-  ["dev", "operator", null],
-  ["build", "console", null],
-  ["policy", "planner", "staging"],
-  ["deploy", "job", "checks"],
-  [null, "main", "reviewer"],
-  [null, "flux", "prod"],
-  ["phone", "services", "tls"],
-  ["shop", "resolver", "orders"]
-]
+{
+  "rows": [
+    ["dev", "operator", "phone"],
+    ["build", "console", "planner"],
+    ["policy", "job", "checks"],
+    ["deploy", "main", "reviewer"],
+    ["staging", "flux", "prod"],
+    ["services", null, "tls"],
+    ["shop", "resolver", "orders"]
+  ],
+  "groups": [
+    {"title":"People & alerts", "technology":"ntfy", "members":["dev","operator","phone"]},
+    {"title":"Image delivery", "technology":"CI + Flux", "members":["build","policy","deploy"]},
+    {"title":"Control plane", "technology":"Go", "members":["console","planner"]},
+    {"title":"Change review", "technology":"GitHub Actions + Git", "members":["job","checks","main","reviewer"]},
+    {"title":"Cluster", "technology":"k3s + Flux", "members":["staging","flux","prod","services","tls"]},
+    {"title":"Service calls", "technology":"Go rules + HTTP", "members":["shop","resolver","orders"]}
+  ]
+}

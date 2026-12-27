@@ -30,7 +30,7 @@ export function render(model, widget = false) {
   for (const c of model.components) fields(c, 'boundary name');
   ids(model.steps);
   const files = new Map();
-  const steps = model.steps.map(step => {
+  const steps = model.steps.map((step, index) => {
     fields(step, 'stage action detail stop question');
     assert(components.has(step.component), `Unknown component in ${step.id}`);
     assert(Array.isArray(step.evidence) && step.evidence.length, `No evidence for ${step.id}`);
@@ -45,7 +45,20 @@ export function render(model, widget = false) {
       return {kind, location:`${path}:${hits[0]}`};
     });
     const {id, stage, component, action, detail, stop, question} = step;
-    return {id, stage, component, action, detail, stop, question, evidence};
+    const result = {id, stage, component, action, detail, stop, question, evidence};
+    if (step.context != null) {
+      const {component, label, direction} = step.context;
+      fields(step.context, "label");
+      assert(components.has(component), `Unknown neighbour in ${id}`);
+      assert(["in", "out"].includes(direction), `Unknown direction in ${id}`);
+      result.context = {component, label, direction};
+    }
+    if (step.retry != null) {
+      fields(step.retry, "label to");
+      assert.equal(step.retry.to, model.steps[index-1]?.id, "Only a return to the previous step is supported");
+      result.retry = {to:step.retry.to, label:step.retry.label};
+    }
+    return result;
   });
   const {id, title, intent} = model;
   const data = {id, title, intent, revision:commit, steps,

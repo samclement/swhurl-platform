@@ -28,3 +28,15 @@ test('standalone locks down scripts; widget uses the host policy for its state b
   assert.match(render(example()), /Content-Security-Policy/);
   assert.doesNotMatch(render(example(), true), /Content-Security-Policy/);
 });
+test('system context maps real handoffs and a return path', () => {
+  const model = example();
+  const html = render(model);
+  assert.match(html, /PR checks/);
+  assert.match(html, /Production workload/);
+  assert.equal(model.steps[1].retry.to, 'review');
+  model.steps[1].retry.to = 'unknown';
+  assert.throws(() => render(model));
+  const other = example();
+  other.steps[0].context.direction = 'unknown';
+  assert.throws(() => render(other));
+});

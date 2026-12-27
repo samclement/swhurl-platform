@@ -4,7 +4,7 @@ Goal: two people and an agent can point to the same behaviour, challenge its exp
 
 ## First trial — ready for collaborators
 
-Open the [promotion example](promotion.json) using [the skill](SKILL.md). One person shares **Approve** while another explores **Submit**. Confirm that the second person can keep reading, then jump to the shared step. Ask the agent whether moving validation to merge would preserve the current guarantee. Independently name what was checked, when, and what a successful proposal job proves. Compare answers against the cited sources.
+Open the [promotion example](promotion.json) using [the skill](SKILL.md). Read down the solid arrows for the journey, across dashed arrows for interactions, and follow the amber return when a review goes stale. Select either endpoint to inspect that step. One person shares **Approve** while another explores **Submit**. Confirm that the second person can keep reading, then jump to the shared step. Ask the agent whether moving validation to merge would preserve the current guarantee. Independently name what was checked, when, and what a successful proposal job proves. Compare answers against the cited sources.
 
 **Pass:** the agent receives the right revision and step, both people distinguish proposed, merged and applied, and the group can state one trade-off and a test for it. Capture any misunderstanding and the first interaction that got in the way. Two-person use and a real agent round trip still need this trial.
 

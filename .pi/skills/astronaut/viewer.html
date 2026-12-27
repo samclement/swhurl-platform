@@ -10,43 +10,58 @@
 header,footer,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
 small,header,b,code{font:12px/1.45 ui-monospace,monospace}small,b,header{letter-spacing:.07em;text-transform:uppercase;color:var(--quiet)}b{font-weight:bold;color:var(--accent)}
 h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.045em;line-height:1.15;margin:20px 0 6px}h2{letter-spacing:-.025em;line-height:1.2}#intent{max-width:70ch;color:var(--quiet);font-size:16px}
-main{margin-top:22px;display:grid;grid-template-columns:minmax(375px,6fr) minmax(0,5fr);gap:22px;align-items:start}
+
 button,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);padding:9px 12px;border-radius:6px}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{border-color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .controls{margin:10px 0}select{font:600 15px system-ui;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:6px;padding:9px;max-width:100%}
 button[aria-pressed=true],#ask{background:var(--accent);color:var(--panel);border-color:var(--accent)}
-main{margin-top:12px;grid-template-columns:minmax(385px,1.3fr) minmax(0,1fr);gap:16px}
-#map{min-width:0}#canvas{position:relative;display:grid;gap:22px 25px;padding:5px 18px 5px 0;background:radial-gradient(var(--line) .7px,transparent .9px) 0 0/14px 14px}
+
 svg{position:absolute;width:100%;height:100%;pointer-events:none;overflow:visible}
-.unit{position:relative;min-height:48px;font-size:13px;line-height:1.18;padding:5px 2px;color:var(--quiet);min-width:0}
-.unit small{display:block;font-size:10px;letter-spacing:.025em;color:inherit}.unit.active{color:var(--accent);background:var(--wash);border-color:currentColor}
-.unit[aria-current=true]{color:var(--panel);background:var(--accent);border-color:var(--accent)}.unit:hover{box-shadow:0 0 0 2px var(--accent)}
 #path{display:grid;gap:20px;padding:5px 0}#path button{position:relative;text-align:left}#path button+button:before{content:'↓';color:var(--quiet);position:absolute;top:-22px;left:50%}
 #path span{display:block;font-weight:400;font-size:13px;margin-top:4px}#path em{display:block;color:var(--warning);font-style:normal}
 #path button[aria-current=true]{background:var(--wash);border-color:var(--accent)}
 [hidden]{display:none!important}article{display:grid;gap:12px;padding:clamp(14px,2vw,22px);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
 #stop{color:var(--warning)}section{display:grid;gap:7px;border-top:1px solid var(--line);padding-top:13px}code{display:block;user-select:all}textarea{width:100%;resize:vertical;background:var(--paper);font-size:16px}footer,#legend{margin-top:12px;color:var(--quiet);font-size:13px}#status{color:var(--accent);font-size:14px}
 #related{display:flex;flex-wrap:wrap;gap:5px}#related button{font-size:12px;padding:5px 8px;text-align:left}#related:empty{display:none}summary{cursor:pointer;font-size:13px;color:var(--quiet)}
-@media(max-width:790px){main{grid-template-columns:100%}h1{font-size:24px;margin-top:10px}#intent{font-size:14px}.controls{gap:5px}#canvas{gap:19px 21px}.unit{font-size:12px}select,.controls button{font-size:13px;padding:8px 6px}}
-@media(min-width:791px){#map{position:sticky;top:10px;max-height:95vh;overflow:auto}}
+body{max-width:1550px;padding:12px;display:flex;flex-direction:column;height:100dvh;gap:9px}
+header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
+#top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#top button,select,#top summary{font-size:13px;padding:8px}#top select{flex:1;min-width:0}
+#jump{font-size:13px;padding:5px}main{display:flex;flex:1;min-height:310px;position:relative;gap:10px}
+#map{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#viewport{position:relative;flex:1;min-height:0;overflow:clip;touch-action:none;cursor:grab;user-select:none;border-radius:8px;border:1px solid var(--line);background:radial-gradient(var(--line) .8px,transparent 1px) center/16px 16px}
+#viewport:active{cursor:grabbing}#viewport:focus-visible{outline:2px solid var(--accent)}
+#canvas{position:absolute;top:0;left:0;transform-origin:0 0;display:grid;gap:24px 28px;padding:14px 22px;align-items:center}
+#wires{inset:0}.cell{position:relative;display:grid;gap:4px;background:var(--paper);border-radius:6px}
+.cell:has(.child){box-shadow:0 0 0 4px var(--line)}.row{display:flex;gap:2px;min-width:0}
+.unit{min-height:56px;flex:1;font-size:16px;line-height:1.2;padding:5px 3px;min-width:0;color:var(--quiet)}
+.unit small{display:block;font-size:11px;letter-spacing:.025em;color:inherit;margin-bottom:2px}.unit.active{color:var(--accent);background:var(--wash);border-color:currentColor}
+.unit[aria-current=true]{color:var(--panel);background:var(--accent);border-color:var(--accent)}.unit:hover{box-shadow:0 0 0 2px var(--accent)}
+.toggle{width:34px;padding:0;font:22px system-ui;color:var(--accent)}.child .unit{min-height:44px;font:600 13px ui-monospace,monospace;text-align:left}
+#camera{display:flex;align-items:center;gap:4px}#camera button{padding:5px 10px;min-height:34px}
+#scale{min-width:5ch;text-align:center}#legend{margin:0 0 0 auto;color:var(--quiet);font-size:12px}
+#path{overflow:auto;flex:1}article{overflow:auto;width:clamp(325px,34%,440px);align-content:start}
+#selection{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#selection button{font-size:13px;padding:7px 10px}#name{font-weight:600;font-size:14px}
+#scope,#intent,footer{font-size:13px;color:var(--quiet)}#close{justify-self:end;padding:5px 12px}
+@media(max-width:780px){#top>.controls{width:100%}article{position:absolute;bottom:0;width:100%;max-height:72%;z-index:2;box-shadow:0 -4px 18px #132b4a20}#legend{max-width:46%;line-height:1.2}#close{position:sticky;top:0}body{padding:9px}#top h1{font-size:18px}#camera button{padding:4px 8px}}
 </style></head><body>
 <header><b>◉ Astronaut / System</b><span id="rev"></span></header>
-<h1 id="title"></h1>
-<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="system">System</button><button id="trace">Journey</button></div>
-<p id="intent"></p><button id="jump" hidden></button>
+<div id="top"><h1 id="title"></h1>
+<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="system">System</button><button id="trace">Journey</button></div></div>
+<button id="jump" hidden></button>
 <main><div id="map">
-<nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav>
+<div id="viewport" tabindex="0" aria-label="Map. Drag to pan, wheel to zoom or use arrows, plus, minus and zero."><nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav></div>
 <nav id="path" aria-label="Ordered journey steps" hidden></nav>
-<p id="legend">Blue: journey · Solid node: focus · Grey: wider context</p>
-<details><summary>Map scope</summary><p id="scope"></p></details>
+<div id="camera"><button id="minus" aria-label="Zoom out">−</button><small id="scale"></small><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><p id="legend">Blue: journey · Drag to pan</p></div>
+<div id="selection"><span id="name"></span><button id="inspect" aria-expanded="false" aria-controls="inspector">Inspect & discuss</button></div>
 </div>
-<article><b id="owner"></b><h2 id="action" aria-live="polite"></h2><p id="detail"></p><p id="stop"></p>
+<article id="inspector" hidden><button id="close">Close ×</button><b id="owner"></b><h2 id="action" aria-live="polite"></h2><p id="detail"></p><p id="stop"></p>
 <div id="related"></div>
 <section><small>Evidence · repository snapshot</small><div id="sources"></div></section>
 <section><label for="question"><b>Discuss this selection</b></label><textarea rows="3" id="question"></textarea>
 <div class="controls"><button id="ask">Prepare question</button><button id="share" hidden>Share focus</button></div>
 <textarea id="copy" aria-label="Question with context to copy" readonly hidden rows="5"></textarea>
-<div role="status" id="status"></div></section></article></main>
-<footer>Source and documentation review · Not a live deployment check</footer>
+<div role="status" id="status"></div></section><details><summary>Journey intent & map scope</summary><p id="intent"></p><p id="scope"></p></details><footer>Source review · Not a live deployment check</footer></article></main>
 <script>
 const model = /*MODEL*/;
 const $ = id => document.getElementById(id);
@@ -61,20 +76,126 @@ $('rev').textContent=model.revision.slice(0,8);
 $('title').textContent=document.title=model.title;
 $('scope').textContent=model.scope;
 for(const j of model.journeys)$('journey').add(new Option(j.title,j.id));
-const canvas=$('canvas');
-canvas.style.gridTemplateColumns=`repeat(${model.rows.reduce((n,row)=>Math.max(n,row.length),1)},minmax(0,1fr))`;
+const canvas=$('canvas'), viewport=$('viewport');
+const children=new Map(), expanded=new Set(), cells=new Map();
+for(const c of components.values()){
+  if(!c.parent)continue;
+  if(!children.has(c.parent))children.set(c.parent,[]);
+  children.get(c.parent).push(c.id);
+}
+const columns=model.rows.reduce((n,row)=>Math.max(n,row.length),1);
+canvas.style.gridTemplateColumns=`repeat(${columns},150px)`;
 model.rows.forEach((row,i)=>row.forEach((id,k)=>{
   if(!id)return;
-  const c=get(id), btn=node('button','');
-  btn.append(node('small',c.boundary),document.createTextNode(c.name));
-  btn.style.gridArea=`${i+1}/${k+1}`;btn.className='unit';btn.onclick=()=>inspect(id);
-  units.set(id,btn);canvas.append(btn);
+  const cell=node('div','');cell.className='cell';cell.dataset.lane=i;cell.style.gridArea=`${i+1}/${k+1}`;
+  cells.set(id,cell);canvas.append(cell);
 }));
+// Only materialise open branches. The surrounding root graph keeps its lanes.
+function buildTree(){
+  units.clear();
+  for(const [id,cell] of cells){
+    cell.replaceChildren();
+    const stack=[[id,0]];
+    while(stack.length){
+      const [current,depth]=stack.pop(), c=get(current);
+      const row=node('div','');row.className='row';
+      const btn=node('button','');btn.className='unit';
+      btn.append(node('small',c.boundary),document.createTextNode(c.name));
+      btn.onclick=()=>inspect(current);
+      if(depth){row.classList.add('child');row.style.marginLeft=`${Math.min(depth*7,28)}px`}
+      row.append(btn);units.set(current,btn);cell.append(row);
+      if(!children.has(current))continue;
+      const open=expanded.has(current), toggle=node('button',open?'−':'+');
+      toggle.className='toggle';toggle.setAttribute('aria-expanded',String(open));
+      toggle.setAttribute('aria-label',`${open?'Collapse':'Expand'} ${c.name}`);
+      toggle.onclick=()=>{
+        if(open)expanded.delete(current);else expanded.add(current);
+        buildTree();
+        inspect(current);draw();
+        units.get(current).nextElementSibling.focus({preventScroll:true});
+        if(!open)reveal(units.get(children.get(current)[0]));
+      };
+      row.append(toggle);
+      if(open)for(const child of [...children.get(current)].reverse())stack.push([child,depth+1]);
+    }
+  }
+}
+buildTree();
+
+// Local camera: translate screen pixels, then scale world coordinates.
+let zoom=1, panX=0, panY=0, fitting=true;
+function paint(){
+  const bound=(pos,size,limit)=>Math.max(Math.min(0,limit-size)-40,Math.min(Math.max(0,limit-size)+40,pos));
+  panX=bound(panX,canvas.offsetWidth*zoom,viewport.clientWidth);
+  panY=bound(panY,canvas.offsetHeight*zoom,viewport.clientHeight);
+  canvas.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
+  $('scale').textContent=Math.round(zoom*100)+'%';
+}
+function fit(){
+  if(trace)return;
+  fitting=true;
+  zoom=Math.min(1.5,viewport.clientWidth/canvas.offsetWidth,viewport.clientHeight/canvas.offsetHeight);
+  panX=(viewport.clientWidth-canvas.offsetWidth*zoom)/2;
+  panY=(viewport.clientHeight-canvas.offsetHeight*zoom)/2;
+  paint();
+}
+function magnify(factor,x=viewport.clientWidth/2,y=viewport.clientHeight/2){
+  fitting=false;
+  const next=Math.max(.2,Math.min(3,zoom*factor));
+  panX=x-(x-panX)*next/zoom;panY=y-(y-panY)*next/zoom;zoom=next;paint();
+}
+function reveal(el){
+  if(trace||!el)return;
+  if(fitting){fit();return}
+  const a=el.getBoundingClientRect(),b=viewport.getBoundingClientRect();
+  const dx=Math.max(0,b.left+6-a.left)+Math.min(0,b.right-6-a.right);
+  const dy=Math.max(0,b.top+6-a.top)+Math.min(0,b.bottom-6-a.bottom);
+  if(dx||dy){fitting=false;panX+=dx;panY+=dy;paint()}
+}
+$('minus').onclick=()=>magnify(.8);$('plus').onclick=()=>magnify(1.25);$('fit').onclick=fit;
+viewport.onfocusin=e=>{if(e.target!==viewport)reveal(e.target)};
+viewport.onkeydown=e=>{
+  if(e.key==='+'||e.key==='=')magnify(1.25);
+  else if(e.key==='-')magnify(.8);
+  else if(e.key==='0')fit();
+  else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+    fitting=false;panX+=({ArrowLeft:50,ArrowRight:-50}[e.key]??0);
+    panY+=({ArrowUp:50,ArrowDown:-50}[e.key]??0);paint();
+  }else return;
+  e.preventDefault();
+};
+viewport.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=viewport.getBoundingClientRect();
+  magnify(Math.exp(-Math.sign(e.deltaY)*.12),e.clientX-rect.left,e.clientY-rect.top);
+},{passive:false});
+const pointers=new Map();let moved=false;
+function gesture(){
+  const [a,b=a]=pointers.values();
+  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+}
+viewport.onpointerdown=e=>{
+  if(e.button!==0)return;
+  if(!pointers.size)moved=false;
+  pointers.set(e.pointerId,e);e.target.setPointerCapture(e.pointerId);
+};
+viewport.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return;
+  const before=gesture(),old=pointers.get(e.pointerId);
+  if(!moved && Math.hypot(old.clientX-e.clientX,old.clientY-e.clientY)<4)return;
+  moved=true;fitting=false;pointers.set(e.pointerId,e);
+  const after=gesture(),rect=viewport.getBoundingClientRect();
+  panX+=after.x-before.x;panY+=after.y-before.y;
+  if(before.d&&after.d)magnify(after.d/before.d,after.x-rect.left,after.y-rect.top);
+  else paint();
+};
+viewport.onpointerup=viewport.onpointercancel=viewport.onlostpointercapture=e=>pointers.delete(e.pointerId);
+viewport.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation()},true);
 // Route long links in the gaps, not over intervening nodes. Layout never changes with focus.
 function draw(){
   if(trace)return;
   const svg=$('wires');svg.replaceChildren();
-  const box=id=>{const el=units.get(root(id));return {x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth/2,h:el.offsetHeight/2}};
+  const box=id=>{const el=cells.get(root(id));return {lane:Number(el.dataset.lane),x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth/2,h:el.offsetHeight/2}};
   for(const r of [...links.values()].sort((a,b)=>Number(active.has(a.id))-Number(active.has(b.id)))){
     const a=box(r.from),b=box(r.to),dx=b.x-a.x,dy=b.y-a.y;
     if(!dx&&!dy)continue;
@@ -82,10 +203,10 @@ function draw(){
     const color=active.has(r.id)?'var(--accent)':'var(--quiet)';
     let x,y,angle,d;
     const sx=Math.sign(dx),sy=Math.sign(dy);
-    if(dx && dy && Math.abs(dy)<=a.h+b.h+34){
+    if(dx && dy && Math.abs(a.lane-b.lane)===1){
       x=b.x-sx*(b.w+1);y=b.y;angle=dx>0?0:Math.PI;
       d=`M${a.x} ${a.y} V${y} H${x}`;
-    }else if(Math.abs(dy)>a.h+b.h+34){
+    }else if(Math.abs(a.lane-b.lane)>1){
       const gap=b.x+b.w+10;
       x=b.x+b.w+1;y=b.y;angle=Math.PI;
       d=`M${a.x} ${a.y} V${a.y+sy*(a.h+9)} H${gap} V${y} H${x}`;
@@ -119,13 +240,29 @@ function choose(id){
   draw();
 }
 function related(text,fn){const btn=node('button',text);btn.onclick=fn;$('related').append(btn)}
+function drawer(open){
+  $('inspector').hidden=!open;
+  $('inspect').setAttribute('aria-expanded',String(open));
+  $('inspect').textContent=open?'Hide details':'Inspect & discuss';
+  if(open)$('close').focus({preventScroll:true});else $('inspect').focus({preventScroll:true});
+}
+$('inspect').onclick=()=>drawer($('inspector').hidden);
+$('close').onclick=()=>drawer(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('inspector').hidden)drawer(false)});
 function inspect(id,stepId){
+  if(!units.has(id)){
+    for(let parent=get(id).parent;parent;parent=get(parent).parent)expanded.add(parent);
+    buildTree();draw();
+  }
+  $('inspector').scrollTop=0;
+  reveal(units.get(id));
   if(draftKey)drafts.set(draftKey,$('question').value);
   const c=get(id), occurrences=journey.steps.filter(s=>[...members(s)].some(member=>root(member)===c.root));
   const step=occurrences.find(s=>s.id===stepId)??occurrences.find(s=>s.component===id)??occurrences[0];
   selected={journey:journey.id,component:id,step:step?.id??null};draftKey=JSON.stringify(selected);
-  for(const [unit,btn] of units){btn.classList.toggle('active',involved.has(unit));btn.setAttribute('aria-current',String(unit===c.root))}
+  for(const [unit,btn] of units){btn.classList.toggle('active',involved.has(root(unit)));btn.setAttribute('aria-current',String(unit===id))}
   for(const btn of $('path').children)btn.setAttribute('aria-current',String(btn.dataset.step===step?.id));
+  $('name').textContent=c.name+' · '+(step?.stage??'Context');
   $('owner').textContent=`${c.boundary} / ${c.name} · ${step?.stage??'System context'}`;
   $('action').textContent=step?.action??c.name;
   const incident=model.relationships.filter(r=>r.from===id||r.to===id);
@@ -147,13 +284,18 @@ function inspect(id,stepId){
   message={...selected,revision:model.revision,references};
 }
 function view(showTrace){
-  trace=showTrace;canvas.hidden=trace;$('path').hidden=!trace;$('legend').hidden=trace;
+  trace=showTrace;$('viewport').hidden=trace;$('path').hidden=!trace;$('camera').hidden=trace;
+  if(!trace){if(fitting)fit();reveal(units.get(selected.component))}
   $('system').setAttribute('aria-pressed',String(!trace));$('trace').setAttribute('aria-pressed',String(trace));draw();
 }
 $('system').onclick=()=>view(false);$('trace').onclick=()=>view(true);
 $('journey').onchange=()=>{choose($('journey').value);inspect(involved.has(root(selected.component))?selected.component:journey.steps[0].component)};
 choose(model.journeys[0].id);inspect(journey.steps[0].component);view(false);
-new ResizeObserver(draw).observe(canvas);
+const resize=new ResizeObserver(()=>{
+  if(trace)return;
+  draw();if(fitting)fit();else paint();
+});
+resize.observe(canvas);resize.observe(viewport);
 if(roam){
   $('ask').textContent='Ask agent';$('share').hidden=false;
   roam.state.watch(state=>{
@@ -161,7 +303,7 @@ if(roam){
     $('jump').hidden=!journeys.has(focus?.journey)||!components.has(focus?.component);
     if($('jump').hidden)return;
     $('jump').textContent=`Shared → ${journeys.get(focus.journey).title} / ${get(focus.component).name}`;
-    $('jump').onclick=()=>{choose(focus.journey);view(false);inspect(focus.component,focus.step);units.get(root(focus.component)).focus()};
+    $('jump').onclick=()=>{choose(focus.journey);view(false);inspect(focus.component,focus.step);units.get(focus.component).focus({preventScroll:true})};
   });
   $('share').onclick=async()=>{
     const focus=selected;

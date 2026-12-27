@@ -1,0 +1,63 @@
+{
+  "apiVersion": "astronaut/v1",
+  "id": "promotion",
+  "revision": "9355ad99",
+  "title": "Promote a release",
+  "intent": "Move a reviewed staging release into existing production. Where does the guarantee of staging health end?",
+  "components": [
+    {"id":"console", "name":"Web console", "boundary":"Platform"},
+    {"id":"planner", "name":"Promotion planner", "boundary":"Platform"},
+    {"id":"job", "name":"Proposal job", "boundary":"Platform"},
+    {"id":"reviewer", "name":"Operator on GitHub", "boundary":"Human approval"},
+    {"id":"flux", "name":"Flux", "boundary":"Cluster"}
+  ],
+  "steps": [
+    {
+      "id":"review", "stage":"Review", "component":"console",
+      "action":"Inspect the release",
+      "detail":"Compare staging with production. Review the rendered changes, not just the image: the same digest can accompany a different API path.",
+      "stop":"An empty production plan needs no promotion.",
+      "question":"What can change without changing the image digest?",
+      "evidence":[
+        {"kind":"source", "path":"v2/cmd/swhurl-v2/console_app.go", "anchor":"review, problem := console.PromotionReview"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Only an empty production-output plan"}
+      ]
+    },
+    {
+      "id":"validate", "stage":"Submit", "component":"planner",
+      "action":"Recheck the review",
+      "detail":"At submission, check staging health and the running digest against the review. Compare release identity, offer contents and the production target. Planning checks the pins again in a scratch checkout.",
+      "stop":"stale_review means the reviewed inputs moved. Review again. Missing readiness evidence also blocks submission.",
+      "question":"Which checks must stay at submission if we move planning into a worker?",
+      "evidence":[
+        {"kind":"source", "path":"v2/console/steps.go", "anchor":"func stalePromotion("},
+        {"kind":"source", "path":"v2/console/steps.go", "anchor":"func staleTarget("},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"job planning checks the same pins"}
+      ]
+    },
+    {
+      "id":"propose", "stage":"Propose", "component":"job",
+      "action":"Open a held PR",
+      "detail":"Prepare the production records and rendered files in a scratch copy. A successful job means a pull request exists. Production has not changed.",
+      "stop":"The pull request can remain open while staging changes.",
+      "question":"What should the console tell a reviewer while this PR is waiting?",
+      "evidence":[{"kind":"docs", "path":"docs/apps.md", "anchor":"Scratch promote (expect revision"}]
+    },
+    {
+      "id":"merge", "stage":"Approve", "component":"reviewer",
+      "action":"Merge into main",
+      "detail":"A person reviews the diff and checks, then merges on GitHub. This changes the desired state. The submission-time health check says nothing about staging health now.",
+      "stop":"No merge, no deployment. Manual merge does not repeat the staging readiness check.",
+      "question":"Should staging health be checked again at merge? Compare the risks and failure modes.",
+      "evidence":[{"kind":"docs", "path":"docs/apps.md", "anchor":"readiness is not rechecked at manual merge"}]
+    },
+    {
+      "id":"apply", "stage":"Reconcile", "component":"flux",
+      "action":"Apply the revision",
+      "detail":"Flux learns about main from the receiver or a poll and updates production. Reconciliation and workload health are separate from the GitHub checks.",
+      "stop":"A merged change alone does not prove the new release is serving. Check the production instance.",
+      "question":"What evidence would distinguish merged, applied and serving?",
+      "evidence":[{"kind":"docs", "path":"docs/apps.md", "anchor":"Merge push to main invokes Receiver"}, {"kind":"docs", "path":"docs/apps.md", "anchor":"Flux->>Prod: Create or update"}]
+    }
+  ]
+}

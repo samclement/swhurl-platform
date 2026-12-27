@@ -10,7 +10,7 @@ Open the [delivery map](system.json) using [the skill](SKILL.md). Select **Platf
 
 ## Next experiments, one at a time
 
-1. Trace an app connection with the same renderer. Can reviewers follow caller and callee ownership and find the implementation without losing their place? Add boundary lanes or drill-down only where navigation fails.
+1. **Ready for review:** in **Connect two apps**, compare **Agree → Allow a caller** with **Call → Send an authenticated request**. Find `consents()` under **Call rules** in System. Can reviewers distinguish missing consent, an invalid token and an unverified failure mode on **Apply**? This is the documented staging example, not live traffic.
 2. Review a refactoring. Keep proposed changes separate from current facts; compare alternatives and capture unresolved objections. Try a shared decision note if chat loses that context.
 3. Refresh after a change, then try an unrelated repository. Measure stale claims and corrections before adding extractors. Use codegraph as optional evidence, not journey truth.
 4. Consider a native plugin only if widget versions, shared state or source navigation demonstrably block a repeated workflow. Keep standalone export working.
@@ -21,6 +21,6 @@ In **Lanes**, select the arrow between Planner and Staging. Check the evidence, 
 
 Keep these three proposals for subsequent trials, in priority order:
 
-1. **Relationship inspection.** Lanes shows direction, interaction label, stage context and link evidence on selection. Next: model the contract or data crossing the boundary, conditions and failure behaviour independently of stage context. Test with an app-to-app call. Distinguish absent evidence from an absent check.
-2. **Semantic zoom.** Vary visible detail with zoom, not just size. Preserve manual expansion, selected occurrence and surrounding context. Check a small script and a dense subsystem before choosing thresholds.
+1. **Relationship inspection — implemented.** Lanes separates link contracts from stage context and labels missing evidence. Test the app connection above before extending coverage.
+2. **Semantic zoom — next.** Vary visible detail with zoom, not just size. Preserve manual expansion, selected occurrence and surrounding context. Check a small script and a dense subsystem before choosing thresholds.
 3. **Architectural proposals.** Overlay additions, removals and modifications on the same reviewed baseline. Two collaborators should be able to challenge a proposed handoff and agree on a test without modifying the current model or source.

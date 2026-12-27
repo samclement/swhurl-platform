@@ -10,7 +10,8 @@ A question such as “Can we remove the human merge?” needs two different kind
 |---|---|---|
 | System | `apiVersion: astronaut/v2`, `id`, `title`, `revision`, `scope`, `components[]`, `relationships[]`, `journeys[]` | One Git snapshot (8–40 hex digits, resolved to a commit). Scope states omissions; this is not a live trace. |
 | Component | `id`, `name`, `boundary`, `kind?`, `parent?`, `evidence[]?` | A stable participant, from actor to function. Boundary names responsibility; optional parent component gives containment, never execution order. No containment cycles. |
-| Relationship | `id`, `from`, `to`, `label`, `evidence[]` | Directed interaction between component IDs. Cycles and parallel edges are legal. Label the action, not merely “uses”. |
+| Relationship | `id`, `from`, `to`, `label`, `contract?`, `evidence[]` | Directed interaction between component IDs. Cycles and parallel edges are legal. Label the action, not merely “uses”. |
+| Contract | `transfer?`, `requires?`, `failure?` | At least one nonempty text field: information or action crossing the boundary, conditions for acceptance, and behaviour if unmet. Use the relationship’s evidence, not the enclosing stage’s caveat. |
 | Journey | `id`, `title`, `intent`, `steps[]` | A use case with an ordered primary path and a stated outcome. |
 | Step | `id`, `stage`, `component`, `action`, `detail`, `stop`, `question`, `links[]`, `evidence[]`, `retry?` | One occurrence of a component in a journey. Links name relationships used here, not every dependency. Repeated calls get distinct step IDs. `stop` explains a limit or failure; `question` invites discussion. |
 | Retry | `to`, `label` | Explicit return to a step ID in this journey. Not a general workflow engine. |
@@ -33,3 +34,7 @@ Connected lanes are the default light view. Arrows join only the endpoints of ea
 ## Participant symbols
 
 Optional component `kind` describes what a participant is, not where it runs or whether it leads this step. The viewer gives `person`, `reviewer`, `interface`, `automation`, `code`, `change`, `branch`, `workload` and `service` distinct monochrome symbols. A missing or unfamiliar kind keeps the name without a symbol. The same component keeps its kind when it recurs or the axes change. Names stay visible and the selection shows the symbol's meaning. No icon URLs or markup belong in the model.
+
+## Reading a handoff
+
+An omitted contract field means **not established in this snapshot**, never “no check” or “cannot fail”. A failure can be a pending state rather than an error: `consent` describes the resolver waiting for a matching grant; `request` describes the callee rejecting a bad presented token. The inspector separates these claims from stage context. Agent questions include the selected relationship ID, its direction, label, contract (null if absent) and references. Treat them as a snapshot to verify, not live credentials or runtime observations.

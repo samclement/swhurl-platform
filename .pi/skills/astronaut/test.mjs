@@ -51,3 +51,22 @@ test('bundled overview covers every top-level component',()=>{
   const layout=JSON.parse(readFileSync(new URL('overview.json',import.meta.url)));
   assert.deepEqual(compile(example(),layout).rows,layout);
 });
+
+test('connection consent and request authentication are different handoffs',()=>{
+  const model=compile(example());
+  const journey=model.journeys.find(j=>j.id==='connect');
+  const edge=id=>model.relationships.find(r=>r.id===id);
+  assert(journey.steps.some(s=>s.links.includes('consent')));
+  assert(journey.steps.at(-1).links.includes('request'));
+  assert.match(edge('consent').contract.failure,/pending/i);
+  assert.match(edge('request').contract.failure,/401/);
+  assert.match(edge('request').contract.requires,/audience/);
+  assert(edge('consent').evidence.some(e=>e.kind==='source'));
+  assert.equal(edge('review').contract,undefined);
+});
+for(const contract of [{}, {failure:' '},{unknown:'not checked'},null]){
+  test(`reject malformed handoff ${JSON.stringify(contract)}`,()=>{
+    const model=example();model.relationships[0].contract=contract;
+    assert.throws(()=>compile(model));
+  });
+}

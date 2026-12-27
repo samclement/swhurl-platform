@@ -56,6 +56,15 @@ test('camera and implementation selection survive navigation and shared focus',{
       verify(units.get('pin').getAttribute('aria-current')==='true','reveal');
       $('inspect').click();verify(!$('inspector').hidden && $('sources').textContent.includes('steps.go:462'),'source');
       $('close').click();verify($('inspector').hidden,'close');
+      $("journey").value="connect";$("journey").onchange();$("lanes").click();
+      $("routes").querySelector("[data-link=consent]").dispatchEvent(new MouseEvent("click"));
+      verify($("contract").textContent.includes("pending") && $("stop").hidden,"consent is pending");
+      verify(message.handoff.contract.failure.includes("no_consent"),"handoff sent to agent");
+      $("routes").querySelector("[data-link=request]").dispatchEvent(new MouseEvent("click"));
+      verify($("contract").textContent.includes("401") && !$("contract").textContent.includes("pending"),"request failure");
+      $("routes").querySelector("[data-link=staging]").dispatchEvent(new MouseEvent("click"));
+      verify($("contract").querySelectorAll(".unknown").length===1,"absence of evidence is explicit");
+      $("related").firstChild.click();verify($("contract").hidden && !$("stop").hidden,"return to step");
       document.body.textContent='passed';
     }catch(error){document.body.textContent=String(error)}
   </script>`;

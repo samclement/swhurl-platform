@@ -84,10 +84,16 @@ export function compile(model, layout) {
   assert(Array.isArray(model.relationships));
   const links = model.relationships.length ? ids(model.relationships) : new Set();
   const relationships = model.relationships.map(r=>{
-    shape(r,"id from to label evidence");
+    shape(r,"id from to label evidence contract");
+    if(r.contract!==undefined){
+      shape(r.contract,"transfer requires failure");
+      const keys=Object.keys(r.contract);
+      assert(keys.length,`Empty contract on ${r.id}`);
+      fields(r.contract,keys.join(" "));
+    }
     fields(r,'label');
     assert(nodes.has(r.from)&&nodes.has(r.to),`Unknown endpoint on ${r.id}`);
-    return {id:r.id,from:r.from,to:r.to,label:r.label,evidence:evidence(r.evidence)};
+    return {id:r.id,from:r.from,to:r.to,label:r.label,contract:r.contract,evidence:evidence(r.evidence)};
   });
   const journeys = model.journeys.map(j=>{
     shape(j,"id title intent steps");

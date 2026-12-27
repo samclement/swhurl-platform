@@ -3,7 +3,7 @@
   "id": "swhurl",
   "title": "Swhurl platform",
   "revision": "9355ad99",
-  "scope": "Delivery, its actors and adjacent services. Internal cluster resources and other app capabilities are grouped or omitted.",
+  "scope": "Delivery and a staging app connection. The connection uses the documented demo example, not live inventory. Other capabilities and cluster internals are grouped or omitted.",
   "components": [
     {
       "id": "console",
@@ -136,6 +136,39 @@
       "evidence": [
         {"kind":"source", "path":"v2/cmd/swhurl-v2/deploy.go", "anchor":"func (c cli) deploy("}
       ]
+    },
+    {
+      "id": "shop",
+      "kind": "workload",
+      "name": "demo-shop",
+      "boundary": "Caller"
+    },
+    {
+      "id": "resolver",
+      "kind": "code",
+      "name": "Call rules",
+      "boundary": "Platform",
+      "evidence": [
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func Resolve("},
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func evaluate("}
+      ]
+    },
+    {
+      "id": "orders",
+      "kind": "workload",
+      "name": "demo-orders",
+      "boundary": "Callee"
+    },
+    {
+      "id": "consents",
+      "kind": "code",
+      "name": "consents()",
+      "boundary": "Function",
+      "parent": "resolver",
+      "evidence": [
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func consents("},
+        {"kind":"test", "path":"v2/connectivity/rules/calls/calls_test.go", "anchor":"func TestConnectedPairsNeedBothSides("}
+      ]
     }
   ],
   "relationships": [
@@ -163,8 +196,14 @@
       "to": "staging",
       "label": "Require staging readiness",
       "evidence": [
-        {"kind":"docs", "path":"docs/apps.md", "anchor":"Console->>Cluster: Go readiness"}
-      ]
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Console->>Cluster: Go readiness"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Go requires currentness (applied or proved unaffected)"}
+      ],
+      "contract": {
+        "transfer": "Readiness evidence for the reviewed staging digest.",
+        "requires": "Staging must be current and healthy. Only the reviewed digest may be selected and running.",
+        "failure": "Unavailable or negative evidence blocks submission. This check is not repeated at manual merge."
+      }
     },
     {
       "id": "propose",
@@ -207,6 +246,9 @@
       "from": "main",
       "to": "flux",
       "label": "Notify or poll",
+      "contract": {
+        "transfer": "A push to platform main notifies the Flux receiver. Flux can also discover the revision by polling."
+      },
       "evidence": [
         {"kind":"docs", "path":"docs/apps.md", "anchor":"Merge push to main invokes Receiver"}
       ]
@@ -261,6 +303,10 @@
       "from": "flux",
       "to": "staging",
       "label": "Reconcile staging",
+      "contract": {
+        "transfer": "Flux applies the staging configuration from the platform revision.",
+        "requires": "The rendered changes must reach platform main first."
+      },
       "evidence": [
         {"kind":"docs", "path":"docs/journeys.md", "anchor":"flux[Flux applies staging]"}
       ]
@@ -290,6 +336,90 @@
       "label": "Send notices",
       "evidence": [
         {"kind":"docs", "path":"docs/journeys.md", "anchor":"cluster -- \"notices\""}
+      ]
+    },
+    {
+      "id": "declare",
+      "from": "shop",
+      "to": "resolver",
+      "label": "Declare a call",
+      "contract": {
+        "transfer": "The demo-shop staging record names demo-orders in calls.",
+        "requires": "The target must be another app. A present target must be a web app.",
+        "failure": "A missing instance waits. A self-call or a present non-web target is refused."
+      },
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call needs both sides:"},
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func evaluate("},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call to a present worker or job"}
+      ]
+    },
+    {
+      "id": "consent",
+      "from": "orders",
+      "to": "resolver",
+      "label": "Allow a caller",
+      "contract": {
+        "transfer": "The demo-orders staging record supplies allows, here team:demo.",
+        "requires": "The callee must allow the caller by name or current team in the same environment. Sharing a team does not grant access on its own.",
+        "failure": "Without consent the declaration stays pending (no_consent). Nothing is rendered for this pair. No HTTP request is involved."
+      },
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call needs both sides:"},
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func consents("},
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func evaluate("},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call to an existing web app without consent"},
+        {"kind":"test", "path":"v2/connectivity/rules/calls/calls_test.go", "anchor":"func TestConnectedPairsNeedBothSides("}
+      ]
+    },
+    {
+      "id": "configure-shop",
+      "from": "resolver",
+      "to": "shop",
+      "label": "Render caller inputs",
+      "contract": {
+        "transfer": "Service URL for demo-orders in staging and a projected token file for that audience. Kubernetes supplies the credential, not Git.",
+        "requires": "Both declarations resolve to a connected pair.",
+        "failure": "A pending declaration produces neither the URL nor the credential for this pair."
+      },
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"The callee in the caller's own environment:"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A service-account token Kubernetes issues for the audience"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call to an existing web app without consent"},
+        {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func Resolve("}
+      ]
+    },
+    {
+      "id": "configure-orders",
+      "from": "resolver",
+      "to": "orders",
+      "label": "Render callee inputs",
+      "contract": {
+        "transfer": "Allowed caller identity, trusted issuer and public keys, plus network admission on the app port.",
+        "requires": "A connected pair adds the caller to the callee’s list. Network reachability alone does not establish identity.",
+        "failure": "A pending pair adds no caller entry. Other connected callers can still have access."
+      },
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A v2-rendered callee mounts both as files"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Token validation and the allow-list enforce caller identity"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call to an existing web app without consent"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"accepted callers, comma-separated, mounted from"}
+      ]
+    },
+    {
+      "id": "request",
+      "from": "shop",
+      "to": "orders",
+      "label": "Send an authenticated request",
+      "contract": {
+        "transfer": "An HTTP request with an audience-bound bearer token. The caller rereads the file on each call. This example carries no end-user context.",
+        "requires": "The callee checks signature, issuer, audience, expiry, service account and environment against its allowed callers.",
+        "failure": "An invalid presented token returns HTTP 401. A request without a token follows a separate person or anonymous path."
+      },
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"**Calling:** `service(\"demo-orders\")`"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"**Being called:** a request that carries a token"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A service-account token Kubernetes issues for the audience"}
       ]
     }
   ],
@@ -458,6 +588,88 @@
           ],
           "evidence": [
             {"kind":"docs", "path":"docs/journeys.md", "anchor":"flux[Flux applies staging]"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "title": "Connect two apps",
+      "intent": "Let demo-shop call demo-orders in staging. Distinguish a pending declaration from a rejected request.",
+      "steps": [
+        {
+          "id": "resolve",
+          "stage": "Agree",
+          "component": "resolver",
+          "action": "Resolve both declarations",
+          "links": [
+            "declare",
+            "consent"
+          ],
+          "detail": "The platform reads the two records in either order. Here demo-shop calls demo-orders and demo-orders allows team:demo. The arrows represent inputs to the resolver, not HTTP calls.",
+          "stop": "No consent is a pending state, not an error. A non-web target is a refusal.",
+          "question": "If demo-shop moves teams, where is consent recomputed?",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"A call needs both sides:"},
+            {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func Resolve("},
+            {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func evaluate("},
+            {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func consents("},
+            {"kind":"test", "path":"v2/connectivity/rules/calls/calls_test.go", "anchor":"func TestConnectedPairsNeedBothSides("}
+          ]
+        },
+        {
+          "id": "configure",
+          "stage": "Render",
+          "component": "resolver",
+          "action": "Prepare both sides",
+          "links": [
+            "configure-shop",
+            "configure-orders"
+          ],
+          "detail": "The resolved pair drives the caller’s address and token projection and the callee’s caller list, authentication settings and network policy.",
+          "stop": "Rendered files alone do not change running pods.",
+          "question": "What must change together when access is withdrawn?",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"For a connected pair, rendering writes both instances:"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"The callee in the caller's own environment:"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"A service-account token Kubernetes issues for the audience"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"A v2-rendered callee mounts both as files"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Token validation and the allow-list enforce caller identity"}
+          ]
+        },
+        {
+          "id": "apply",
+          "stage": "Apply",
+          "component": "flux",
+          "action": "Reconcile staging",
+          "links": [
+            "notify-flux",
+            "staging"
+          ],
+          "detail": "Once the records and rendered files reach platform main, Flux applies the desired state. This view omits the review and merge mechanics.",
+          "stop": "A Git revision alone does not establish that both apps are ready.",
+          "question": "How could we verify both sides have received the change?",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"A v2-rendered callee mounts both as files"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"the same facts supply the tokens"},
+            {"kind":"docs", "path":"docs/journeys.md", "anchor":"flux[Flux applies staging]"}
+          ]
+        },
+        {
+          "id": "call",
+          "stage": "Call",
+          "component": "shop",
+          "action": "Call demo-orders",
+          "links": [
+            "request"
+          ],
+          "detail": "At runtime demo-shop sends its service credential to demo-orders. The callee validates the presented identity, not just the source network.",
+          "stop": "A bad token is a runtime failure. It is not the pending state from the declaration step.",
+          "question": "Which protections would remain if we changed the network policy?",
+          "evidence": [
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"**Calling:** `service(\"demo-orders\")`"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"**Being called:** a request that carries a token"},
+            {"kind":"docs", "path":"docs/apps.md", "anchor":"Token validation and the allow-list enforce caller identity"}
           ]
         }
       ]

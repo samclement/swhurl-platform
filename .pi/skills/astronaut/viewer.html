@@ -41,8 +41,8 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #path{overflow:auto;flex:1}article{overflow:auto;width:clamp(325px,34%,440px);align-content:start}
 #selection{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #selection button{font-size:13px;padding:7px 10px}#name{font-weight:600;font-size:14px}
-#scope,#intent,footer{font-size:13px;color:var(--quiet)}#close{justify-self:end;padding:5px 12px}
-@media(max-width:780px){#top>.controls{width:100%}article{position:absolute;bottom:0;width:100%;max-height:72%;z-index:2;box-shadow:0 -4px 18px #132b4a20}#legend{max-width:46%;line-height:1.2}#close{position:sticky;top:0}body{padding:9px}#top h1{font-size:18px}#camera button{padding:4px 8px}}
+#scope,#intent,footer{font-size:13px;color:var(--quiet)}#close{white-space:nowrap;padding:5px 12px}#drawerHeader{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:-14px;background:white;margin-top:-14px;padding-block:14px 8px;z-index:1}
+@media(max-width:780px){#top>.controls{width:100%}article{position:absolute;bottom:0;width:100%;max-height:72%;z-index:2;box-shadow:0 -4px 18px #132b4a20}#legend{max-width:46%;line-height:1.2}body{padding:9px}#top h1{font-size:18px}#camera button{padding:4px 8px}}
 #laneView{flex:1;display:flex;flex-direction:column;min-height:0;gap:10px}
 #laneTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #axes{margin-right:auto;font:500 12px Arial,sans-serif;white-space:pre;color:var(--quiet);letter-spacing:0;text-transform:none}
@@ -73,6 +73,9 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #matrix button{padding-block:4px}#matrix .symbol{width:15px;height:15px}
 #matrix td{height:clamp(56px,9dvh,90px)}
 @media(max-width:650px){#matrix td{height:50px}#plane.connected td{padding-block:5px}#matrix button{padding-block:2px}#matrix .symbol{margin-bottom:1px}#selection button{flex-shrink:0}.unit .symbol{margin-bottom:0}}
+#contract{margin:0;display:grid;gap:4px}#contract dt{font-weight:600;font-size:13px;color:var(--quiet)}
+#contract dd{margin:0 0 6px}#contract .unknown{color:var(--quiet);font-style:italic;font-size:14px}
+#contract:not([hidden])~#detail{color:var(--quiet);font-size:13px}
 </style></head><body>
 <header><b id="brand">◉ Astronaut</b><span id="rev"></span></header>
 <div id="top"><h1 id="title"></h1>
@@ -93,7 +96,7 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 </div>
 <div id="selection"><span id="name"></span><button id="inspect" aria-expanded="false" aria-controls="inspector">Inspect & discuss</button></div>
 </div>
-<article id="inspector" hidden><button id="close">Close ×</button><b id="owner"></b><h2 id="action" aria-live="polite"></h2><p id="detail"></p><p id="stop"></p>
+<article id="inspector" hidden><div id="drawerHeader"><b id="owner"></b><button id="close">Close ×</button></div><h2 id="action" aria-live="polite"></h2><dl id="contract" hidden></dl><p id="detail"></p><p id="stop"></p>
 <div id="related"></div>
 <section><small>Evidence · repository snapshot</small><div id="sources"></div></section>
 <section><label for="question"><b>Discuss this selection</b></label><textarea rows="3" id="question"></textarea>
@@ -435,6 +438,7 @@ function choose(id){
 function related(text,fn){const btn=node('button',text);btn.onclick=fn;$('related').append(btn)}
 function drawer(open){
   $('inspector').hidden=!open;
+  if(open)$("inspector").scrollTop=0;
   $('inspect').setAttribute('aria-expanded',String(open));
   $('inspect').textContent=open?'Hide details':'Inspect & discuss';
   if(open)$('close').focus({preventScroll:true});else $('inspect').focus({preventScroll:true});
@@ -442,6 +446,19 @@ function drawer(open){
 $('inspect').onclick=()=>drawer($('inspector').hidden);
 $('close').onclick=()=>drawer(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('inspector').hidden)drawer(false)});
+function showContract(edge){
+  const panel=$('contract');
+  panel.hidden=!edge;
+  panel.replaceChildren();
+  $('stop').hidden=!!edge;
+  if(!edge)return;
+  for(const [key,label] of [['transfer','What crosses'],['requires','Required conditions'],['failure','If conditions fail']]){
+    const value=edge.contract?.[key];
+    const text=node('dd',value??'Not established in this snapshot.');
+    if(!value)text.className='unknown';
+    panel.append(node('dt',label),text);
+  }
+}
 function inspect(id,stepId,linkId){
   if(!units.has(id)){
     for(let parent=get(id).parent;parent;parent=get(parent).parent)expanded.add(parent);
@@ -454,6 +471,7 @@ function inspect(id,stepId,linkId){
   const step=occurrences.find(s=>s.id===stepId)??occurrences.find(s=>s.component===id)??occurrences[0];
   const edge=step?.links.includes(linkId)?links.get(linkId):null;
   selected={journey:journey.id,component:id,step:step?.id??null};
+  showContract(edge);
   if(edge)selected.relationship=edge.id;
   draftKey=JSON.stringify(selected);
   for(const [unit,btn] of units){btn.classList.toggle('active',involved.has(root(unit)));btn.setAttribute('aria-current',String(unit===id))}
@@ -475,6 +493,10 @@ function inspect(id,stepId,linkId){
   if(c.parent)related('↑ '+get(c.parent).name,()=>inspect(c.parent));
   for(const child of model.components)if(child.parent===id)related('↳ '+child.name,()=>inspect(child.id));
   if(edge){
+    $('related').replaceChildren();
+    for(const endpoint of new Set([edge.from,edge.to])){
+      related('Inspect '+get(endpoint).name,()=>inspect(endpoint,step.id));
+    }
     $('owner').textContent=step.stage+' / Handoff';
     $('action').textContent=describe(edge);
     $('detail').textContent='Stage context: '+step.detail;
@@ -487,6 +509,7 @@ function inspect(id,stepId,linkId){
   $('copy').hidden=true;$('status').textContent='';
   markMatrix();
   message={...selected,revision:model.revision,references};
+  if(edge)message.handoff={from:edge.from,to:edge.to,label:edge.label,contract:edge.contract??null};
 }
 function view(mode){
   $("brand").textContent="Astronaut";

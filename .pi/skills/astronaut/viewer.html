@@ -44,15 +44,35 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #selection button{font-size:13px;padding:7px 10px}#name{font-weight:600;font-size:14px}
 #scope,#intent,footer{font-size:13px;color:var(--quiet)}#close{justify-self:end;padding:5px 12px}
 @media(max-width:780px){#top>.controls{width:100%}article{position:absolute;bottom:0;width:100%;max-height:72%;z-index:2;box-shadow:0 -4px 18px #132b4a20}#legend{max-width:46%;line-height:1.2}#close{position:sticky;top:0}body{padding:9px}#top h1{font-size:18px}#camera button{padding:4px 8px}}
+#laneView{flex:1;display:flex;flex-direction:column;min-height:0;gap:8px}
+#laneTools{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#axes{white-space:pre-wrap;font-size:12px;color:var(--ink)}#swap{padding:6px 9px;font-size:13px}
+#gridScroll{overflow:auto;border:1px solid var(--line);border-radius:8px;min-height:0;background:var(--panel)}
+#matrix{font-family:Arial,sans-serif;border-spacing:0;width:100%;table-layout:fixed;color:var(--quiet);font-size:13px}
+#matrix th,#matrix td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;text-align:center}
+#matrix th{background:var(--paper);position:sticky;left:0;z-index:1;font-weight:600;height:45px;line-height:1.25}
+#matrix thead th{top:0;left:auto;z-index:2}#matrix thead th:first-child{left:0;z-index:3}
+#matrix td{height:clamp(64px,10vh,105px)}#matrix .guide{background:var(--wash);color:var(--accent)}
+#matrix button{width:100%;font-size:inherit;padding:8px 2px;min-height:38px;line-height:1.25}
+#matrix button+button{margin-top:4px}#matrix .lead{color:var(--accent);border-color:var(--accent)}
+#matrix [aria-current=true]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+#laneLegend{font-size:12px;color:var(--quiet)}#handoffs{font-size:14px;display:grid;gap:3px;max-height:27%;overflow:auto}
+@media(max-width:650px){#matrix{font-size:11px}#matrix td{height:clamp(50px,8vh,74px)}#matrix button{min-height:30px;padding:6px 1px}#matrix td,#matrix th{padding:2px}#top .controls{display:grid;grid-template-columns:repeat(3,1fr)}#journey{grid-column:1/-1;width:100%}#top button{padding:5px}}
 </style></head><body>
-<header><b>◉ Astronaut / System</b><span id="rev"></span></header>
+<header><b id="brand">◉ Astronaut</b><span id="rev"></span></header>
 <div id="top"><h1 id="title"></h1>
-<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="system">System</button><button id="trace">Journey</button></div></div>
+<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="system">System</button><button id="lanes">Lanes</button><button id="trace">Journey</button></div></div>
 <button id="jump" hidden></button>
 <main><div id="map">
 <div id="viewport" tabindex="0" aria-label="Map. Drag to pan, wheel to zoom or use arrows, plus, minus and zero."><nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav></div>
 <nav id="path" aria-label="Ordered journey steps" hidden></nav>
 <div id="camera"><button id="minus" aria-label="Zoom out">−</button><small id="scale"></small><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><p id="legend">Blue: journey · Drag to pan</p></div>
+<div id="laneView" hidden>
+<div id="laneTools"><b id="axes"></b><button id="swap">⇄ Swap axes</button></div>
+<div id="gridScroll"><table id="matrix" aria-label="Journey stages and responsibility boundaries"></table></div>
+<p id="laneLegend">Blue outline: lead · Solid: selection · Grey: participant</p>
+<div id="handoffs" aria-live="polite"></div>
+</div>
 <div id="selection"><span id="name"></span><button id="inspect" aria-expanded="false" aria-controls="inspector">Inspect & discuss</button></div>
 </div>
 <article id="inspector" hidden><button id="close">Close ×</button><b id="owner"></b><h2 id="action" aria-live="polite"></h2><p id="detail"></p><p id="stop"></p>
@@ -70,7 +90,7 @@ const index=items=>new Map(items.map(item=>[item.id,item]));
 const components=index(model.components), links=index(model.relationships), journeys=index(model.journeys);
 const get=id=>components.get(id), root=id=>get(id).root;
 const units=new Map(), drafts=new Map();
-let journey, selected, active, involved, draftKey, message, trace=false;
+let journey, selected, active, involved, draftKey, message, mapHidden=false;
 function node(type,text){const el=document.createElement(type);el.textContent=text;return el}
 $('rev').textContent=model.revision.slice(0,8);
 $('title').textContent=document.title=model.title;
@@ -132,7 +152,7 @@ function paint(){
   $('scale').textContent=Math.round(zoom*100)+'%';
 }
 function fit(){
-  if(trace)return;
+  if(mapHidden)return;
   fitting=true;
   zoom=Math.min(1.5,viewport.clientWidth/canvas.offsetWidth,viewport.clientHeight/canvas.offsetHeight);
   panX=(viewport.clientWidth-canvas.offsetWidth*zoom)/2;
@@ -145,7 +165,7 @@ function magnify(factor,x=viewport.clientWidth/2,y=viewport.clientHeight/2){
   panX=x-(x-panX)*next/zoom;panY=y-(y-panY)*next/zoom;zoom=next;paint();
 }
 function reveal(el){
-  if(trace||!el)return;
+  if(mapHidden||!el)return;
   if(fitting){fit();return}
   const a=el.getBoundingClientRect(),b=viewport.getBoundingClientRect();
   const dx=Math.max(0,b.left+6-a.left)+Math.min(0,b.right-6-a.right);
@@ -193,7 +213,7 @@ viewport.onpointerup=viewport.onpointercancel=viewport.onlostpointercapture=e=>p
 viewport.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation()},true);
 // Route long links in the gaps, not over intervening nodes. Layout never changes with focus.
 function draw(){
-  if(trace)return;
+  if(mapHidden)return;
   const svg=$('wires');svg.replaceChildren();
   const box=id=>{const el=cells.get(root(id));return {lane:Number(el.dataset.lane),x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth/2,h:el.offsetHeight/2}};
   for(const r of [...links.values()].sort((a,b)=>Number(active.has(a.id))-Number(active.has(b.id)))){
@@ -225,6 +245,73 @@ function draw(){
 }
 function members(s){return new Set([s.component,...s.links.flatMap(id=>{const r=links.get(id);return [r.from,r.to]})])}
 function describe(r){return `${get(r.from).name} → ${get(r.to).name}: ${r.label}`}
+// A column (or row) represents an occurrence, not a unique stage label.
+let across=true;
+function buildMatrix(){
+  const matrix=$('matrix');matrix.replaceChildren();
+  const steps=journey.steps.map((step,i)=>{
+    const groups=new Map();
+    for(const id of members(step)){
+      const boundary=get(id).boundary;
+      if(!groups.has(boundary))groups.set(boundary,[]);
+      groups.get(boundary).push(id);
+    }
+    return {step,label:`${i+1} · ${step.stage}`,groups};
+  });
+  const used=new Set(steps.flatMap(item=>[...item.groups.keys()]));
+  const lanes=[...new Set(model.components.map(c=>c.boundary))].filter(label=>used.has(label)).map(label=>({label}));
+  const [rows,cols]=across?[lanes,steps]:[steps,lanes];
+  $('axes').textContent=across?'Stage →   Boundary ↓':'Boundary →   Stage ↓';
+  matrix.style.minWidth=(cols.length+1)*72+'px';
+  const head=matrix.createTHead().insertRow();
+  head.append(node('th',across?'Boundary ↓':'Stage ↓'));
+  for(const col of cols){
+    const th=node('th',col.label);th.scope='col';head.append(th);
+  }
+  const body=matrix.createTBody();
+  for(const row of rows){
+    const tr=body.insertRow(), th=node('th',row.label);th.scope='row';tr.append(th);
+    for(const col of cols){
+      const [stage,boundary]=across?[col,row]:[row,col];
+      const {step,groups}=stage, cell=tr.insertCell();
+      for(const id of groups.get(boundary.label)??[]){
+        const primary=step.component===id;
+        const btn=node('button',get(id).name);
+        btn.classList.toggle('lead',primary);
+        btn.setAttribute('aria-label',`${get(id).name}, ${primary?'lead':'participant'}, ${stage.label}, ${boundary.label}`);
+        btn.dataset.unit=id;btn.dataset.step=step.id;
+        btn.onclick=()=>inspect(id,step.id);cell.append(btn);
+      }
+    }
+  }
+}
+function markMatrix(){
+  if($('laneView').hidden)return;
+  const table=$('matrix');
+  const step=journey.steps.find(s=>s.id===selected.step);
+  const focus=step && [...members(step)].find(id=>id===selected.component || id===root(selected.component));
+  let current;
+  for(const btn of table.querySelectorAll('button')){
+    const hit=btn.dataset.unit===focus && btn.dataset.step===selected.step;
+    btn.setAttribute('aria-current',String(hit));
+    if(hit)current=btn;
+  }
+  const cell=current?.parentElement;
+  for(const row of table.rows)for(const td of row.cells){
+    td.classList.toggle('guide',!!cell&&(td.cellIndex===cell.cellIndex||row===cell.parentElement));
+  }
+  $('handoffs').replaceChildren();
+  if(!step){$('handoffs').textContent='Outside this journey. Select a participant to see the handoffs.';return}
+  $('handoffs').append(node('strong',step.action));
+  for(const id of step.links)$('handoffs').append(node('div',describe(links.get(id))));
+  if(current){
+    const box=$('gridScroll'), rect=box.getBoundingClientRect(), b=current.getBoundingClientRect();
+    const header=table.rows[0].cells[0];
+    box.scrollLeft+=Math.min(0,b.left-rect.left-header.offsetWidth-4)+Math.max(0,b.right-rect.right+4);
+    box.scrollTop+=Math.min(0,b.top-rect.top-header.offsetHeight-4)+Math.max(0,b.bottom-rect.bottom+4);
+  }
+}
+$('swap').onclick=()=>{across=!across;buildMatrix();markMatrix()};
 function choose(id){
   journey=journeys.get(id);$('journey').value=id;$('intent').textContent=journey.intent;
   active=new Set(journey.steps.flatMap(s=>s.links));
@@ -237,6 +324,7 @@ function choose(id){
     if(s.retry)btn.append(node('em',`↩ ${s.retry.label} → ${journey.steps.find(t=>t.id===s.retry.to).stage}`));
     btn.onclick=()=>inspect(s.component,s.id);btn.dataset.step=s.id;$('path').append(btn);
   });
+  if(!$('laneView').hidden)buildMatrix();
   draw();
 }
 function related(text,fn){const btn=node('button',text);btn.onclick=fn;$('related').append(btn)}
@@ -281,18 +369,24 @@ function inspect(id,stepId){
   $('sources').replaceChildren(...references.map(ref=>node('code',ref)));
   $('question').value=drafts.get(draftKey)??step?.question??`How does ${c.name} affect ${journey.title}?`;
   $('copy').hidden=true;$('status').textContent='';
+  markMatrix();
   message={...selected,revision:model.revision,references};
 }
-function view(showTrace){
-  trace=showTrace;$('viewport').hidden=trace;$('path').hidden=!trace;$('camera').hidden=trace;
-  if(!trace){if(fitting)fit();reveal(units.get(selected.component))}
-  $('system').setAttribute('aria-pressed',String(!trace));$('trace').setAttribute('aria-pressed',String(trace));draw();
+function view(mode){
+  $("brand").textContent="◉ Astronaut / "+$(mode).textContent;
+  mapHidden=mode!=='system';
+  $('viewport').hidden=mapHidden;$('camera').hidden=mapHidden;
+  $('path').hidden=mode!=='trace';$('laneView').hidden=mode!=='lanes';
+  if(mode==='lanes'){buildMatrix();markMatrix()}
+  if(!mapHidden){if(fitting)fit();reveal(units.get(selected.component))}
+  for(const id of ['system','trace','lanes'])$(id).setAttribute('aria-pressed',String(id===mode));
+  draw();
 }
-$('system').onclick=()=>view(false);$('trace').onclick=()=>view(true);
+for(const id of ['system','trace','lanes'])$(id).onclick=()=>view(id);
 $('journey').onchange=()=>{choose($('journey').value);inspect(involved.has(root(selected.component))?selected.component:journey.steps[0].component)};
-choose(model.journeys[0].id);inspect(journey.steps[0].component);view(false);
+choose(model.journeys[0].id);inspect(journey.steps[0].component);view('system');
 const resize=new ResizeObserver(()=>{
-  if(trace)return;
+  if(mapHidden)return;
   draw();if(fitting)fit();else paint();
 });
 resize.observe(canvas);resize.observe(viewport);
@@ -303,7 +397,7 @@ if(roam){
     $('jump').hidden=!journeys.has(focus?.journey)||!components.has(focus?.component);
     if($('jump').hidden)return;
     $('jump').textContent=`Shared → ${journeys.get(focus.journey).title} / ${get(focus.component).name}`;
-    $('jump').onclick=()=>{choose(focus.journey);view(false);inspect(focus.component,focus.step);units.get(focus.component).focus({preventScroll:true})};
+    $('jump').onclick=()=>{choose(focus.journey);view('system');inspect(focus.component,focus.step);units.get(focus.component).focus({preventScroll:true})};
   });
   $('share').onclick=async()=>{
     const focus=selected;

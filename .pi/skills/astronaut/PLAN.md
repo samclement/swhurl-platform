@@ -14,3 +14,13 @@ Open the [delivery map](system.json) using [the skill](SKILL.md). Select **Platf
 2. Review a refactoring. Keep proposed changes separate from current facts; compare alternatives and capture unresolved objections. Try a shared decision note if chat loses that context.
 3. Refresh after a change, then try an unrelated repository. Measure stale claims and corrections before adding extractors. Use codegraph as optional evidence, not journey truth.
 4. Consider a native plugin only if widget versions, shared state or source navigation demonstrably block a repeated workflow. Keep standalone export working.
+
+## Visual exploration backlog
+
+In **Lanes**, compare the two occurrences of Platform main (Approve and Reconcile). Swap axes. Can a reviewer still identify the selected handoff and who leads each stage? Keep this trial separate from System: spatial proximity on that map does not imply execution order.
+
+Keep these three proposals for subsequent trials, in priority order:
+
+1. **Relationship inspection.** Select an arrow to see direction, the contract or data crossing the boundary, conditions, failure behaviour and supporting evidence. Test with an app-to-app call. Distinguish absent evidence from an absent check.
+2. **Semantic zoom.** Vary visible detail with zoom, not just size. Preserve manual expansion, selected occurrence and surrounding context. Check a small script and a dense subsystem before choosing thresholds.
+3. **Architectural proposals.** Overlay additions, removals and modifications on the same reviewed baseline. Two collaborators should be able to challenge a proposed handoff and agree on a test without modifying the current model or source.

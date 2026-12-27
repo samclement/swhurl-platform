@@ -22,6 +22,17 @@ test('camera and implementation selection survive navigation and shared focus',{
   const checks=`<script>
     function verify(ok,label){if(!ok)throw Error(label)}
     try{
+      $("lanes").click();
+      const matrix=$("matrix");
+      verify(matrix.querySelectorAll(".lead").length===5,"one owner per stage occurrence");
+      verify(matrix.querySelectorAll("[data-unit=main]").length===2,"shared component revisited");
+      matrix.querySelector("[data-unit=main][data-step=apply]").click();
+      verify(selected.step==="apply","select occurrence rather than first match");
+      const oldHeading=matrix.rows[0].cells[1].textContent;
+      $("swap").click();
+      verify(matrix.rows[1].cells[0].textContent===oldHeading,"transpose headers");
+      verify(matrix.querySelector("[aria-current=true]").dataset.step==="apply","preserve selection");
+      $("system").click();
       const scale=$('scale').textContent;
       $('plus').click();verify(scale!==$('scale').textContent,'zoom');
       $('fit').click();verify(scale===$('scale').textContent,'fit');

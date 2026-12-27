@@ -30,7 +30,7 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #viewport{position:relative;flex:1;min-height:0;overflow:clip;touch-action:none;cursor:grab;user-select:none;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
 #viewport:active{cursor:grabbing}#viewport:focus-visible{outline:2px solid var(--accent)}
 #canvas{position:absolute;top:0;left:0;transform-origin:0 0;display:grid;gap:24px 28px;padding:14px 22px;align-items:center}
-#wires{inset:0}.cell{position:relative;display:grid;gap:4px;background:var(--paper);border-radius:6px}
+#wires,#wireLabels{inset:0}#wireLabels{z-index:4}.cell{position:relative;display:grid;gap:4px;background:var(--paper);border-radius:6px}
 .cell:has(.child){box-shadow:0 0 0 4px var(--line)}.row{display:flex;gap:2px;min-width:0}
 .unit{min-height:56px;flex:1;font-size:16px;line-height:1.2;padding:5px 3px;min-width:0;color:var(--quiet)}
 .unit small{display:block;font-size:11px;letter-spacing:.025em;color:inherit;margin-bottom:2px}.unit.active{color:var(--accent);background:var(--wash);border-color:currentColor}
@@ -107,6 +107,20 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #intent{max-width:100ch}#trail strong,#trail em{display:none}
 @media(max-width:969px){main{flex-direction:column}#map{min-height:0}#trail{min-height:34px}article{position:absolute;bottom:0;max-height:72%;width:100%;z-index:3;box-shadow:0 -6px 22px #18345a20}}
 @media(min-width:970px){#trail{flex-direction:column;width:210px;gap:8px}#trail button{flex:none;text-align:left;white-space:normal;color:var(--quiet);font-size:13px;padding:11px 12px;line-height:1.4;border-left:2px solid var(--line);border-radius:0}#trail button[aria-current=true]{border-color:var(--accent);box-shadow:none}#trail strong,#trail em{display:block;margin-top:4px}#trail strong{color:var(--ink);font-size:15px}#trail em{font-size:12px;font-weight:400;font-style:normal;color:var(--quiet)}#trail:before{content:'JOURNEY STEPS';font:11px monospace;color:var(--quiet);letter-spacing:.1em;padding:6px 10px}#inspector{width:clamp(315px,29%,390px)}#inspector h2{font-size:20px}}
+#depth{font-weight:700;color:var(--accent);min-width:7ch;text-align:right}
+.wireTag{pointer-events:none}.wireTag circle{fill:var(--accent);stroke:var(--panel);stroke-width:2}.wireTag text{font:700 10px Arial,sans-serif;fill:white;letter-spacing:0}
+#detailKey{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:28px;flex:none}.keyHint{font:12px Arial,sans-serif;color:var(--quiet)}#detailKey button{display:flex;align-items:center;gap:5px;text-align:left;font-size:12px;line-height:1.2;font-weight:400;padding:5px 8px;color:var(--ink)}#detailKey button i{font:700 10px Arial,sans-serif;font-style:normal;color:white;background:var(--accent);border-radius:50%;width:16px;height:16px;display:grid;place-items:center;flex:none}#detailKey button[aria-current=true]{background:var(--wash);border-color:var(--accent)}
+#canvas[data-level=context] #wires{display:none}
+#canvas[data-level=context] .cell.inside{visibility:hidden}
+#canvas[data-level=context] .cell:not(.inside) .unit small{display:none}
+.frameSummary{display:none}
+#canvas[data-level=context] .frameSummary{position:absolute;inset:31px 5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center;border:1px dotted currentColor;border-radius:5px;background:transparent;color:var(--tone);font:14px/1.1 Arial,sans-serif;font-weight:400;pointer-events:auto}
+#canvas[data-level=context] .frameSummary:hover{border-style:solid;background:color-mix(in srgb,var(--tone) 7%,white)}
+#canvas[data-level=context] .frameSummary .count{font-weight:600}
+#canvas[data-level=context] .frameSummary .journey{font-size:12px;font-weight:600;color:var(--accent)}
+#canvas[data-level=context] .frame.hasJourney{border-color:var(--accent)}
+#canvas[data-level=context] .frame.hasJourney .frameTitle{color:var(--accent)}
+#canvas[data-level=context] .frame.narrow .frameSummary{font-size:12px;gap:3px}
 </style></head><body>
 <header><b id="brand">◉ Astronaut</b><span id="rev"></span></header>
 <div id="top"><h1 id="title"></h1>
@@ -114,7 +128,8 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 <p id="intent"></p><button id="jump" hidden></button>
 <main><nav id="trail" aria-label="Follow the journey"></nav><div id="map"><div id="viewport" tabindex="0" aria-label="Map. Drag to pan, wheel to zoom or use arrows, plus, minus and zero."><nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav></div>
 <nav id="path" aria-label="Ordered journey steps" hidden></nav>
-<div id="camera"><button id="minus" aria-label="Zoom out">−</button><small id="scale"></small><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><p id="legend">Blue: journey · Drag to pan</p></div>
+<div id="detailKey" aria-label="Handoffs for the selected step"></div>
+<div id="camera"><button id="minus" aria-label="Zoom out">−</button><small id="depth" aria-live="polite" title="Detail changes with zoom; Fit shows Structure">Structure</small><small id="scale"></small><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><p id="legend">Blue: journey · Drag to pan</p></div>
 <div id="laneView" hidden>
 <div id="laneTools"><b id="axes"></b><button id="compact">Hide arrows</button><button id="swap">Swap axes</button></div>
 <div id="gridScroll"><div id="plane" class="connected"><table id="matrix" aria-label="Journey stages and responsibility boundaries"></table>
@@ -194,7 +209,7 @@ function axisHeader(item,scope){
   return th;
 }
 const canvas=$('canvas'), viewport=$('viewport');
-const children=new Map(), expanded=new Set(), cells=new Map();
+const children=new Map(), expanded=new Set(), cells=new Map(), frames=[];
 for(const c of components.values()){
   if(!c.parent)continue;
   if(!children.has(c.parent))children.set(c.parent,[]);
@@ -214,13 +229,23 @@ for(const group of model.groups){
   const [majority]=[...counts].sort((a,b)=>b[1]-a[1])[0];
   box.style.setProperty('--tone',boundaries.get(majority).tone);
   const title=node('div','');title.append(node('strong',group.title));title.className='frameTitle';
-  title.append(node('span',group.technology));box.append(title);canvas.insertBefore(box,$('wires'));
+  title.append(node('span',group.technology));box.append(title);
+  const summary=node('button','');summary.type='button';summary.className='frameSummary';
+  summary.onclick=()=>{
+    fitting=false;
+    const b=box.getBoundingClientRect(),v=viewport.getBoundingClientRect();
+    magnify(fitZoom*1.06/zoom,b.left-v.left+b.width/2,b.top-v.top+b.height/2);
+  };
+  box.append(summary);canvas.insertBefore(box,$('wires'));
+  frames.push({...group,box,summary});
 }
 model.rows.forEach((row,i)=>row.forEach((id,k)=>{
   if(!id)return;
-  const cell=node('div','');cell.className='cell';cell.dataset.lane=i;cell.style.gridArea=`${i+1}/${k+1}`;
+  const cell=node('div','');cell.className='cell';cell.classList.toggle('inside',model.groups.some(group=>group.members.includes(id)));cell.dataset.lane=i;cell.style.gridArea=`${i+1}/${k+1}`;
   cells.set(id,cell);canvas.append(cell);
 }));
+const labelLayer=document.createElementNS('http://www.w3.org/2000/svg','svg');
+labelLayer.id='wireLabels';labelLayer.setAttribute('aria-hidden','true');canvas.append(labelLayer);
 // Only materialise open branches. The surrounding root graph keeps its lanes.
 function buildTree(){
   units.clear();
@@ -253,21 +278,42 @@ function buildTree(){
     }
   }
 }
+canvas.dataset.level='structure';
 buildTree();
 
 // Local camera: translate screen pixels, then scale world coordinates.
-let zoom=1, panX=0, panY=0, fitting=true;
+let zoom=1, panX=0, panY=0, fitting=true, fitZoom=1, level='structure';
+function setLevel(next){
+  if(next===level&&canvas.dataset.level===next)return;
+  level=next;canvas.dataset.level=next;
+  $('depth').textContent=next==='context'?'Overview':next[0].toUpperCase()+next.slice(1);
+  $('legend').textContent=next==='detail'?'Blue: journey · labels: selected step':next==='context'?'Groups · select one to zoom in':'Blue: journey · Drag to pan';
+  draw();
+}
+function updateContext(){
+  for(const frame of frames){
+    const count=frame.members.length, here=frame.members.filter(id=>involved?.has(id)).length;
+    frame.box.classList.toggle('hasJourney',here>0);
+    frame.summary.replaceChildren(node('span',count===1?'1 component':count+' components'),
+      node('span',here?here+' on this journey':'Outside this journey'));
+    frame.summary.firstChild.className='count';frame.summary.lastChild.className=here?'journey':'rest';
+    frame.summary.setAttribute('aria-label',`Open ${frame.title} in Structure: ${count} components${here?', '+here+' on this journey':''}`);
+  }
+}
 function paint(){
   const bound=(pos,size,limit)=>Math.max(Math.min(0,limit-size)-40,Math.min(Math.max(0,limit-size)+40,pos));
   panX=bound(panX,canvas.offsetWidth*zoom,viewport.clientWidth);
   panY=bound(panY,canvas.offsetHeight*zoom,viewport.clientHeight);
   canvas.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
   $('scale').textContent=Math.round(zoom*100)+'%';
+  const ratio=zoom/fitZoom;
+  setLevel(ratio<.9?'context':ratio>1.2?'detail':'structure');
 }
 function fit(){
   if(mapHidden)return;
   fitting=true;
   zoom=Math.min(1.5,viewport.clientWidth/canvas.offsetWidth,viewport.clientHeight/canvas.offsetHeight);
+  fitZoom=zoom;
   panX=(viewport.clientWidth-canvas.offsetWidth*zoom)/2;
   panY=(viewport.clientHeight-canvas.offsetHeight*zoom)/2;
   paint();
@@ -327,7 +373,29 @@ viewport.addEventListener('click',e=>{if(moved&&e.detail)e.stopPropagation()},tr
 // Route long links in the gaps, not over intervening nodes. Layout never changes with focus.
 function draw(){
   if(mapHidden)return;
+  updateContext();
+  const labelLayer=$('wireLabels');labelLayer.replaceChildren();
+  $('detailKey').replaceChildren();
+  if(level==='context'){
+    const hint=node('span','Grouped overview · choose a group to open its components');hint.className='keyHint';$('detailKey').append(hint);
+    return;
+  }
   const svg=$('wires');svg.replaceChildren();
+  const step=journey.steps.find(s=>s.id===selected?.step);
+  const detailLinks=level==='detail'?(step?.links.map(id=>links.get(id))??[]):[];
+  const numbered=new Map(detailLinks.map((r,i)=>[r.id,i+1]));
+  const hint=text=>{const span=node('span',text);span.className='keyHint';$('detailKey').append(span)};
+  if(level==='structure')hint('Structure · zoom in for handoff labels');
+  if(level==='detail'&&!detailLinks.length)hint('No handoffs on this step');
+  if(detailLinks.length){
+    for(const r of detailLinks){
+      const button=node('button',r.label);button.title=describe(r);
+      button.prepend(node('i',String(numbered.get(r.id))));
+      button.setAttribute('aria-current',String(r.id===selected.relationship));
+      button.onclick=()=>{inspect(r.from,step.id,r.id);drawer(true)};
+      $('detailKey').append(button);
+    }
+  }
   const box=id=>{const el=cells.get(root(id));return {lane:Number(el.dataset.lane),x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,w:el.offsetWidth/2,h:el.offsetHeight/2}};
   for(const r of [...links.values()].sort((a,b)=>Number(active.has(a.id))-Number(active.has(b.id)))){
     const a=box(r.from),b=box(r.to),dx=b.x-a.x,dy=b.y-a.y;
@@ -355,6 +423,15 @@ function draw(){
     line.setAttribute('d',d);line.setAttribute('stroke',color);line.setAttribute('fill','none');
     line.setAttribute('stroke-width',active.has(r.id)?2:1.3);line.setAttribute('opacity',active.has(r.id)?1:.55);
     svg.append(line);
+    if(numbered.has(r.id)){
+      const at=line.getPointAtLength(line.getTotalLength()/2);
+      const tag=document.createElementNS(svg.namespaceURI,'g');tag.setAttribute('class','wireTag');
+      const disc=document.createElementNS(svg.namespaceURI,'circle');
+      disc.setAttribute('cx',at.x);disc.setAttribute('cy',at.y);disc.setAttribute('r',8);
+      const number=document.createElementNS(svg.namespaceURI,'text');
+      number.setAttribute('x',at.x);number.setAttribute('y',at.y);number.setAttribute('text-anchor','middle');number.setAttribute('dominant-baseline','central');
+      number.textContent=String(numbered.get(r.id));tag.append(disc,number);labelLayer.append(tag);
+    }
   }
 }
 function members(s){return new Set([s.component,...s.links.flatMap(id=>{const r=links.get(id);return [r.from,r.to]})])}
@@ -582,6 +659,7 @@ function inspect(id,stepId,linkId){
   $('question').value=drafts.get(draftKey)??(edge?'What crosses this boundary and what happens if the interaction fails?':step?.question)??`How does ${c.name} affect ${journey.title}?`;
   $('copy').hidden=true;$('status').textContent='';
   markMatrix();
+  if(level==='detail')draw();
   message={...selected,revision:model.revision,references};
   if(edge)message.handoff={from:edge.from,to:edge.to,label:edge.label,contract:edge.contract??null};
 }
@@ -589,7 +667,7 @@ function view(mode){
   $("brand").textContent="Astronaut";
   mapHidden=mode!=='system';
   $('trail').hidden=mapHidden;$('viewport').hidden=mapHidden;$('camera').hidden=mapHidden;
-  $('path').hidden=mode!=='trace';$('laneView').hidden=mode!=='lanes';
+  $('path').hidden=mode!=='trace';$('laneView').hidden=mode!=='lanes';$('detailKey').hidden=mode!=='system';
   if(mode==='lanes'){buildMatrix();markMatrix()}
   if(!mapHidden){if(fitting)fit();reveal(units.get(selected.component))}
   for(const id of ['system','trace','lanes'])$(id).setAttribute('aria-pressed',String(id===mode));

@@ -28,6 +28,20 @@ test('camera and implementation selection survive navigation and shared focus',{
       verify($("trail").querySelectorAll("button").length===5,"journey steps beside the map");
       verify($("trail").textContent.includes("Inspect the release"),"step action is visible");
       let context=units.get("reviewer").textContent;verify(context.includes("Authorise merge"),"responsibility shown in context");
+      $("fit").click();verify($("depth").textContent==="Structure","Fit opens Structure");
+      verify($("wireLabels").querySelectorAll(".wireTag").length===0,"system map omits edge tags");
+      $("minus").click();verify($("depth").textContent==="Overview","zoom out to Overview");
+      verify(document.querySelectorAll(".frameSummary").length===6,"group summaries replace components");
+      verify(getComputedStyle(document.querySelector(".cell.inside")).visibility==="hidden","group internals hidden");
+      verify(document.querySelector(".frame.hasJourney"),"journey highlights its groups");
+      document.querySelector(".frameSummary").click();verify($("depth").textContent==="Structure","summary opens its group");
+      $("fit").click();$("plus").click();verify($("depth").textContent==="Detail","zoom in to Detail");
+      verify($("wireLabels").querySelectorAll(".wireTag").length===1,"Detail tags the selected step’s handoff");
+      verify($("detailKey").textContent.includes("Review promotion"),"Detail names the tagged handoff");
+      $("trail").children[1].click();verify($("wireLabels").querySelectorAll(".wireTag").length===2,"selecting a step tags its handoffs");
+      verify($("detailKey").textContent.includes("Require staging readiness"),"key follows selection");
+      verify(!$("detailKey").textContent.includes("Review promotion"),"unselected step labels stay hidden");
+      $("fit").click();
       $("lanes").click();
       verify($("matrix").querySelectorAll("th.boundary").length===5,"coloured boundary headers keep text");
       const matrix=$("matrix");
@@ -56,6 +70,10 @@ test('camera and implementation selection survive navigation and shared focus',{
       $('fit').click();verify(scale===$('scale').textContent,'fit');
       document.querySelector('[aria-label="Expand Planner"]').click();
       units.get('pin').click();$('share').click();
+      $("fit").click();$("minus").click();verify($("depth").textContent==="Overview","overview after expansion");
+      verify(units.has("pin"),"expansion survives overview");
+      $("fit").click();verify($("depth").textContent==="Structure" && units.has("pin"),"expansion survives zoom back");
+      units.get('pin').click();$('share').click();
       $('trace').click();verify(document.querySelector('#path [aria-current=true]').dataset.step==='validate','trace');
       $('system').click();document.querySelector('[aria-label="Collapse Planner"]').click();
       verify(!units.has('pin'),'collapse');
@@ -81,6 +99,40 @@ test('camera and implementation selection survive navigation and shared focus',{
     writeFileSync(page,html.replace('<script>',bridge+'<script>').replace('</body>',checks+'</body>'));
     const result=spawnSync(browser,['--headless','--disable-gpu',`--user-data-dir=${dir}/profile`,
       '--window-size=463,800','--dump-dom',page],{encoding:'utf8',timeout:15000});
+    assert.equal(result.status,0,result.error?.message ?? result.stderr.slice(-300));
+    assert.equal(result.stdout.split('<body>').at(-1).split('</body>')[0].trim().slice(0,120),'passed');
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+test('a one-function script and a wide layout stay legible',{
+  skip:missing && 'Set CHROMIUM to a Chromium executable to exercise the viewer'
+},()=>{
+  const m=read('system.json');
+  m.components=[{...m.components[0], id:'main', name:'convert()', boundary:'Function', kind:'code', responsibility:'Convert input'}];
+  m.relationships=[];
+  const first=m.journeys[0].steps[0];
+  m.journeys=[{...m.journeys[0], id:'convert', title:'Convert a file', intent:'Turn input into output.', steps:[{...first, id:'run', component:'main', links:[]}]}];
+  const html=render(m,true);
+  const checks=`<script>
+    function verify(ok,label){if(!ok)throw Error(label)}
+    try{
+      verify(document.querySelectorAll('.frame').length===0,'no group frames');
+      verify(getComputedStyle(document.querySelector('.cell')).visibility==='visible','single component visible');
+      $('minus').click();verify($('depth').textContent==='Overview','small Overview');
+      verify(units.has('main')&&units.get('main').getClientRects().length,'loose root stays visible');
+      $('fit').click();$('plus').click();verify($('depth').textContent==='Detail','small Detail');
+      verify($('detailKey').textContent.includes('No handoffs'),'empty handoff hint');
+      verify(innerWidth>=1100 && !$('inspector').hidden,'desktop inspector opens');
+      verify($('inspector').getBoundingClientRect().left >= $('map').getBoundingClientRect().right-1,'map and inspector do not overlap');
+      document.body.textContent='passed';
+    }catch(error){document.body.textContent=String(error)}
+  </script>`;
+  const dir=mkdtempSync(join(tmpdir(),'astronaut-small-'));
+  try{
+    const page=join(dir,'index.html');
+    writeFileSync(page,html.replace('</body>',checks+'</body>'));
+    const result=spawnSync(browser,['--headless','--disable-gpu',`--user-data-dir=${dir}/profile`,
+      '--window-size=1200,800','--dump-dom',page],{encoding:'utf8',timeout:15000});
     assert.equal(result.status,0,result.error?.message ?? result.stderr.slice(-300));
     assert.equal(result.stdout.split('<body>').at(-1).split('</body>')[0].trim().slice(0,120),'passed');
   }finally{rmSync(dir,{recursive:true,force:true})}

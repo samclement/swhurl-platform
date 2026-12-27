@@ -19,6 +19,10 @@ Open the [delivery map](system.json) using [the skill](SKILL.md). Select **Platf
 
 Start on **System**: check whether the technology frames, captions and boundary colours make it clear who owns a capability and which technology executes it. At desktop width the journey trail and inspector flank the map; at narrow widths details are on demand. Compare with **Lanes**: boundary headings now carry colour, a symbol and a text label. Does a newcomer identify groups and distinguish participants faster than with the bare graph?
 
+## Semantic zoom trial
+
+On **System**, press − once: **Overview** replaces grouped components with counts; blue-bordered groups and “on this journey” counts show where the selected journey sits. Select a summary to reopen it in Structure. Press **Fit**, then + once: **Detail** shows numbered tags only on the selected step’s handoffs, with names below the map. Use the left trail to change the selected step and check that tags follow. Expand Planner first and confirm its children survive going out and back. Try the same on Connect two apps (fewer participants) and look for whether the thresholds help or distract.
+
 ## Visual exploration backlog
 
 In **Lanes**, select the arrow between Planner and Staging. Check the evidence, hide arrows, then compare the two occurrences of Platform main (Approve and Reconcile). Swap axes. Can a reviewer still identify the selected handoff and who leads each stage? Keep this trial separate from System: spatial proximity on that map does not imply execution order.
@@ -26,5 +30,5 @@ In **Lanes**, select the arrow between Planner and Staging. Check the evidence, 
 Keep these three proposals for subsequent trials, in priority order:
 
 1. **Relationship inspection — implemented.** Lanes separates link contracts from stage context and labels missing evidence. Test the app connection above before extending coverage.
-2. **Semantic zoom — next.** Vary visible detail with zoom, not just size. Preserve manual expansion, selected occurrence and surrounding context. Check a small script and a dense subsystem before choosing thresholds.
+2. **Semantic zoom — implemented for review.** From Fit, zoom out for group summaries with active-journey counts, or in for numbered handoff tags and a key for the selected step. Manual expansion stays intact. A one-function model and the dense delivery map are checked; the remaining question is whether these thresholds help in real use.
 3. **Architectural proposals.** Overlay additions, removals and modifications on the same reviewed baseline. Two collaborators should be able to challenge a proposed handoff and agree on a test without modifying the current model or source.

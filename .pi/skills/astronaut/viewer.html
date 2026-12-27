@@ -14,7 +14,7 @@ button,textarea{font:inherit;color:inherit;border:1px solid var(--line);backgrou
 .controls{margin:10px 0}select{font:500 15px Arial,sans-serif;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:6px;padding:9px;max-width:100%}
 button[aria-pressed=true],#ask{background:var(--accent);color:var(--panel);border-color:var(--accent)}
 
-svg{position:absolute;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg:not(.symbol){position:absolute;width:100%;height:100%;pointer-events:none;overflow:visible}
 #path{display:grid;gap:20px;padding:5px 0}#path button{position:relative;text-align:left}#path button+button:before{content:'↓';color:var(--quiet);position:absolute;top:-22px;left:50%}
 #path span{display:block;font-weight:400;font-size:13px;margin-top:4px}#path em{display:block;color:var(--warning);font-style:normal}
 #path button[aria-current=true]{background:var(--wash);border-color:var(--accent)}
@@ -26,7 +26,7 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 #top button,select,#top summary{font-size:13px;padding:8px}#top select{flex:1;min-width:0}
 #jump{font-size:13px;padding:5px}main{display:flex;flex:1;min-height:310px;position:relative;gap:10px}
-#map{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#map{isolation:isolate;flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 #viewport{position:relative;flex:1;min-height:0;overflow:clip;touch-action:none;cursor:grab;user-select:none;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
 #viewport:active{cursor:grabbing}#viewport:focus-visible{outline:2px solid var(--accent)}
 #canvas{position:absolute;top:0;left:0;transform-origin:0 0;display:grid;gap:24px 28px;padding:14px 22px;align-items:center}
@@ -68,6 +68,11 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #handoffs button:hover,#handoffs button[aria-current=true]{color:var(--accent);text-decoration:underline}
 #selection{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}#name{font-weight:500}
 @media(max-width:650px){#matrix{font-size:11px}#plane.connected td{padding:8px 9px 8px 3px}#matrix th{font-size:11px}#matrix td{height:clamp(48px,7vh,68px)}#matrix button{padding:5px 1px}#matrix td,#matrix th{padding:2px}#top .controls{display:flex;flex-wrap:wrap;gap:8px}#journey{min-width:150px}#top button{padding:6px 2px}#laneTools{gap:6px}#laneTools button{font-size:12px}}
+.symbol{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;margin-right:6px;pointer-events:none}
+#matrix .symbol,.unit .symbol{display:block;margin:0 auto 3px}
+#matrix button{padding-block:4px}#matrix .symbol{width:15px;height:15px}
+#matrix td{height:clamp(56px,9dvh,90px)}
+@media(max-width:650px){#matrix td{height:50px}#plane.connected td{padding-block:5px}#matrix button{padding-block:2px}#matrix .symbol{margin-bottom:1px}#selection button{flex-shrink:0}.unit .symbol{margin-bottom:0}}
 </style></head><body>
 <header><b id="brand">◉ Astronaut</b><span id="rev"></span></header>
 <div id="top"><h1 id="title"></h1>
@@ -109,6 +114,30 @@ $('rev').textContent=model.revision.slice(0,8);
 $('title').textContent=document.title=model.title;
 $('scope').textContent=model.scope;
 for(const j of model.journeys)$('journey').add(new Option(j.title,j.id));
+// Participant kinds describe what a component is, independently of boundary or stage.
+const symbols=new Map(Object.entries({
+  person:['Person','M15 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 20v-2a7 6 0 0 1 14 0v2'],
+  reviewer:['Reviewer','M13 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M3 20v-2a7 6 0 0 1 11-5M13 18l3 3 6-7'],
+  interface:['Interface','M3 4h18v16H3zM3 9h18M6 6.5h1M10 6.5h1'],
+  automation:['Automation','M12 3v4M10 3h4M4 7h16v13H4zM1 12v4M23 12v4M9 11v2M15 11v2M10 17h4'],
+  change:['Change request','M5 8v9M19 17v-6q0-5-5-5h-2m3-3-3 3 3 3M7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M7 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0'],
+  branch:['Branch','M6 3v13m0 0q0-5 6-5t6-4M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0'],
+  workload:['Workload','M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10'],
+  code:['Code','M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18'],
+  service:['Service','M3 4h18v6H3zM3 14h18v6H3zM7 7h1m-1 10h1']
+}));
+function labelParticipant(el,c){
+  const symbol=symbols.get(c.kind);
+  if(!symbol)return;
+  const [label,d]=symbol;
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('class','symbol');icon.setAttribute('viewBox','0 0 24 24');
+  icon.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d',d);
+  icon.append(path);el.prepend(icon);
+  el.title=label+' · '+c.name;
+  el.setAttribute('aria-label',(el.getAttribute('aria-label')||c.name)+', '+label);
+}
 const canvas=$('canvas'), viewport=$('viewport');
 const children=new Map(), expanded=new Set(), cells=new Map();
 for(const c of components.values()){
@@ -134,6 +163,7 @@ function buildTree(){
       const row=node('div','');row.className='row';
       const btn=node('button','');btn.className='unit';
       btn.append(node('small',c.boundary),document.createTextNode(c.name));
+      labelParticipant(btn,c);
       btn.onclick=()=>inspect(current);
       if(depth){row.classList.add('child');row.style.marginLeft=`${Math.min(depth*7,28)}px`}
       row.append(btn);units.set(current,btn);cell.append(row);
@@ -292,6 +322,7 @@ function buildMatrix(){
         const btn=node('button',get(id).name);
         btn.classList.toggle('lead',primary);
         btn.setAttribute('aria-label',`${get(id).name}, ${primary?'lead':'participant'}, ${stage.label}, ${boundary.label}`);
+        labelParticipant(btn,get(id));
         btn.dataset.unit=id;btn.dataset.step=step.id;
         btn.onclick=()=>inspect(id,step.id);cell.append(btn);
       }
@@ -393,7 +424,7 @@ function choose(id){
   $('path').replaceChildren();
   journey.steps.forEach((s,i)=>{
     const btn=node('button',`${i+1} · ${s.stage} — ${s.action}`);
-    btn.append(node('span',get(s.component).name));
+    const owner=node('span',get(s.component).name);labelParticipant(owner,get(s.component));btn.append(owner);
     for(const id of s.links)btn.append(node('span',describe(links.get(id))));
     if(s.retry)btn.append(node('em',`↩ ${s.retry.label} → ${journey.steps.find(t=>t.id===s.retry.to).stage}`));
     btn.onclick=()=>inspect(s.component,s.id);btn.dataset.step=s.id;$('path').append(btn);
@@ -427,7 +458,9 @@ function inspect(id,stepId,linkId){
   draftKey=JSON.stringify(selected);
   for(const [unit,btn] of units){btn.classList.toggle('active',involved.has(root(unit)));btn.setAttribute('aria-current',String(unit===id))}
   for(const btn of $('path').children)btn.setAttribute('aria-current',String(btn.dataset.step===step?.id));
-  $('name').textContent=c.name+' · '+(step?.stage??'Context');
+  $('name').textContent=[c.name,symbols.get(c.kind)?.[0],step?.stage].filter(Boolean).join(' · ');
+  $('name').removeAttribute('aria-label');$('name').removeAttribute('title');
+  if(!edge)labelParticipant($('name'),c);
   $('owner').textContent=`${c.boundary} / ${c.name} · ${step?.stage??'System context'}`;
   $('action').textContent=step?.action??c.name;
   const incident=model.relationships.filter(r=>r.from===id||r.to===id);

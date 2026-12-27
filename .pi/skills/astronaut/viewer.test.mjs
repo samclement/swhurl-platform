@@ -27,6 +27,12 @@ test('camera and implementation selection survive navigation and shared focus',{
       verify($("routes").querySelectorAll("[data-link]").length===9,"connected by default");
       $("routes").querySelector("[data-link=health]").dispatchEvent(new MouseEvent("click"));
       verify(message.relationship==="health" && selected.step==="validate","inspect handoff");
+      const panel=$("inspector");
+      const bounds=panel.getBoundingClientRect();
+      const headers=[...matrix.querySelectorAll("tbody th")].map(th=>th.getBoundingClientRect());
+      const overlap=headers.find(r=>r.top>bounds.top && r.bottom<bounds.bottom);
+      verify(overlap && panel.contains(document.elementFromPoint(overlap.left+10,overlap.top+5)),"sticky boundary must stay behind panel");
+      verify(matrix.querySelector("[data-unit=reviewer] .symbol") && matrix.querySelector("[data-unit=operator] .symbol"),"human roles");
       $("close").click();$("compact").click();verify($("routes").hasAttribute("hidden"),"compact matrix");
       $("compact").click();
       verify(matrix.querySelectorAll(".lead").length===5,"one owner per stage occurrence");

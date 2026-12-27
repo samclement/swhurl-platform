@@ -75,9 +75,10 @@ export function compile(model, layout) {
   const nodes = ids(model.components);
   const root = roots(model.components);
   const components = model.components.map(c=>{
-    shape(c,"id name boundary parent evidence");
+    shape(c,"id name boundary parent evidence kind");
+    if(c.kind!==undefined)fields(c,"kind");
     fields(c,'name boundary');
-    return {id:c.id,name:c.name,boundary:c.boundary,parent:c.parent,root:root.get(c.id),
+    return {id:c.id,name:c.name,kind:c.kind,boundary:c.boundary,parent:c.parent,root:root.get(c.id),
       evidence:c.evidence===undefined?[]:evidence(c.evidence)};
   });
   assert(Array.isArray(model.relationships));

@@ -7,91 +7,109 @@
   "components": [
     {
       "id": "console",
+      "kind": "interface",
       "name": "Console",
       "boundary": "Platform"
     },
     {
       "id": "planner",
+      "kind": "code",
       "name": "Planner",
       "boundary": "Platform"
     },
     {
       "id": "job",
+      "kind": "change",
       "name": "Held PR",
       "boundary": "Platform"
     },
     {
       "id": "reviewer",
+      "kind": "reviewer",
       "name": "PR reviewer",
       "boundary": "Human approval"
     },
     {
       "id": "flux",
+      "kind": "automation",
       "name": "Flux",
       "boundary": "Cluster"
     },
     {
       "id": "operator",
+      "kind": "person",
       "name": "Operator",
       "boundary": "Human"
     },
     {
       "id": "staging",
+      "kind": "workload",
       "name": "Staging",
       "boundary": "Cluster"
     },
     {
       "id": "checks",
+      "kind": "automation",
       "name": "PR checks",
       "boundary": "GitHub"
     },
     {
       "id": "main",
+      "kind": "branch",
       "name": "Platform main",
       "boundary": "GitHub"
     },
     {
       "id": "prod",
+      "kind": "workload",
       "name": "Production",
       "boundary": "Cluster"
     },
     {
       "id": "dev",
+      "kind": "person",
       "name": "Developer",
       "boundary": "Human"
     },
     {
       "id": "build",
+      "kind": "automation",
       "name": "App CI",
       "boundary": "GitHub"
     },
     {
       "id": "policy",
+      "kind": "automation",
       "name": "Image policy",
       "boundary": "Flux"
     },
     {
       "id": "deploy",
+      "kind": "automation",
       "name": "Deploy job",
       "boundary": "GitHub"
     },
     {
       "id": "tls",
+      "kind": "service",
       "name": "Certificates",
       "boundary": "Cluster"
     },
     {
       "id": "services",
+      "kind": "service",
       "name": "Shared services",
       "boundary": "Cluster"
     },
     {
       "id": "phone",
+      "kind": "service",
       "name": "Notifications",
       "boundary": "External"
     },
     {
       "id": "pin",
+      "kind": "code",
       "name": "stalePromotion",
       "boundary": "Function",
       "parent": "planner",
@@ -101,6 +119,7 @@
     },
     {
       "id": "target",
+      "kind": "code",
       "name": "staleTarget",
       "boundary": "Function",
       "parent": "planner",
@@ -110,6 +129,7 @@
     },
     {
       "id": "command",
+      "kind": "code",
       "name": "cli.deploy",
       "boundary": "Function",
       "parent": "deploy",

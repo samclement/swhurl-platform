@@ -9,7 +9,7 @@ A question such as “Can we remove the human merge?” needs two different kind
 | Record | Fields | Meaning |
 |---|---|---|
 | System | `apiVersion: astronaut/v2`, `id`, `title`, `revision`, `scope`, `components[]`, `relationships[]`, `journeys[]` | One Git snapshot (8–40 hex digits, resolved to a commit). Scope states omissions; this is not a live trace. |
-| Component | `id`, `name`, `boundary`, `parent?`, `evidence[]?` | A stable participant, from actor to function. Boundary names responsibility; optional parent component gives containment, never execution order. No containment cycles. |
+| Component | `id`, `name`, `boundary`, `kind?`, `parent?`, `evidence[]?` | A stable participant, from actor to function. Boundary names responsibility; optional parent component gives containment, never execution order. No containment cycles. |
 | Relationship | `id`, `from`, `to`, `label`, `evidence[]` | Directed interaction between component IDs. Cycles and parallel edges are legal. Label the action, not merely “uses”. |
 | Journey | `id`, `title`, `intent`, `steps[]` | A use case with an ordered primary path and a stated outcome. |
 | Step | `id`, `stage`, `component`, `action`, `detail`, `stop`, `question`, `links[]`, `evidence[]`, `retry?` | One occurrence of a component in a journey. Links name relationships used here, not every dependency. Repeated calls get distinct step IDs. `stop` explains a limit or failure; `question` invites discussion. |
@@ -29,3 +29,7 @@ The optional [overview.json](overview.json) is presentation only: rows of root I
 The labelled axes are derived, not stored coordinates. Each ordered step gets a numbered stage heading, even if stage labels repeat. The other axis groups components by their exact boundary label in first component declaration order, omitting unused boundaries. Each intersection contains the step's lead component and/or participants from its linked relationships, once per component per occurrence. An empty cell means no documented participation in that step, not proof of isolation. A selected implementation child may be represented by its participating root. Transposing does not change the graph, journey, step or shared focus.
 
 Connected lanes are the default light view. Arrows join only the endpoints of each step's `links`, never two steps merely because they are consecutive. The stage headings give order. Bold nodes lead a stage, blue marks the selection. **Swap axes** reroutes the same links. **Hide arrows** keeps the table and selection. A handoff selection adds `relationship` to the step context; the inspector labels the surrounding stage and cites only that relationship's evidence. The text list under the grid also exposes coincident or self-links and supports keyboard selection. Lines can overlap in dense cells.
+
+## Participant symbols
+
+Optional component `kind` describes what a participant is, not where it runs or whether it leads this step. The viewer gives `person`, `reviewer`, `interface`, `automation`, `code`, `change`, `branch`, `workload` and `service` distinct monochrome symbols. A missing or unfamiliar kind keeps the name without a symbol. The same component keeps its kind when it recurs or the axes change. Names stay visible and the selection shows the symbol's meaning. No icon URLs or markup belong in the model.

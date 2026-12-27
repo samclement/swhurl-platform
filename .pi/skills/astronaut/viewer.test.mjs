@@ -24,6 +24,11 @@ test('camera and implementation selection survive navigation and shared focus',{
     try{
       $("lanes").click();
       const matrix=$("matrix");
+      verify($("routes").querySelectorAll("[data-link]").length===9,"connected by default");
+      $("routes").querySelector("[data-link=health]").dispatchEvent(new MouseEvent("click"));
+      verify(message.relationship==="health" && selected.step==="validate","inspect handoff");
+      $("close").click();$("compact").click();verify($("routes").hasAttribute("hidden"),"compact matrix");
+      $("compact").click();
       verify(matrix.querySelectorAll(".lead").length===5,"one owner per stage occurrence");
       verify(matrix.querySelectorAll("[data-unit=main]").length===2,"shared component revisited");
       matrix.querySelector("[data-unit=main][data-step=apply]").click();

@@ -100,12 +100,19 @@ export function compile(model, layout) {
   const evidence = evidenceReader(revision,git);
   const nodes = ids(model.components);
   const root = roots(model.components);
+  const list = (items, label) => {
+    assert(Array.isArray(items) && items.length, `Expected nonempty ${label}`);
+    for (const item of items) assert(typeof item === 'string' && item.trim(), `Invalid item in ${label}`);
+    return items;
+  };
   const components = model.components.map(c=>{
-    shape(c,"id name boundary parent evidence kind responsibility");
-    if(c.responsibility!==undefined)fields(c,"responsibility");
-    if(c.kind!==undefined)fields(c,"kind");
+    shape(c,"id name boundary parent evidence kind responsibility summary technology responsibilities interfaces");
+    for(const opt of ['responsibility','kind','summary','technology']) if(c[opt]!==undefined) fields(c,opt);
     fields(c,'name boundary');
-    return {id:c.id,name:c.name,kind:c.kind,responsibility:c.responsibility,boundary:c.boundary,parent:c.parent,root:root.get(c.id),
+    return {id:c.id,name:c.name,kind:c.kind,responsibility:c.responsibility,summary:c.summary,technology:c.technology,
+      responsibilities:c.responsibilities===undefined?[]:list(c.responsibilities,`responsibilities on ${c.id}`),
+      interfaces:c.interfaces===undefined?[]:list(c.interfaces,`interfaces on ${c.id}`),
+      boundary:c.boundary,parent:c.parent,root:root.get(c.id),
       evidence:c.evidence===undefined?[]:evidence(c.evidence)};
   });
   assert(Array.isArray(model.relationships));

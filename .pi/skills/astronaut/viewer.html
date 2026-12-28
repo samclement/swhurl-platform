@@ -121,12 +121,48 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 #canvas[data-level=context] .frame.hasJourney{border-color:var(--accent)}
 #canvas[data-level=context] .frame.hasJourney .frameTitle{color:var(--accent)}
 #canvas[data-level=context] .frame.narrow .frameSummary{font-size:12px;gap:3px}
+#directory{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+#dirBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#dirSearch{flex:1;min-width:140px;font:13px Arial,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#dirSearch:focus{outline:2px solid var(--accent);outline-offset:-1px;background:white}
+#dirJourney{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--quiet);font-weight:500}
+#dirJourney[aria-pressed=true]{background:var(--wash);border-color:var(--accent);color:var(--accent);font-weight:600}
+#dirList{flex:1;overflow:auto;display:grid;gap:14px;align-content:start;padding-right:2px}
+.dirGroup{display:grid;gap:8px;padding:10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--tone) 32%,white);background:color-mix(in srgb,var(--tone) 3.5%,white)}
+.dirGroupHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--tone)}
+.dirGroupHead strong{font-size:14px}.dirGroupHead span{font:12px ui-monospace,monospace;opacity:.85}
+.dirCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.dirCard{display:grid;gap:5px;padding:10px;text-align:left;background:white;border:1px solid var(--line);border-radius:6px;align-content:start;font-weight:400;cursor:pointer}
+.dirCard:hover{border-color:var(--accent)}.dirCard[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--wash)}
+.dirCardHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dirCardHead .symbol{margin:0;color:var(--tone);flex:none}
+.dirCardHead strong{font-size:14px;color:var(--ink)}.dirTech{font:11px ui-monospace,monospace;color:var(--quiet);background:var(--paper);padding:2px 6px;border-radius:4px;justify-self:start}
+.dirSummary{font-size:12.5px;line-height:1.38;color:var(--quiet)}.dirMeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--quiet);margin-top:2px}
+.dirBadge{padding:1px 6px;border-radius:10px;background:color-mix(in srgb,var(--tone) 10%,white);color:var(--tone);font-weight:600}
+.dirJourneyTag{padding:1px 6px;border-radius:10px;background:var(--wash);color:var(--accent);font-weight:600}
+#tech{display:inline-block;font:11.5px ui-monospace,monospace;color:var(--quiet);background:var(--paper);border:1px solid var(--line);padding:2px 7px;border-radius:4px;justify-self:start}
+#summary{font-size:14px;line-height:1.45;color:var(--ink)}
+#componentProfile{display:grid;gap:10px}
+.profileBlock{display:grid;gap:4px}.profileBlock small{margin-bottom:1px}
+#respList{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13.5px;line-height:1.4;color:var(--ink)}
+#ifaceList{display:flex;flex-wrap:wrap;gap:4px}#ifaceList code{display:inline-block;font-size:11.5px;padding:2px 6px;background:var(--paper);border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+#journeyCard{display:grid;gap:6px;padding:10px 12px;border-radius:6px;background:var(--paper);border:1px solid var(--line);font-size:13.5px}
+#journeyCard.active{background:#f5f9ff;border-color:#c6daf7}
+#journeyCardHead{font:600 12px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+#journeyCard:not(.active) #journeyCardHead{color:var(--quiet)}
+#journeyCard p:empty,#otherJourneys:empty{display:none}#otherJourneys{display:flex;flex-wrap:wrap;gap:5px}#otherJourneys button{font-size:12px;padding:4px 8px;background:white}
+#connSection{display:grid;gap:6px}#connSection small{margin-top:2px}
+.connGroup{display:flex;flex-wrap:wrap;gap:5px}.connGroup button{font-size:12px;padding:5px 8px;text-align:left;font-weight:400}
+#canvas .toggle{width:30px;font-size:13px;font-weight:700}
 </style></head><body>
 <header><b id="brand">◉ Astronaut</b><span id="rev"></span></header>
 <div id="top"><h1 id="title"></h1>
-<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="lanes">Lanes</button><button id="system">System</button><button id="trace">Journey</button></div></div>
+<div class="controls"><select id="journey" aria-label="Highlight journey"></select><button id="system">System</button><button id="catalogue">Components</button><button id="lanes">Lanes</button><button id="trace">Journey</button></div></div>
 <p id="intent"></p><button id="jump" hidden></button>
 <main><nav id="trail" aria-label="Follow the journey"></nav><div id="map"><div id="viewport" tabindex="0" aria-label="Map. Drag to pan, wheel to zoom or use arrows, plus, minus and zero."><nav id="canvas" aria-label="System components"><svg id="wires" aria-hidden="true"></svg></nav></div>
+<div id="directory" hidden>
+<div id="dirBar"><input id="dirSearch" type="search" placeholder="Filter components, tech, responsibilities…" aria-label="Filter components"><button id="dirJourney" aria-pressed="false">On this journey</button></div>
+<div id="dirList" aria-label="System components directory"></div>
+</div>
 <nav id="path" aria-label="Ordered journey steps" hidden></nav>
 <div id="detailKey" aria-label="Handoffs for the selected step"></div>
 <div id="camera"><button id="minus" aria-label="Zoom out">−</button><small id="depth" aria-live="polite" title="Detail changes with zoom; Fit shows Structure">Structure</small><small id="scale"></small><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><p id="legend">Blue: journey · Drag to pan</p></div>
@@ -141,7 +177,15 @@ header{padding-bottom:7px}h1{margin:0;font-size:20px}.controls{margin:0;gap:5px}
 </div>
 <div id="selection"><span id="name"></span><button id="inspect" aria-expanded="false" aria-controls="inspector">Inspect & discuss</button></div>
 </div>
-<article id="inspector" hidden><div id="drawerHeader"><b id="owner"></b><button id="close">Close ×</button></div><h2 id="action" aria-live="polite"></h2><dl id="contract" hidden></dl><p id="detail"></p><p id="stop"></p>
+<article id="inspector" hidden><div id="drawerHeader"><b id="owner"></b><button id="close">Close ×</button></div><h2 id="action" aria-live="polite"></h2><span id="tech" hidden></span>
+<dl id="contract" hidden></dl>
+<div id="componentProfile">
+<p id="summary" hidden></p>
+<div id="respBlock" class="profileBlock" hidden><small>Responsibilities</small><ul id="respList"></ul></div>
+<div id="ifaceBlock" class="profileBlock" hidden><small>Interfaces</small><div id="ifaceList"></div></div>
+</div>
+<div id="journeyCard" hidden><div id="journeyCardHead"></div><p id="detail"></p><p id="stop"></p><div id="otherJourneys"></div></div>
+<div id="connSection" hidden><div id="inBlock" class="profileBlock" hidden><small>Receives from</small><div id="inList" class="connGroup"></div></div><div id="outBlock" class="profileBlock" hidden><small>Sends to</small><div id="outList" class="connGroup"></div></div></div>
 <div id="related"></div>
 <section><small>Evidence · repository snapshot</small><div id="sources"></div></section>
 <section><label for="question"><b>Discuss this selection</b></label><textarea rows="3" id="question"></textarea>
@@ -263,7 +307,7 @@ function buildTree(){
       if(depth){row.classList.add('child');row.style.marginLeft=`${Math.min(depth*7,28)}px`}
       row.append(btn);units.set(current,btn);cell.append(row);
       if(!children.has(current))continue;
-      const open=expanded.has(current), toggle=node('button',open?'−':'+');
+      const count=children.get(current).length, open=expanded.has(current), toggle=node('button',open?'−':'+'+count);
       toggle.className='toggle';toggle.setAttribute('aria-expanded',String(open));
       toggle.setAttribute('aria-label',`${open?'Collapse':'Expand'} ${c.name}`);
       toggle.onclick=()=>{
@@ -280,6 +324,66 @@ function buildTree(){
 }
 canvas.dataset.level='structure';
 buildTree();
+
+let dirOnlyJourney=false;
+const dirCards=new Map();
+function componentJourneys(id){
+  const r=root(id);
+  return model.journeys.filter(j=>j.steps.some(s=>[...members(s)].some(m=>root(m)===r)));
+}
+function buildDirectory(){
+  const list=$('dirList');list.replaceChildren();dirCards.clear();
+  const grouped=new Set(model.groups.flatMap(g=>g.members));
+  const loose=model.components.filter(c=>!c.parent&&!grouped.has(c.id)).map(c=>c.id);
+  const sections=[...model.groups.map(g=>({title:g.title,technology:g.technology,members:g.members})),
+    ...(loose.length?[{title:'Components',technology:'',members:loose}]:[])];
+  for(const sec of sections){
+    const wrap=node('section','');wrap.className='dirGroup';
+    const counts=new Map();
+    for(const id of sec.members){const b=get(id).boundary;counts.set(b,(counts.get(b)??0)+1)}
+    const [majority]=[...counts].sort((a,b)=>b[1]-a[1])[0];
+    wrap.style.setProperty('--tone',boundaries.get(majority).tone);
+    const head=node('div','');head.className='dirGroupHead';
+    head.append(node('strong',sec.title),node('span',[sec.technology,sec.members.length+(sec.members.length===1?' component':' components')].filter(Boolean).join(' · ')));
+    const grid=node('div','');grid.className='dirCards';
+    for(const id of sec.members){
+      const c=get(id), card=node('button','');card.type='button';card.className='dirCard';
+      card.style.setProperty('--tone',boundaries.get(c.boundary).tone);
+      const top=node('div','');top.className='dirCardHead';
+      const title=node('strong',c.name);top.append(title);labelParticipant(top,c);
+      card.append(top);
+      if(c.technology){const tech=node('span',c.technology);tech.className='dirTech';card.append(tech)}
+      if(c.summary||c.responsibility){const p=node('div',c.summary||c.responsibility);p.className='dirSummary';card.append(p)}
+      const meta=node('div','');meta.className='dirMeta';
+      const b=node('span',c.boundary);b.className='dirBadge';meta.append(b);
+      if(children.has(id))meta.append(node('span',children.get(id).length+' internal'));
+      const jTag=node('span','');jTag.className='dirJourneyTag';jTag.hidden=true;meta.append(jTag);
+      card.append(meta);
+      card.dataset.search=[c.name,c.boundary,c.technology||'',c.summary||'',c.responsibility||'',...(c.responsibilities||[]),...(c.interfaces||[])].join(' ').toLowerCase();
+      card.onclick=()=>{inspect(id);if($('inspector').hidden)drawer(true)};
+      dirCards.set(id,{card,jTag,wrap});
+      grid.append(card);
+    }
+    wrap.append(head,grid);list.append(wrap);
+  }
+}
+function filterDirectory(){
+  const q=$('dirSearch').value.trim().toLowerCase();
+  const visibleByGroup=new Map();
+  for(const [id,{card,jTag,wrap}] of dirCards){
+    const onJourney=involved.has(id);
+    jTag.hidden=!onJourney;jTag.textContent=journey.title;
+    const match=(!dirOnlyJourney||onJourney)&&(!q||card.dataset.search.includes(q));
+    card.hidden=!match;
+    card.setAttribute('aria-current',String(selected&&root(selected.component)===id));
+    visibleByGroup.set(wrap,(visibleByGroup.get(wrap)??0)+(match?1:0));
+  }
+  for(const [wrap,count] of visibleByGroup)wrap.hidden=count===0;
+}
+$('dirSearch').oninput=filterDirectory;
+$('dirJourney').onclick=()=>{dirOnlyJourney=!dirOnlyJourney;$('dirJourney').setAttribute('aria-pressed',String(dirOnlyJourney));filterDirectory()};
+buildDirectory();
+
 
 // Local camera: translate screen pixels, then scale world coordinates.
 let zoom=1, panX=0, panY=0, fitting=true, fitZoom=1, level='structure';
@@ -530,6 +634,7 @@ $('compact').onclick=()=>{
   $('plane').classList.toggle('connected',!compact);
   $('compact').textContent=compact?'Show arrows':'Hide arrows';
   markMatrix();
+  filterDirectory();
 };
 new ResizeObserver(drawRoutes).observe($('matrix'));
 function markMatrix(){
@@ -584,6 +689,7 @@ function choose(id){
     btn.onclick=()=>inspect(s.component,s.id);btn.dataset.step=s.id;$('path').append(btn);
   });
   if(!$('laneView').hidden)buildMatrix();
+  filterDirectory();
   draw();
 }
 function related(text,fn){const btn=node('button',text);btn.onclick=fn;$('related').append(btn)}
@@ -630,28 +736,57 @@ function inspect(id,stepId,linkId){
   $('name').textContent=[c.name,symbols.get(c.kind)?.[0],step?.stage].filter(Boolean).join(' · ');
   $('name').removeAttribute('aria-label');$('name').removeAttribute('title');
   if(!edge)labelParticipant($('name'),c);
-  $('owner').textContent=`${c.boundary} / ${c.name} · ${step?.stage??'System context'}`;
-  $('action').textContent=step?.action??c.name;
   const incident=model.relationships.filter(r=>r.from===id||r.to===id);
-  $('detail').textContent=(c.parent?`Implementation of ${get(c.parent).name}. `:'')+(step?.detail??'Outside the selected journey. Follow a connection or switch journeys.');
-  $('stop').textContent=step?.stop??'';
+  $('componentProfile').hidden=!!edge;
+  $('connSection').hidden=!!edge||!incident.length;
+  $('journeyCard').hidden=false;
+  $('otherJourneys').replaceChildren();
   $('related').replaceChildren();
-  for(const s of occurrences)if(s!==step)related('Also: '+s.stage,()=>inspect(id,s.id));
-  for(const r of incident)related(describe(r),()=>inspect(r.from===id?r.to:r.from));
-  if(!c.parent && step?.retry)related('↩ '+step.retry.label,()=>{
-    const target=journey.steps.find(s=>s.id===step.retry.to);inspect(target.component,target.id);
-  });
-  if(c.parent)related('↑ '+get(c.parent).name,()=>inspect(c.parent));
-  for(const child of model.components)if(child.parent===id)related('↳ '+child.name,()=>inspect(child.id));
   if(edge){
-    $('related').replaceChildren();
+    $('tech').hidden=true;
+    $('owner').textContent=step.stage+' / Handoff';
+    $('action').textContent=describe(edge);
+    $('journeyCard').className='';
+    $('journeyCardHead').textContent='Stage context · '+step.stage;
+    $('detail').textContent=step.detail;
+    $('stop').textContent='';
+    $('name').textContent=get(edge.from).name+' → '+get(edge.to).name;
     for(const endpoint of new Set([edge.from,edge.to])){
       related('Inspect '+get(endpoint).name,()=>inspect(endpoint,step.id));
     }
-    $('owner').textContent=step.stage+' / Handoff';
-    $('action').textContent=describe(edge);
-    $('detail').textContent='Stage context: '+step.detail;
-    $('name').textContent=get(edge.from).name+' → '+get(edge.to).name;
+  }else{
+    $('owner').textContent=[c.boundary,symbols.get(c.kind)?.[0]].filter(Boolean).join(' / ');
+    $('action').textContent=c.name;
+    $('tech').hidden=!c.technology;$('tech').textContent=c.technology||'';
+    const summaryText=c.summary||(c.parent?`Implementation unit inside ${get(c.parent).name}.`:`${c.name} in ${c.boundary}.`);
+    $('summary').hidden=false;$('summary').textContent=summaryText;
+    $('respBlock').hidden=!c.responsibilities?.length;
+    $('respList').replaceChildren(...(c.responsibilities||[]).map(item=>node('li',item)));
+    $('ifaceBlock').hidden=!c.interfaces?.length;
+    $('ifaceList').replaceChildren(...(c.interfaces||[]).map(item=>node('code',item)));
+    $('journeyCard').className=step?'active':'';
+    if(step){
+      $('journeyCardHead').textContent=`In ${journey.title} · ${step.stage}: ${step.action}`;
+      $('detail').textContent=step.detail;
+      $('stop').textContent=step.stop||'';
+      for(const s of occurrences)if(s!==step){const b=node('button','Also: '+s.stage);b.onclick=()=>inspect(id,s.id);$('otherJourneys').append(b)}
+      if(!c.parent && step.retry){const b=node('button','↩ '+step.retry.label);b.onclick=()=>{const target=journey.steps.find(s=>s.id===step.retry.to);inspect(target.component,target.id)};$('otherJourneys').append(b)}
+    }else{
+      $('journeyCardHead').textContent=`Not part of ${journey.title}`;
+      $('detail').textContent='';$('stop').textContent='';
+    }
+    for(const j of componentJourneys(id))if(j.id!==journey.id){
+      const b=node('button','Open in: '+j.title);
+      b.onclick=()=>{choose(j.id);inspect(id)};
+      $('otherJourneys').append(b);
+    }
+    const incoming=incident.filter(r=>r.to===id), outgoing=incident.filter(r=>r.from===id);
+    $('inBlock').hidden=!incoming.length;$('outBlock').hidden=!outgoing.length;
+    $('inList').replaceChildren(...incoming.map(r=>{const b=node('button',`← ${get(r.from).name}: ${r.label}`);b.onclick=()=>inspect(r.from);return b}));
+    $('outList').replaceChildren(...outgoing.map(r=>{const b=node('button',`→ ${get(r.to).name}: ${r.label}`);b.onclick=()=>inspect(r.to);return b}));
+    if(!$('directory').hidden)related('Show on map',()=>{view('system');inspect(id)});
+    if(c.parent)related('↑ '+get(c.parent).name,()=>inspect(c.parent));
+    for(const child of model.components)if(child.parent===id)related('↳ '+child.name,()=>inspect(child.id));
   }
   const refs=edge?edge.evidence:[...c.evidence,...(step?.evidence??[]),...incident.flatMap(r=>r.evidence)];
   const references=[...new Set(refs.map(e=>`${e.kind} · ${e.location}`))];
@@ -667,13 +802,14 @@ function view(mode){
   $("brand").textContent="Astronaut";
   mapHidden=mode!=='system';
   $('trail').hidden=mapHidden;$('viewport').hidden=mapHidden;$('camera').hidden=mapHidden;
-  $('path').hidden=mode!=='trace';$('laneView').hidden=mode!=='lanes';$('detailKey').hidden=mode!=='system';
+  $('path').hidden=mode!=='trace';$('laneView').hidden=mode!=='lanes';$('directory').hidden=mode!=='catalogue';$('detailKey').hidden=mode!=='system';
+  if(mode==='catalogue')filterDirectory();
   if(mode==='lanes'){buildMatrix();markMatrix()}
   if(!mapHidden){if(fitting)fit();reveal(units.get(selected.component))}
-  for(const id of ['system','trace','lanes'])$(id).setAttribute('aria-pressed',String(id===mode));
+  for(const id of ['system','catalogue','trace','lanes'])$(id).setAttribute('aria-pressed',String(id===mode));
   draw();
 }
-for(const id of ['system','trace','lanes'])$(id).onclick=()=>view(id);
+for(const id of ['system','catalogue','trace','lanes'])$(id).onclick=()=>view(id);
 $('journey').onchange=()=>{choose($('journey').value);inspect(involved.has(root(selected.component))?selected.component:journey.steps[0].component)};
 choose(model.journeys[0].id);inspect(journey.steps[0].component);view('system');
 if(matchMedia('(min-width:1100px)').matches){

@@ -75,3 +75,24 @@ for(const contract of [{}, {failure:' '},{unknown:'not checked'},null]){
     assert.throws(()=>compile(model));
   });
 }
+
+test('components carry architectural profiles independent of any one journey',()=>{
+  const model=compile(example());
+  const roots=model.components.filter(c=>!c.parent);
+  for(const c of roots){
+    assert(c.summary && c.technology, `Expected summary and technology on ${c.id}`);
+    assert(c.responsibilities.length>=1, `Expected responsibilities on ${c.id}`);
+  }
+  const consoleUnit=model.components.find(c=>c.id==='console');
+  assert(consoleUnit.interfaces.length>=1);
+  assert(consoleUnit.evidence.length>=1);
+});
+for(const [name,patch] of Object.entries({
+  emptySummary: c => c.summary = '  ',
+  emptyTech: c => c.technology = '',
+  emptyResponsibilities: c => c.responsibilities = [],
+  badResponsibility: c => c.responsibilities = ['ok', ''],
+  badInterfaces: c => c.interfaces = 'not-a-list'
+})) test(`reject component profile ${name}`,()=>{
+  const model=example(); patch(model.components[0]); assert.throws(()=>compile(model));
+});

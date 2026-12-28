@@ -10,119 +10,370 @@
       "responsibility": "Review release",
       "kind": "interface",
       "name": "Console",
-      "boundary": "Platform"
+      "boundary": "Platform",
+      "summary": "Web interface for inspecting platform state and proposing changes as GitHub pull requests without using a terminal.",
+      "technology": "Go · HTTP · oauth2-proxy",
+      "responsibilities": [
+        "Show app status, promotion reviews and diffs against main",
+        "Run typed v2 operations in-process to open held pull requests",
+        "Reconcile, suspend or resume Flux units and toggle feature flags"
+      ],
+      "interfaces": [
+        "https://console.<BASE_DOMAIN>",
+        "/apps/<app>/<env>",
+        "POST promote, scale, connect, remove"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/console.md", "anchor":"A web page at `https://console.<BASE_DOMAIN>`"},
+        {"kind":"source", "path":"v2/cmd/swhurl-v2/console_app.go", "anchor":"func (s *consoleServer) promotion("}
+      ]
     },
     {
       "id": "planner",
       "responsibility": "Check readiness",
       "kind": "code",
       "name": "Planner",
-      "boundary": "Platform"
+      "boundary": "Platform",
+      "summary": "In-process promotion planner that checks staging health, running digests and review pins before opening a pull request.",
+      "technology": "Go · v2/console",
+      "responsibilities": [
+        "Verify staging is current, healthy and running only the reviewed digest",
+        "Refuse stale_review if staging release, offers or production target moved",
+        "Re-check all pins inside a scratch checkout before rendering"
+      ],
+      "interfaces": [
+        "console.PromotionReview()",
+        "promoteSteps()",
+        "swhurl-v2 promote --expect"
+      ],
+      "evidence": [
+        {"kind":"source", "path":"v2/console/steps.go", "anchor":"func promoteSteps("},
+        {"kind":"source", "path":"v2/console/steps.go", "anchor":"func stalePromotion("}
+      ]
     },
     {
       "id": "job",
       "responsibility": "Hold for review",
       "kind": "change",
       "name": "Held PR",
-      "boundary": "Platform"
+      "boundary": "Platform",
+      "summary": "Scratch-tree proposal job that runs typed promotion and whole-tree render, then opens a held pull request on GitHub.",
+      "technology": "Go · Git scratch tree · GitHub API",
+      "responsibilities": [
+        "Apply swhurl-v2 promote and records render in an isolated copy of main",
+        "Open a held pull request containing only files owned by the operation",
+        "Discard the scratch tree on any refusal without touching main"
+      ],
+      "interfaces": [
+        "Held GitHub pull request",
+        "v2-records/<app>/prod/"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/console.md", "anchor":"The shared review runner resolves `main` at one commit"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Scratch promote (expect revision"}
+      ]
     },
     {
       "id": "reviewer",
       "responsibility": "Authorise merge",
       "kind": "reviewer",
       "name": "PR reviewer",
-      "boundary": "Human approval"
+      "boundary": "Human approval",
+      "summary": "Human operator reviewing pull requests on GitHub. Every v2 pull request waits for an explicit manual merge.",
+      "technology": "GitHub PR review",
+      "responsibilities": [
+        "Inspect the rendered diff, offers and Validate check status",
+        "Decide whether to merge the held pull request into main",
+        "Recognise that manual merge does not repeat the submission-time health check"
+      ],
+      "interfaces": [
+        "GitHub Pull Request merge"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/console.md", "anchor":"Every pull request waits for a person: review and merge it on GitHub."},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"readiness is not rechecked at manual merge"}
+      ]
     },
     {
       "id": "flux",
       "responsibility": "Apply Git state",
       "kind": "automation",
       "name": "Flux",
-      "boundary": "Cluster"
+      "boundary": "Cluster",
+      "summary": "GitOps controller running in the k3s cluster that reconciles platform services and app instances from swhurl-platform main.",
+      "technology": "Flux · kustomize + helm controllers",
+      "responsibilities": [
+        "Watch swhurl-platform main via webhook receiver or polling",
+        "Reconcile each capability and app instance as an isolated Flux unit",
+        "Keep failures local so one broken unit does not block unrelated apps"
+      ],
+      "interfaces": [
+        "GitRepository swhurl-platform",
+        "flux-webhook.<BASE_DOMAIN>",
+        "app-<app>-<env> Kustomizations"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/architecture.md", "anchor":"One k3s node, one Git repository, one Flux."},
+        {"kind":"docs", "path":"docs/architecture.md", "anchor":"Failures stay local."}
+      ]
     },
     {
       "id": "operator",
       "responsibility": "Request promotion",
       "kind": "person",
       "name": "Operator",
-      "boundary": "Human"
+      "boundary": "Human",
+      "summary": "Platform owner who initiates promotions, manages teams and approves every pull request into the platform repository.",
+      "technology": "Browser · CLI",
+      "responsibilities": [
+        "Review staging health and rendered diffs before promoting",
+        "Approve and merge held pull requests on GitHub",
+        "Operate host-level and destructive commands explicitly"
+      ],
+      "interfaces": [
+        "Web console",
+        "make / swhurl-v2 CLI"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"**Operator** (owns the platform and merges every pull request)"}
+      ]
     },
     {
       "id": "staging",
       "responsibility": "Test the release",
       "kind": "workload",
       "name": "Staging",
-      "boundary": "Cluster"
+      "boundary": "Cluster",
+      "summary": "Staging app namespace in k3s where newly built images deploy automatically and are verified before promotion.",
+      "technology": "k3s namespace · HelmRelease",
+      "responsibilities": [
+        "Run the newest staging release selected by ImagePolicy",
+        "Provide live health and running-digest evidence for promotion review",
+        "Stay isolated from production settings and data"
+      ],
+      "interfaces": [
+        "v2-apps/instances/<app>/staging/",
+        "app-<app>-staging Flux unit"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/architecture.md", "anchor":"Environment | Deployment settings and promotion policy"}
+      ]
     },
     {
       "id": "checks",
       "responsibility": "Validate changes",
       "kind": "automation",
       "name": "PR checks",
-      "boundary": "GitHub"
+      "boundary": "GitHub",
+      "summary": "GitHub Actions Validate workflow that verifies records, rendered manifests, policies and tests on pull requests.",
+      "technology": "GitHub Actions · make check",
+      "responsibilities": [
+        "Verify rendered files match v2-records without drift",
+        "Enforce app policies (NetworkPolicy, call tokens, egress)",
+        "Report pass or fail status on held pull requests"
+      ],
+      "interfaces": [
+        "Validate workflow",
+        "make check / make check-apps"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"PR event runs Validate"}
+      ]
     },
     {
       "id": "main",
       "responsibility": "Desired state",
       "kind": "branch",
       "name": "Platform main",
-      "boundary": "GitHub"
+      "boundary": "GitHub",
+      "summary": "Default branch of swhurl-platform holding desired state: hand-authored records and their deterministic rendered manifests.",
+      "technology": "Git · GitHub",
+      "responsibilities": [
+        "Serve as the single deployment path into the k3s cluster",
+        "Store app records under v2-records/ and rendered output under v2-apps/",
+        "Trigger Flux reconciliation on every merged commit"
+      ],
+      "interfaces": [
+        "v2-records/<app>/<env>/",
+        "v2-apps/instances/<app>/<env>/",
+        "GitHub push webhook"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/architecture.md", "anchor":"Git is the deployment path."}
+      ]
     },
     {
       "id": "prod",
       "responsibility": "Serve release",
       "kind": "workload",
       "name": "Production",
-      "boundary": "Cluster"
+      "boundary": "Cluster",
+      "summary": "Production app namespace in k3s updated only through reviewed promotion from staging, with its own settings and data.",
+      "technology": "k3s namespace · HelmRelease",
+      "responsibilities": [
+        "Serve the promoted digest-pinned image with production settings",
+        "Keep its own persistent volume and grants separate from staging",
+        "Report reconciled release state independently of GitHub checks"
+      ],
+      "interfaces": [
+        "v2-apps/instances/<app>/prod/",
+        "app-<app>-prod Flux unit"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"Production runs exactly the image I tried in staging"}
+      ]
     },
     {
       "id": "dev",
       "responsibility": "Push app code",
       "kind": "person",
       "name": "Developer",
-      "boundary": "Human"
+      "boundary": "Human",
+      "summary": "App developer pushing code to an application repository without needing Kubernetes access or credentials.",
+      "technology": "Git · App repository",
+      "responsibilities": [
+        "Author application code and swhurl.yaml declarations",
+        "Push commits to the app repository main branch",
+        "Inspect staging behaviour before requesting promotion"
+      ],
+      "interfaces": [
+        "App repo main branch",
+        "swhurl.yaml"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"**App developer** (a team member)"}
+      ]
     },
     {
       "id": "build",
       "responsibility": "Publish image",
       "kind": "automation",
       "name": "App CI",
-      "boundary": "GitHub"
+      "boundary": "GitHub",
+      "summary": "Application CI pipeline that builds, tests and publishes digest-pinned container images with embedded swhurl declarations.",
+      "technology": "GitHub Actions · GHCR",
+      "responsibilities": [
+        "Run app tests and build container images on push",
+        "Embed the swhurl.yaml declaration label in the published image",
+        "Notify Flux via the image webhook when a new image lands in GHCR"
+      ],
+      "interfaces": [
+        "ghcr.io/<owner>/<app>:<run>-<sha>",
+        "Image webhook"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"CI publishes ghcr.io"}
+      ]
     },
     {
       "id": "policy",
       "responsibility": "Pick newest run",
       "kind": "automation",
       "name": "Image policy",
-      "boundary": "Flux"
+      "boundary": "Flux",
+      "summary": "Flux image automation controller that tracks new image tags in GHCR and dispatches the Deploy workflow for staging.",
+      "technology": "Flux image-reflector · Alert",
+      "responsibilities": [
+        "Pick the newest matching image tag for each staging instance",
+        "Emit an image-dispatch alert to GitHub Actions",
+        "Leave production untouched (production only moves by promotion)"
+      ],
+      "interfaces": [
+        "ImagePolicy <app>-staging",
+        "image-dispatch Alert"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/services.md", "anchor":"platform-image-automation"},
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"picks the newest RUN"}
+      ]
     },
     {
       "id": "deploy",
       "responsibility": "Pin staging",
       "kind": "automation",
       "name": "Deploy job",
-      "boundary": "GitHub"
+      "boundary": "GitHub",
+      "summary": "GitHub Actions Deploy workflow that runs swhurl-v2 app deploy to pin a new staging image and update rendered files.",
+      "technology": "GitHub Actions · swhurl-v2",
+      "responsibilities": [
+        "Read image declaration labels and validate against instance grants",
+        "Commit updated release.json, offers/ and rendered files to main",
+        "Hold incompatible images with a refusal reason while keeping the old pin"
+      ],
+      "interfaces": [
+        "swhurl-v2 app deploy",
+        "One bot commit to main"
+      ],
+      "evidence": [
+        {"kind":"source", "path":"v2/cmd/swhurl-v2/deploy.go", "anchor":"func (c cli) deploy("},
+        {"kind":"docs", "path":"docs/journeys.md", "anchor":"Get told why an image was held"}
+      ]
     },
     {
       "id": "tls",
       "responsibility": "Issue route TLS",
       "kind": "service",
       "name": "Certificates",
-      "boundary": "Cluster"
+      "boundary": "Cluster",
+      "summary": "cert-manager and ClusterIssuers providing automatic TLS certificates for routed app Ingresses via HTTP-01.",
+      "technology": "cert-manager · Traefik HTTP-01",
+      "responsibilities": [
+        "Watch Ingress resources for routed apps",
+        "Solve HTTP-01 challenges through Traefik on port 8089",
+        "Store issued TLS certificates in each app namespace Secret"
+      ],
+      "interfaces": [
+        "infra-cert-manager",
+        "infra-issuers"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/services.md", "anchor":"infra-cert-manager"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"Prod->>CM: New Ingress"}
+      ]
     },
     {
       "id": "services",
       "responsibility": "Support apps",
       "kind": "service",
       "name": "Shared services",
-      "boundary": "Cluster"
+      "boundary": "Cluster",
+      "summary": "Platform-wide shared services that apps rely on without managing their own infrastructure: sign-in, telemetry, events and reloader.",
+      "technology": "k3s · oauth2-proxy · ClickStack · NATS · Reloader",
+      "responsibilities": [
+        "Provide shared Google sign-in via oauth2-proxy ForwardAuth",
+        "Collect OTel logs, metrics and traces into ClickStack",
+        "Run NATS messaging, feature flags and Reloader config restarts"
+      ],
+      "interfaces": [
+        "platform/oauth2-proxy",
+        "platform/clickstack",
+        "platform/nats"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/architecture.md", "anchor":"Shared service | A service with its own lifecycle"},
+        {"kind":"docs", "path":"docs/services.md", "anchor":"The shared services every app can rely on."}
+      ]
     },
     {
       "id": "phone",
       "responsibility": "Receive alerts",
       "kind": "service",
       "name": "Notifications",
-      "boundary": "External"
+      "boundary": "External",
+      "summary": "External notification delivery through ntfy.sh so Flux alerts and app notices reach the operator’s phone.",
+      "technology": "ntfy.sh · Flux Alert · Notify service",
+      "responsibilities": [
+        "Deliver cluster reconciliation alerts from Flux",
+        "Deliver app-level notices through platform-notify"
+      ],
+      "interfaces": [
+        "platform/alerts",
+        "platform/notify"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/services.md", "anchor":"platform-alerts"},
+        {"kind":"docs", "path":"docs/services.md", "anchor":"platform-notify"}
+      ]
     },
     {
       "id": "pin",
@@ -159,7 +410,22 @@
       "responsibility": "Call orders API",
       "kind": "workload",
       "name": "demo-shop",
-      "boundary": "Caller"
+      "boundary": "Caller",
+      "summary": "Example caller web app in staging that declares a call to demo-orders and sends audience-bound tokens at runtime.",
+      "technology": "k3s pod · Stack template client",
+      "responsibilities": [
+        "Declare demo-orders in its staging instance calls list",
+        "Read its projected service-account token file on each outgoing call",
+        "Send Authorization: Bearer <token> to demo-orders"
+      ],
+      "interfaces": [
+        "SWHURL_SERVICE_DEMO_ORDERS_URL",
+        "/var/run/swhurl/tokens/demo-orders/token"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A call needs both sides:"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"**Calling:** `service(\"demo-orders\")`"}
+      ]
     },
     {
       "id": "resolver",
@@ -170,6 +436,18 @@
       "evidence": [
         {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func Resolve("},
         {"kind":"source", "path":"v2/connectivity/rules/calls/calls.go", "anchor":"func evaluate("}
+      ],
+      "summary": "Pure Go connectivity rules that match caller declarations against callee grants per environment before rendering.",
+      "technology": "Go · v2/connectivity/rules/calls",
+      "responsibilities": [
+        "Require explicit consent from the callee by app name or current team",
+        "Classify unmatched calls as pending (no_consent) rather than errors",
+        "Refuse self-calls and calls targeting non-web workloads"
+      ],
+      "interfaces": [
+        "calls.Resolve()",
+        "calls.evaluate()",
+        "calls.consents()"
       ]
     },
     {
@@ -177,7 +455,23 @@
       "responsibility": "Verify the caller",
       "kind": "workload",
       "name": "demo-orders",
-      "boundary": "Callee"
+      "boundary": "Callee",
+      "summary": "Example callee web app in staging that grants access to team:demo and verifies incoming caller tokens.",
+      "technology": "k3s pod · Mounted auth & callers config",
+      "responsibilities": [
+        "Declare allowed callers or teams in its staging allows grant",
+        "Verify token signature, issuer, audience, expiry and allowed caller identity",
+        "Reject invalid presented tokens with HTTP 401"
+      ],
+      "interfaces": [
+        "SWHURL_ALLOWED_CALLERS_FILE",
+        "SWHURL_AUTH_KEYS_FILE",
+        "NetworkPolicy on app port"
+      ],
+      "evidence": [
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"A v2-rendered callee mounts both as files"},
+        {"kind":"docs", "path":"docs/apps.md", "anchor":"**Being called:** a request that carries a token"}
+      ]
     },
     {
       "id": "consents",

@@ -4,6 +4,8 @@ Build the platform on a bare Linux host. The live host is already bootstrapped; 
 
 ## 1. Host and tools
 
+This repository starts at k3s and platform-specific host timers (Route 53 dynamic DNS and the notification heartbeat); base OS setup, SSH, private networking, and personal developer tooling live outside it.
+
 Install k3s with its defaults (flannel, packaged Traefik and metrics-server):
 
 ```bash

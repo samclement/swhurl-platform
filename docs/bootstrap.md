@@ -4,6 +4,9 @@ Build the platform on a bare Linux host. The live host is already bootstrapped; 
 
 ## 1. Host and tools
 
+- Run `make host-dns` and `make host-heartbeat` in a terminal with `sudo` available. The units run scripts from this checkout; reinstall on template changes.
+- **systemd unit templates** (`host/templates/systemd/`): `Exec*=` lines expand `$` and `%` themselves; write `$$` and `%%` for the shell. A `+` prefix runs that line as root despite `User=`.
+
 This repository starts at k3s and platform-specific host timers (Route 53 dynamic DNS and the notification heartbeat); base OS setup, SSH, private networking, and personal developer tooling live outside it.
 
 Install k3s with its defaults (flannel, packaged Traefik and metrics-server):
@@ -21,6 +24,8 @@ Tools for the bootstrap steps below: Git, `kubectl`, `flux`, `helm`, `sops`, `ag
 Point your router at the node: external `80 → 31514` and `443 → 30313` (Traefik NodePorts pinned in [`infra/traefik/helmchartconfig.yaml`](../infra/traefik/helmchartconfig.yaml)).
 
 ## 2. DNS
+
+- **Route 53** returns a wildcard record's name as `\052.homelab.swhurl.com.`; compare after mapping `\052` to `*`.
 
 `*.homelab.swhurl.com` and `homelab.swhurl.com` are Route53 A records kept current by a systemd timer:
 

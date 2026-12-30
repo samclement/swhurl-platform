@@ -106,7 +106,9 @@ One machine runs k3s. cert-manager gets certificates from Let's Encrypt, the pac
 | Consider a clean-sheet design, contracts and feature-cost trade-offs (proposal) | [Architecture review](docs/architecture-review.md) |
 | Change this repository safely (tests, fixtures, docs) | [Contributing](docs/contributing.md) |
 | Run a bounded software change with a coding agent | [Software change workflow](docs/software-change-workflow.md) |
-| Learn what app, environment, instance and unit mean | [Glossary](GLOSSARY.md) |
+| Learn what app, environment, instance and unit mean | [Domain model and glossary](domain.md) |
+| Understand design constraints and trade-offs | [Architectural decisions](decisions.md) |
+| Work here as an agent | [Working agreement](AGENTS.md) |
 
 <details>
 <summary>Repository layout</summary>

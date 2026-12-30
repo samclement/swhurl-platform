@@ -131,6 +131,10 @@ A callee's `swhurl-auth` ConfigMap belongs beside its HelmRelease in
 
 ## How changes reach the cluster
 
+- **Flux substitution** consumes unescaped `${...}` in any manifest of a unit with `postBuild.substituteFrom`; escape literal references there as `$${...}` (`make check-repo` fails on an unresolved one). Units without substitution, such as `platform-otel` with its `${env:...}` collector references, need no escaping.
+- **`flux reconcile` does not preempt** an in-flight `wait: true` reconciliation; new requests queue until its health checks finish or time out, and `lastAttemptedRevision` can look stale meanwhile.
+- Root units in `clusters/home/flux-system/kustomizations.yaml` require `make flux-bootstrap`. Use `make flux-install` for controllers: plain `flux install` drops the repository patches. See [bootstrap](bootstrap.md#4-flux).
+
 Almost every change is a commit on `main` that Flux applies. They differ in who writes the commit and whether anyone reviews it first:
 
 | Change | Who writes it | Path to `main` | Reviewed before it deploys | Details |

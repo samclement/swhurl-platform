@@ -7233,7 +7233,7 @@ Steps 5 and 6 of [plan section 18](plan.md#18-demo-team-and-apps--decided-12-oct
 
 ## Instance module (12 October 2026)
 
-`7bd9c5c`, `74be2a2` and `5d29c05`: an app in one environment has one module, `instance.py` (since deleted), for its names, its folder and how one is recognised ([glossary](../GLOSSARY.md)). A refactor: `make app-sync` on the result changed no file in `apps/`, `clusters/home/` or `platform/`. Console image `src-a016c849bb2b5263` (deployed as `fe6f0a0`); the console and the notify service rolled out on it and `make verify-platform` passed.
+`7bd9c5c`, `74be2a2` and `5d29c05`: an app in one environment has one module, `instance.py` (since deleted), for its names, its folder and how one is recognised ([glossary](../domain.md)). A refactor: `make app-sync` on the result changed no file in `apps/`, `clusters/home/` or `platform/`. Console image `src-a016c849bb2b5263` (deployed as `fe6f0a0`); the console and the notify service rolled out on it and `make verify-platform` passed.
 
 - **Commands:** `make app-status APP=demo-orders ENV=staging` reports as before; `APP=Bad` and `ENV=dev` are refused with "no instance …: APP must be a DNS label and ENV one of staging, prod" (exit 2). `DRY_RUN=true make clickstack-dashboards` found 8 apps.
 - **Console, through a port-forward with the identity header:** the Apps/Services list (10 instances), app pages for a staging and a production instance, the catalogue, Platform, a unit page and Teams answer 200; `/apps/Bad/staging` and `/apps/demo-orders/dev` answer 404.

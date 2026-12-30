@@ -269,7 +269,7 @@ This is the canonical list of platform-provided environment names, managed app m
 
 What the app is, what its image needs and what it offers other apps, kept in the app's own repository (the templates write it from your feature answers). The name, environment, image and host belong to each instance and are never in the file. Its image states it as one label (`swhurl-v2 image-declaration` writes it) and [`swhurl-v2 declaration`](../v2/cmd/swhurl-v2/declaration.go) is its reader: unknown fields and other versions are refused wherever it is read.
 
-Each field is one of four kinds ([glossary](../GLOSSARY.md)), and the templates write them in this order under a comment for each:
+Each field is one of four kinds ([glossary](../domain.md)), and the templates write them in this order under a comment for each:
 
 - **Identity**: what the app is. `version`, `stack`, `kind`, `description`.
 - **Need**: what the image needs to run. `port`, `healthPath`, `uid`, `telemetry`, `resources` (the image's minimum), `database`, `databaseSize`, `secrets` (variable names, never values).
@@ -428,6 +428,8 @@ Each instance carries two generated files beside its HelmRelease:
 The policy selects the app's own pods (`app.kubernetes.io/instance: <app>`), never every pod in the namespace: cert-manager's HTTP-01 solver runs there on port 8089 and must stay reachable, as must the SQLite backup pod. Outbound connections are not restricted yet: each instance is pointed at the [egress proxy](services.md#egress-proxy), which logs which hosts it reaches and whether a [grant](#reaching-outside-the-cluster) covers each. Health probes come from the node and are not affected.
 
 ## Calling another app
+
+- When rendering calls, put `SWHURL_ENV` before any variable using `$(SWHURL_ENV)`. A projected service-account token without an `audience` is an API credential: `call-tokens` permits only audience-bound projections.
 
 A call needs both sides: the caller says which apps it calls (`calls`), and the callee says who may call it (`allows`, an app's name or `team:<team>`). When both agree, the pair is **connected**: the platform gives the caller the callee's address and a credential, and tells the callee who may call it. For example, `demo-shop` (team `demo`) calling `demo-orders`:
 
@@ -762,6 +764,8 @@ When the card cannot read the overrides it says why above the declared flags and
 **Reserved names** still hold, and the compiler enforces them: the platform sets `HOST_IP` and `OTEL_*` for telemetry, `DATABASE_PATH` for SQLite and `SWHURL_*` for [identity and calls](#calling-another-app), and a container's own `env` silently wins over `envFrom`. `swhurl.yaml`, the console and the compiler refuse `HOST_IP`, `DATABASE_PATH` and any name starting `OTEL_`, `SWHURL_` or `KUBERNETES_`. Each app's Secret lives in its own namespace, so two apps may use the same key names. Rules and rotation: [operations](operations.md#secrets).
 
 ## Telemetry
+
+- **logback's `JsonEncoder`** writes the message template and its arguments apart: `log.info("x {}", y)` reaches ClickStack as `x {}`. Build the string in the call.
 
 What reaches ClickStack depends on whether the app has an OpenTelemetry SDK:
 

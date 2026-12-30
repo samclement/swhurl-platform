@@ -45,7 +45,7 @@ instance uses the new one, and only then is the old one removed. Each phase is c
 **P0. Decide the issuer** (decision brief: D1 to D3). Documentation only.
 
 **P1. The identity in the model, offline.** A pure kernel function derives an instance's SPIFFE ID from its app,
-environment and the trust domain in the profile, and [GLOSSARY](../GLOSSARY.md) defines it. Nothing is rendered yet.
+environment and the trust domain in the profile, and [the domain model](../domain.md) defines it. Nothing is rendered yet.
 Start at `v2/kernel/identity.go` and `v2/profile.json`.
 
 **P2. A trust domain on the cluster.** With D1's recommendation:

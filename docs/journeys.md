@@ -293,7 +293,7 @@ flowchart TB
 
 ### 4.1 Domain vocabulary
 
-One meaning each. The [glossary](../GLOSSARY.md) is canonical.
+One meaning each. The [glossary](../domain.md) is canonical.
 
 | Term | Means |
 | --- | --- |

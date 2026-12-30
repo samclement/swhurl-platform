@@ -62,6 +62,8 @@ console's, reads neither and refuses both flags.
 
 ## Secrets
 
+- **Double base64** has caused one outage: `data` values are encoded exactly once; prefer `stringData`.
+
 Each Secret is a SOPS-encrypted Kubernetes Secret beside its consumer: platform Secrets in `platform/<service>/secret.sops.yaml`, compiler-owned app event seeds in `v2-apps/instances/<app>/<env>/events.sops.yaml`. [App-defined Secrets remain unsupported](apps.md#secrets). SOPS encrypts only `data`/`stringData`, and the consuming Flux unit decrypts in-cluster with `flux-system/sops-age`. There is no password; you need the age private key (`SOPS_AGE_KEY_FILE=./age.agekey`).
 
 `make check-repo` refuses any Secret in a YAML or JSON manifest under `clusters/`, `infra/`, `platform/` or `v2-apps/instances/` that is not in an encrypted `.sops.yaml` or `.sops.yml` file. An instance's `offers/` subtree holds published API and flag documents, not Kubernetes manifests, and is excluded from this scan (but still checked as text). The only unencrypted exception is the generated `v2-apps/instances/<app>/<env>/backup-secret.json`: a v1 Opaque Secret named `<app>-backup` in namespace `<app>-<env>`, with no `data` field and exactly `AWS_ACCESS_KEY_ID: ${BACKUP_AWS_ACCESS_KEY_ID}` and `AWS_SECRET_ACCESS_KEY: ${BACKUP_AWS_SECRET_ACCESS_KEY}` in `stringData`. A backup filename alone, plaintext, extra fields in the payload, or other substitutions do not qualify.
@@ -424,6 +426,10 @@ Before running a drill, agree with the operator on the disposable machine, the i
 The gate passes when a fresh machine rebuilt from the docs can restore MongoDB and a SQLite app from off-host backups, verify their contents against the archive metadata, and serve the restored app and ClickStack. Record timings, any deliberately excluded checks, and the actual result in [current state](current-state.md). This handoff does not authorise running the drill.
 
 ## Troubleshooting
+
+- **Deleting an app mid-install** waits for the Helm action timeout (3 minutes for app instances) before the finalizer releases the namespace.
+- **Checking from inside an app pod:** `kubectl exec ... node -e` (or a second JVM) starts another runtime in the app's container and can take it over its memory limit, restarting the app. Use `kubectl debug <pod> --profile=restricted --image=docker.io/curlimages/curl:<version>`: it shares the pod's network and namespace (so NetworkPolicy applies as to the app) but not its container's limit or env.
+- **`nginx-unprivileged`** listens on IPv4 only with a read-only root; use `127.0.0.1` inside the pod.
 
 | Symptom | Cause and fix |
 | --- | --- |

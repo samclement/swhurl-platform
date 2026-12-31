@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "application": "demo-orders",
   "environment": "staging",
-  "release": "rel-sha256:7c5dc2e9c056e7fdd9fb47ce165e16d9e4900721acc85e41edaff2c11790bcbe",
+  "release": "rel-sha256:b52a8d891abf36cea2cd97922841e7fd78b1ea5d3afdd5ff975de71f4b668399",
   "configuration": {
     "replicas": 1,
     "memoryMiB": 128

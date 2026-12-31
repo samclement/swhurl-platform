@@ -2,6 +2,10 @@
 
 What has been verified on the live cluster, and when: current facts first, then evidence by change, oldest first. Paths not yet exercised are noted in each section. Never record Secret values, kubeconfig contents or private keys here.
 
+## Working agreement, domain and decisions (30 December 2026)
+
+Documentation-only `da1e2c9d`: `make check`, `make flux-reconcile` and `make verify-platform` passed. `make app-status APP=demo-orders ENV=staging` reported healthy with the applied revision matching `da1e2c9d`. No manifests or app records changed in this commit.
+
 
 ## Go creator and Python-free console rolled out live (13 December 2026)
 

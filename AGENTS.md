@@ -27,7 +27,7 @@ This is the GitOps source for a **live single-node k3s platform**. Flux applies 
 
 - Run `make check` **before every commit**. For any `v2/` change run `make check-v2`; fix violations, never relax the baseline. Run `make check-templates` before pinning templates or changing app types or the image-declaration producer. See [validation](docs/contributing.md#validation).
 - For script, Makefile or layout changes also run `for f in host/*.sh tests/fixtures/*.sh; do [ ! -f "$f" ] || bash -n "$f" || exit 1; done`.
-- Review only the intended diff. Commit to `main`, push, run `make flux-reconcile`, then `make verify-platform` and `make app-status`. Record dated [evidence](docs/current-state.md). Push fixture changes before live tests: they reconcile from Git. `check-*` stays local; `verify-*` reads; `live-test-*` may create resources (the team scenario only reads).
+- Review only the intended diff. Commit to `main`, push, run `make flux-reconcile`, then `make verify-platform` and `make app-status APP=<app> ENV=<env>`. Record dated [evidence](docs/current-state.md). Push fixture changes before live tests: they reconcile from Git. `check-*` stays local; `verify-*` reads; `live-test-*` may create resources (the team scenario only reads).
 - After `v2/`, `images/console/` or `.dockerignore` changes, Validate deploys the [console](docs/console.md#deploy-a-new-console) through a bot commit. Check a checker job runs on the new image; see [troubleshooting](docs/operations.md#troubleshooting). `git pull --rebase` before the next push.
 
 ## Documentation ownership

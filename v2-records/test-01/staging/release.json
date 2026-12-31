@@ -3,11 +3,11 @@
   "application": "test-01",
   "source": {
     "repository": "samclement/test-01",
-    "commit": "d5b9fac02a7c7d1807bdd87fb94b76e65f6c42eb"
+    "commit": "a64653091f569578230e7c77c33fb89b56b6e525"
   },
   "artifact": {
     "image": "ghcr.io/samclement/test-01",
-    "digest": "sha256:41597370561dfe5c33468d42b008b09f4bde3a3101c98095d2bc1f7b47e18267",
+    "digest": "sha256:6f64051f4f243ae61582aadad3a9d4f040561754d3bf5e5c20d2539dff9b44a6",
     "mediaType": "application/vnd.oci.image.manifest.v1+json",
     "platform": "linux/amd64"
   },
@@ -26,5 +26,5 @@
     "events",
     "flags"
   ],
-  "releaseId": "rel-sha256:313601a4503674b00058b6119a7df54d27adbaaef8b59b691ddd0070e4f4ca60"
+  "releaseId": "rel-sha256:a2c32b9fae490af014b06bbf02d277537d86938b10ac69b902817e039540ad87"
 }
